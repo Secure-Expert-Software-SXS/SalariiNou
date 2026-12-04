@@ -13,6 +13,7 @@
 | 2026-12-04 | Cititor DBF propriu (fără bibliotecă externă), pentru control exact asupra codării și particularităților FoxPro. |
 | 2026-12-04 | Interfața React (`web/`) se creează la etapa 3. |
 | 2026-12-04 | Etapa 2: PostgreSQL instalat direct în Windows (fără Docker) pe calculatorul de dezvoltare; conexiunea în `.env.local` (`DB_CONEXIUNE`). Propunerea de model: `08-model-date.md`. |
+| 2026-12-04 | Multi-spital: **o bază de date separată pentru fiecare spital** (varianta A din `08-model-date.md`). |
 
 ## De decis
 

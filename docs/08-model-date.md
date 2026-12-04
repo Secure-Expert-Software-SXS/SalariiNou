@@ -10,7 +10,7 @@ Codul bazei de date stă într-un proiect nou, `src/Salarii.Date/` (contextul EF
 Șirul de conectare se citește din `DB_CONEXIUNE` (variabilă de mediu sau linie în `.env.local`, ignorat de git).
 Parola nu intră niciodată în git și nu se scrie în chat. Baza de dezvoltare: `salarii_dev`.
 
-## Separarea spitalelor (de decis)
+## Separarea spitalelor (decis: varianta A, decembrie 2026)
 
 - **A. O bază de date separată pentru fiecare spital (recomandat).** Datele unui spital nu pot ajunge din greșeală la
   altul; copia de siguranță și restaurarea se fac pe spital; se instalează la fel pe serverul spitalului sau în cloud

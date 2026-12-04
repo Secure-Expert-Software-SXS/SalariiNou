@@ -57,7 +57,8 @@ legacy/                 codul programului vechi, extras ca text (doar citire)
    nu cod nou, ori de câte ori se poate.
 4. **Recalcularea unei luni vechi** trebuie să dea același rezultat ca atunci (folosește parametrii acelei luni).
 5. **Contribuțiile la cumul de funcții** se calculează la nivel de CNP, nu de contract (vezi `docs/02-calcul-salariu.md`).
-6. **Multi-spital**: fiecare spital are datele, setările și utilizatorii lui, complet separate.
+6. **Multi-spital**: fiecare spital are datele, setările și utilizatorii lui, complet separate: **o bază de date
+   PostgreSQL pentru fiecare spital** (decizie decembrie 2026).
 7. **Securitate**: parole hash-uite (ASP.NET Identity), roluri, jurnal de audit pentru orice modificare de date
    salariale, CNP-uri criptate în baza de date. Firma deține certificare ISO 27001; aplicația trebuie să o respecte.
 
