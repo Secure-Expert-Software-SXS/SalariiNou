@@ -1,5 +1,4 @@
 using Salarii.Calcul;
-using Salarii.Calcul.SalariuBaza;
 
 namespace Salarii.Teste.Calcul;
 
@@ -27,7 +26,7 @@ public class CalculSalariuBazaTeste
 
     private static DateOnly Zi(int zi) => new(2026, 9, zi);
 
-    private static IntrareSalariuBaza Angajat(decimal salariu = 3000, int vechime = 0) => new()
+    private static IntrareAngajat Angajat(decimal salariu = 3000, int vechime = 0) => new()
     {
         Marca = 1,
         TipContract = "CONTRACT DE MUNCA",
@@ -36,8 +35,8 @@ public class CalculSalariuBazaTeste
         SalariiTarifare = [new SalariuTarifar(new DateOnly(2024, 1, 1), null, salariu)],
     };
 
-    private static RezultatSalariuBaza Calculeaza(IntrareSalariuBaza a) =>
-        CalculSalariuBaza.Calculeaza(a, Septembrie, Calendar, Grila);
+    private static RezultatCalcul Calculeaza(IntrareAngajat a) =>
+        CalculSalariu.Calculeaza(a, new ParametriLuna { Luna = Septembrie, Calendar = Calendar, GrilaVechime = Grila });
 
     [Theory]
     [InlineData("2.5", "3")]
@@ -227,6 +226,6 @@ public class CalculSalariuBazaTeste
     [InlineData(71, 0)]
     public void Procentul_sporului_de_vechime(int ani, int procent)
     {
-        Assert.Equal(procent, CalculSalariuBaza.ProcentVechime(Grila, ani));
+        Assert.Equal(procent, CalculSalariu.ProcentVechime(Grila, ani));
     }
 }

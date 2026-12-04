@@ -28,6 +28,13 @@ public sealed record DateLegacy
     public required IReadOnlyList<Grilaimp> Grilaimp { get; init; }
     public required IReadOnlyList<Inchlun> Inchlun { get; init; }
     public required IReadOnlyList<Zile> Zile { get; init; }
+    public required IReadOnlyList<Concedii> Concedii { get; init; }
+    public required IReadOnlyList<ConcediiTip> ConcediiTip { get; init; }
+    public required IReadOnlyList<PrimeAng> PrimeAng { get; init; }
+    public required IReadOnlyList<Plafonari> Plafonari { get; init; }
+    public required IReadOnlyList<PlafonariCataloage> PlafonariCataloage { get; init; }
+    public required IReadOnlyList<SporuriConfig> SporuriConfig { get; init; }
+    public required IReadOnlyList<Istoric> Istoric { get; init; }
 
     /// <summary>Setarea cu ID-ul dat (tabelul setari), sau null dacă nu există.</summary>
     public Setari? Setare(int id) => Setari.FirstOrDefault(s => s.ID == id);
@@ -65,6 +72,13 @@ public sealed record DateLegacy
             Setari = Citeste(dataDir, Tabele.Setari.CaleRelativa, Tabele.Setari.Din),
             Grilaimp = Citeste(dataDir, Tabele.Grilaimp.CaleRelativa, Tabele.Grilaimp.Din),
             Zile = Citeste(dataDir, Tabele.Zile.CaleRelativa, Tabele.Zile.Din),
+            Concedii = Citeste(dataDir, Tabele.Concedii.CaleRelativa, Tabele.Concedii.Din),
+            ConcediiTip = Citeste(dataDir, Tabele.ConcediiTip.CaleRelativa, Tabele.ConcediiTip.Din),
+            PrimeAng = Citeste(dataDir, Tabele.PrimeAng.CaleRelativa, Tabele.PrimeAng.Din),
+            Plafonari = Citeste(dataDir, Tabele.Plafonari.CaleRelativa, Tabele.Plafonari.Din),
+            PlafonariCataloage = Citeste(dataDir, Tabele.PlafonariCataloage.CaleRelativa, Tabele.PlafonariCataloage.Din),
+            SporuriConfig = Citeste(dataDir, Tabele.SporuriConfig.CaleRelativa, Tabele.SporuriConfig.Din),
+            Istoric = Citeste(dataDir, Tabele.Istoric.CaleRelativa, Tabele.Istoric.Din),
         };
     }
 

@@ -144,6 +144,8 @@ Note tehnice:
 - Importul DBF (`src/Salarii.Import`): cititor propriu (`Dbf/DbfTabel.cs`), clase generate în `Tabele/Tabele.g.cs`
   (nu se editează de mână), încărcarea lunii în `DateLegacy.Incarca(dataDir)`.
 - Textul din DBF e Windows-1250: diacriticele apar cu sedilă (Ş, Ţ), nu cu virgulă (Ș, Ț).
-- Motorul de calcul (`src/Salarii.Calcul`) primește intrări simple, fără tabele FoxPro; conversia din tabelele vechi
-  e în `src/Salarii.Import/ConversieCalcul.cs`. Testele golden (`tests/Salarii.Teste/Golden`) compară doar angajații
-  activi. Ce s-a descoperit la fiecare pas se notează în `docs/02-calcul-salariu.md`.
+- Motorul de calcul (`src/Salarii.Calcul`): `CalculSalariu.Calculeaza(IntrareAngajat, ParametriLuna)` →
+  `RezultatCalcul`, fără tabele FoxPro; pașii sunt în fișierele `CalculSalariu*.cs`, în ordinea din programul vechi.
+  Conversia din tabelele vechi (inclusiv setările) e în `src/Salarii.Import/ConversieCalcul.cs`. Testele golden
+  (`tests/Salarii.Teste/Golden`) compară doar angajații activi. Ce s-a descoperit la fiecare pas se notează în
+  `docs/02-calcul-salariu.md`.

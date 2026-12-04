@@ -1636,3 +1636,935 @@ public sealed partial record Zile
         ZI31 = r.Logic("ZI31"),
     };
 }
+
+/// <summary>Nomenclatorul de concedii (tip, plătit). Fișier: <c>Data/Model/concedii.dbf</c>.</summary>
+public sealed partial record Concedii
+{
+    public const string CaleRelativa = "Data/Model/concedii.dbf";
+
+    /// <summary>N10</summary>
+    public long ID { get; init; }
+    /// <summary>C100</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool SCADE_VECH { get; init; }
+    /// <summary>L1</summary>
+    public bool SCADE_CO { get; init; }
+    /// <summary>N3</summary>
+    public decimal ZILE_TOTAL { get; init; }
+    /// <summary>I4</summary>
+    public int TIP { get; init; }
+    /// <summary>L1</summary>
+    public bool ZILE_LUC { get; init; }
+    /// <summary>L1</summary>
+    public bool PLATIT { get; init; }
+    /// <summary>I4</summary>
+    public int TIPRAPM500 { get; init; }
+    /// <summary>I4</summary>
+    public int TIPRAPL153 { get; init; }
+
+    public static Concedii Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        SCADE_VECH = r.Logic("SCADE_VECH"),
+        SCADE_CO = r.Logic("SCADE_CO"),
+        ZILE_TOTAL = r.Numar("ZILE_TOTAL"),
+        TIP = r.Intreg("TIP"),
+        ZILE_LUC = r.Logic("ZILE_LUC"),
+        PLATIT = r.Logic("PLATIT"),
+        TIPRAPM500 = r.Intreg("TIPRAPM500"),
+        TIPRAPL153 = r.Intreg("TIPRAPL153"),
+    };
+}
+
+/// <summary>Tipurile de concedii (Odihna, Evenimente, FaraPlata, ZiLiberCopilSc). Fișier: <c>Data/Model/concedii_tip.dbf</c>.</summary>
+public sealed partial record ConcediiTip
+{
+    public const string CaleRelativa = "Data/Model/concedii_tip.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C50</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>C15</summary>
+    public string TIP { get; init; } = "";
+    /// <summary>I4</summary>
+    public int ORDINE { get; init; }
+
+    public static ConcediiTip Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        TIP = r.Text("TIP"),
+        ORDINE = r.Intreg("ORDINE"),
+    };
+}
+
+/// <summary>Primele acordate angajaților, pe dată. Fișier: <c>Data/Model/primeang.dbf</c>.</summary>
+public sealed partial record PrimeAng
+{
+    public const string CaleRelativa = "Data/Model/primeang.dbf";
+
+    /// <summary>I4</summary>
+    public int ID_POZITIE { get; init; }
+    /// <summary>N10</summary>
+    public long MARCA { get; init; }
+    /// <summary>N10</summary>
+    public long ID { get; init; }
+    /// <summary>N10</summary>
+    public decimal VALOARE { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? DATA { get; init; }
+    /// <summary>I4</summary>
+    public int ID_CO { get; init; }
+    /// <summary>C7</summary>
+    public string LUNA_RET { get; init; } = "";
+    /// <summary>I4</summary>
+    public int NRTURE_M5 { get; init; }
+
+    public static PrimeAng Din(DbfRand r) => new()
+    {
+        ID_POZITIE = r.Intreg("ID_POZITIE"),
+        MARCA = r.Intreg64("MARCA"),
+        ID = r.Intreg64("ID"),
+        VALOARE = r.Numar("VALOARE"),
+        DATA = r.Data("DATA"),
+        ID_CO = r.Intreg("ID_CO"),
+        LUNA_RET = r.Text("LUNA_RET"),
+        NRTURE_M5 = r.Intreg("NRTURE_M5"),
+    };
+}
+
+/// <summary>Plafonări de sume brute pe perioade. Fișier: <c>Data/Model/Plafonari.dbf</c>.</summary>
+public sealed partial record Plafonari
+{
+    public const string CaleRelativa = "Data/Model/Plafonari.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C75</summary>
+    public string TIPUID { get; init; } = "";
+    /// <summary>C75</summary>
+    public string UNIQUEID { get; init; } = "";
+    /// <summary>C200</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>D8</summary>
+    public DateOnly? DATASTART { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? DATAEND { get; init; }
+    /// <summary>N13.2</summary>
+    public decimal SUMABRUTA { get; init; }
+
+    public static Plafonari Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        TIPUID = r.Text("TIPUID"),
+        UNIQUEID = r.Text("UNIQUEID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        DATASTART = r.Data("DATASTART"),
+        DATAEND = r.Data("DATAEND"),
+        SUMABRUTA = r.Numar("SUMABRUTA"),
+    };
+}
+
+/// <summary>Legătura plafonare – spor. Fișier: <c>Data/Model/Plafonari_Cataloage.dbf</c>.</summary>
+public sealed partial record PlafonariCataloage
+{
+    public const string CaleRelativa = "Data/Model/Plafonari_Cataloage.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>I4</summary>
+    public int PLAFONID { get; init; }
+    /// <summary>I4</summary>
+    public int CATALOGID { get; init; }
+
+    public static PlafonariCataloage Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        PLAFONID = r.Intreg("PLAFONID"),
+        CATALOGID = r.Intreg("CATALOGID"),
+    };
+}
+
+/// <summary>Configurări suplimentare ale sporurilor (ex. anulare de sporul Covid). Fișier: <c>Data/Model/Sporuri_Config.dbf</c>.</summary>
+public sealed partial record SporuriConfig
+{
+    public const string CaleRelativa = "Data/Model/Sporuri_Config.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>I4</summary>
+    public int SPORID { get; init; }
+    /// <summary>C100</summary>
+    public string UNIQUEID { get; init; } = "";
+    /// <summary>I4</summary>
+    public int NVALOARE { get; init; }
+    /// <summary>C200</summary>
+    public string CVALOARE { get; init; } = "";
+
+    public static SporuriConfig Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        SPORID = r.Intreg("SPORID"),
+        UNIQUEID = r.Text("UNIQUEID"),
+        NVALOARE = r.Intreg("NVALOARE"),
+        CVALOARE = r.Text("CVALOARE"),
+    };
+}
+
+/// <summary>Fișele lunilor închise (o linie pe marcă și lună). Fișier: <c>Data/Model/istoric.dbf</c>.</summary>
+public sealed partial record Istoric
+{
+    public const string CaleRelativa = "Data/Model/istoric.dbf";
+
+    /// <summary>C6</summary>
+    public string LUNA { get; init; } = "";
+    /// <summary>N10; în codul FoxPro: <c>orelucratoare</c></summary>
+    public decimal ORELUCRATO { get; init; }
+    /// <summary>N10</summary>
+    public long MARCA { get; init; }
+    /// <summary>C25</summary>
+    public string NUME { get; init; } = "";
+    /// <summary>C25</summary>
+    public string PRENUME { get; init; } = "";
+    /// <summary>C10</summary>
+    public string CARNETMUNC { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool ANTECEDENT { get; init; }
+    /// <summary>C30</summary>
+    public string NUME_TATA { get; init; } = "";
+    /// <summary>C30</summary>
+    public string NUME_MAMA { get; init; } = "";
+    /// <summary>C1</summary>
+    public string SEX { get; init; } = "";
+    /// <summary>C200</summary>
+    public string DOM_STABIL { get; init; } = "";
+    /// <summary>C200</summary>
+    public string DOM_FLOT { get; init; } = "";
+    /// <summary>C12</summary>
+    public string STARE_CIVI { get; init; } = "";
+    /// <summary>C30</summary>
+    public string NUME_SOT { get; init; } = "";
+    /// <summary>C20</summary>
+    public string CETATENIE { get; init; } = "";
+    /// <summary>C20</summary>
+    public string NATIONALIT { get; init; } = "";
+    /// <summary>C10</summary>
+    public string MOD_DE_ANG { get; init; } = "";
+    /// <summary>C35</summary>
+    public string UNITATE_PR { get; init; } = "";
+    /// <summary>C12</summary>
+    public string COD_FISCAL { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool REANGAJAT { get; init; }
+    /// <summary>L1</summary>
+    public bool ANGAJAT_CO { get; init; }
+    /// <summary>L1</summary>
+    public bool ANGAJAT_RE { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? DATA_INTRA { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? DATA_INCET { get; init; }
+    /// <summary>C35</summary>
+    public string MOTIV { get; init; } = "";
+    /// <summary>C50</summary>
+    public string UNITATE_PL { get; init; } = "";
+    /// <summary>C10</summary>
+    public string COD_FISCA2 { get; init; } = "";
+    /// <summary>C35</summary>
+    public string ACT_PLECAR { get; init; } = "";
+    /// <summary>N13</summary>
+    public decimal CNP { get; init; }
+    /// <summary>C10</summary>
+    public string SERIABI { get; init; } = "";
+    /// <summary>C35</summary>
+    public string BIELIBERAT { get; init; } = "";
+    /// <summary>D8</summary>
+    public DateOnly? BIDATA { get; init; }
+    /// <summary>C8</summary>
+    public string GRSANG { get; init; } = "";
+    /// <summary>D8</summary>
+    public DateOnly? INCORP { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? VATRA { get; init; }
+    /// <summary>C12</summary>
+    public string COD_LIVRET { get; init; } = "";
+    /// <summary>D8</summary>
+    public DateOnly? DATA_LIVR { get; init; }
+    /// <summary>C8</summary>
+    public string UM { get; init; } = "";
+    /// <summary>C25</summary>
+    public string SPECIALIT { get; init; } = "";
+    /// <summary>C25</summary>
+    public string GRAD { get; init; } = "";
+    /// <summary>N10</summary>
+    public decimal CAT_IMP { get; init; }
+    /// <summary>N2</summary>
+    public decimal VECH_ANI { get; init; }
+    /// <summary>N2</summary>
+    public decimal VECH_LUNI { get; init; }
+    /// <summary>N2</summary>
+    public decimal VECH_ZILE { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? DATA_NAST { get; init; }
+    /// <summary>C50</summary>
+    public string LOC_NAST { get; init; } = "";
+    /// <summary>C25</summary>
+    public string JUD_NAST { get; init; } = "";
+    /// <summary>N2</summary>
+    public decimal FID_ANI { get; init; }
+    /// <summary>N2</summary>
+    public decimal FID_LUNI { get; init; }
+    /// <summary>N2</summary>
+    public decimal FID_ZILE { get; init; }
+    /// <summary>N2</summary>
+    public decimal SPVPROC { get; init; }
+    /// <summary>C25</summary>
+    public string PRENUME2 { get; init; } = "";
+    /// <summary>N4.2</summary>
+    public decimal CAS_SOC { get; init; }
+    /// <summary>N1</summary>
+    public decimal VEC_SUPL { get; init; }
+    /// <summary>C50</summary>
+    public string FUNCANG { get; init; } = "";
+    /// <summary>N10</summary>
+    public decimal NRCONTRACT { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? DATACONTRA { get; init; }
+    /// <summary>C20</summary>
+    public string TIPCONTRAC { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool CUMULFUNCT { get; init; }
+    /// <summary>C50</summary>
+    public string REGLUCDESC { get; init; } = "";
+    /// <summary>N4.1</summary>
+    public decimal OREREGLUC { get; init; }
+    /// <summary>L1</summary>
+    public bool SAL_8_ORE { get; init; }
+    /// <summary>N10</summary>
+    public long IDREGLUC { get; init; }
+    /// <summary>N10</summary>
+    public decimal SALTARIFAR { get; init; }
+    /// <summary>N10</summary>
+    public decimal SALNET { get; init; }
+    /// <summary>N10</summary>
+    public long IDLOCM { get; init; }
+    /// <summary>C50</summary>
+    public string DENLOCM { get; init; } = "";
+    /// <summary>D8</summary>
+    public DateOnly? DATAINCETA { get; init; }
+    /// <summary>N5.1</summary>
+    public decimal ORESD { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORES50 { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORES100 { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORENOAPTE { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORECM { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORECO { get; init; }
+    /// <summary>N3</summary>
+    public decimal OREABS { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORELUCRATE { get; init; }
+    /// <summary>N10</summary>
+    public decimal INDCOND { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPORMUNC { get; init; }
+    /// <summary>N10</summary>
+    public decimal SALMERIT { get; init; }
+    /// <summary>N10</summary>
+    public decimal SALBAZA { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPORPER { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPORINCPS { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPORNEV { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMASD { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPORVEC { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPORTURE { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPOR2 { get; init; }
+    /// <summary>N10</summary>
+    public decimal INDCO { get; init; }
+    /// <summary>N10</summary>
+    public decimal TOTALCM { get; init; }
+    /// <summary>N10</summary>
+    public decimal CMSOC { get; init; }
+    /// <summary>N10</summary>
+    public decimal TOTALSAL { get; init; }
+    /// <summary>N10</summary>
+    public decimal CMASIG { get; init; }
+    /// <summary>N10</summary>
+    public decimal VENITBRUT { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMA7 { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMA5 { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMA1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal VENITNET { get; init; }
+    /// <summary>N10</summary>
+    public decimal DEDPERS { get; init; }
+    /// <summary>N10</summary>
+    public decimal DEDSUPL { get; init; }
+    /// <summary>N10</summary>
+    public decimal BAZAIMP { get; init; }
+    /// <summary>N10</summary>
+    public decimal IMPOZIT { get; init; }
+    /// <summary>N10</summary>
+    public decimal SALNETREAL { get; init; }
+    /// <summary>N10</summary>
+    public decimal AVANS { get; init; }
+    /// <summary>N10</summary>
+    public decimal AVANSCO { get; init; }
+    /// <summary>N10</summary>
+    public decimal RESTPLATA { get; init; }
+    /// <summary>N10</summary>
+    public decimal IMPBONURI { get; init; }
+    /// <summary>N10</summary>
+    public decimal OREN1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal TURE1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal VECHIME1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal INDCO1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal CMSOC1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal VENBRFS1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal CMASIG1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal VENBR1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMA71 { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMA51 { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMA11 { get; init; }
+    /// <summary>N10</summary>
+    public decimal VENNET1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMAIMP1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal IMPOZIT1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal SALNET1 { get; init; }
+    /// <summary>N3</summary>
+    public decimal OREPREAV { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORECMSOC { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORECMASIG { get; init; }
+    /// <summary>C3</summary>
+    public string ORDLOCM { get; init; } = "";
+    /// <summary>N3</summary>
+    public decimal PRINDCOND { get; init; }
+    /// <summary>N3</summary>
+    public decimal PRSALMERIT { get; init; }
+    /// <summary>N10.2</summary>
+    public decimal SALARIUZI { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMANOAPTE { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPOR21 { get; init; }
+    /// <summary>N2</summary>
+    public decimal ORD_FUNC { get; init; }
+    /// <summary>N2</summary>
+    public decimal ORE_CMFP { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORECUMFUNC { get; init; }
+    /// <summary>N10</summary>
+    public decimal SALCUMFUNC { get; init; }
+    /// <summary>N10</summary>
+    public decimal SBCUMFUNC { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPPERCF { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPINCPSCF { get; init; }
+    /// <summary>N10</summary>
+    public decimal VENBCF { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMA7CF { get; init; }
+    /// <summary>N10</summary>
+    public decimal BZIMPCF { get; init; }
+    /// <summary>N10</summary>
+    public decimal VENNETCF { get; init; }
+    /// <summary>N10</summary>
+    public decimal RETINERI { get; init; }
+    /// <summary>N2</summary>
+    public decimal ZCMAVANS { get; init; }
+    /// <summary>N2</summary>
+    public decimal ZCOAVANS { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORE150 { get; init; }
+    /// <summary>N3</summary>
+    public decimal ORE200 { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMORESUP { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMATITLU { get; init; }
+    /// <summary>N10</summary>
+    public decimal CONC_COPIL { get; init; }
+    /// <summary>N1</summary>
+    public decimal ERA_IN_CON { get; init; }
+    /// <summary>L1</summary>
+    public bool CARD { get; init; }
+    /// <summary>N10</summary>
+    public decimal SUMACARD { get; init; }
+    /// <summary>N10</summary>
+    public decimal PRIMA2 { get; init; }
+    /// <summary>N10</summary>
+    public decimal BAZASOM { get; init; }
+    /// <summary>C20</summary>
+    public string NRCARD { get; init; } = "";
+    /// <summary>C50</summary>
+    public string BANCA { get; init; } = "";
+    /// <summary>N1</summary>
+    public decimal NCALCIMP { get; init; }
+    /// <summary>N1</summary>
+    public decimal NFARA6 { get; init; }
+    /// <summary>N10</summary>
+    public decimal NMEDIA6 { get; init; }
+    /// <summary>C10</summary>
+    public string IDLM_PAR { get; init; } = "";
+    /// <summary>N3</summary>
+    public decimal ORE300 { get; init; }
+    /// <summary>N10</summary>
+    public decimal PRIME { get; init; }
+    /// <summary>N10</summary>
+    public decimal IMPOZITCM { get; init; }
+    /// <summary>N2</summary>
+    public decimal ZILECMCOPI { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPORCFP { get; init; }
+    /// <summary>C10</summary>
+    public string CASAASIGUR { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool PENSIONAR { get; init; }
+    /// <summary>I4</summary>
+    public int PERS_INTRE { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPOR11 { get; init; }
+    /// <summary>N10</summary>
+    public decimal SPOR22 { get; init; }
+    /// <summary>N10</summary>
+    public decimal PREMII { get; init; }
+    /// <summary>N10</summary>
+    public decimal DIFERENTE { get; init; }
+    /// <summary>N3</summary>
+    public decimal ZABSNEM { get; init; }
+    /// <summary>N2</summary>
+    public decimal CIC { get; init; }
+    /// <summary>N10</summary>
+    public decimal SALBAZAZL { get; init; }
+    /// <summary>N10</summary>
+    public decimal VENITBRUT1 { get; init; }
+    /// <summary>N10</summary>
+    public decimal VALORE150 { get; init; }
+    /// <summary>N10</summary>
+    public decimal VALORE200 { get; init; }
+    /// <summary>N10</summary>
+    public decimal VALORE300 { get; init; }
+    /// <summary>N10</summary>
+    public decimal ZILELUCRAT { get; init; }
+    /// <summary>C25</summary>
+    public string OFPOSTAL { get; init; } = "";
+    /// <summary>C100</summary>
+    public string INSPECTOR { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool RATB { get; init; }
+    /// <summary>L1</summary>
+    public bool METROU { get; init; }
+    /// <summary>L1</summary>
+    public bool TELEFON { get; init; }
+    /// <summary>L1</summary>
+    public bool RADIO { get; init; }
+    /// <summary>L1</summary>
+    public bool TV { get; init; }
+    /// <summary>L1</summary>
+    public bool TAXE_VAMA { get; init; }
+    /// <summary>C25</summary>
+    public string NR_LEGIT { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool BILETE { get; init; }
+    /// <summary>L1</summary>
+    public bool ARE_DREPT { get; init; }
+    /// <summary>L1</summary>
+    public bool A_PRIMIT { get; init; }
+    /// <summary>L1</summary>
+    public bool NEPRIMIT { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? OLD_DATACM { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? OLD_DATASF { get; init; }
+    /// <summary>C50</summary>
+    public string STRADA { get; init; } = "";
+    /// <summary>C25</summary>
+    public string NR { get; init; } = "";
+    /// <summary>C25</summary>
+    public string BLOC { get; init; } = "";
+    /// <summary>C25</summary>
+    public string SCARA { get; init; } = "";
+    /// <summary>C25</summary>
+    public string ETAJ { get; init; } = "";
+    /// <summary>C25</summary>
+    public string AP { get; init; } = "";
+    /// <summary>C25</summary>
+    public string LOC { get; init; } = "";
+    /// <summary>C25</summary>
+    public string JUDET { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool ACTIV { get; init; }
+    /// <summary>L1</summary>
+    public bool FUNCTIONAR { get; init; }
+    /// <summary>N18.3</summary>
+    public decimal SALINCADRA { get; init; }
+    /// <summary>N3</summary>
+    public decimal OREPEN { get; init; }
+    /// <summary>N18.3</summary>
+    public decimal SUMAPEN { get; init; }
+    /// <summary>N10</summary>
+    public decimal PRIMAV { get; init; }
+    /// <summary>C15</summary>
+    public string SURSA_FIN { get; init; } = "";
+    /// <summary>C25</summary>
+    public string OLD_MARCA { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool TEMPORAR { get; init; }
+    /// <summary>C25</summary>
+    public string NUME_ANT { get; init; } = "";
+    /// <summary>C5</summary>
+    public string INITIALA { get; init; } = "";
+    /// <summary>C2</summary>
+    public string HANDICAP { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool PENS_CAS { get; init; }
+    /// <summary>N10</summary>
+    public decimal R_SINDIC { get; init; }
+    /// <summary>L1</summary>
+    public bool MSINDICAT { get; init; }
+    /// <summary>N6.2</summary>
+    public decimal SP_15_PROC { get; init; }
+    /// <summary>N10</summary>
+    public decimal SP_15_VAL { get; init; }
+    /// <summary>N10</summary>
+    public decimal VAL_CE { get; init; }
+    /// <summary>N2</summary>
+    public decimal ORE_CE { get; init; }
+    /// <summary>N10</summary>
+    public decimal CO_PLATIT { get; init; }
+    /// <summary>L1</summary>
+    public bool RECALCUL { get; init; }
+    /// <summary>N10</summary>
+    public decimal OLD_SUMACA { get; init; }
+    /// <summary>N10</summary>
+    public decimal OLD_RESTPL { get; init; }
+    /// <summary>I4</summary>
+    public int ID_STR { get; init; }
+    /// <summary>N10</summary>
+    public decimal BONURI_MAS { get; init; }
+    /// <summary>L1</summary>
+    public bool FARA_BONUR { get; init; }
+    /// <summary>L1</summary>
+    public bool CUMUL_FUNC { get; init; }
+    /// <summary>L1</summary>
+    public bool CADRU_UNIV { get; init; }
+    /// <summary>N10</summary>
+    public decimal OREDUBLE { get; init; }
+    /// <summary>N10</summary>
+    public decimal VALDUBLE { get; init; }
+    /// <summary>N10</summary>
+    public decimal CO_REZIDEN { get; init; }
+    /// <summary>N10</summary>
+    public decimal DIF_TAXE { get; init; }
+    /// <summary>N10</summary>
+    public long ID_INLOCUI { get; init; }
+    /// <summary>N10</summary>
+    public long ID_SINDICA { get; init; }
+    /// <summary>N10</summary>
+    public decimal DREPT_BONU { get; init; }
+    /// <summary>N10</summary>
+    public decimal DECES { get; init; }
+    /// <summary>N10</summary>
+    public decimal DIFCMSOC { get; init; }
+    /// <summary>N10</summary>
+    public decimal DIFCMASIG { get; init; }
+    /// <summary>N10</summary>
+    public decimal FARACASS { get; init; }
+    /// <summary>N10</summary>
+    public decimal NRBONURI { get; init; }
+    /// <summary>N10</summary>
+    public decimal VALBONURI { get; init; }
+    /// <summary>N10</summary>
+    public decimal IMPBMSUPL { get; init; }
+    /// <summary>I4</summary>
+    public int ZICM_COD10 { get; init; }
+    /// <summary>I4</summary>
+    public int ORE_COZLCS { get; init; }
+    /// <summary>I4</summary>
+    public int VAL_COZLCS { get; init; }
+
+    public static Istoric Din(DbfRand r) => new()
+    {
+        LUNA = r.Text("LUNA"),
+        ORELUCRATO = r.Numar("ORELUCRATO"),
+        MARCA = r.Intreg64("MARCA"),
+        NUME = r.Text("NUME"),
+        PRENUME = r.Text("PRENUME"),
+        CARNETMUNC = r.Text("CARNETMUNC"),
+        ANTECEDENT = r.Logic("ANTECEDENT"),
+        NUME_TATA = r.Text("NUME_TATA"),
+        NUME_MAMA = r.Text("NUME_MAMA"),
+        SEX = r.Text("SEX"),
+        DOM_STABIL = r.Text("DOM_STABIL"),
+        DOM_FLOT = r.Text("DOM_FLOT"),
+        STARE_CIVI = r.Text("STARE_CIVI"),
+        NUME_SOT = r.Text("NUME_SOT"),
+        CETATENIE = r.Text("CETATENIE"),
+        NATIONALIT = r.Text("NATIONALIT"),
+        MOD_DE_ANG = r.Text("MOD_DE_ANG"),
+        UNITATE_PR = r.Text("UNITATE_PR"),
+        COD_FISCAL = r.Text("COD_FISCAL"),
+        REANGAJAT = r.Logic("REANGAJAT"),
+        ANGAJAT_CO = r.Logic("ANGAJAT_CO"),
+        ANGAJAT_RE = r.Logic("ANGAJAT_RE"),
+        DATA_INTRA = r.Data("DATA_INTRA"),
+        DATA_INCET = r.Data("DATA_INCET"),
+        MOTIV = r.Text("MOTIV"),
+        UNITATE_PL = r.Text("UNITATE_PL"),
+        COD_FISCA2 = r.Text("COD_FISCA2"),
+        ACT_PLECAR = r.Text("ACT_PLECAR"),
+        CNP = r.Numar("CNP"),
+        SERIABI = r.Text("SERIABI"),
+        BIELIBERAT = r.Text("BIELIBERAT"),
+        BIDATA = r.Data("BIDATA"),
+        GRSANG = r.Text("GRSANG"),
+        INCORP = r.Data("INCORP"),
+        VATRA = r.Data("VATRA"),
+        COD_LIVRET = r.Text("COD_LIVRET"),
+        DATA_LIVR = r.Data("DATA_LIVR"),
+        UM = r.Text("UM"),
+        SPECIALIT = r.Text("SPECIALIT"),
+        GRAD = r.Text("GRAD"),
+        CAT_IMP = r.Numar("CAT_IMP"),
+        VECH_ANI = r.Numar("VECH_ANI"),
+        VECH_LUNI = r.Numar("VECH_LUNI"),
+        VECH_ZILE = r.Numar("VECH_ZILE"),
+        DATA_NAST = r.Data("DATA_NAST"),
+        LOC_NAST = r.Text("LOC_NAST"),
+        JUD_NAST = r.Text("JUD_NAST"),
+        FID_ANI = r.Numar("FID_ANI"),
+        FID_LUNI = r.Numar("FID_LUNI"),
+        FID_ZILE = r.Numar("FID_ZILE"),
+        SPVPROC = r.Numar("SPVPROC"),
+        PRENUME2 = r.Text("PRENUME2"),
+        CAS_SOC = r.Numar("CAS_SOC"),
+        VEC_SUPL = r.Numar("VEC_SUPL"),
+        FUNCANG = r.Text("FUNCANG"),
+        NRCONTRACT = r.Numar("NRCONTRACT"),
+        DATACONTRA = r.Data("DATACONTRA"),
+        TIPCONTRAC = r.Text("TIPCONTRAC"),
+        CUMULFUNCT = r.Logic("CUMULFUNCT"),
+        REGLUCDESC = r.Text("REGLUCDESC"),
+        OREREGLUC = r.Numar("OREREGLUC"),
+        SAL_8_ORE = r.Logic("SAL_8_ORE"),
+        IDREGLUC = r.Intreg64("IDREGLUC"),
+        SALTARIFAR = r.Numar("SALTARIFAR"),
+        SALNET = r.Numar("SALNET"),
+        IDLOCM = r.Intreg64("IDLOCM"),
+        DENLOCM = r.Text("DENLOCM"),
+        DATAINCETA = r.Data("DATAINCETA"),
+        ORESD = r.Numar("ORESD"),
+        ORES50 = r.Numar("ORES50"),
+        ORES100 = r.Numar("ORES100"),
+        ORENOAPTE = r.Numar("ORENOAPTE"),
+        ORECM = r.Numar("ORECM"),
+        ORECO = r.Numar("ORECO"),
+        OREABS = r.Numar("OREABS"),
+        ORELUCRATE = r.Numar("ORELUCRATE"),
+        INDCOND = r.Numar("INDCOND"),
+        SPORMUNC = r.Numar("SPORMUNC"),
+        SALMERIT = r.Numar("SALMERIT"),
+        SALBAZA = r.Numar("SALBAZA"),
+        SPORPER = r.Numar("SPORPER"),
+        SPORINCPS = r.Numar("SPORINCPS"),
+        SPORNEV = r.Numar("SPORNEV"),
+        SUMASD = r.Numar("SUMASD"),
+        SPORVEC = r.Numar("SPORVEC"),
+        SPORTURE = r.Numar("SPORTURE"),
+        SPOR2 = r.Numar("SPOR2"),
+        INDCO = r.Numar("INDCO"),
+        TOTALCM = r.Numar("TOTALCM"),
+        CMSOC = r.Numar("CMSOC"),
+        TOTALSAL = r.Numar("TOTALSAL"),
+        CMASIG = r.Numar("CMASIG"),
+        VENITBRUT = r.Numar("VENITBRUT"),
+        SUMA7 = r.Numar("SUMA7"),
+        SUMA5 = r.Numar("SUMA5"),
+        SUMA1 = r.Numar("SUMA1"),
+        VENITNET = r.Numar("VENITNET"),
+        DEDPERS = r.Numar("DEDPERS"),
+        DEDSUPL = r.Numar("DEDSUPL"),
+        BAZAIMP = r.Numar("BAZAIMP"),
+        IMPOZIT = r.Numar("IMPOZIT"),
+        SALNETREAL = r.Numar("SALNETREAL"),
+        AVANS = r.Numar("AVANS"),
+        AVANSCO = r.Numar("AVANSCO"),
+        RESTPLATA = r.Numar("RESTPLATA"),
+        IMPBONURI = r.Numar("IMPBONURI"),
+        OREN1 = r.Numar("OREN1"),
+        TURE1 = r.Numar("TURE1"),
+        VECHIME1 = r.Numar("VECHIME1"),
+        INDCO1 = r.Numar("INDCO1"),
+        CMSOC1 = r.Numar("CMSOC1"),
+        VENBRFS1 = r.Numar("VENBRFS1"),
+        CMASIG1 = r.Numar("CMASIG1"),
+        VENBR1 = r.Numar("VENBR1"),
+        SUMA71 = r.Numar("SUMA71"),
+        SUMA51 = r.Numar("SUMA51"),
+        SUMA11 = r.Numar("SUMA11"),
+        VENNET1 = r.Numar("VENNET1"),
+        SUMAIMP1 = r.Numar("SUMAIMP1"),
+        IMPOZIT1 = r.Numar("IMPOZIT1"),
+        SALNET1 = r.Numar("SALNET1"),
+        OREPREAV = r.Numar("OREPREAV"),
+        ORECMSOC = r.Numar("ORECMSOC"),
+        ORECMASIG = r.Numar("ORECMASIG"),
+        ORDLOCM = r.Text("ORDLOCM"),
+        PRINDCOND = r.Numar("PRINDCOND"),
+        PRSALMERIT = r.Numar("PRSALMERIT"),
+        SALARIUZI = r.Numar("SALARIUZI"),
+        SUMANOAPTE = r.Numar("SUMANOAPTE"),
+        SPOR21 = r.Numar("SPOR21"),
+        ORD_FUNC = r.Numar("ORD_FUNC"),
+        ORE_CMFP = r.Numar("ORE_CMFP"),
+        ORECUMFUNC = r.Numar("ORECUMFUNC"),
+        SALCUMFUNC = r.Numar("SALCUMFUNC"),
+        SBCUMFUNC = r.Numar("SBCUMFUNC"),
+        SPPERCF = r.Numar("SPPERCF"),
+        SPINCPSCF = r.Numar("SPINCPSCF"),
+        VENBCF = r.Numar("VENBCF"),
+        SUMA7CF = r.Numar("SUMA7CF"),
+        BZIMPCF = r.Numar("BZIMPCF"),
+        VENNETCF = r.Numar("VENNETCF"),
+        RETINERI = r.Numar("RETINERI"),
+        ZCMAVANS = r.Numar("ZCMAVANS"),
+        ZCOAVANS = r.Numar("ZCOAVANS"),
+        ORE150 = r.Numar("ORE150"),
+        ORE200 = r.Numar("ORE200"),
+        SUMORESUP = r.Numar("SUMORESUP"),
+        SUMATITLU = r.Numar("SUMATITLU"),
+        CONC_COPIL = r.Numar("CONC_COPIL"),
+        ERA_IN_CON = r.Numar("ERA_IN_CON"),
+        CARD = r.Logic("CARD"),
+        SUMACARD = r.Numar("SUMACARD"),
+        PRIMA2 = r.Numar("PRIMA2"),
+        BAZASOM = r.Numar("BAZASOM"),
+        NRCARD = r.Text("NRCARD"),
+        BANCA = r.Text("BANCA"),
+        NCALCIMP = r.Numar("NCALCIMP"),
+        NFARA6 = r.Numar("NFARA6"),
+        NMEDIA6 = r.Numar("NMEDIA6"),
+        IDLM_PAR = r.Text("IDLM_PAR"),
+        ORE300 = r.Numar("ORE300"),
+        PRIME = r.Numar("PRIME"),
+        IMPOZITCM = r.Numar("IMPOZITCM"),
+        ZILECMCOPI = r.Numar("ZILECMCOPI"),
+        SPORCFP = r.Numar("SPORCFP"),
+        CASAASIGUR = r.Text("CASAASIGUR"),
+        PENSIONAR = r.Logic("PENSIONAR"),
+        PERS_INTRE = r.Intreg("PERS_INTRE"),
+        SPOR11 = r.Numar("SPOR11"),
+        SPOR22 = r.Numar("SPOR22"),
+        PREMII = r.Numar("PREMII"),
+        DIFERENTE = r.Numar("DIFERENTE"),
+        ZABSNEM = r.Numar("ZABSNEM"),
+        CIC = r.Numar("CIC"),
+        SALBAZAZL = r.Numar("SALBAZAZL"),
+        VENITBRUT1 = r.Numar("VENITBRUT1"),
+        VALORE150 = r.Numar("VALORE150"),
+        VALORE200 = r.Numar("VALORE200"),
+        VALORE300 = r.Numar("VALORE300"),
+        ZILELUCRAT = r.Numar("ZILELUCRAT"),
+        OFPOSTAL = r.Text("OFPOSTAL"),
+        INSPECTOR = r.Text("INSPECTOR"),
+        RATB = r.Logic("RATB"),
+        METROU = r.Logic("METROU"),
+        TELEFON = r.Logic("TELEFON"),
+        RADIO = r.Logic("RADIO"),
+        TV = r.Logic("TV"),
+        TAXE_VAMA = r.Logic("TAXE_VAMA"),
+        NR_LEGIT = r.Text("NR_LEGIT"),
+        BILETE = r.Logic("BILETE"),
+        ARE_DREPT = r.Logic("ARE_DREPT"),
+        A_PRIMIT = r.Logic("A_PRIMIT"),
+        NEPRIMIT = r.Logic("NEPRIMIT"),
+        OLD_DATACM = r.Data("OLD_DATACM"),
+        OLD_DATASF = r.Data("OLD_DATASF"),
+        STRADA = r.Text("STRADA"),
+        NR = r.Text("NR"),
+        BLOC = r.Text("BLOC"),
+        SCARA = r.Text("SCARA"),
+        ETAJ = r.Text("ETAJ"),
+        AP = r.Text("AP"),
+        LOC = r.Text("LOC"),
+        JUDET = r.Text("JUDET"),
+        ACTIV = r.Logic("ACTIV"),
+        FUNCTIONAR = r.Logic("FUNCTIONAR"),
+        SALINCADRA = r.Numar("SALINCADRA"),
+        OREPEN = r.Numar("OREPEN"),
+        SUMAPEN = r.Numar("SUMAPEN"),
+        PRIMAV = r.Numar("PRIMAV"),
+        SURSA_FIN = r.Text("SURSA_FIN"),
+        OLD_MARCA = r.Text("OLD_MARCA"),
+        TEMPORAR = r.Logic("TEMPORAR"),
+        NUME_ANT = r.Text("NUME_ANT"),
+        INITIALA = r.Text("INITIALA"),
+        HANDICAP = r.Text("HANDICAP"),
+        PENS_CAS = r.Logic("PENS_CAS"),
+        R_SINDIC = r.Numar("R_SINDIC"),
+        MSINDICAT = r.Logic("MSINDICAT"),
+        SP_15_PROC = r.Numar("SP_15_PROC"),
+        SP_15_VAL = r.Numar("SP_15_VAL"),
+        VAL_CE = r.Numar("VAL_CE"),
+        ORE_CE = r.Numar("ORE_CE"),
+        CO_PLATIT = r.Numar("CO_PLATIT"),
+        RECALCUL = r.Logic("RECALCUL"),
+        OLD_SUMACA = r.Numar("OLD_SUMACA"),
+        OLD_RESTPL = r.Numar("OLD_RESTPL"),
+        ID_STR = r.Intreg("ID_STR"),
+        BONURI_MAS = r.Numar("BONURI_MAS"),
+        FARA_BONUR = r.Logic("FARA_BONUR"),
+        CUMUL_FUNC = r.Logic("CUMUL_FUNC"),
+        CADRU_UNIV = r.Logic("CADRU_UNIV"),
+        OREDUBLE = r.Numar("OREDUBLE"),
+        VALDUBLE = r.Numar("VALDUBLE"),
+        CO_REZIDEN = r.Numar("CO_REZIDEN"),
+        DIF_TAXE = r.Numar("DIF_TAXE"),
+        ID_INLOCUI = r.Intreg64("ID_INLOCUI"),
+        ID_SINDICA = r.Intreg64("ID_SINDICA"),
+        DREPT_BONU = r.Numar("DREPT_BONU"),
+        DECES = r.Numar("DECES"),
+        DIFCMSOC = r.Numar("DIFCMSOC"),
+        DIFCMASIG = r.Numar("DIFCMASIG"),
+        FARACASS = r.Numar("FARACASS"),
+        NRBONURI = r.Numar("NRBONURI"),
+        VALBONURI = r.Numar("VALBONURI"),
+        IMPBMSUPL = r.Numar("IMPBMSUPL"),
+        ZICM_COD10 = r.Intreg("ZICM_COD10"),
+        ORE_COZLCS = r.Intreg("ORE_COZLCS"),
+        VAL_COZLCS = r.Intreg("VAL_COZLCS"),
+    };
+}

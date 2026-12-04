@@ -40,6 +40,13 @@ TABELE = [
     ("Grilaimp", "Data/Model/grilaimp.dbf", "Grila de impozitare."),
     ("Inchlun", "Inchlun.dbf", "Lunile de lucru; ultima înregistrare e luna curentă."),
     ("Zile", "zile.dbf", "Calendarul: pentru fiecare lună, ZI1..ZI31 = ziua e lucrătoare."),
+    ("Concedii", "Data/Model/concedii.dbf", "Nomenclatorul de concedii (tip, plătit)."),
+    ("ConcediiTip", "Data/Model/concedii_tip.dbf", "Tipurile de concedii (Odihna, Evenimente, FaraPlata, ZiLiberCopilSc)."),
+    ("PrimeAng", "Data/Model/primeang.dbf", "Primele acordate angajaților, pe dată."),
+    ("Plafonari", "Data/Model/Plafonari.dbf", "Plafonări de sume brute pe perioade."),
+    ("PlafonariCataloage", "Data/Model/Plafonari_Cataloage.dbf", "Legătura plafonare – spor."),
+    ("SporuriConfig", "Data/Model/Sporuri_Config.dbf", "Configurări suplimentare ale sporurilor (ex. anulare de sporul Covid)."),
+    ("Istoric", "Data/Model/istoric.dbf", "Fișele lunilor închise (o linie pe marcă și lună)."),
 ]
 
 # Numele lungi din luna.dbc, folosite în codul FoxPro (în DBF sunt tăiate la 10 caractere).
@@ -49,6 +56,7 @@ NUME_LUNGI = {
                 "casaasigurari", "pers_intretinere", "salincadrare", "bonuri_masa", "fara_bonuri", "cumul_functii",
                 "co_rezidenti", "id_inlocuitor", "id_sindicat", "drept_bonuri"],
     "Concang": ["anul_trecut"],
+    "Istoric": ["orelucratoare"],
     "Concmang": ["inrtotalzile", "baza_calcul", "zile_baza_calc", "cuant_indemn", "tot_zi_lucr", "zile_ind_ang",
                  "suma_ind_ang", "zile_ind_bug", "suma_ind_bug", "zile_ind_fas", "suma_ind_fas"],
 }

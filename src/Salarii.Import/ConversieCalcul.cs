@@ -1,5 +1,6 @@
+using System.Globalization;
+using System.Reflection;
 using Salarii.Calcul;
-using Salarii.Calcul.SalariuBaza;
 using Salarii.Import.Tabele;
 
 namespace Salarii.Import;
@@ -29,13 +30,22 @@ public sealed class CalendarLegacy : ICalendarLucru
 /// </summary>
 public sealed class ConversieCalcul
 {
+    private static readonly PropertyInfo[] CampuriNumerice = typeof(Fispers).GetProperties()
+        .Where(p => p.PropertyType == typeof(decimal) || p.PropertyType == typeof(int) || p.PropertyType == typeof(long))
+        .ToArray();
+
     private readonly DateLegacy _date;
     private readonly ILookup<long, SalariiTarifare> _salarii;
     private readonly ILookup<long, Concang> _concedii;
     private readonly ILookup<long, Concmang> _cm;
     private readonly ILookup<long, OreSpeciale> _oreSpeciale;
     private readonly ILookup<long, Spang> _spang;
-    private readonly Dictionary<long, Sporuri> _sporuri;
+    private readonly ILookup<long, PrimeAng> _prime;
+    private readonly ILookup<long, Istoric> _istoric;
+    private readonly Dictionary<long, Sporuri> _sporuri = [];
+    private readonly Dictionary<long, Concedii> _nomenclatorConcedii = [];
+    private readonly Dictionary<int, ConcediiTip> _tipuriConcedii = [];
+    private readonly HashSet<long> _sporuriAnulateDeCovid;
 
     public ConversieCalcul(DateLegacy date)
     {
@@ -45,24 +55,35 @@ public sealed class ConversieCalcul
         _cm = date.Concmang.ToLookup(c => c.MARCA);
         _oreSpeciale = date.OreSpeciale.ToLookup(o => o.MARCA);
         _spang = date.Spang.ToLookup(s => s.MARCA);
-        _sporuri = [];
+        _prime = date.PrimeAng.ToLookup(p => p.MARCA);
+        _istoric = date.Istoric.ToLookup(i => i.MARCA);
         foreach (var s in date.Sporuri)
         {
             _sporuri.TryAdd(s.ID, s);
         }
-        Calendar = new CalendarLegacy(date.Zile);
-        GrilaVechime = date.Sporvec
-            .Select(v => new TransaVechime((int)v.DE_LA, (int)v.PANA_LA, v.PROCENT))
-            .ToList();
+        foreach (var c in date.Concedii)
+        {
+            _nomenclatorConcedii.TryAdd(c.ID, c);
+        }
+        foreach (var t in date.ConcediiTip)
+        {
+            _tipuriConcedii.TryAdd(t.IID, t);
+        }
+        _sporuriAnulateDeCovid = date.SporuriConfig
+            .Where(c => c.UNIQUEID.Trim() == "SporAnulatBySporCovid" && c.NVALOARE == 1)
+            .Select(c => (long)c.SPORID)
+            .ToHashSet();
+        Parametri = CreeazaParametri(date);
     }
 
-    public ICalendarLucru Calendar { get; }
-    public IReadOnlyList<TransaVechime> GrilaVechime { get; }
+    /// <summary>Parametrii lunii curente din copie (calendar, grilă, parlun, setări, plafonări).</summary>
+    public ParametriLuna Parametri { get; }
 
-    public IntrareSalariuBaza IntrareSalariuBaza(Fispers f)
+    public IntrareAngajat Intrare(Fispers f)
     {
         var luna = _date.LunaCurenta;
-        return new IntrareSalariuBaza
+        var cm = _cm[f.MARCA].ToList();
+        return new IntrareAngajat
         {
             Marca = f.MARCA,
             TipContract = f.TIPCONTRAC,
@@ -70,17 +91,59 @@ public sealed class ConversieCalcul
             VechimeAni = (int)f.VECH_ANI,
             DataAngajare = f.DATACONTRA,
             DataIncetare = f.DATAINCETA,
+            OreRegimLucru = f.OREREGLUC,
             SalariiTarifare = _salarii[f.MARCA].Select(s => new SalariuTarifar(s.DE_LA, s.PANA_LA, s.SALTARIFAR)).ToList(),
-            Concedii = _concedii[f.MARCA].Select(c => new Concediu(c.DE_LA, c.PANA_LA, (int)c.NRZILELUC)).ToList(),
-            ConcediiMedicale = _cm[f.MARCA]
+            Concedii = _concedii[f.MARCA].Select(Concediu).ToList(),
+            ConcediiMedicale = cm
                 .Where(c => ConcediuMedicalInLuna(c, luna))
                 .Select(c => new ConcediuMedical(c.DE_LA, c.PANA_LA, c.INRZILE, c.COD_INDEMN))
                 .ToList(),
+            AlteConcediiMedicale = cm
+                .Where(c => !ConcediuMedicalInLuna(c, luna))
+                .Select(c => new PerioadaDate(c.DE_LA, c.PANA_LA))
+                .ToList(),
             OreSpeciale = _oreSpeciale[f.MARCA]
-                .Select(o => new OreSpecialePerioada(o.DE_LA, o.PANA_LA, o.OREABS, o.Z_NELUCR))
+                .Select(o => new OreSpecialePerioada(o.DE_LA, o.PANA_LA, o.OREABS, o.Z_NELUCR)
+                {
+                    OreNoapte = o.ORENOAPTE,
+                    Ore150 = o.ORES150,
+                    Ore200 = o.ORES200,
+                    Ore300 = o.ORES300,
+                    OreDuble = o.OREDUBLE,
+                    ZileRepaos = o.ZILEREPAOS,
+                })
                 .ToList(),
             SporuriBaza = SporuriBaza(f.MARCA),
+            Sporuri = Sporuri(f.MARCA),
+            Prime = _prime[f.MARCA].Select(p => new Prima(p.DATA, p.VALOARE)).ToList(),
+            Istoric = _istoric[f.MARCA].Select(i => new LunaIstoric(i.LUNA, i.SALBAZA, i.ORELUCRATE)).ToList(),
+            ProcentSporSuplimentar = f.SP_15_PROC,
+            SporSuplimentarFix = f.SP_15_VAL1,
+            CoPlatit = f.CO_PLATIT,
+            Prima2 = f.PRIMA2,
+            Premii = f.PREMII,
+            Diferente = f.DIFERENTE,
+            CampuriFisa = CampuriNumerice.ToDictionary(p => p.Name, p => Convert.ToDecimal(p.GetValue(f), CultureInfo.InvariantCulture)),
         };
+    }
+
+    private Concediu Concediu(Concang c)
+    {
+        // FoxPro ~8822: concang LEFT JOIN concedii LEFT JOIN concedii_tip.
+        _nomenclatorConcedii.TryGetValue(c.ID, out var nomenclator);
+        var tip = TipConcediu.Altul;
+        if (nomenclator is not null && _tipuriConcedii.TryGetValue(nomenclator.TIP, out var t))
+        {
+            tip = t.TIP.Trim().ToLowerInvariant() switch
+            {
+                "odihna" => TipConcediu.Odihna,
+                "evenimente" => TipConcediu.Evenimente,
+                "faraplata" => TipConcediu.FaraPlata,
+                "zilibercopilsc" => TipConcediu.ZiLiberCopilScoala,
+                _ => TipConcediu.Altul,
+            };
+        }
+        return new Concediu(c.DE_LA, c.PANA_LA, (int)c.NRZILELUC, tip, nomenclator?.PLATIT);
     }
 
     /// <summary>
@@ -119,5 +182,136 @@ public sealed class ConversieCalcul
                 s.PANA_LA_DA));
         }
         return rezultat;
+    }
+
+    private List<SporAngajat> Sporuri(long marca)
+    {
+        // FoxPro ~3215: spang LEFT JOIN sporuri; un spor fără rând în nomenclator are tipul gol și nu trece filtrul.
+        var rezultat = new List<SporAngajat>();
+        foreach (var s in _spang[marca])
+        {
+            if (!_sporuri.TryGetValue(s.ID, out var spor) || spor.TIP is 4 or 6)
+            {
+                continue;
+            }
+            rezultat.Add(new SporAngajat
+            {
+                SporId = spor.ID,
+                Tip = (int)spor.TIP,
+                ModCalcul = spor.MODCALCUL,
+                Procent = spor.PROCENT,
+                Valoare = s.VALOARE,
+                NrOre = s.NRORE,
+                DeLa = s.DE_LA_DATA,
+                PanaLa = s.PANA_LA_DA,
+                Abreviere = spor.ABREVIERE,
+                IntraInSalariulDeBaza = spor.INTRASALBZ == 1,
+                AnulatDeSporCovid = _sporuriAnulateDeCovid.Contains(spor.ID),
+            });
+        }
+        return rezultat;
+    }
+
+    // ---------------------------------------------------------------- parametrii lunii
+
+    private static ParametriLuna CreeazaParametri(DateLegacy date)
+    {
+        var parlun = date.Parlun.LastOrDefault()
+            ?? throw new InvalidOperationException("parlun.dbf nu are niciun rând: lipsesc parametrii lunii.");
+        var plafonari = date.Plafonari.ToDictionary(p => p.IID);
+        return new ParametriLuna
+        {
+            Luna = date.LunaCurenta,
+            Calendar = new CalendarLegacy(date.Zile),
+            GrilaVechime = date.Sporvec.Select(v => new TransaVechime((int)v.DE_LA, (int)v.PANA_LA, v.PROCENT)).ToList(),
+            ProcentSporNoapte = parlun.SPORNOAPTE,
+            SalariuMediu = parlun.SALMED,
+            // Plafonari_Cataloage LEFT JOIN Plafonari, cu condiții pe Plafonari: practic doar legăturile valide.
+            PlafonariSporuri = date.PlafonariCataloage
+                .Where(c => plafonari.ContainsKey(c.PLAFONID))
+                .Select(c => (Legatura: c, Plafon: plafonari[c.PLAFONID]))
+                .Select(x => new PlafonareSpor(x.Legatura.CATALOGID, x.Plafon.DATASTART, x.Plafon.DATAEND, x.Plafon.SUMABRUTA))
+                .ToList(),
+            Setari = new SetariCalcul
+            {
+                SporNoapteSiLaCO = SetareNumar(date, 63) == 1,
+                OreSuplimentareLaSalariuBaza = SetareNumar(date, 64) == 1,
+                BazaOreDuble = SetareExpresie(date, 78),
+                BazaOreNoapte = SetareExpresie(date, 79),
+                BazaOreSuplimentare = SetareExpresie(date, 80),
+                ProcentOreDuble = Val(SetareText(date, 128)),
+                TipSporCovidZile = (int)SetareNumar(date, 136),
+                TipSporCovidGarzi = (int)SetareNumar(date, 137),
+                PlafonareDoctorat = PlafonareDoctorat(date),
+            },
+        };
+    }
+
+    /// <summary>
+    /// Get_Setare_Id: valoarea numerică dacă nu e 0, altfel textul; ambele goale = 0.
+    /// Întoarce un <c>decimal</c> sau un <c>string</c>, ca <c>Vartype()</c> în FoxPro.
+    /// </summary>
+    private static object ValoareSetare(DateLegacy date, int id)
+    {
+        var s = date.Setare(id);
+        if (s is null)
+        {
+            return 0m;
+        }
+        if (s.VAL_N != 0)
+        {
+            return s.VAL_N;
+        }
+        return string.IsNullOrWhiteSpace(s.VAL_C) ? 0m : s.VAL_C;
+    }
+
+    /// <summary>Valoarea numerică a setării; dacă setarea e text, 0 (ca <c>Iif(Vartype(x) = "N", x, 0)</c>).</summary>
+    private static decimal SetareNumar(DateLegacy date, int id) => ValoareSetare(date, id) is decimal d ? d : 0;
+
+    /// <summary>Setarea ca text, ca <c>Alltrim(Transform(x))</c>.</summary>
+    private static string SetareText(DateLegacy date, int id) => ValoareSetare(date, id) switch
+    {
+        decimal d => d.ToString(CultureInfo.InvariantCulture),
+        var t => ((string)t).Trim(),
+    };
+
+    /// <summary>Setările 78–80: dacă sunt text, numele câmpului folosit ca bază de calcul.</summary>
+    private static ExpresieBaza? SetareExpresie(DateLegacy date, int id) =>
+        ValoareSetare(date, id) is string t ? new ExpresieBaza(t.Trim()) : null;
+
+    /// <summary>Ca <c>Val()</c> din FoxPro: citește numărul de la începutul textului (punct zecimal), altfel 0.</summary>
+    public static decimal Val(string text)
+    {
+        text = text.TrimStart();
+        int i = 0;
+        if (i < text.Length && text[i] is '+' or '-')
+        {
+            i++;
+        }
+        while (i < text.Length && char.IsAsciiDigit(text[i]))
+        {
+            i++;
+        }
+        if (i < text.Length && text[i] == '.')
+        {
+            i++;
+            while (i < text.Length && char.IsAsciiDigit(text[i]))
+            {
+                i++;
+            }
+        }
+        return decimal.TryParse(text[..i], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0;
+    }
+
+    /// <summary>Setările 153 (de la), 154 (până la, text aaaa-ll-zz) și 155 (valoarea maximă).</summary>
+    private static PlafonareDoctorat? PlafonareDoctorat(DateLegacy date)
+    {
+        static DateOnly? Data(string t) =>
+            DateOnly.TryParseExact(t, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+
+        var deLa = Data(SetareText(date, 153));
+        var panaLa = Data(SetareText(date, 154));
+        decimal valoare = Math.Max(Val(SetareText(date, 155)), 0);
+        return deLa is { } d && panaLa is { } p && valoare != 0 ? new PlafonareDoctorat(d, p, valoare) : null;
     }
 }

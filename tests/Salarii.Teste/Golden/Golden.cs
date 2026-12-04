@@ -1,4 +1,5 @@
 using System.Text;
+using Salarii.Calcul;
 using Salarii.Import;
 using Salarii.Import.Tabele;
 
@@ -6,6 +7,10 @@ namespace Salarii.Teste.Golden;
 
 /// <summary>O valoare calculată de noul motor care diferă de cea salvată de programul vechi.</summary>
 public sealed record Diferenta(long Marca, string Camp, decimal Vechi, decimal Nou);
+
+/// <summary>Rezultatele calculului lunii: perechi (fișa veche, rezultatul nou) și mărcile care n-au putut fi calculate.</summary>
+public sealed record CalculLuna(int TotalActivi, IReadOnlyList<(Fispers Fisa, RezultatCalcul Rezultat)> Rezultate,
+    IReadOnlyList<string> Erori);
 
 /// <summary>Datele comune testelor golden (copia pseudonimizată, încărcată o singură dată).</summary>
 public static class Golden
@@ -26,6 +31,57 @@ public static class Golden
         var d = Incarcare.Value;
         Assert.SkipWhen(d is null, "Copia de date (DATA_DIR) nu e disponibilă pe acest calculator.");
         return d!.Value;
+    }
+
+    private static readonly Lazy<CalculLuna> Calcul = new(() =>
+    {
+        var (date, conversie) = Incarcare.Value!.Value;
+        // Programul vechi calculează doar angajații activi (bifa „DOAR Angajatii activi”, implicit pusă);
+        // fișele celorlalți păstrează valori vechi și nu sunt rezultate ale lunii.
+        var activi = date.Fispers.Where(f => f.ACTIV).ToList();
+        var rezultate = new List<(Fispers, RezultatCalcul)>();
+        var erori = new List<string>();
+        foreach (var f in activi)
+        {
+            try
+            {
+                rezultate.Add((f, CalculSalariu.Calculeaza(conversie.Intrare(f), conversie.Parametri)));
+            }
+            catch (Exception ex) when (ex is DateInvalideException or NotSupportedException)
+            {
+                erori.Add($"marca {f.MARCA}: {ex.Message}");
+            }
+        }
+        return new CalculLuna(activi.Count, rezultate, erori);
+    });
+
+    /// <summary>Rezultatele noului motor pentru toți angajații activi din copie (calculate o singură dată).</summary>
+    public static CalculLuna CalculeazaLunaSauSari()
+    {
+        DateSauSari();
+        return Calcul.Value;
+    }
+
+    /// <summary>Compară câmpurile alese și verifică că nu sunt diferențe; raportul se scrie în ieșirea testului.</summary>
+    public static void VerificaIdentic(ITestOutputHelper iesire, Action<List<Diferenta>, Fispers, RezultatCalcul> compara)
+    {
+        var calcul = CalculeazaLunaSauSari();
+        Assert.NotEmpty(calcul.Rezultate);
+        var diferente = new List<Diferenta>();
+        foreach (var (f, r) in calcul.Rezultate)
+        {
+            compara(diferente, f, r);
+        }
+        var raport = Raport(diferente, calcul.TotalActivi);
+        iesire.WriteLine(raport);
+        foreach (var e in calcul.Erori)
+        {
+            iesire.WriteLine("Necalculat: " + e);
+        }
+        Assert.True(diferente.Count == 0 && calcul.Erori.Count == 0,
+            raport + (calcul.Erori.Count > 0
+                ? $"\n{calcul.Erori.Count} angajați necalculați:\n  " + string.Join("\n  ", calcul.Erori)
+                : ""));
     }
 
     /// <summary>

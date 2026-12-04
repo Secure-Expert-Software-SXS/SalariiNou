@@ -135,7 +135,8 @@ Calculate separat în `legacy/progs/proced.prg.txt`, `SumeUnitate` (~1367; varia
 
 ## Detalii descoperite la implementare (pașii 4–13)
 
-Cod: `src/Salarii.Calcul/SalariuBaza/CalculSalariuBaza.cs`. Teste: `tests/Salarii.Teste/Calcul` și `Golden`.
+Cod: `src/Salarii.Calcul/CalculSalariu.cs` (intrare: `IntrareAngajat` + `ParametriLuna`, ieșire: `RezultatCalcul`).
+Teste: `tests/Salarii.Teste/Calcul` și `Golden`.
 
 - **Câmpurile „Ore…” numără zile**: `OreLucrate`, `OreCO`, `OreCM`, `OreAbs` sunt zile lucrătoare.
 - **Numele coloanelor**: în cod apar numele lungi din `luna.dbc` (`DataContractM`, `DataIncetare`, `TipContractM`,
@@ -165,6 +166,58 @@ Toți cei 295 de angajați activi au valori identice cu programul vechi pentru `
 contracte de gărzi, angajări și încetări în cursul lunii. **Nu** acoperă: spor de vechime nenul (grila are procente 0
 din 2017), indemnizație de conducere, merit, două salarii tarifare în aceeași lună. Acestea sunt verificate doar cu
 teste construite după codul vechi; trebuie confirmate pe lunile istorice (setarea 138).
+
+## Detalii descoperite la implementare (pașii 14–20)
+
+Cod: `src/Salarii.Calcul/CalculSalariu.Sporuri.cs` (sporuri) și `CalculSalariu.OreSiConcedii.cs` (ore, concedii
+plătite din salariu, prime, media din istoric). Setările folosite se citesc în `src/Salarii.Import/ConversieCalcul.cs`.
+
+- **Tipul concediului** vine din `concang.ID → concedii.TIP → concedii_tip.TIP`: Odihna, Evenimente, FaraPlata,
+  ZiLiberCopilSc. Orice alt tip (sau fără rând în nomenclator) contează ca **absență** (`OreAbs`). Câmpul
+  `concedii.PLATIT` = fals marchează zilele de odihnă neplătite.
+- **Sporuri** (`sporuriangajat_calcul`): toate în afară de tipurile 4/6 și de cele „incluse în salariul de bază”.
+  - Suma fixă se împarte la zilele lucrătoare ale lunii; procentul se aplică la salariul de bază realizabil pe zi.
+  - Zilele plătite sunt zilele lucrătoare din perioadă **fără niciun concediu sau concediu medical** (inclusiv cod 10,
+    inclusiv concedii din alte luni), în perioada contractului.
+  - Tipul ≥ 50 se plătește și în zilele de concediu de odihnă (intră în `IndCO`) și de evenimente (`Val_CE`).
+  - Tipul 12 merge în `SporCFP` (pe zilele lucrate din sub-perioadă) și tot în concediu.
+  - **Sporul Covid** (tipurile din setările 136 și 137; în date: 26 și 27) se plătește pe ore (`spang.NrOre`) și,
+    dacă e mai mare, scade sporurile marcate în `Sporuri_Config` „SporAnulatBySporCovid” pentru acele ore.
+    Când sporul Covid e mai mic, programul vechi îl scoate doar din `spang.Val_lc`, nu și din `Spor2` (păstrat).
+  - **Plafonări**: `Plafonari` + `Plafonari_Cataloage` (cea mai mică sumă valabilă în lună); doctoratul separat,
+    cu setările 153–155 (în 2026: maximum 500 lei).
+  - La contractele cu „GARZI” toate sporurile de pe fișă sunt 0.
+- **Ore de noapte / suplimentare / duble**: baza de calcul vine din setările 79 / 80 / 78; în date toate sunt câmpul
+  `SalT201803` de pe fișă. La orele duble, cu altă bază decât salariul de bază, se împarte la zilele lucrătoare ale
+  **lunii**, nu ale sub-perioadei. Orele suplimentare se plătesc cu 175%, 200%, 250% (scris în cod).
+- **Concediul de odihnă**: salariul de bază realizabil × (1 + procent vechime) / zile lucrătoare × zile plătite, plus
+  partea din sporuri și `Co_Platit`; pe fișă se rotunjește o singură dată, la final. Apoi, dacă media din **ultimele 3
+  luni din istoric** (salariu de bază + sporuri permanente, pe zi lucrată) dă mai mult, se plătește media.
+- **Zilele libere pentru copii** (școala online): 75% din salariul de bază pe zi, plafonat la 75% din salariul mediu.
+- **Primele**: suma din `PrimeAng` cu data în luna de calcul, plus `Prima2` de pe fișă.
+- **Diferențe intenționate față de programul vechi**:
+  - un spor fără dată de sfârșit e considerat „fără sfârșit” (FoxPro îl sărea, din cauza comparației cu data goală;
+    în date nu există astfel de rânduri);
+  - media din istoric folosește doar lunile **dinaintea** lunii de calcul (FoxPro lua ultimele 3 din tabel), ca
+    recalcularea unei luni vechi să dea același rezultat;
+  - o setare 78–80 cu un nume de câmp necunoscut oprește calculul cu un mesaj (FoxPro folosea 0 fără să spună);
+  - excepția scrisă de mână pentru marca 52 în decembrie 2020 (ore duble) nu e preluată.
+- **Neverificat pe date** (în copie nu apare): sporul suplimentar (`Sp_15`, toate procentele sunt 0) și partea lui din
+  concediu – programul vechi folosește acolo valori rămase de la ultima sub-perioadă, am presupus la fel; sporurile
+  „pe gărzi” (mod de calcul cu „garzi”) – deocamdată calculul se oprește cu mesaj; **sporurile permanente din istoric**
+  (`ValSpi`, din `State_Plata.dbf` al fiecărei luni din dosarul de istoric, setarea 138) – fără dosar se folosește 0.
+- `OreCM` de pe fișă e rescris de pasul concediilor medicale (zilele plătite); se va compara acolo.
+
+### Ce verifică testul golden (pașii 14–20)
+
+Toți cei 295 de angajați activi au valori identice pentru `OreCO`, `Ore_CE`, `Ore_CoZLCS`, `Ore_CMFP`, `OreAbs`,
+`Spor2`, `AlteSp`, `SporCFP`, `Sp_15_Val`, `OreNoapte`, `SumaNoapte`, `Ore150/200/300`, `ValOre150/200/300`,
+`Ores100`, `SumOreSup`, `OreDuble`, `ValDuble`, `ZileRepaos`, `IndCO`, `Val_CE`, `Val_CoZLCS`, `Prime`, `Premii`,
+`Diferente`. În date apar: 172 de angajați cu sporuri, 140 cu concediu de odihnă, 11 cu evenimente, 107 cu ore duble,
+sporul Covid pe ore, plafonarea doctoratului, 14 sporuri plafonate (`Plafonari`, 300 lei) și 43 de angajați cu
+concediul de odihnă plătit din media pe 3 luni din istoric (cu sporurile permanente din istoric = 0, rezultatul e
+identic, deci nici programul vechi nu le-a găsit). Nu apar (verificate doar cu teste construite): ore de noapte și
+suplimentare, zile libere pentru copii, prime, spor CFP, spor suplimentar.
 
 ## Ce înseamnă „gata” pentru motorul de calcul
 

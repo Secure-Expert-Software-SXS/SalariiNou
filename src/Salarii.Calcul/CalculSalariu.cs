@@ -1,96 +1,28 @@
-namespace Salarii.Calcul.SalariuBaza;
+namespace Salarii.Calcul;
 
 /// <summary>
-/// Primii pași din calculul lunar: sub-perioade, zile lucrate, indemnizația de conducere, salariul de merit,
-/// salariul de bază și sporul de vechime.
-/// Sursa: legacy/forms/fispers.scx.txt, <c>creare_cursor</c> (~293) și <c>btnCalculPag.Click</c> (~8542–9153).
-/// Comentariile „FoxPro ~N” trimit la linia din fișierul vechi.
+/// Calculul lunar al unei mărci, în ordinea din programul vechi (legacy/forms/fispers.scx.txt,
+/// <c>creare_cursor</c> ~293 și <c>btnCalculPag.Click</c> ~8479). Comentariile „FoxPro ~N” trimit la linia din
+/// fișierul vechi. Pașii sunt împărțiți pe fișiere: aici salariul de bază, în <c>CalculSalariu.Sporuri.cs</c>
+/// sporurile, în <c>CalculSalariu.OreSiConcedii.cs</c> orele, concediile plătite din salariu și primele.
 /// </summary>
-public static class CalculSalariuBaza
+public static partial class CalculSalariu
 {
-    public static RezultatSalariuBaza Calculeaza(IntrareSalariuBaza intrare, DateOnly luna, ICalendarLucru calendar,
-        IReadOnlyList<TransaVechime> grilaVechime)
+    public static RezultatCalcul Calculeaza(IntrareAngajat intrare, ParametriLuna parametri)
     {
-        var lunaCalcul = Perioada.Luna(luna);
-        int zileLunaL = lunaCalcul.ZileLucratoare(calendar);
-        if (zileLunaL == 0)
-        {
-            throw new InvalidOperationException($"Calendarul nu are nicio zi lucrătoare în {luna:MM.yyyy}.");
-        }
-
-        var concedii = VerificaSiCompleteazaConcedii(intrare, lunaCalcul, calendar);
-        var concediiMedicale = VerificaConcediiMedicale(intrare);
-        VerificaSuprapuneri(intrare.Marca, lunaCalcul, concedii, concediiMedicale);
-
-        bool activ = EsteActiv(intrare, lunaCalcul);
-
-        // FoxPro ~8697 creare_cursor: sub-periodele lunii.
-        var perioade = CreeazaSubPerioade(intrare, lunaCalcul, calendar);
-        bool neangajat = perioade.Count == 0;
-        if (neangajat)
-        {
-            // FoxPro ~8702 și ~8743: un singur rând pe prima zi, salariu 0, ZileLuc = zilele lucrătoare ale lunii.
-            perioade.Add(new Lucru(new Perioada(lunaCalcul.DeLa, lunaCalcul.DeLa), 0m, 1, zileLunaL));
-            activ = false;
-        }
-
-        // FoxPro ~8753: salariul tarifar proporțional.
-        decimal salariuTarifar = Rotunjire.LaLeu(perioade.Sum(p => p.SalariuTarifar / zileLunaL * p.ZileLuc));
-
-        AdaugaAbsenteDinOreSpeciale(intrare, lunaCalcul, perioade, zileLunaL);
-        AdaugaZileConcediu(concedii, lunaCalcul, perioade, calendar);
-        bool cod10 = AdaugaZileConcediuMedical(concediiMedicale, lunaCalcul, perioade, calendar);
-
-        // FoxPro ~8903: zile lucrate.
-        bool contractGarzi = intrare.TipContract.Trim() == "GARZI";
-        foreach (var p in perioade)
-        {
-            p.ZileLucrate = contractGarzi ? 0 : p.ZileLuc - (p.ZileConcediu + p.ZileCm + p.Absente);
-        }
-        decimal zileLucrate = perioade.Sum(p => p.ZileLucrate);
-
-        var sporuri = SporuriBazaInLuna(intrare.SporuriBaza, lunaCalcul);
-        CalculeazaIndemnizatieConducere(intrare, perioade, sporuri, zileLunaL, calendar);
-        CalculeazaSalariuMerit(perioade, sporuri, zileLunaL, calendar);
-
-        // FoxPro ~9095: salariul de bază pe sub-perioade.
-        foreach (var p in perioade)
-        {
-            decimal tarifarProp = p.SalariuTarifar / zileLunaL * p.ZileLuc;
-            p.SalariuBazaRealizabil = Rotunjire.LaLeu(tarifarProp + p.IndCond + p.SalMerit);
-            p.SalariuBaza = p.ZileLuc == 0
-                ? 0
-                : Rotunjire.LaLeu(tarifarProp / p.ZileLuc * p.ZileLucrate)
-                  + Rotunjire.LaLeu(p.IndCond / p.ZileLuc * p.ZileLucrate)
-                  + Rotunjire.LaLeu(p.SalMerit / p.ZileLuc * p.ZileLucrate);
-        }
-
-        // FoxPro ~9127: sporul de vechime.
-        decimal procentVechime = ProcentVechime(grilaVechime, intrare.VechimeAni);
-        foreach (var p in perioade)
-        {
-            decimal baza = p.ZileLuc == 0 ? 0 : p.SalariuBazaRealizabil / p.ZileLuc * p.ZileLucrate;
-            p.SporVechime = Rotunjire.LaLeu(baza * procentVechime / 100);
-        }
-
-        return new RezultatSalariuBaza
-        {
-            Marca = intrare.Marca,
-            Activ = activ,
-            Neangajat = neangajat,
-            ZileLucratoareLuna = zileLunaL,
-            SubPerioade = perioade.Select(p => p.CaRezultat()).ToList(),
-            SalariuTarifar = salariuTarifar,
-            SalariuTarifarFisa = SalariuTarifarFisa(intrare, lunaCalcul, perioade.Count, neangajat, salariuTarifar),
-            ZileLucrate = neangajat ? 0 : zileLucrate, // FoxPro ~10300
-            IndemnizatieConducere = perioade.Sum(p => p.IndCond),
-            SalariuMerit = perioade.Sum(p => p.SalMerit),
-            SalariuBazaRealizabil = perioade.Sum(p => p.SalariuBazaRealizabil),
-            SalariuBaza = perioade.Sum(p => p.SalariuBaza),
-            ProcentVechime = procentVechime,
-            SporVechime = perioade[^1].SporVechime, // ca în FoxPro ~9152: ultima sub-perioadă, nu suma
-            AreConcediuMedicalCod10 = cod10,
-        };
+        var s = new Stare(intrare, parametri);
+        CalculeazaSalariuBaza(s);
+        CalculeazaSporuri(s);
+        CalculeazaSporSuplimentar(s);
+        CalculeazaOreNoapte(s);
+        CalculeazaOreSuplimentare(s);
+        CalculeazaOreDuble(s);
+        CalculeazaConcediuOdihna(s);
+        CalculeazaEvenimente(s);
+        CalculeazaZileLibereCopii(s);
+        CalculeazaPrime(s);
+        CorecteazaConcediuOdihnaDinIstoric(s);
+        return s.Rezultat();
     }
 
     /// <summary>
@@ -114,6 +46,70 @@ public static class CalculSalariuBaza
         return 0m;
     }
 
+    // ---------------------------------------------------------------- pașii 4–13: salariul de bază
+
+    private static void CalculeazaSalariuBaza(Stare s)
+    {
+        var intrare = s.Intrare;
+        var lunaCalcul = s.Luna;
+        int zileLunaL = s.ZileLunaL;
+
+        s.Concedii = VerificaSiCompleteazaConcedii(intrare, lunaCalcul, s.Calendar);
+        s.ConcediiMedicale = VerificaConcediiMedicale(intrare);
+        VerificaSuprapuneri(intrare.Marca, lunaCalcul, s.Concedii, s.ConcediiMedicale);
+
+        s.Activ = EsteActiv(intrare, lunaCalcul);
+
+        // FoxPro ~8697 creare_cursor: sub-periodele lunii.
+        s.Perioade = CreeazaSubPerioade(intrare, lunaCalcul, s.Calendar);
+        s.Neangajat = s.Perioade.Count == 0;
+        if (s.Neangajat)
+        {
+            // FoxPro ~8702 și ~8743: un singur rând pe prima zi, salariu 0, ZileLuc = zilele lucrătoare ale lunii.
+            s.Perioade.Add(new Lucru(new Perioada(lunaCalcul.DeLa, lunaCalcul.DeLa), 0m, 1, zileLunaL));
+            s.Activ = false;
+        }
+        var perioade = s.Perioade;
+
+        // FoxPro ~8753: salariul tarifar proporțional.
+        s.SalariuTarifar = Rotunjire.LaLeu(perioade.Sum(p => p.SalariuTarifar / zileLunaL * p.ZileLuc));
+
+        AdaugaOreSpeciale(intrare, lunaCalcul, perioade, zileLunaL);
+        AdaugaZileConcediu(s.Concedii, lunaCalcul, perioade, s.Calendar);
+        s.Cod10 = AdaugaZileConcediuMedical(s.ConcediiMedicale, lunaCalcul, perioade, s.Calendar);
+
+        // FoxPro ~8903: zile lucrate.
+        bool contractGarzi = intrare.TipContract.Trim() == "GARZI";
+        foreach (var p in perioade)
+        {
+            p.ZileLucrate = contractGarzi ? 0 : p.ZileLuc - (p.ZileCO + p.ZileCE + p.ZileCoZLCS + p.ZileFaraPlata + p.ZileCm + p.Absente);
+        }
+
+        var sporuri = SporuriBazaInLuna(intrare.SporuriBaza, lunaCalcul);
+        CalculeazaIndemnizatieConducere(intrare, perioade, sporuri, zileLunaL, s.Calendar);
+        CalculeazaSalariuMerit(perioade, sporuri, zileLunaL, s.Calendar);
+
+        // FoxPro ~9095: salariul de bază pe sub-perioade.
+        foreach (var p in perioade)
+        {
+            decimal tarifarProp = p.SalariuTarifar / zileLunaL * p.ZileLuc;
+            p.SalBazaRlz = Rotunjire.LaLeu(tarifarProp + p.IndCond + p.SalMerit);
+            p.SalBaza = p.ZileLuc == 0
+                ? 0
+                : Rotunjire.LaLeu(tarifarProp / p.ZileLuc * p.ZileLucrate)
+                  + Rotunjire.LaLeu(p.IndCond / p.ZileLuc * p.ZileLucrate)
+                  + Rotunjire.LaLeu(p.SalMerit / p.ZileLuc * p.ZileLucrate);
+        }
+
+        // FoxPro ~9127: sporul de vechime.
+        s.ProcentVechime = ProcentVechime(s.Parametri.GrilaVechime, intrare.VechimeAni);
+        foreach (var p in perioade)
+        {
+            decimal baza = p.ZileLuc == 0 ? 0 : p.SalBazaRlz / p.ZileLuc * p.ZileLucrate;
+            p.SporVechime = Rotunjire.LaLeu(baza * s.ProcentVechime / 100);
+        }
+    }
+
     /// <summary>
     /// Salariul tarifar scris pe fișă la sfârșitul calculului (FoxPro ~10272–10301). Calculul folosește valoarea
     /// proporțională, dar fișa afișează:
@@ -123,7 +119,7 @@ public static class CalculSalariuBaza
     /// <item>neangajat în lună: salariul în vigoare la începutul lunii (0 dacă nu există).</item>
     /// </list>
     /// </summary>
-    private static decimal SalariuTarifarFisa(IntrareSalariuBaza a, Perioada luna, int nrSubPerioade, bool neangajat,
+    private static decimal SalariuTarifarFisa(IntrareAngajat a, Perioada luna, int nrSubPerioade, bool neangajat,
         decimal proportional)
     {
         decimal rezultat = proportional;
@@ -161,7 +157,7 @@ public static class CalculSalariuBaza
 
     // ---------------------------------------------------------------- activ și sub-perioade
 
-    private static bool EsteActiv(IntrareSalariuBaza a, Perioada luna)
+    private static bool EsteActiv(IntrareAngajat a, Perioada luna)
     {
         // FoxPro ~8677
         var angajare = a.DataAngajare ?? luna.DeLa;
@@ -173,7 +169,7 @@ public static class CalculSalariuBaza
         return !(angajare > luna.PanaLa || incetare < luna.DeLa);
     }
 
-    private static List<Lucru> CreeazaSubPerioade(IntrareSalariuBaza a, Perioada luna, ICalendarLucru calendar)
+    private static List<Lucru> CreeazaSubPerioade(IntrareAngajat a, Perioada luna, ICalendarLucru calendar)
     {
         // Ordonare după DE_LA (datele goale primele), stabil față de ordinea din tabel.
         var randuri = a.SalariiTarifare
@@ -235,7 +231,7 @@ public static class CalculSalariuBaza
             : curenta >= AnLuna(deLa) && curenta <= AnLuna(panaLa);
     }
 
-    private static List<Concediu> VerificaSiCompleteazaConcedii(IntrareSalariuBaza a, Perioada luna, ICalendarLucru calendar)
+    private static List<Concediu> VerificaSiCompleteazaConcedii(IntrareAngajat a, Perioada luna, ICalendarLucru calendar)
     {
         // FoxPro ~8564: concediile din filtrul lunii trebuie să aibă dată de început; cele fără dată de
         // sfârșit o primesc din numărul de zile lucrătoare.
@@ -278,7 +274,7 @@ public static class CalculSalariuBaza
         return rezultat;
     }
 
-    private static List<ConcediuMedical> VerificaConcediiMedicale(IntrareSalariuBaza a)
+    private static List<ConcediuMedical> VerificaConcediiMedicale(IntrareAngajat a)
     {
         // FoxPro ~8616
         var rezultat = new List<ConcediuMedical>(a.ConcediiMedicale.Count);
@@ -319,9 +315,9 @@ public static class CalculSalariuBaza
     private static bool Acopera(DateOnly? deLa, DateOnly? panaLa, DateOnly zi) =>
         deLa is { } d && panaLa is { } p && zi >= d && zi <= p;
 
-    // ---------------------------------------------------------------- absențe și concedii pe sub-perioade
+    // ---------------------------------------------------------------- ore speciale și concedii pe sub-perioade
 
-    private static void AdaugaAbsenteDinOreSpeciale(IntrareSalariuBaza a, Perioada luna, List<Lucru> perioade, int zileLunaL)
+    private static void AdaugaOreSpeciale(IntrareAngajat a, Perioada luna, List<Lucru> perioade, int zileLunaL)
     {
         // FoxPro ~8767: pentru fiecare sub-perioadă, primul rând din OreSpeciale cuprins în ea.
         // Prima sub-perioadă începe la începutul lunii, ultima se termină la sfârșitul ei.
@@ -336,13 +332,20 @@ public static class CalculSalariuBaza
             {
                 continue;
             }
-            perioade[i].Absente = os.OreAbsente + Math.Min(os.ZileNelucrate, zileLunaL);
+            var p = perioade[i];
+            p.Absente = os.OreAbsente + Math.Min(os.ZileNelucrate, zileLunaL);
+            p.Ore150 = os.Ore150;
+            p.Ore200 = os.Ore200;
+            p.Ore300 = os.Ore300;
+            p.OreNoapte = os.OreNoapte;
+            p.OreDuble = os.OreDuble;
+            p.ZileRepaos = os.ZileRepaos;
         }
     }
 
     private static void AdaugaZileConcediu(List<Concediu> concedii, Perioada luna, List<Lucru> perioade, ICalendarLucru calendar)
     {
-        // FoxPro ~8812: concediile care nu s-au terminat înainte de lună, tăiate la lună.
+        // FoxPro ~8812: concediile care nu s-au terminat înainte de lună, tăiate la lună, pe tipuri.
         foreach (var c in concedii)
         {
             if (c.PanaLa is not { } panaLa || panaLa < luna.DeLa || c.DeLa is not { } deLa)
@@ -353,9 +356,32 @@ public static class CalculSalariuBaza
             foreach (var zi in p.Zile().Where(calendar.EsteZiLucratoare))
             {
                 var sub = perioade.FirstOrDefault(s => s.Perioada.Contine(zi));
-                if (sub is not null)
+                if (sub is null)
                 {
-                    sub.ZileConcediu++;
+                    continue;
+                }
+                switch (c.Tip)
+                {
+                    case TipConcediu.FaraPlata:
+                        sub.ZileFaraPlata++;
+                        break;
+                    case TipConcediu.Odihna:
+                        sub.ZileCO++;
+                        // Platit gol (concediu fără rând în nomenclator) nu contează ca neplătit.
+                        if (c.Platit == false)
+                        {
+                            sub.ZileCONeplatit++;
+                        }
+                        break;
+                    case TipConcediu.Evenimente:
+                        sub.ZileCE++;
+                        break;
+                    case TipConcediu.ZiLiberCopilScoala:
+                        sub.ZileCoZLCS++;
+                        break;
+                    default:
+                        sub.Absente++;
+                        break;
                 }
             }
         }
@@ -410,7 +436,7 @@ public static class CalculSalariuBaza
         return rezultat;
     }
 
-    private static void CalculeazaIndemnizatieConducere(IntrareSalariuBaza a, List<Lucru> perioade,
+    private static void CalculeazaIndemnizatieConducere(IntrareAngajat a, List<Lucru> perioade,
         List<SporInLuna> sporuri, int zileLunaL, ICalendarLucru calendar)
     {
         // FoxPro ~8979. Nu se aplică pe contractele de gărzi.
@@ -467,21 +493,165 @@ public static class CalculSalariuBaza
 
     // ---------------------------------------------------------------- stare de lucru
 
+    /// <summary>Starea calculului unei mărci (în FoxPro: fp + cursorul cFisPers + variabile locale).</summary>
+    private sealed class Stare
+    {
+        public Stare(IntrareAngajat intrare, ParametriLuna parametri)
+        {
+            Intrare = intrare;
+            Parametri = parametri;
+            Luna = Perioada.Luna(parametri.Luna);
+            ZileLunaL = Luna.ZileLucratoare(parametri.Calendar);
+            if (ZileLunaL == 0)
+            {
+                throw new InvalidOperationException($"Calendarul nu are nicio zi lucrătoare în {parametri.Luna:MM.yyyy}.");
+            }
+            ContractGarzi = intrare.TipContract.Contains("GARZI", StringComparison.Ordinal);
+        }
+
+        public IntrareAngajat Intrare { get; }
+        public ParametriLuna Parametri { get; }
+        public SetariCalcul Setari => Parametri.Setari;
+        public ICalendarLucru Calendar => Parametri.Calendar;
+        public Perioada Luna { get; }
+        /// <summary>Zile lucrătoare în lună (ZileLunaL).</summary>
+        public int ZileLunaL { get; }
+        /// <summary><c>"GARZI" $ tipcontractm</c>: contractul conține „GARZI”.</summary>
+        public bool ContractGarzi { get; }
+
+        public List<Concediu> Concedii { get; set; } = [];
+        public List<ConcediuMedical> ConcediiMedicale { get; set; } = [];
+        public bool Activ { get; set; }
+        public bool Neangajat { get; set; }
+        public bool Cod10 { get; set; }
+        public List<Lucru> Perioade { get; set; } = [];
+        public decimal SalariuTarifar { get; set; }
+        public decimal ProcentVechime { get; set; }
+
+        // Valori pe fișă (fp) care nu sunt simple sume ale sub-perioadelor.
+        public decimal Spor2 { get; set; }
+        public decimal SporCFP { get; set; }
+        public decimal IndCO { get; set; }
+        public decimal SporSuplimentar { get; set; }
+        public decimal CoSpNoapte { get; set; }
+        public decimal SumaNoapte { get; set; }
+        public decimal Ore150 { get; set; }
+        public decimal Ore200 { get; set; }
+        public decimal Ore300 { get; set; }
+        public decimal ValoareOre150 { get; set; }
+        public decimal ValoareOre200 { get; set; }
+        public decimal ValoareOre300 { get; set; }
+        public decimal ValoareOreDuble { get; set; }
+        public decimal ValoareZileLibereCopii { get; set; }
+        public decimal Prime { get; set; }
+        public bool IndCODinIstoric { get; set; }
+        public decimal ZileSporuriIntregi { get; set; }
+        public decimal SporuriIntregi { get; set; }
+
+        public decimal ZileLucrate => Perioade.Sum(p => p.ZileLucrate);
+        public decimal SalariuBazaRealizabil => Perioade.Sum(p => p.SalBazaRlz);
+        public decimal SalariuBaza => Perioade.Sum(p => p.SalBaza);
+        public int ZileCO => Perioade.Sum(p => p.ZileCO);
+        public int ZileCE => Perioade.Sum(p => p.ZileCE);
+        public int ZileCoZLCS => Perioade.Sum(p => p.ZileCoZLCS);
+
+        public RezultatCalcul Rezultat() => new()
+        {
+            Marca = Intrare.Marca,
+            Activ = Activ,
+            Neangajat = Neangajat,
+            ZileLucratoareLuna = ZileLunaL,
+            SubPerioade = Perioade.Select(p => p.CaRezultat()).ToList(),
+            SalariuTarifar = SalariuTarifar,
+            SalariuTarifarFisa = SalariuTarifarFisa(Intrare, Luna, Perioade.Count, Neangajat, SalariuTarifar),
+            ZileLucrate = Neangajat ? 0 : ZileLucrate, // FoxPro ~10300
+            IndemnizatieConducere = Perioade.Sum(p => p.IndCond),
+            SalariuMerit = Perioade.Sum(p => p.SalMerit),
+            SalariuBazaRealizabil = SalariuBazaRealizabil,
+            SalariuBaza = SalariuBaza,
+            ProcentVechime = ProcentVechime,
+            SporVechime = Perioade[^1].SporVechime, // ca în FoxPro ~9152: ultima sub-perioadă, nu suma
+            AreConcediuMedicalCod10 = Cod10,
+
+            ZileConcediuOdihna = ZileCO,
+            ZileEvenimente = ZileCE,
+            ZileLibereCopii = ZileCoZLCS,
+            ZileFaraPlata = Perioade.Sum(p => p.ZileFaraPlata),
+            ZileConcediuMedical = Perioade.Sum(p => p.ZileCm),
+            Absente = Perioade.Sum(p => p.Absente),
+
+            Spor2 = Spor2,
+            SporCFP = SporCFP,
+            SporSuplimentar = SporSuplimentar,
+            OreNoapte = Perioade.Sum(p => p.OreNoapte),
+            SumaNoapte = SumaNoapte,
+            Ore150 = Ore150,
+            Ore200 = Ore200,
+            Ore300 = Ore300,
+            ValoareOre150 = ValoareOre150,
+            ValoareOre200 = ValoareOre200,
+            ValoareOre300 = ValoareOre300,
+            OreSuplimentare = Perioade.Sum(p => p.OreSuplimentare),
+            SumaOreSuplimentare = Perioade.Sum(p => p.SumaOreSuplimentare),
+            OreDuble = Perioade.Sum(p => p.OreDuble),
+            ValoareOreDuble = ValoareOreDuble,
+            ZileRepaos = Perioade.Sum(p => p.ZileRepaos),
+
+            IndemnizatieCO = IndCO,
+            IndemnizatieCODinIstoric = IndCODinIstoric,
+            ValoareEvenimente = Perioade.Sum(p => p.ValCE),
+            ValoareZileLibereCopii = ValoareZileLibereCopii,
+            Prime = Prime,
+            Premii = Intrare.Premii,
+            Diferente = Intrare.Diferente,
+            ZileSporuriIntregi = ZileSporuriIntregi,
+            SporuriIntregi = SporuriIntregi,
+        };
+    }
+
+    /// <summary>Un rând din cursorul cFisPers: o sub-perioadă, cu valorile ei intermediare.</summary>
     private sealed class Lucru(Perioada perioada, decimal salariuTarifar, int zileCal, int zileLuc)
     {
         public Perioada Perioada { get; } = perioada;
         public decimal SalariuTarifar { get; } = salariuTarifar;
         public int ZileCal { get; } = zileCal;
         public int ZileLuc { get; } = zileLuc;
-        public int ZileConcediu { get; set; }
+
+        public int ZileCO { get; set; }
+        public int ZileCONeplatit { get; set; }
+        public int ZileCE { get; set; }
+        public int ZileCoZLCS { get; set; }
+        public int ZileFaraPlata { get; set; }
         public int ZileCm { get; set; }
         public decimal Absente { get; set; }
         public decimal ZileLucrate { get; set; }
+        public decimal Ore150 { get; set; }
+        public decimal Ore200 { get; set; }
+        public decimal Ore300 { get; set; }
+        public decimal OreNoapte { get; set; }
+        public decimal OreDuble { get; set; }
+        public decimal ZileRepaos { get; set; }
+
         public decimal IndCond { get; set; }
         public decimal SalMerit { get; set; }
-        public decimal SalariuBazaRealizabil { get; set; }
-        public decimal SalariuBaza { get; set; }
+        public decimal SalBazaRlz { get; set; }
+        public decimal SalBaza { get; set; }
         public decimal SporVechime { get; set; }
+
+        public decimal Spor2 { get; set; }
+        public decimal SporCFP { get; set; }
+        public decimal IndCO { get; set; }
+        public decimal ValCONeplatit { get; set; }
+        public decimal ValCE { get; set; }
+        public decimal SporSuplimentar { get; set; }
+        public decimal SumaNoapte { get; set; }
+        public decimal ValOre150 { get; set; }
+        public decimal ValOre200 { get; set; }
+        public decimal ValOre300 { get; set; }
+        public decimal OreSuplimentare { get; set; }
+        public decimal SumaOreSuplimentare { get; set; }
+        public decimal ValDuble { get; set; }
+        public decimal ValCoZLCS { get; set; }
 
         public SubPerioada CaRezultat() => new()
         {
@@ -489,15 +659,37 @@ public static class CalculSalariuBaza
             SalariuTarifar = SalariuTarifar,
             ZileCalendaristice = ZileCal,
             ZileLucratoare = ZileLuc,
-            ZileConcediu = ZileConcediu,
+            ZileConcediuOdihna = ZileCO,
+            ZileConcediuOdihnaNeplatit = ZileCONeplatit,
+            ZileEvenimente = ZileCE,
+            ZileLibereCopii = ZileCoZLCS,
+            ZileFaraPlata = ZileFaraPlata,
             ZileConcediuMedical = ZileCm,
             Absente = Absente,
             ZileLucrate = ZileLucrate,
             IndemnizatieConducere = IndCond,
             SalariuMerit = SalMerit,
-            SalariuBazaRealizabil = SalariuBazaRealizabil,
-            SalariuBaza = SalariuBaza,
+            SalariuBazaRealizabil = SalBazaRlz,
+            SalariuBaza = SalBaza,
             SporVechime = SporVechime,
+            Spor2 = Spor2,
+            SporCFP = SporCFP,
+            SporSuplimentar = SporSuplimentar,
+            OreNoapte = OreNoapte,
+            SumaNoapte = SumaNoapte,
+            Ore150 = Ore150,
+            Ore200 = Ore200,
+            Ore300 = Ore300,
+            ValoareOre150 = ValOre150,
+            ValoareOre200 = ValOre200,
+            ValoareOre300 = ValOre300,
+            SumaOreSuplimentare = SumaOreSuplimentare,
+            OreDuble = OreDuble,
+            ValoareOreDuble = ValDuble,
+            IndemnizatieCO = IndCO,
+            ValoareCONeplatit = ValCONeplatit,
+            ValoareEvenimente = ValCE,
+            ValoareZileLibereCopii = ValCoZLCS,
         };
     }
 }
