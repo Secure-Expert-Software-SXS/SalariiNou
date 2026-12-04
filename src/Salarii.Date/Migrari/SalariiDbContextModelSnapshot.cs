@@ -22,6 +22,53 @@ namespace Salarii.Date.Migrari
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Salarii.Domeniu.AjutorDeces", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<byte[]>("CnpDecedatCriptat")
+                        .HasColumnType("bytea")
+                        .HasColumnName("cnp_decedat_criptat");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateOnly?>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<DateOnly?>("DataAct")
+                        .HasColumnType("date")
+                        .HasColumnName("data_act");
+
+                    b.Property<string>("NrAct")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nr_act");
+
+                    b.Property<string>("NumeDecedat")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nume_decedat");
+
+                    b.Property<decimal>("Valoare")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("valoare");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.ToTable("ajutoare_deces", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.Banca", b =>
                 {
                     b.Property<long>("Id")
@@ -40,6 +87,316 @@ namespace Salarii.Date.Migrari
                     b.HasKey("Id");
 
                     b.ToTable("banci", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.CertificatMedical", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("BazaCalcul")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("baza_calcul");
+
+                    b.Property<byte[]>("CnpCopilCriptat")
+                        .HasColumnType("bytea")
+                        .HasColumnName("cnp_copil_criptat");
+
+                    b.Property<string>("CodBoalaContagioasa")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cod_boala_contagioasa");
+
+                    b.Property<string>("CodDiagnostic")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cod_diagnostic");
+
+                    b.Property<string>("CodIndemnizatie")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cod_indemnizatie");
+
+                    b.Property<string>("CodUrgenta")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cod_urgenta");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateOnly?>("DataCertificat")
+                        .HasColumnType("date")
+                        .HasColumnName("data_certificat");
+
+                    b.Property<DateOnly?>("DataSfarsitSume")
+                        .HasColumnType("date")
+                        .HasColumnName("data_sfarsit_sume");
+
+                    b.Property<DateOnly?>("DataStartSume")
+                        .HasColumnType("date")
+                        .HasColumnName("data_start_sume");
+
+                    b.Property<DateOnly?>("DeLa")
+                        .HasColumnType("date")
+                        .HasColumnName("de_la");
+
+                    b.Property<long?>("IdVechi")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_vechi");
+
+                    b.Property<decimal>("IndemnizatieZilnica")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("indemnizatie_zilnica");
+
+                    b.Property<bool>("Initial")
+                        .HasColumnType("boolean")
+                        .HasColumnName("initial");
+
+                    b.Property<bool>("ItmDsp")
+                        .HasColumnType("boolean")
+                        .HasColumnName("itm_dsp");
+
+                    b.Property<int>("LocPrescriere")
+                        .HasColumnType("integer")
+                        .HasColumnName("loc_prescriere");
+
+                    b.Property<DateOnly?>("LunaPlata")
+                        .HasColumnType("date")
+                        .HasColumnName("luna_plata");
+
+                    b.Property<decimal>("MediaBrut")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("media_brut");
+
+                    b.Property<decimal>("MedieZilnicaBaza")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("medie_zilnica_baza");
+
+                    b.Property<string>("MotivNeretinereZi1")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("motiv_neretinere_zi1");
+
+                    b.Property<string>("NrAvizMedicExpert")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nr_aviz_medic_expert");
+
+                    b.Property<long>("NrCertificat")
+                        .HasColumnType("bigint")
+                        .HasColumnName("nr_certificat");
+
+                    b.Property<int>("NrTotalZile")
+                        .HasColumnType("integer")
+                        .HasColumnName("nr_total_zile");
+
+                    b.Property<int>("NrZile")
+                        .HasColumnType("integer")
+                        .HasColumnName("nr_zile");
+
+                    b.Property<string>("Numar")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("numar");
+
+                    b.Property<string>("NumarInitial")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("numar_initial");
+
+                    b.Property<string>("NumeMedic")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nume_medic");
+
+                    b.Property<DateOnly?>("PanaLa")
+                        .HasColumnType("date")
+                        .HasColumnName("pana_la");
+
+                    b.Property<DateOnly?>("PlataDeLa")
+                        .HasColumnType("date")
+                        .HasColumnName("plata_de_la");
+
+                    b.Property<DateOnly?>("PlataPanaLa")
+                        .HasColumnType("date")
+                        .HasColumnName("plata_pana_la");
+
+                    b.Property<bool>("PrescrisInAmbulatoriu")
+                        .HasColumnType("boolean")
+                        .HasColumnName("prescris_in_ambulatoriu");
+
+                    b.Property<bool>("PrescrisInSpital")
+                        .HasColumnType("boolean")
+                        .HasColumnName("prescris_in_spital");
+
+                    b.Property<bool>("PrescrisPns")
+                        .HasColumnType("boolean")
+                        .HasColumnName("prescris_pns");
+
+                    b.Property<int>("ProcentIndemnizatie")
+                        .HasColumnType("integer")
+                        .HasColumnName("procent_indemnizatie");
+
+                    b.Property<int>("RetinerePrimaZi")
+                        .HasColumnType("integer")
+                        .HasColumnName("retinere_prima_zi");
+
+                    b.Property<string>("SectieSpital")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sectie_spital");
+
+                    b.Property<string>("Seria")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("seria");
+
+                    b.Property<string>("SerieInitial")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("serie_initial");
+
+                    b.Property<decimal>("SumaAngajator")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("suma_angajator");
+
+                    b.Property<decimal>("SumaAngajatorLunaAnterioara")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("suma_angajator_luna_anterioara");
+
+                    b.Property<decimal>("SumaBuget")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("suma_buget");
+
+                    b.Property<decimal>("SumaBugetLunaAnterioara")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("suma_buget_luna_anterioara");
+
+                    b.Property<decimal>("SumaFaambp")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("suma_faambp");
+
+                    b.Property<long>("TipConcediuMedicalId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tip_concediu_medical_id");
+
+                    b.Property<int>("TotalZileLucratoare")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_zile_lucratoare");
+
+                    b.Property<bool>("Urgenta")
+                        .HasColumnType("boolean")
+                        .HasColumnName("urgenta");
+
+                    b.Property<decimal>("ValoareLunaCurenta")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("valoare_luna_curenta");
+
+                    b.Property<int>("ZileAngajator")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_angajator");
+
+                    b.Property<int>("ZileAngajatorLunaAnterioara")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_angajator_luna_anterioara");
+
+                    b.Property<int>("ZileBazaCalcul")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_baza_calcul");
+
+                    b.Property<int>("ZileBuget")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_buget");
+
+                    b.Property<int>("ZileBugetLunaAnterioara")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_buget_luna_anterioara");
+
+                    b.Property<int>("ZileFaambp")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_faambp");
+
+                    b.Property<int>("ZileInitiale")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_initiale");
+
+                    b.Property<int>("ZileLucratoare")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_lucratoare");
+
+                    b.Property<int>("ZileLunaCurenta")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_luna_curenta");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TipConcediuMedicalId");
+
+                    b.HasIndex("ContractId", "LunaPlata");
+
+                    b.ToTable("certificate_medicale", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.ConcediuContract", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateOnly?>("DeLa")
+                        .HasColumnType("date")
+                        .HasColumnName("de_la");
+
+                    b.Property<bool>("DinAnulTrecut")
+                        .HasColumnType("boolean")
+                        .HasColumnName("din_anul_trecut");
+
+                    b.Property<long>("MarcaInlocuitor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("marca_inlocuitor");
+
+                    b.Property<int>("NrZileLucratoare")
+                        .HasColumnType("integer")
+                        .HasColumnName("nr_zile_lucratoare");
+
+                    b.Property<DateOnly?>("PanaLa")
+                        .HasColumnType("date")
+                        .HasColumnName("pana_la");
+
+                    b.Property<long>("TipConcediuId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tip_concediu_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("TipConcediuId");
+
+                    b.ToTable("concedii", (string)null);
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.Contract", b =>
@@ -206,6 +563,62 @@ namespace Salarii.Date.Migrari
                     b.HasKey("Id");
 
                     b.ToTable("functii", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.GardaEfectuata", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<int>("NrLinie")
+                        .HasColumnType("integer")
+                        .HasColumnName("nr_linie");
+
+                    b.Property<int>("NrLiniiOug63")
+                        .HasColumnType("integer")
+                        .HasColumnName("nr_linii_oug63");
+
+                    b.Property<decimal>("NrOre")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("nr_ore");
+
+                    b.Property<int>("SpecialitateId")
+                        .HasColumnType("integer")
+                        .HasColumnName("specialitate_id");
+
+                    b.Property<int>("SpecialitateLinieId")
+                        .HasColumnType("integer")
+                        .HasColumnName("specialitate_linie_id");
+
+                    b.Property<long>("TipGardaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tip_garda_id");
+
+                    b.Property<decimal>("ValoareSuplimentara")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("valoare_suplimentara");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TipGardaId");
+
+                    b.HasIndex("ContractId", "Data");
+
+                    b.ToTable("garzi", (string)null);
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.Grad", b =>
@@ -375,6 +788,56 @@ namespace Salarii.Date.Migrari
                     b.ToTable("contracte_incadrari", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.JurnalAudit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Cheie")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cheie");
+
+                    b.Property<DateTimeOffset>("Data")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data");
+
+                    b.Property<string>("Operatie")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("operatie");
+
+                    b.Property<string>("Tabel")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tabel");
+
+                    b.Property<string>("Utilizator")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("utilizator");
+
+                    b.Property<string>("ValoriNoi")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("valori_noi");
+
+                    b.Property<string>("ValoriVechi")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("valori_vechi");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Data");
+
+                    b.HasIndex("Tabel", "Cheie");
+
+                    b.ToTable("jurnal_audit", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.LocMunca", b =>
                 {
                     b.Property<long>("Id")
@@ -394,6 +857,35 @@ namespace Salarii.Date.Migrari
                     b.HasKey("Id");
 
                     b.ToTable("locuri_munca", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.LunaCalcul", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset?>("DataInchiderii")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_inchiderii");
+
+                    b.Property<bool>("Inchisa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("inchisa");
+
+                    b.Property<DateOnly>("Luna")
+                        .HasColumnType("date")
+                        .HasColumnName("luna");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Luna")
+                        .IsUnique();
+
+                    b.ToTable("luni", (string)null);
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.OreLunareGarda", b =>
@@ -418,6 +910,88 @@ namespace Salarii.Date.Migrari
                     b.HasKey("Id");
 
                     b.ToTable("ore_lunare_garda", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.OreSpecialeContract", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateOnly?>("DeLa")
+                        .HasColumnType("date")
+                        .HasColumnName("de_la");
+
+                    b.Property<int>("Ordine")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordine");
+
+                    b.Property<decimal>("Ore150")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("ore150");
+
+                    b.Property<decimal>("Ore200")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("ore200");
+
+                    b.Property<decimal>("Ore300")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("ore300");
+
+                    b.Property<decimal>("OreAbsente")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("ore_absente");
+
+                    b.Property<decimal>("OreDuble")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("ore_duble");
+
+                    b.Property<decimal>("OreNoapte")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("ore_noapte");
+
+                    b.Property<decimal>("OrePenalizare")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("ore_penalizare");
+
+                    b.Property<DateOnly?>("PanaLa")
+                        .HasColumnType("date")
+                        .HasColumnName("pana_la");
+
+                    b.Property<decimal>("ZileAbsenteNemotivate")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("zile_absente_nemotivate");
+
+                    b.Property<decimal>("ZileNelucrate")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("zile_nelucrate");
+
+                    b.Property<decimal>("ZileRepaos")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("zile_repaos");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.ToTable("ore_speciale", (string)null);
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.ParametruLegal", b =>
@@ -662,6 +1236,84 @@ namespace Salarii.Date.Migrari
                     b.ToTable("plafonari_sporuri", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.PrimaAcordata", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateOnly?>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<long>("IdConcediu")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_concediu");
+
+                    b.Property<string>("LunaRetinere")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("luna_retinere");
+
+                    b.Property<long>("TipPrimaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tip_prima_id");
+
+                    b.Property<decimal>("Valoare")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("valoare");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("TipPrimaId");
+
+                    b.ToTable("prime", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.ProblemaLuna", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateOnly>("Luna")
+                        .HasColumnType("date")
+                        .HasColumnName("luna");
+
+                    b.Property<long>("Marca")
+                        .HasColumnType("bigint")
+                        .HasColumnName("marca");
+
+                    b.Property<string>("Mesaj")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mesaj");
+
+                    b.Property<string>("Tip")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tip");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Luna");
+
+                    b.ToTable("probleme_luna", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.RegimLucru", b =>
                 {
                     b.Property<long>("Id")
@@ -694,6 +1346,201 @@ namespace Salarii.Date.Migrari
                     b.HasKey("Id");
 
                     b.ToTable("regimuri_lucru", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.RetinereContract", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Act")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("act");
+
+                    b.Property<decimal>("Comision1")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("comision1");
+
+                    b.Property<decimal>("Comision2")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("comision2");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateOnly?>("DeLa")
+                        .HasColumnType("date")
+                        .HasColumnName("de_la");
+
+                    b.Property<string>("Destinatar")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("destinatar");
+
+                    b.Property<string>("Destinatie")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("destinatie");
+
+                    b.Property<long>("IdConcediu")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_concediu");
+
+                    b.Property<string>("LunaRetinere")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("luna_retinere");
+
+                    b.Property<bool>("MandatPostal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mandat_postal");
+
+                    b.Property<int>("Ordine")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordine");
+
+                    b.Property<DateOnly?>("PanaLa")
+                        .HasColumnType("date")
+                        .HasColumnName("pana_la");
+
+                    b.Property<long>("TipRetinereId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tip_retinere_id");
+
+                    b.Property<decimal>("Valoare")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("valoare");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("TipRetinereId");
+
+                    b.ToTable("retineri_contract", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.RezultatLunaContract", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("BazaCas")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("baza_cas");
+
+                    b.Property<decimal>("BazaCass")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("baza_cass");
+
+                    b.Property<decimal>("BazaImpozit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("baza_impozit");
+
+                    b.Property<decimal>("Cas")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("cas");
+
+                    b.Property<decimal>("Cass")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("cass");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateTimeOffset>("DataCalcul")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_calcul");
+
+                    b.Property<decimal>("DePlata")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("de_plata");
+
+                    b.Property<decimal>("DeducerePersonala")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("deducere_personala");
+
+                    b.Property<decimal>("Impozit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("impozit");
+
+                    b.Property<DateOnly>("Luna")
+                        .HasColumnType("date")
+                        .HasColumnName("luna");
+
+                    b.Property<decimal>("RestPlata")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("rest_plata");
+
+                    b.Property<string>("RezultatComplet")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rezultat_complet");
+
+                    b.Property<decimal>("SalariuBaza")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("salariu_baza");
+
+                    b.Property<decimal>("Somaj")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("somaj");
+
+                    b.Property<decimal>("SumaCard")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("suma_card");
+
+                    b.Property<decimal>("TotalRetineri")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_retineri");
+
+                    b.Property<decimal>("VenitBrut")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("venit_brut");
+
+                    b.Property<decimal>("VenitNet")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("venit_net");
+
+                    b.Property<string>("VersiuneMotor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("versiune_motor");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId", "Luna")
+                        .IsUnique();
+
+                    b.ToTable("rezultate_luna", (string)null);
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.SalariuTarifarContract", b =>
@@ -1017,6 +1864,26 @@ namespace Salarii.Date.Migrari
                     b.ToTable("tipuri_garda", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.TipPrima", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Denumire")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("denumire");
+
+                    b.Property<bool>("SumaBruta")
+                        .HasColumnType("boolean")
+                        .HasColumnName("suma_bruta");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("tipuri_prima", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.TipRetinere", b =>
                 {
                     b.Property<long>("Id")
@@ -1183,6 +2050,181 @@ namespace Salarii.Date.Migrari
                     b.ToTable("grila_vechime", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.ValoareReferinta", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Cod")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cod");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<decimal>("Valoare")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("valoare");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId", "Cod")
+                        .IsUnique();
+
+                    b.ToTable("valori_referinta", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.ValoriLunaContract", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Activ")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activ");
+
+                    b.Property<bool>("BonuriManual")
+                        .HasColumnType("boolean")
+                        .HasColumnName("bonuri_manual");
+
+                    b.Property<decimal>("CoPlatit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("co_platit");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<decimal>("DiferentaCMAsigurari")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("diferenta_c_m_asigurari");
+
+                    b.Property<decimal>("DiferentaCMUnitate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("diferenta_c_m_unitate");
+
+                    b.Property<decimal>("Diferente")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("diferente");
+
+                    b.Property<decimal>("DiferenteBursa")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("diferente_bursa");
+
+                    b.Property<decimal>("DiferenteNet")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("diferente_net");
+
+                    b.Property<decimal>("DreptBonuri")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("drept_bonuri");
+
+                    b.Property<decimal>("ImpozitBonuriSuplimentar")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("impozit_bonuri_suplimentar");
+
+                    b.Property<decimal>("ImpozitDiferenta")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("impozit_diferenta");
+
+                    b.Property<decimal>("ImpozitNormaHranaSuplimentar")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("impozit_norma_hrana_suplimentar");
+
+                    b.Property<DateOnly>("Luna")
+                        .HasColumnType("date")
+                        .HasColumnName("luna");
+
+                    b.Property<decimal>("NormaHrana")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("norma_hrana");
+
+                    b.Property<bool>("NormaHranaManuala")
+                        .HasColumnType("boolean")
+                        .HasColumnName("norma_hrana_manuala");
+
+                    b.Property<decimal>("NrBonuriManual")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("nr_bonuri_manual");
+
+                    b.Property<decimal>("Premii")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("premii");
+
+                    b.Property<decimal>("Prima2")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("prima2");
+
+                    b.Property<decimal>("ProcentSporSuplimentar")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("procent_spor_suplimentar");
+
+                    b.Property<decimal>("SalariuIncadrare")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("salariu_incadrare");
+
+                    b.Property<decimal>("SporSuplimentarFix")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("spor_suplimentar_fix");
+
+                    b.Property<bool>("SporVechimeRecalculat")
+                        .HasColumnType("boolean")
+                        .HasColumnName("spor_vechime_recalculat");
+
+                    b.Property<decimal>("SumCmp1802")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("sum_cmp1802");
+
+                    b.Property<decimal>("SumaCard")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("suma_card");
+
+                    b.Property<int>("VechimeAni")
+                        .HasColumnType("integer")
+                        .HasColumnName("vechime_ani");
+
+                    b.Property<int>("VechimeLuni")
+                        .HasColumnType("integer")
+                        .HasColumnName("vechime_luni");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId", "Luna")
+                        .IsUnique();
+
+                    b.ToTable("valori_luna", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.ZiCalendar", b =>
                 {
                     b.Property<DateOnly>("Data")
@@ -1196,6 +2238,45 @@ namespace Salarii.Date.Migrari
                     b.HasKey("Data");
 
                     b.ToTable("calendar", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.AjutorDeces", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.CertificatMedical", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salarii.Domeniu.TipConcediuMedical", null)
+                        .WithMany()
+                        .HasForeignKey("TipConcediuMedicalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.ConcediuContract", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salarii.Domeniu.TipConcediu", null)
+                        .WithMany()
+                        .HasForeignKey("TipConcediuId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.Contract", b =>
@@ -1222,6 +2303,21 @@ namespace Salarii.Date.Migrari
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.GardaEfectuata", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salarii.Domeniu.TipGarda", null)
+                        .WithMany()
+                        .HasForeignKey("TipGardaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.IncadrareContract", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
@@ -1244,6 +2340,15 @@ namespace Salarii.Date.Migrari
                         .WithMany()
                         .HasForeignKey("RegimLucruId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.OreSpecialeContract", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.Persoana", b =>
@@ -1269,6 +2374,45 @@ namespace Salarii.Date.Migrari
                         .WithMany()
                         .HasForeignKey("SporId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.PrimaAcordata", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salarii.Domeniu.TipPrima", null)
+                        .WithMany()
+                        .HasForeignKey("TipPrimaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.RetinereContract", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Salarii.Domeniu.TipRetinere", null)
+                        .WithMany()
+                        .HasForeignKey("TipRetinereId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.RezultatLunaContract", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
@@ -1302,6 +2446,24 @@ namespace Salarii.Date.Migrari
                         .WithMany()
                         .HasForeignKey("TipConcediuMedicalId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.ValoareReferinta", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.ValoriLunaContract", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

@@ -74,6 +74,18 @@ public class ModelBazaTeste
         Assert.Equal(DeleteBehavior.Cascade, contract.DeleteBehavior);
     }
 
+    [Fact]
+    public void O_singura_linie_de_valori_si_de_rezultat_pe_contract_si_luna()
+    {
+        using var db = Context();
+        foreach (var t in new[] { Tabel<ValoriLunaContract>(db), Tabel<RezultatLunaContract>(db) })
+        {
+            var index = Assert.Single(t.GetIndexes(), i => i.IsUnique);
+            Assert.Equal(["ContractId", "Luna"], index.Properties.Select(p => p.Name));
+        }
+        Assert.Equal("jsonb", Tabel<RezultatLunaContract>(db).FindProperty(nameof(RezultatLunaContract.RezultatComplet))!.GetColumnType());
+    }
+
     [Theory]
     [InlineData("CnpAmprenta", "cnp_amprenta")]
     [InlineData("Id", "id")]

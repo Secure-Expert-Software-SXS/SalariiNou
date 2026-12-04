@@ -165,3 +165,5 @@ Note tehnice:
   nume ca tipurile motorului, ex. `TransaVechime`: în codul care le folosește pe amândouă se pune un alias).
   Conexiunea: `DB_CONEXIUNE` din `.env.local`; parola nu se citește, nu se afișează și nu intră în git. Testele pe
   PostgreSQL (`tests/Salarii.Teste/Date/ConexiuneBazaTeste.cs`) se sar dacă cheia lipsește.
+  Jurnalul de audit se scrie automat la `SaveChanges` (`SalariiDbContext.Audit.cs`); utilizatorul se pune în
+  `db.Utilizator`. Baza de dezvoltare `salarii_dev` rulează în PostgreSQL 19 (serviciu Windows `postgresql-x64-19`).

@@ -1,0 +1,63 @@
+namespace Salarii.Domeniu;
+
+/// <summary>
+/// Rezultatul calculului unui contract într-o lună. Sumele principale sunt coloane (pentru liste, state, declarații);
+/// rezultatul complet al motorului (toate sumele, inclusiv pe certificat, gardă, reținere) se păstrează ca JSON,
+/// împreună cu versiunea motorului care l-a produs. După închiderea lunii rândul nu se mai modifică.
+/// </summary>
+public class RezultatLunaContract
+{
+    public long Id { get; set; }
+    public long ContractId { get; set; }
+    /// <summary>Prima zi a lunii.</summary>
+    public DateOnly Luna { get; set; }
+
+    public decimal SalariuBaza { get; set; }
+    public decimal VenitBrut { get; set; }
+    public decimal BazaCas { get; set; }
+    public decimal Cas { get; set; }
+    public decimal BazaCass { get; set; }
+    public decimal Cass { get; set; }
+    public decimal Somaj { get; set; }
+    public decimal VenitNet { get; set; }
+    public decimal DeducerePersonala { get; set; }
+    public decimal BazaImpozit { get; set; }
+    public decimal Impozit { get; set; }
+    public decimal TotalRetineri { get; set; }
+    public decimal DePlata { get; set; }
+    public decimal SumaCard { get; set; }
+    public decimal RestPlata { get; set; }
+
+    /// <summary>Rezultatul complet al motorului de calcul, ca JSON.</summary>
+    public string RezultatComplet { get; set; } = "{}";
+    public string VersiuneMotor { get; set; } = "";
+    public DateTimeOffset DataCalcul { get; set; }
+}
+
+/// <summary>O problemă semnalată la calculul lunii (gradație greșită, rest de plată negativ, marcă necalculată …).</summary>
+public class ProblemaLuna
+{
+    public long Id { get; set; }
+    public DateOnly Luna { get; set; }
+    public long Marca { get; set; }
+    public string Tip { get; set; } = "";
+    public string Mesaj { get; set; } = "";
+}
+
+/// <summary>
+/// O modificare de date: cine, când, ce tabel și rând, valorile vechi și noi (JSON). Rândurile se adaugă automat la
+/// fiecare salvare și nu se modifică niciodată.
+/// </summary>
+public class JurnalAudit
+{
+    public long Id { get; set; }
+    public DateTimeOffset Data { get; set; }
+    public string Utilizator { get; set; } = "";
+    public string Tabel { get; set; } = "";
+    /// <summary>Cheia rândului (ex. „17”).</summary>
+    public string Cheie { get; set; } = "";
+    /// <summary>„Adaugare”, „Modificare” sau „Stergere”.</summary>
+    public string Operatie { get; set; } = "";
+    public string? ValoriVechi { get; set; }
+    public string? ValoriNoi { get; set; }
+}

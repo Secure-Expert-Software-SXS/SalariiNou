@@ -9,7 +9,7 @@ namespace Salarii.Date;
 /// Baza de date a unui spital (o bază PostgreSQL pentru fiecare spital). Tabelele și coloanele au nume în română,
 /// fără diacritice, cu litere mici și „_” (ex. <c>salarii_tarifare.valabil_de_la</c>).
 /// </summary>
-public class SalariiDbContext(DbContextOptions<SalariiDbContext> options) : DbContext(options)
+public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options) : DbContext(options)
 {
     public DbSet<Spor> Sporuri => Set<Spor>();
     public DbSet<PlafonareSpor> PlafonariSporuri => Set<PlafonareSpor>();
@@ -41,6 +41,22 @@ public class SalariiDbContext(DbContextOptions<SalariiDbContext> options) : DbCo
     public DbSet<IncadrareContract> Incadrari => Set<IncadrareContract>();
     public DbSet<SalariuTarifarContract> SalariiTarifare => Set<SalariuTarifarContract>();
     public DbSet<SporAcordat> SporuriAcordate => Set<SporAcordat>();
+    public DbSet<ValoareReferinta> ValoriReferinta => Set<ValoareReferinta>();
+
+    public DbSet<LunaCalcul> Luni => Set<LunaCalcul>();
+    public DbSet<TipPrima> TipuriPrima => Set<TipPrima>();
+    public DbSet<ConcediuContract> Concedii => Set<ConcediuContract>();
+    public DbSet<CertificatMedical> CertificateMedicale => Set<CertificatMedical>();
+    public DbSet<OreSpecialeContract> OreSpeciale => Set<OreSpecialeContract>();
+    public DbSet<GardaEfectuata> Garzi => Set<GardaEfectuata>();
+    public DbSet<PrimaAcordata> Prime => Set<PrimaAcordata>();
+    public DbSet<RetinereContract> Retineri => Set<RetinereContract>();
+    public DbSet<AjutorDeces> AjutoareDeces => Set<AjutorDeces>();
+    public DbSet<ValoriLunaContract> ValoriLuna => Set<ValoriLunaContract>();
+
+    public DbSet<RezultatLunaContract> Rezultate => Set<RezultatLunaContract>();
+    public DbSet<ProblemaLuna> Probleme => Set<ProblemaLuna>();
+    public DbSet<JurnalAudit> Jurnal => Set<JurnalAudit>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -65,6 +81,7 @@ public class SalariiDbContext(DbContextOptions<SalariiDbContext> options) : DbCo
         Nomenclator<Banca>(m, "banci");
         Nomenclator<Gradatie>(m, "gradatii");
         Nomenclator<Grad>(m, "grade");
+        Nomenclator<TipPrima>(m, "tipuri_prima");
 
         m.Entity<PlafonareSpor>().ToTable("plafonari_sporuri");
         m.Entity<PlafonareSpor>().HasOne<Spor>().WithMany().HasForeignKey(x => x.SporId);
@@ -151,6 +168,103 @@ public class SalariiDbContext(DbContextOptions<SalariiDbContext> options) : DbCo
             e.Property(x => x.NrOre).HasPrecision(9, 2);
             e.HasOne<Spor>().WithMany().HasForeignKey(x => x.SporId);
         });
+
+        m.Entity<ValoareReferinta>(e =>
+        {
+            e.ToTable("valori_referinta");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasIndex(x => new { x.ContractId, x.Cod }).IsUnique();
+        });
+
+        // Datele lunii.
+        m.Entity<LunaCalcul>(e =>
+        {
+            e.ToTable("luni");
+            e.HasIndex(x => x.Luna).IsUnique();
+        });
+        m.Entity<ConcediuContract>(e =>
+        {
+            e.ToTable("concedii");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<TipConcediu>().WithMany().HasForeignKey(x => x.TipConcediuId);
+        });
+        m.Entity<CertificatMedical>(e =>
+        {
+            e.ToTable("certificate_medicale");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<TipConcediuMedical>().WithMany().HasForeignKey(x => x.TipConcediuMedicalId);
+            e.Property(x => x.MedieZilnicaBaza).HasPrecision(18, 4);
+            e.Property(x => x.IndemnizatieZilnica).HasPrecision(18, 4);
+            e.HasIndex(x => new { x.ContractId, x.LunaPlata });
+        });
+        m.Entity<OreSpecialeContract>(e =>
+        {
+            e.ToTable("ore_speciale");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+        });
+        m.Entity<GardaEfectuata>(e =>
+        {
+            e.ToTable("garzi");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<TipGarda>().WithMany().HasForeignKey(x => x.TipGardaId);
+            e.Property(x => x.NrOre).HasPrecision(9, 2);
+            e.HasIndex(x => new { x.ContractId, x.Data });
+        });
+        m.Entity<PrimaAcordata>(e =>
+        {
+            e.ToTable("prime");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<TipPrima>().WithMany().HasForeignKey(x => x.TipPrimaId);
+        });
+        m.Entity<RetinereContract>(e =>
+        {
+            e.ToTable("retineri_contract");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<TipRetinere>().WithMany().HasForeignKey(x => x.TipRetinereId);
+        });
+        m.Entity<AjutorDeces>(e =>
+        {
+            e.ToTable("ajutoare_deces");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+        });
+        m.Entity<ValoriLunaContract>(e =>
+        {
+            e.ToTable("valori_luna");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasIndex(x => new { x.ContractId, x.Luna }).IsUnique();
+            e.Property(x => x.ProcentSporSuplimentar).HasPrecision(9, 4);
+            e.Property(x => x.NrBonuriManual).HasPrecision(9, 2);
+            e.Property(x => x.DreptBonuri).HasPrecision(9, 2);
+        });
+
+        // Rezultate și jurnal.
+        m.Entity<RezultatLunaContract>(e =>
+        {
+            e.ToTable("rezultate_luna");
+            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasIndex(x => new { x.ContractId, x.Luna }).IsUnique();
+            e.Property(x => x.RezultatComplet).HasColumnType("jsonb");
+        });
+        m.Entity<ProblemaLuna>(e =>
+        {
+            e.ToTable("probleme_luna");
+            e.HasIndex(x => x.Luna);
+        });
+        m.Entity<JurnalAudit>(e =>
+        {
+            e.ToTable("jurnal_audit");
+            e.Property(x => x.ValoriVechi).HasColumnType("jsonb");
+            e.Property(x => x.ValoriNoi).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.Tabel, x.Cheie });
+            e.HasIndex(x => x.Data);
+        });
+
+        // Orele și zilele: numeric(9,2).
+        foreach (var p in m.Model.FindEntityType(typeof(OreSpecialeContract))!.GetProperties().Where(p => p.ClrType == typeof(decimal)))
+        {
+            p.SetPrecision(9);
+            p.SetScale(2);
+        }
 
         // Ștergerea unui rând dintr-un nomenclator folosit trebuie să eșueze, nu să șteargă în cascadă date salariale.
         foreach (var fk in m.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))

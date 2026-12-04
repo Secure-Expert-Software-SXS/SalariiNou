@@ -48,13 +48,23 @@ CASS) devin și ele rânduri în `parametri_legali`, cu perioadă.
 
 ## Stadiu
 
-- Făcut (decembrie 2026): nomenclatoarele, parametrii legali, grilele, setările, calendarul, persoanele (CNP criptat +
-  amprentă), persoanele în întreținere, contractele, încadrările pe perioade, salariile tarifare, sporurile acordate;
-  prima migrare (`Initiala`). Codurile din nomenclatoare se păstrează (nu se generează), pentru că setările le folosesc.
-  Ștergerea unui rând de nomenclator folosit e blocată; ștergerea unei persoane/unui contract șterge și detaliile lui.
-- Urmează: datele lunii (ore speciale, concedii, concedii medicale, gărzi, prime, rețineri, valori introduse manual),
-  rezultatele lunilor, jurnalul de audit, criptarea CNP-ului (cheile în afara bazei), importul DBF → bază și testele
-  golden pe datele citite din bază.
+- Făcut (decembrie 2026), migrările `Initiala` și `DateLunaRezultateAudit`:
+  - nomenclatoarele, parametrii legali, grilele, setările, calendarul;
+  - persoanele (CNP criptat + amprentă), persoanele în întreținere, contractele, încadrările pe perioade, salariile
+    tarifare, sporurile acordate, valorile de referință (ex. `SALT201803`);
+  - datele lunii: `luni`, `concedii`, `certificate_medicale` (cu sumele calculate pe certificat, folosite în lunile
+    următoare), `ore_speciale`, `garzi`, `prime`, `retineri_contract`, `ajutoare_deces`, `valori_luna` (starea
+    contractului în lună și sumele introduse de mână; o linie pe contract și lună);
+  - `rezultate_luna` (sumele principale + rezultatul complet ca JSON + versiunea motorului), `probleme_luna`;
+  - `jurnal_audit`, completat automat la fiecare salvare, în aceeași tranzacție: utilizator, dată, tabel, cheie,
+    operație, valorile vechi și noi (la modificare doar câmpurile schimbate). Câmpurile criptate apar ca „[criptat]”.
+    Se poate opri doar la importul inițial (`AuditActiv = false`), care scrie un singur rând-rezumat.
+- Reguli: codurile din nomenclatoare se păstrează (nu se generează), pentru că setările le folosesc. Ștergerea unui rând
+  de nomenclator folosit e blocată; ștergerea unei persoane/unui contract șterge și detaliile lui. Câmpurile calculate
+  din tabelele vechi (ex. `OreSpeciale.VALORE150`, `Garzi_Ang.VALOARE`, `retang.VALOARE`) nu se copiază în datele
+  lunii: ele sunt în rezultat.
+- Urmează: criptarea CNP-ului (cheile în afara bazei), importul DBF → bază, conversia entități → motor și testele golden
+  pe datele citite din bază.
 
 ## Migrarea din programul vechi
 

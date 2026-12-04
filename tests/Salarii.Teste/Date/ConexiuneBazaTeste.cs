@@ -59,4 +59,44 @@ public class ConexiuneBazaTeste
 
         tranzactie.Rollback();
     }
+
+    [Fact]
+    public void Fiecare_modificare_se_scrie_in_jurnalul_de_audit()
+    {
+        using var db = ContextSauSari();
+        db.Database.Migrate();
+        db.Utilizator = "test.audit";
+        using var tranzactie = db.Database.BeginTransaction();
+
+        var contract = new Contract { Marca = 999_999_002, TipContract = "CONTRACT DE MUNCA" };
+        db.Persoane.Add(new Persoana { CnpCriptat = [7, 7], CnpAmprenta = [9, 9, 9, 2], Nume = "AUDIT", Contracte = [contract] });
+        db.SaveChanges();
+
+        var valori = new ValoriLunaContract { ContractId = contract.Id, Luna = new(2026, 9, 1), Premii = 100 };
+        db.ValoriLuna.Add(valori);
+        db.SaveChanges();
+        valori.Premii = 250;
+        db.SaveChanges();
+        db.ValoriLuna.Remove(valori);
+        db.SaveChanges();
+
+        db.ChangeTracker.Clear();
+        var jurnal = db.Jurnal.Where(j => j.Utilizator == "test.audit").OrderBy(j => j.Id).ToList();
+        var persoana = Assert.Single(jurnal, j => j.Tabel == "persoane");
+        Assert.Contains("[criptat]", persoana.ValoriNoi);       // CNP-ul criptat nu se copiază în jurnal
+        Assert.NotEqual("0", persoana.Cheie);                   // cheia generată e cea reală, nu 0
+
+        var luna = jurnal.Where(j => j.Tabel == "valori_luna").ToList();
+        Assert.Equal(["Adaugare", "Modificare", "Stergere"], luna.Select(j => j.Operatie));
+        Assert.Equal(valori.Id.ToString(), luna[1].Cheie);
+        Assert.Equal(100m, Valoare(luna[1].ValoriVechi, "Premii"));
+        Assert.Equal(250m, Valoare(luna[1].ValoriNoi, "Premii"));
+        Assert.DoesNotContain("Diferente", luna[1].ValoriNoi);  // la modificare: doar ce s-a schimbat
+        Assert.Null(luna[2].ValoriNoi);
+
+        tranzactie.Rollback();
+    }
+
+    private static decimal Valoare(string? json, string camp) =>
+        System.Text.Json.JsonDocument.Parse(json!).RootElement.GetProperty(camp).GetDecimal();
 }
