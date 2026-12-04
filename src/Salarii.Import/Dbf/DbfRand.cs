@@ -28,6 +28,16 @@ public sealed class DbfRand
 
     public string Text(string coloana) => (string?)Valoare(coloana, "C") ?? "";
 
+    /// <summary>
+    /// Câmp memo (tip M): textul e în fișierul .fpt alăturat, pe care importul nu îl citește încă.
+    /// Întoarce mereu text gol; deocamdată niciun calcul nu are nevoie de memo-uri.
+    /// </summary>
+    public string Memo(string coloana)
+    {
+        _ = Valoare(coloana, "M");
+        return "";
+    }
+
     public decimal Numar(string coloana) => (decimal?)Valoare(coloana, "NFYB") ?? 0m;
 
     public long Intreg64(string coloana)

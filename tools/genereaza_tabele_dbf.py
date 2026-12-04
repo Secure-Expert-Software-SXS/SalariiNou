@@ -52,6 +52,10 @@ TABELE = [
     ("Garzi", "Data/Model/garzi.dbf", "Tipurile de gărzi: procent, formula bazei de calcul, orele de bază."),
     ("GarziOre", "Data/Model/garzi_ore.dbf", "Numărul mediu lunar de ore pentru fiecare regim de lucru (la gărzi)."),
     ("Functii", "Data/Model/Functii.dbf", "Nomenclatorul de funcții (UMF, categoria pentru OUG 63/2023)."),
+    ("ParametriLunari", "Data/Model/ParametriLunari.dbf", "Parametri lunari suplimentari (ex. salariul minim pentru studii superioare)."),
+    ("HandicapGrade", "Data/Model/handicap_grade.dbf", "Gradele de handicap și scutirile lor (impozit, CAS, CASS)."),
+    ("Sindicate", "Data/Model/Sindicate.dbf", "Sindicatele: formula cotizației și plafonul."),
+    ("Retineri", "Data/Model/retineri.DBF", "Nomenclatorul de rețineri (mod de calcul, procent, avans)."),
 ]
 
 # Numele lungi din luna.dbc, folosite în codul FoxPro (în DBF sunt tăiate la 10 caractere).
@@ -76,6 +80,7 @@ TIPURI = {
     "F": ("decimal", "Numar", None),
     "Y": ("decimal", "Numar", None),
     "B": ("decimal", "Numar", None),
+    "M": ("string", "Memo", '""'),  # memo: textul e în .fpt, necitit (vezi DbfRand.Memo)
 }
 
 

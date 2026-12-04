@@ -209,6 +209,9 @@ public sealed class DbfTabel
                 return new DateTime(1, 1, 1).AddDays(ziIuliana - 1721426).AddMilliseconds(ms);
             }
 
+            case 'M': // memo: aici e doar numărul blocului din .fpt; textul nu se citește (vezi DbfRand.Memo)
+                return null;
+
             default:
                 throw new NotSupportedException($"tipul de coloană '{camp.Tip}' nu e suportat de import");
         }

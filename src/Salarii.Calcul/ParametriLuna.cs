@@ -98,6 +98,31 @@ public sealed record SetariCalcul
     /// <summary>Setarea 148: zilele de concediu de odihnă și evenimente se socotesc lucrate (implicit da).</summary>
     public bool Oug63ZileCOSuntLucrate { get; init; } = true;
     public SumeOug63 SumeOug63 { get; init; } = new();
+
+    /// <summary>Setarea 132: norma de hrană se adaugă la bazele contribuțiilor (doar dacă nu e deja în venitul brut).</summary>
+    public bool NormaHranaInContributii { get; init; }
+    /// <summary>Setarea 67 = 1: Prima2 intră în baza șomajului.</summary>
+    public bool Prima2InBazaSomaj { get; init; }
+    /// <summary>Setarea 149: peste acest salariu net norma de hrană se anulează (implicit 8.000).</summary>
+    public decimal PlafonAnulareNormaHrana { get; init; } = 8000;
+    /// <summary>Setarea 152 = 1: se reține CASS și pe tichetele de masă.</summary>
+    public bool CassPeTichete { get; init; }
+    /// <summary>Setarea 77: valoarea unui tichet de masă.</summary>
+    public decimal ValoareTichet { get; init; }
+    /// <summary>Setarea 66 ≠ 1: în formula sindicatului, VenitBrut1 devine (VenitBrut1 − Prima2).</summary>
+    public bool SindicatFaraPrima2 { get; init; }
+    /// <summary>Setările 87 / 3: reținerea SMSR (cu ID-ul dat) e deductibilă la impozit ca sindicatul.</summary>
+    public bool SmsrDeductibil { get; init; }
+    public long IdRetinereSmsr { get; init; }
+    /// <summary>Setarea 86: cine are reținerea SMSR nu mai plătește sindicatul.</summary>
+    public bool SmsrAnuleazaSindicat { get; init; }
+    /// <summary>Setările 92 / 12: reținerea FSMAPR e deductibilă la impozit.</summary>
+    public bool FsmaprDeductibil { get; init; }
+    public long IdRetinereFsmapr { get; init; }
+    /// <summary>Setarea 93: cine are reținerea FSMAPR nu mai plătește sindicatul.</summary>
+    public bool FsmaprAnuleazaSindicat { get; init; }
+    /// <summary>Setarea 81: ID-ul reținerii de avans (singura păstrată la cei neangajați în lună).</summary>
+    public long IdRetinereAvans { get; init; }
 }
 
 /// <summary>Ce e comun tuturor angajaților într-o lună de calcul.</summary>
@@ -119,6 +144,7 @@ public sealed record ParametriLuna
     public IReadOnlyDictionary<long, TipGarda> TipuriGarda { get; init; } = new Dictionary<long, TipGarda>();
     /// <summary>garzi_ore, în ordinea din tabel.</summary>
     public IReadOnlyList<OreLunareGarda> OreLunareGarda { get; init; } = [];
+    public ParametriFiscali Fiscal { get; init; } = new();
 
     /// <summary>
     /// Sporurile permanente dintr-o lună din istoric (în programul vechi: din State_Plata.dbf al lunii, aflat în

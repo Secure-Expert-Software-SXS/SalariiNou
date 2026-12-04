@@ -2857,3 +2857,137 @@ public sealed partial record Functii
         TIPANG_O63 = r.Text("TIPANG_O63"),
     };
 }
+
+/// <summary>Parametri lunari suplimentari (ex. salariul minim pentru studii superioare). Fișier: <c>Data/Model/ParametriLunari.dbf</c>.</summary>
+public sealed partial record ParametriLunari
+{
+    public const string CaleRelativa = "Data/Model/ParametriLunari.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C100</summary>
+    public string UNIQUEID { get; init; } = "";
+    /// <summary>C200</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>C200</summary>
+    public string VALOARE { get; init; } = "";
+    /// <summary>M4</summary>
+    public string VALOAREM { get; init; } = "";
+    /// <summary>C1</summary>
+    public string TIP { get; init; } = "";
+    /// <summary>I4</summary>
+    public int LUNGIME { get; init; }
+    /// <summary>I4</summary>
+    public int NRZECIMALE { get; init; }
+    /// <summary>N1</summary>
+    public decimal NVALOAREM { get; init; }
+
+    public static ParametriLunari Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        UNIQUEID = r.Text("UNIQUEID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        VALOARE = r.Text("VALOARE"),
+        VALOAREM = r.Memo("VALOAREM"),
+        TIP = r.Text("TIP"),
+        LUNGIME = r.Intreg("LUNGIME"),
+        NRZECIMALE = r.Intreg("NRZECIMALE"),
+        NVALOAREM = r.Numar("NVALOAREM"),
+    };
+}
+
+/// <summary>Gradele de handicap și scutirile lor (impozit, CAS, CASS). Fișier: <c>Data/Model/handicap_grade.dbf</c>.</summary>
+public sealed partial record HandicapGrade
+{
+    public const string CaleRelativa = "Data/Model/handicap_grade.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C100</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool INCLUS_FH { get; init; }
+    /// <summary>L1</summary>
+    public bool SCUTIT_IMP { get; init; }
+    /// <summary>L1</summary>
+    public bool SCUTITCAS { get; init; }
+    /// <summary>L1</summary>
+    public bool SCUTITCASS { get; init; }
+    /// <summary>I4</summary>
+    public int ZILE_CONC { get; init; }
+
+    public static HandicapGrade Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        INCLUS_FH = r.Logic("INCLUS_FH"),
+        SCUTIT_IMP = r.Logic("SCUTIT_IMP"),
+        SCUTITCAS = r.Logic("SCUTITCAS"),
+        SCUTITCASS = r.Logic("SCUTITCASS"),
+        ZILE_CONC = r.Intreg("ZILE_CONC"),
+    };
+}
+
+/// <summary>Sindicatele: formula cotizației și plafonul. Fișier: <c>Data/Model/Sindicate.dbf</c>.</summary>
+public sealed partial record Sindicate
+{
+    public const string CaleRelativa = "Data/Model/Sindicate.dbf";
+
+    /// <summary>N10</summary>
+    public long ID_SINDICA { get; init; }
+    /// <summary>C50</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>C150</summary>
+    public string FORMULA { get; init; } = "";
+    /// <summary>I4</summary>
+    public int SPLAFONARE { get; init; }
+
+    public static Sindicate Din(DbfRand r) => new()
+    {
+        ID_SINDICA = r.Intreg64("ID_SINDICA"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        FORMULA = r.Text("FORMULA"),
+        SPLAFONARE = r.Intreg("SPLAFONARE"),
+    };
+}
+
+/// <summary>Nomenclatorul de rețineri (mod de calcul, procent, avans). Fișier: <c>Data/Model/retineri.DBF</c>.</summary>
+public sealed partial record Retineri
+{
+    public const string CaleRelativa = "Data/Model/retineri.DBF";
+
+    /// <summary>N10</summary>
+    public long ID { get; init; }
+    /// <summary>C40</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>C30</summary>
+    public string MOD_CALCUL { get; init; } = "";
+    /// <summary>C10</summary>
+    public string TIP_PLATA { get; init; } = "";
+    /// <summary>N5.3</summary>
+    public decimal PROCENT { get; init; }
+    /// <summary>C10</summary>
+    public string PLATA_LA { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool ACTIV { get; init; }
+    /// <summary>L1</summary>
+    public bool AVANSCO { get; init; }
+    /// <summary>L1</summary>
+    public bool AVANS { get; init; }
+    /// <summary>C15</summary>
+    public string TIP { get; init; } = "";
+
+    public static Retineri Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        MOD_CALCUL = r.Text("MOD_CALCUL"),
+        TIP_PLATA = r.Text("TIP_PLATA"),
+        PROCENT = r.Numar("PROCENT"),
+        PLATA_LA = r.Text("PLATA_LA"),
+        ACTIV = r.Logic("ACTIV"),
+        AVANSCO = r.Logic("AVANSCO"),
+        AVANS = r.Logic("AVANS"),
+        TIP = r.Text("TIP"),
+    };
+}

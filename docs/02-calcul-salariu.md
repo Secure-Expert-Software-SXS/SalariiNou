@@ -124,8 +124,11 @@ Se acordă doar pentru contractul de muncă de bază (`TipContractM = "CONTRACT 
 | peste SM+2000 | 0 | 0 | 0 | 0 | 0 |
 
 Deducere = trunchiat(SM × procent / 100). **Greșeli în programul vechi:** tranșa SM+1251–1300 are 0,12% în loc
-de 12% la o persoană, iar tranșa SM+1751–1800 are 0,07% în loc de 7%. Peste deducerea de bază se adaugă
-deducerea suplimentară din `setdeduceresuplimentara` (~3829), încă nedocumentată aici: de citit și verificat cu legea.
+de 12% la o persoană, iar tranșa SM+1751–1800 are 0,07% în loc de 7%. Noul program folosește valorile din lege
+(procentul se calculează din formulă, nu dintr-un tabel scris de mână). Peste deducerea de bază se adaugă deducerea
+suplimentară (`setdeduceresuplimentara` ~3829): 15% din SM (trunchiat) pentru tinerii sub 26 de ani cu venit brut până
+la SM+2.000, plus 100 lei pentru fiecare copil sub 18 ani înscris la școală (din `dedang`). Vârsta se
+ia din CNP (`AniFromCNP`): în luna nașterii persoana e socotită încă cu vârsta anterioară.
 
 ## Contribuțiile unității
 
@@ -263,8 +266,8 @@ Cod: `src/Salarii.Calcul/CalculSalariu.ConcediiMedicale.cs` și `CalculSalariu.G
   - Asistenți și „Altul”: 100 lei pe zi de repaus lucrată, cel mult 300.
 - **Norma de hrană** (~9472): setarea 127 × zile lucrate / zile lucrătoare (sau valoarea manuală; 0 la „fără bonuri”).
   Intră în venitul brut (setarea 131) și/sau în baza CAM (setarea 133). **Programul vechi o anulează** (și o scade din
-  `VenitBrut1`, `VenitBrut`, `BazaCam`) dacă salariul net depășește setarea 149 (6.000 lei); asta ține de pasul
-  contribuțiilor și nu e încă implementat.
+  `VenitBrut1`, `VenitBrut`, `BazaCam`) dacă salariul net depășește setarea 149 (6.000 lei); vezi pasul
+  contribuțiilor.
 - **Venitul brut** (~9489) se adună pe perioadele de salariu; prima perioadă primește și sumele care există doar pe
   fișă (CO, premii, diferențe, prime fără `Prima2`, OUG 63, concedii medicale). `SumCmp1802` se adună pe fiecare
   perioadă (ca în FoxPro). La contractele de gărzi sumele de pe perioade nu se anulează.
@@ -278,10 +281,60 @@ Toți cei 295 de angajați activi au valori identice pentru `OreCM`, `OreCMSoc`,
 `CmAsig`, `CmAcc`, `ZiCm_Cod10`, `Garzi`, `IndGd_O63`, `IndAs_O63`, `IndZl_O63`, `NormaHrana`, `OrePen`, `SumaPen`,
 `VenitBrut1`, `VenitBrut`, `BazaCam`, iar cele 5 certificate medicale ale lunii au aceleași valori în `concmang`
 (`DATAS_SUME`, `ZILE_LC`, `VAL_LC`, zilele și sumele pe plătitor). La 24 de angajați programul vechi a anulat norma de
-hrană (net peste 6.000 lei, verificat aproximativ); testul aplică anularea doar la ei, până la pasul contribuțiilor.
+hrană (net peste 6.000 lei); de la pasul contribuțiilor anularea e calculată de motor, iar testul compară direct.
 În date apar: 20 de angajați cu gărzi, 17 cu OUG 63 pentru gărzi, 105 asistenți, 101 cu zile de repaus, 193 cu normă de
 hrană, 1 cu penalizare, 2 cu CM plătit de unitate și 2 din asigurări. Nu apar (verificate doar cu teste construite):
 cod 10, accident de muncă, neplata primei zile, gărzi neplătite, gărzi pe două perioade de salariu.
+
+## Detalii descoperite la implementare (contribuții, deducere, sindicat, impozit)
+
+Codul e în `src/Salarii.Calcul/CalculSalariu.Contributii.cs`, parametrii în `IntrariFiscale.cs`.
+
+- **Bucla normei de hrană** (~9699): șomaj → CAS → CASS → venit net → rețineri → deducere → sindicat → SMSR/FSMAPR →
+  impozit → tichete → impozit pe norma de hrană. Dacă norma ≠ 0 și (VenitBrut − CASS − CAS − șomaj − impozit −
+  impozit NH − impozit tichete) > setarea 149, norma devine 0, se scade din `VenitBrut1`, `VenitBrut`, `BazaCam` și
+  bucla se reia.
+- **Cumulul pe CNP** (setarea 91): se adună valorile deja salvate pe mărcile mai mici ale aceluiași CNP; la CAS intră
+  `BazaCasCmN` și `CasAngCmNp` (valorile dinaintea recalculării pe certificate). Testul golden calculează angajații în
+  ordinea mărcilor. În copia de date nu există niciun CNP cu două contracte active.
+- **Ciudățenii păstrate**: la CAS suportat de unitate se scade `CassUnit` de pe celelalte contracte, iar la CASS
+  suportat de unitate se scade `CasUnit` (invers). Nu contează cât timp nu există cumul de funcții sub salariul minim.
+- **CAS pe concediile medicale, pe certificat** (`PlafonareCas_201801_201806` ~2578): deși numele spune 2018, rutina
+  rulează în orice lună în care angajatul are certificate plătite: baza CAS pe CM devine suma indemnizațiilor
+  certificatelor (codurile 02 și 03 fără CAS), iar CAS-ul se rotunjește pe fiecare certificat. Plafonarea propriu-zisă
+  din 2018 (35% din salariul minim de atunci) atinge doar certificatele începute în 2018 și nu e implementată.
+- **Câmpuri întregi**: `BazaCasUn`, `BazaCassUn` și altele sunt de tip întreg în tabelul vechi; valoarea se rotunjește
+  la salvare (cu datele de acum nu se poate distinge rotunjirea de trunchiere).
+- **Sindicatul**: formula (nomenclatorul de sindicate pentru membri, setarea 51 / 52 altfel) se evaluează în FoxPro ca
+  cod (`&`); noul program acceptă doar aritmetică simplă (`FormulaSimpla`). Numele din formulă sunt variabilele
+  calculului: `VenitBrut1` e cel dinaintea anulării normei de hrană, `SalBazaZl` e salariul de bază calculat acum.
+  Cu setarea 66 ≠ 1, `VenitBrut1` devine `(VenitBrut1 − Prima2)`. Regula FoxPro „între 0 și 1 leu devine 1” vine după
+  rotunjire, deci nu se aplică niciodată. Rețineri SMSR (setările 87, 3, 86) și FSMAPR (92, 12, 93): deductibile din
+  baza de impozit și, la nevoie, anulează cotizația de sindicat.
+  - **Greșeală în programul vechi (corectată)**: când angajatul are concediu de odihnă sau evenimente speciale,
+    `SetValoareSalariuPentruCoIstoric` (~3012) citește istoricul ultimelor 3 luni cu `Scatter Memvar`, iar variabila
+    `SalBazaZl` rămâne cu salariul de acum 3 luni. Noul program folosește salariul lunii. În septembrie 2026 apare la
+    un singur angajat (contract încheiat la jumătatea lunii: programul vechi a calculat cotizația pe luna întreagă);
+    fiind nemembru, nu schimbă impozitul.
+- **Deducerea pentru salariul minim** (`getsumadeduceresuplimentarasalminim` ~4206): 200 lei (ian.–iun. 2024) și
+  300 lei (iul.–dec. 2024), doar pentru salariul de încadrare = SM și venit brut ≤ 4.000 lei; în 2026 nu se aplică.
+- **CASS pe concedii medicale** (din 2024, `getbazacasscm` ~4087): codurile excluse/incluse sunt scrise în cod (setarea
+  150 nu e folosită); s-au păstrat așa, ca parametri.
+- **Impozitul** se ia din `grilaimp` (o singură tranșă de 10%); cu norma de hrană în brut, impozitul pe normă se
+  calculează separat (`Imp_BM`) și se scade din impozitul pe salariu.
+- **Tichete**: numărul se stabilește înainte de buclă; programul vechi folosea la prima trecere valoarea tichetelor
+  salvată anterior pe fișă (pentru CASS pe tichete, setarea 152), noul program pe cea calculată acum. În copie nu
+  există tichete.
+- **Lunile dinainte de 2023** nu sunt suportate: deducerea personală veche nu e implementată (motorul refuză calculul).
+
+### Ce verifică testul golden (contribuții … impozit)
+
+Toți cei 295 de angajați activi au valori identice pentru `BazaSom`, `Suma1`, `SomajNh`, `BazaCas`, `BazaCasNp`,
+`BazaCasCm`, `BazaCasCmN`, `Suma5`, `CasAng_Sal`, `CasAng_Cm`, `CasAngCmNp`, `BazaCasUn`, `CasUnit`, `CassSbSMin`,
+`CasNh`, `BazaCassNp`, `BazaCass`, `Suma7`, `BazaCassUn`, `CassUnit`, `CasSbSMin`, `CassNh`, `VenitNet`, `DedPers`,
+`BazaImp`, `Impozit`, `SalNetReal`, `NrBonuri`, `ValBonuri`, `ImpBonuri`, `ImpNormaHr`, `ImpNhTot` și `R_Sindic`,
+cu o singură diferență explicată (`R_Sindic` la un angajat, vezi mai sus). Norma de hrană anulată: 24 de angajați,
+identic cu programul vechi.
 
 ## Ce înseamnă „gata” pentru motorul de calcul
 

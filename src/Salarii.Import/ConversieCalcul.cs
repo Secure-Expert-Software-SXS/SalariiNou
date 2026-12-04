@@ -44,6 +44,11 @@ public sealed class ConversieCalcul
     private readonly ILookup<long, Istoric> _istoric;
     private readonly ILookup<long, GarziAng> _garzi;
     private readonly ILookup<decimal, Fispers> _fisePeCnp;
+    private readonly ILookup<long, Dedang> _dedang;
+    private readonly ILookup<long, Retang> _retang;
+    private readonly Dictionary<long, Retineri> _retineri = [];
+    private readonly Dictionary<long, ConcMed> _tipuriCm = [];
+    private readonly List<Functii> _functiiOrdonate;
     private readonly Dictionary<string, Functii> _functii = [];
     private readonly Dictionary<long, Sporuri> _sporuri = [];
     private readonly Dictionary<long, Concedii> _nomenclatorConcedii = [];
@@ -62,6 +67,17 @@ public sealed class ConversieCalcul
         _istoric = date.Istoric.ToLookup(i => i.MARCA);
         _garzi = date.GarziAng.ToLookup(g => g.MARCA);
         _fisePeCnp = date.Fispers.ToLookup(f => f.CNP);
+        _dedang = date.Dedang.ToLookup(d => d.MARCA);
+        _retang = date.Retang.ToLookup(r => r.MARCA);
+        foreach (var r in date.Retineri)
+        {
+            _retineri.TryAdd(r.ID, r);
+        }
+        foreach (var c in date.ConcMed)
+        {
+            _tipuriCm.TryAdd(c.ID, c);
+        }
+        _functiiOrdonate = date.Functii.OrderBy(f => f.DENUMIRE.TrimEnd(), StringComparer.Ordinal).ToList();
         foreach (var f in date.Functii)
         {
             _functii.TryAdd(f.DENUMIRE.Trim(), f);
@@ -88,11 +104,15 @@ public sealed class ConversieCalcul
     /// <summary>Parametrii lunii curente din copie (calendar, grilă, parlun, setări, plafonări).</summary>
     public ParametriLuna Parametri { get; }
 
+    /// <summary>Setarea 91 = 1: la cumulul de funcții contribuțiile se calculează pe CNP.</summary>
+    public bool CumulPeCnp => SetareNumar(_date, 91) == 1;
+
     public IntrareAngajat Intrare(Fispers f)
     {
         var luna = _date.LunaCurenta;
         var cm = _cm[f.MARCA].ToList();
         _functii.TryGetValue(f.FUNCANG.Trim(), out var functie);
+        var handicap = f.HANDICAPID != 0 ? _date.HandicapGrade.FirstOrDefault(h => h.IID == f.HANDICAPID) : null;
         return new IntrareAngajat
         {
             Marca = f.MARCA,
@@ -153,7 +173,93 @@ public sealed class ConversieCalcul
             AreAltContractInUnitate = _fisePeCnp[f.CNP].Any(x => x.MARCA != f.MARCA && x.TIPCONTRAC.Trim() != "GARZI"),
             FunctieUmf = functie?.UMF == 1,
             CampuriFisa = CampuriNumerice.ToDictionary(p => p.Name, p => Convert.ToDecimal(p.GetValue(f), CultureInfo.InvariantCulture)),
+
+            Cnp = TextCnp(f.CNP),
+            TipLocMunca = f.TIPLOCM,
+            PersoaneIntretinere = _dedang[f.MARCA].Count(d => d.PI),
+            CnpCopiiScoala = _dedang[f.MARCA].Where(d => d.SCOALA == 1).Select(d => TextCnp(d.CNP)).ToList(),
+            SalariuIncadrare = f.SALINCADRA,
+            SalariuMinimStudiiSuperioare = SalariuMinimStudiiSuperioare(f),
+            Pensionar = f.PENSIONAR,
+            ScutitCas = handicap?.SCUTITCAS == true,
+            ScutitCass = handicap?.SCUTITCASS == true,
+            ScutitImpozit = handicap?.SCUTIT_IMP == true,
+            FaraImpozit = f.NCALCIMP == 1,
+            VenitBrutDepasesteMinim = f.VBR_DEPMIN == 1,
+            Sindicat = Sindicat(f),
+            ImpozitDiferenta = f.IMPOZITDIF,
+            ImpozitNormaHranaSuplimentar = f.IMPNHSUPL,
+            BonuriManual = f.BM_MANUAL,
+            NrBonuriManual = f.NRBONURI,
+            DreptBonuri = f.DREPT_BONU,
+            ConcediiMedicaleSuprapuse = cm.Where(c => AtingeLuna(c, luna)).Select(c => new ConcediuMedicalLuna(c.ID_CMA, c.LUNA, c.PANA_LA)
+            {
+                CodIndemnizatieTip = _tipuriCm.TryGetValue(c.ID, out var tip) ? tip.COD_INDEMN : "",
+                SumaAngajator = c.SUMA_IND_A,
+                SumaBuget = c.SUMA_IND_B,
+                SumaFaambp = c.SUMA_IND_F,
+            }).ToList(),
+            Retineri = _retang[f.MARCA].Where(r => RetinereInLuna(r, luna)).Select(r =>
+            {
+                _retineri.TryGetValue(r.ID, out var nom);
+                return new RetinereAngajat(r.ID, r.VAL1, r.COMISION1, r.COMISION2)
+                {
+                    ModCalcul = nom?.MOD_CALCUL ?? "",
+                    Procent = nom?.PROCENT ?? 0,
+                };
+            }).ToList(),
         };
+    }
+
+    private static string TextCnp(decimal cnp) => cnp.ToString("0", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// FoxPro <c>GetSalMinVechimeAngajat</c> (proced.prg ~3545): peste 1 an vechime și funcția are nivelul de studii
+    /// 1, 2 sau 6. Funcția se caută cu <c>Seek</c>, care găsește prima denumire (în ordine) ce începe cu textul căutat.
+    /// </summary>
+    private bool SalariuMinimStudiiSuperioare(Fispers f)
+    {
+        if (f.VECH_ANI < 1)
+        {
+            return false;
+        }
+        string cautat = f.FUNCANG.Trim();
+        var functie = _functiiOrdonate.FirstOrDefault(x => x.DENUMIRE.StartsWith(cautat, StringComparison.Ordinal));
+        return functie?.NIVSTID_M5 is 1 or 2 or 6;
+    }
+
+    /// <summary>FoxPro ~9946: formula sindicatului (nomenclator pentru membri, altfel setările 51 / 52).</summary>
+    private SindicatAngajat Sindicat(Fispers f)
+    {
+        string Setare(int id) => _date.Setare(id) is { } s ? s.VAL_C.Trim().ToUpperInvariant() : "0";
+        if (!f.MSINDICAT)
+        {
+            return new SindicatAngajat(false, Setare(52));
+        }
+        var sindicat = _date.Sindicate.FirstOrDefault(s => s.ID_SINDICA == f.ID_SINDICA);
+        return sindicat is not null
+            ? new SindicatAngajat(true, sindicat.FORMULA.Trim(), sindicat.SPLAFONARE)
+            : new SindicatAngajat(true, Setare(51));
+    }
+
+    /// <summary>
+    /// Certificatul atinge luna (FoxPro ~9733, ~4087): luna de calcul între luna de început și luna de sfârșit,
+    /// comparate ca text aaaall (o dată goală devine spații, deci mai mică decât orice lună).
+    /// </summary>
+    private static bool AtingeLuna(Concmang c, DateOnly luna)
+    {
+        string l = $"{luna:yyyyMM}";
+        string deLa = c.DE_LA is { } d ? $"{d:yyyyMM}" : "";
+        string panaLa = c.PANA_LA is { } p ? $"{p:yyyyMM}" : "";
+        return string.CompareOrdinal(l, deLa) >= 0 && string.CompareOrdinal(l, panaLa) <= 0;
+    }
+
+    /// <summary>FoxPro <c>data2nr</c>: anul și luna ca număr; o dată goală înseamnă luna de calcul.</summary>
+    private static bool RetinereInLuna(Retang r, DateOnly luna)
+    {
+        int Nr(DateOnly? d) => d is { } x ? x.Year * 100 + x.Month : luna.Year * 100 + luna.Month;
+        int l = luna.Year * 100 + luna.Month;
+        return l >= Nr(r.DE_LA) && l <= Nr(r.PANA_LA);
     }
 
     private Concediu Concediu(Concang c)
@@ -284,6 +390,22 @@ public sealed class ConversieCalcul
                 .GroupBy(g => g.ID)
                 .ToDictionary(g => g.Key, g => new TipGarda(g.First().PROCENT, new ExpresieBaza(g.First().FORMULA.Trim()), g.First().OREBAZAUID)),
             OreLunareGarda = date.GarziOre.Select(o => new OreLunareGarda(o.NR_ORE, o.VALOARE)).ToList(),
+            Fiscal = new ParametriFiscali
+            {
+                SalariuMinim = parlun.SALMIN,
+                SalariuMinimStudiiSuperioare = date.ParametriLunari
+                    .FirstOrDefault(p => p.UNIQUEID.Trim() == "SalariuMinimEconomie_StudiiSup") is { } sm
+                    ? Val(sm.VALOARE)
+                    : parlun.SALMIN,
+                ProcentSomaj = parlun.SOMAJSAL,
+                ProcentCas = parlun.PENSSAL,
+                ProcentCass = parlun.CASSSAL,
+                ProcentImpozitTichete = parlun.IMP_BM,
+                GrilaImpozit = date.Grilaimp.Select(g => new TransaImpozit(g.DE_LA, g.PANA_LA, g.PROCENT)).ToList(),
+                NrSalariiMediiPlafonareCas = Math.Max(SetareNumar(date, 124), 0),
+                NrSalariiMediiPlafonareCass = Math.Max(SetareNumar(date, 125), 0),
+                DeducerePersonala = date.LunaCurenta >= new DateOnly(2023, 1, 1) ? new RegulaDeducerePersonala() : null,
+            },
             Setari = new SetariCalcul
             {
                 SporNoapteSiLaCO = SetareNumar(date, 63) == 1,
@@ -309,6 +431,19 @@ public sealed class ConversieCalcul
                 Oug63AsistentiProportional = SetareNumar(date, 146) == 1,
                 Oug63GarziDoarPersonalUnitate = SetareNumar(date, 147) == 1,
                 Oug63ZileCOSuntLucrate = ValoareSetare(date, 148) is not decimal v148 || v148 is not (0 or 1) || v148 == 1,
+                NormaHranaInContributii = SetareNumar(date, 132) == 1,
+                Prima2InBazaSomaj = SetareNumar(date, 67) == 1,
+                PlafonAnulareNormaHrana = ValoareSetare(date, 149) is decimal v149 and not 0 ? v149 : 8000,
+                CassPeTichete = SetareNumar(date, 152) == 1,
+                ValoareTichet = Val(SetareText(date, 77)),
+                SindicatFaraPrima2 = SetareNumar(date, 66) != 1,
+                SmsrDeductibil = SetareNumar(date, 87) == 1,
+                IdRetinereSmsr = (long)SetareNumar(date, 3),
+                SmsrAnuleazaSindicat = SetareNumar(date, 86) == 1,
+                FsmaprDeductibil = SetareNumar(date, 92) == 1,
+                IdRetinereFsmapr = (long)SetareNumar(date, 12),
+                FsmaprAnuleazaSindicat = SetareNumar(date, 93) == 1,
+                IdRetinereAvans = (long)SetareNumar(date, 81),
             },
         };
     }

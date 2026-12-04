@@ -40,6 +40,10 @@ public sealed record DateLegacy
     public required IReadOnlyList<Garzi> Garzi { get; init; }
     public required IReadOnlyList<GarziOre> GarziOre { get; init; }
     public required IReadOnlyList<Functii> Functii { get; init; }
+    public required IReadOnlyList<ParametriLunari> ParametriLunari { get; init; }
+    public required IReadOnlyList<HandicapGrade> HandicapGrade { get; init; }
+    public required IReadOnlyList<Sindicate> Sindicate { get; init; }
+    public required IReadOnlyList<Retineri> Retineri { get; init; }
 
     /// <summary>Setarea cu ID-ul dat (tabelul setari), sau null dacă nu există.</summary>
     public Setari? Setare(int id) => Setari.FirstOrDefault(s => s.ID == id);
@@ -89,6 +93,10 @@ public sealed record DateLegacy
             Garzi = Citeste(dataDir, Tabele.Garzi.CaleRelativa, Tabele.Garzi.Din),
             GarziOre = Citeste(dataDir, Tabele.GarziOre.CaleRelativa, Tabele.GarziOre.Din),
             Functii = Citeste(dataDir, Tabele.Functii.CaleRelativa, Tabele.Functii.Din),
+            ParametriLunari = Citeste(dataDir, Tabele.ParametriLunari.CaleRelativa, Tabele.ParametriLunari.Din),
+            HandicapGrade = Citeste(dataDir, Tabele.HandicapGrade.CaleRelativa, Tabele.HandicapGrade.Din),
+            Sindicate = Citeste(dataDir, Tabele.Sindicate.CaleRelativa, Tabele.Sindicate.Din),
+            Retineri = Citeste(dataDir, Tabele.Retineri.CaleRelativa, Tabele.Retineri.Din),
         };
     }
 

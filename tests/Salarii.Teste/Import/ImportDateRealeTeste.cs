@@ -110,6 +110,10 @@ public class ImportDateRealeTeste
     [InlineData(typeof(Garzi))]
     [InlineData(typeof(GarziOre))]
     [InlineData(typeof(Functii))]
+    [InlineData(typeof(ParametriLunari))]
+    [InlineData(typeof(HandicapGrade))]
+    [InlineData(typeof(Sindicate))]
+    [InlineData(typeof(Retineri))]
     public void Clasele_generate_au_exact_coloanele_din_fisier(Type clasa)
     {
         var dir = CaleDate.Gaseste();

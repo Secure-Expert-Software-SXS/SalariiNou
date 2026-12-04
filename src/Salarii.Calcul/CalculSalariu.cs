@@ -6,7 +6,7 @@ namespace Salarii.Calcul;
 /// fișierul vechi. Pașii sunt împărțiți pe fișiere: aici salariul de bază, în <c>CalculSalariu.Sporuri.cs</c>
 /// sporurile, în <c>CalculSalariu.OreSiConcedii.cs</c> orele, concediile plătite din salariu și primele, în
 /// <c>CalculSalariu.ConcediiMedicale.cs</c> concediile medicale, în <c>CalculSalariu.GarziSiBrut.cs</c> gărzile,
-/// OUG 63, norma de hrană și venitul brut.
+/// OUG 63, norma de hrană și venitul brut, în <c>CalculSalariu.Contributii.cs</c> contribuțiile și impozitul.
 /// </summary>
 public static partial class CalculSalariu
 {
@@ -30,6 +30,7 @@ public static partial class CalculSalariu
         CalculeazaNormaHrana(s);
         CalculeazaConcediuMedicalCod10(s);
         CalculeazaVenitBrut(s);
+        CalculeazaContributiiSiImpozit(s);
         return s.Rezultat();
     }
 
@@ -577,6 +578,9 @@ public static partial class CalculSalariu
         public decimal VenitBrut1 { get; set; }
         public decimal VenitBrut { get; set; }
         public decimal BazaCam { get; set; }
+        /// <summary>Orele gărzilor plătite (OreGardaAngajat), pentru salariul minim proporțional.</summary>
+        public decimal OreGarda { get; set; }
+        public RezultatContributii Contributii { get; set; } = new();
 
         public decimal ZileLucrate => Perioade.Sum(p => p.ZileLucrate);
         public decimal SalariuBazaRealizabil => Perioade.Sum(p => p.SalBazaRlz);
@@ -657,6 +661,8 @@ public static partial class CalculSalariu
             VenitBrut1 = VenitBrut1,
             VenitBrut = VenitBrut,
             BazaCam = BazaCam,
+            Contributii = Contributii,
+            ImpozitDiferenta = Intrare.ImpozitDiferenta,
         };
     }
 

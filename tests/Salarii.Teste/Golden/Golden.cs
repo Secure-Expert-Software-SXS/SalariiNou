@@ -38,14 +38,24 @@ public static class Golden
         var (date, conversie) = Incarcare.Value!.Value;
         // Programul vechi calculează doar angajații activi (bifa „DOAR Angajatii activi”, implicit pusă);
         // fișele celorlalți păstrează valori vechi și nu sunt rezultate ale lunii.
-        var activi = date.Fispers.Where(f => f.ACTIV).ToList();
+        // În ordinea mărcilor: la cumulul de funcții, contractele cu marcă mai mică ale aceleiași persoane sunt deja
+        // calculate, iar sumele lor intră în calculul pe CNP (setarea 91).
+        var activi = date.Fispers.Where(f => f.ACTIV).OrderBy(f => f.MARCA).ToList();
         var rezultate = new List<(Fispers, RezultatCalcul)>();
         var erori = new List<string>();
+        var peCnp = new Dictionary<decimal, SumeContributiiCnp>();
         foreach (var f in activi)
         {
             try
             {
-                rezultate.Add((f, CalculSalariu.Calculeaza(conversie.Intrare(f), conversie.Parametri)));
+                var intrare = conversie.Intrare(f);
+                if (conversie.CumulPeCnp && peCnp.TryGetValue(f.CNP, out var anterioare))
+                {
+                    intrare = intrare with { ContributiiAlteContracte = anterioare };
+                }
+                var rezultat = CalculSalariu.Calculeaza(intrare, conversie.Parametri);
+                peCnp[f.CNP] = peCnp.TryGetValue(f.CNP, out var suma) ? suma + rezultat.PentruCumul() : rezultat.PentruCumul();
+                rezultate.Add((f, rezultat));
             }
             catch (Exception ex) when (ex is DateInvalideException or NotSupportedException)
             {

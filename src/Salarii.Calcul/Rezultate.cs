@@ -91,6 +91,63 @@ public sealed record RezultatConcediuMedical
 /// <summary>O gardă cu valoarea ei (în FoxPro scrisă înapoi în Garzi_Ang: Val_Calc, Valoare).</summary>
 public sealed record GardaCalculata(DateOnly Data, long IdGarda, decimal NrOre, decimal ValoareCalculata, decimal Valoare);
 
+/// <summary>Contribuțiile, deducerea și impozitul (numele câmpurilor din fispers în comentarii).</summary>
+public sealed record RezultatContributii
+{
+    /// <summary>Suma neimpozabilă pentru salariul minim (DeducereSuplimentara_SalariuMinimEconomie).</summary>
+    public decimal DeducereSalariuMinim { get; init; }
+    public decimal BazaSomaj { get; init; }                 // BazaSom
+    public decimal Somaj { get; init; }                     // Suma1
+    public decimal SomajNormaHrana { get; init; }           // SomajNh
+    /// <summary>Baza CAS din salariu, fără concediile medicale (BazaCas, BazaCasNp).</summary>
+    public decimal BazaCas { get; init; }
+    /// <summary>Baza CAS pe concediile medicale plătite în lună, adunată pe certificate (BazaCasCm).</summary>
+    public decimal BazaCasCm { get; init; }
+    /// <summary>Baza CAS pe concediile medicale din calculul pe total, folosită la cumulul pe CNP (BazaCasCmN).</summary>
+    public decimal BazaCasCmInitiala { get; init; }
+    public decimal Cas { get; init; }                       // Suma5
+    public decimal CasSalariu { get; init; }                // CasAng_Sal
+    /// <summary>CAS pe concediile medicale, rotunjit pe fiecare certificat (CasAng_Cm).</summary>
+    public decimal CasCm { get; init; }
+    /// <summary>CAS pe concediile medicale din calculul pe total, folosit la cumulul pe CNP (CasAngCmNp).</summary>
+    public decimal CasCmInitial { get; init; }
+    public decimal BazaCasUnitate { get; init; }            // BazaCasUn
+    public decimal CasUnitate { get; init; }                // CasUnit
+    public int CasSubSalariuMinim { get; init; }            // CassSbSMin (sic)
+    public decimal CasNormaHrana { get; init; }             // CasNh
+    public decimal BazaCassFaraPlafon { get; init; }        // BazaCassNp
+    public decimal BazaCass { get; init; }
+    /// <summary>CASS reținut (Suma7), inclusiv cel pe tichete.</summary>
+    public decimal Cass { get; init; }
+    public decimal CassTichete { get; init; }
+    public decimal BazaCassUnitate { get; init; }           // BazaCassUn
+    public decimal CassUnitate { get; init; }               // CassUnit
+    public int CassSubSalariuMinim { get; init; }           // CasSbSMin (sic)
+    public decimal CassNormaHrana { get; init; }            // CassNh
+    public decimal VenitNet { get; init; }
+    public decimal DeducerePersonalaBaza { get; init; }
+    public decimal DeducerePersonalaTanar { get; init; }
+    public decimal DeducerePersonalaCopii { get; init; }
+    public decimal DeducerePersonala { get; init; }         // DedPers
+    /// <summary>Indemnizațiile de maternitate (cod 08), scăzute din baza de impozit.</summary>
+    public decimal ReducereMaternitate { get; init; }
+    public decimal Sindicat { get; init; }                  // r_Sindic
+    public decimal RetinereSmsr { get; init; }
+    public decimal RetinereFsmapr { get; init; }
+    public decimal BazaImpozit { get; init; }               // BazaImp
+    public decimal Impozit { get; init; }
+    /// <summary>Venit net − impozit (SalNetReal, cum rămâne la finalul calculului).</summary>
+    public decimal SalariuNetReal { get; init; }
+    public decimal NrBonuri { get; init; }
+    public decimal ValoareBonuri { get; init; }             // ValBonuri
+    public decimal ImpozitBonuri { get; init; }             // ImpBonuri
+    public decimal ImpozitNormaHrana { get; init; }         // ImpNormaHr
+    public decimal ImpozitNormaHranaTotal { get; init; }    // ImpNhTot
+    /// <summary>Norma de hrană a fost anulată (salariul net a depășit plafonul din setarea 149).</summary>
+    public bool NormaHranaAnulata { get; init; }
+    public IReadOnlyList<RetinereCalculata> Retineri { get; init; } = [];
+}
+
 /// <summary>Rezultatul calculului unei mărci într-o lună; numele din FoxPro sunt în comentarii.</summary>
 public sealed record RezultatCalcul
 {
@@ -184,8 +241,8 @@ public sealed record RezultatCalcul
     public decimal Oug63Asistenti { get; init; }            // IndAs_O63
     public decimal Oug63ZileRepaus { get; init; }           // IndZl_O63
     /// <summary>
-    /// Norma de hrană. ATENȚIE: programul vechi o anulează mai târziu dacă salariul net depășește plafonul din
-    /// setarea 149; asta ține de pasul contribuțiilor și nu e încă aplicat aici.
+    /// Norma de hrană, după eventuala anulare (salariul net peste plafonul din setarea 149); la anulare se scade
+    /// și din venitul brut și din baza CAM.
     /// </summary>
     public decimal NormaHrana { get; init; }
     public decimal OrePenalizare { get; init; }             // OrePen
@@ -193,6 +250,32 @@ public sealed record RezultatCalcul
     public decimal VenitBrut1 { get; init; }
     public decimal VenitBrut { get; init; }
     public decimal BazaCam { get; init; }
+
+    public RezultatContributii Contributii { get; init; } = new();
+
+    /// <summary>Sumele acestui contract, de adunat la următoarele contracte ale aceleiași persoane (cumul de funcții).</summary>
+    public SumeContributiiCnp PentruCumul() => new()
+    {
+        BazaSomaj = Contributii.BazaSomaj,
+        Somaj = Contributii.Somaj,
+        BazaCas = Contributii.BazaCas,
+        // Ca în FoxPro: la cumul intră valorile din calculul pe total (BazaCasCmN, CasAngCmNp).
+        BazaCasCm = Contributii.BazaCasCmInitiala,
+        Cas = Contributii.Cas,
+        CasSalariu = Contributii.CasSalariu,
+        CasCm = Contributii.CasCmInitial,
+        CasUnitate = Contributii.CasUnitate,
+        BazaCass = Contributii.BazaCass,
+        Cass = Contributii.Cass,
+        CassUnitate = Contributii.CassUnitate,
+        BazaImpozit = Contributii.BazaImpozit,
+        NormaHrana = NormaHrana,
+        Impozit = Contributii.Impozit - ImpozitDiferenta,
+        ImpozitNormaHrana = Contributii.ImpozitNormaHrana,
+    };
+
+    /// <summary>Diferența de impozit introdusă manual (ImpozitDif), copiată din intrare.</summary>
+    public decimal ImpozitDiferenta { get; init; }
 
     /// <summary>Pentru concediul medical cu codul 10: zilele și valoarea sporurilor întregi (parCm_Cod10).</summary>
     public decimal ZileSporuriIntregi { get; init; }

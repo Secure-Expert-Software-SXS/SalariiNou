@@ -59,35 +59,22 @@ public class VenitBrutGoldenTeste(ITestOutputHelper iesire)
         });
 
     /// <summary>
-    /// Programul vechi anulează norma de hrană (și o scade din venitul brut și din baza CAM) dacă salariul net
-    /// depășește plafonul din setarea 149. Asta se întâmplă la pasul contribuțiilor, încă neimplementat, așa că
-    /// aici aplicăm anularea doar la angajații la care fișa veche arată normă de hrană 0 deși noi am calculat una.
+    /// Norma de hrană se anulează (și se scade din venitul brut și din baza CAM) dacă salariul net depășește plafonul
+    /// din setarea 149; asta se întâmplă la pasul contribuțiilor, deci testul verifică rezultatul final.
     /// </summary>
     [Fact]
     public void Norma_de_hrana_si_venitul_brut_identice_cu_programul_vechi()
     {
         var calcul = Golden.CalculeazaLunaSauSari();
-        int anulate = calcul.Rezultate.Count(x => Anulata(x.Fisa.NORMAHRANA, x.Rezultat.NormaHrana));
-        iesire.WriteLine($"Normă de hrană anulată de programul vechi (salariu net peste plafon): {anulate} angajați.");
-        // Control: anularea trebuie să apară doar la venituri mari. Programul vechi compară cu plafonul netul calculat
-        // CU norma de hrană inclusă; aproximăm: net final (brut − CAS − CASS − impozit) + norma de hrană fără 41,5% taxe.
-        var netAnulate = calcul.Rezultate.Where(x => Anulata(x.Fisa.NORMAHRANA, x.Rezultat.NormaHrana))
-            .Select(x => x.Fisa.VENITBRUT - x.Fisa.SUMA5 - x.Fisa.SUMA7 - x.Fisa.IMPOZIT + x.Rezultat.NormaHrana * 0.585m)
-            .ToList();
-        if (netAnulate.Count > 0)
-        {
-            iesire.WriteLine($"  salariul net aproximativ al acestora, cu norma de hrană: minim {netAnulate.Min():0}.");
-            Assert.All(netAnulate, n => Assert.True(n > 6000, $"Normă de hrană anulată la un net de doar {n:0}."));
-        }
+        iesire.WriteLine($"Normă de hrană anulată (salariu net peste plafon): {calcul.Rezultate.Count(x => x.Rezultat.Contributii.NormaHranaAnulata)} angajați.");
         Golden.VerificaIdentic(iesire, (d, f, r) =>
         {
-            decimal anulare = Anulata(f.NORMAHRANA, r.NormaHrana) ? r.NormaHrana : 0;
-            Golden.Compara(d, f, "NORMAHRANA", f.NORMAHRANA, r.NormaHrana - anulare);
+            Golden.Compara(d, f, "NORMAHRANA", f.NORMAHRANA, r.NormaHrana);
             Golden.Compara(d, f, "OREPEN", f.OREPEN, r.OrePenalizare);
             Golden.Compara(d, f, "SUMAPEN", f.SUMAPEN, r.SumaPenalizare);
-            Golden.Compara(d, f, "VENITBRUT1", f.VENITBRUT1, r.VenitBrut1 - anulare);
-            Golden.Compara(d, f, "VENITBRUT", f.VENITBRUT, r.VenitBrut - anulare);
-            Golden.Compara(d, f, "BAZACAM", f.BAZACAM, r.BazaCam - anulare);
+            Golden.Compara(d, f, "VENITBRUT1", f.VENITBRUT1, r.VenitBrut1);
+            Golden.Compara(d, f, "VENITBRUT", f.VENITBRUT, r.VenitBrut);
+            Golden.Compara(d, f, "BAZACAM", f.BAZACAM, r.BazaCam);
         });
     }
 
@@ -116,6 +103,4 @@ public class VenitBrutGoldenTeste(ITestOutputHelper iesire)
         }
         Assert.All(cazuri.Take(7), c => Assert.True(c.Cati > 0, $"Nu există niciun caz de „{c.Ce}” în date."));
     }
-
-    private static bool Anulata(decimal vechi, decimal nou) => vechi == 0 && nou != 0;
 }

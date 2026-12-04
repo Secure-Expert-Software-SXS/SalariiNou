@@ -176,6 +176,45 @@ public sealed record IntrareAngajat
     /// <summary>Funcția are bifa UMF (orele de penalizare se dublează la cei fără salariu pe 8 ore).</summary>
     public bool FunctieUmf { get; init; }
 
+    // ---- Contribuții, deducere, impozit
+
+    /// <summary>CNP-ul (din el se află vârsta, pentru deducerea tinerilor).</summary>
+    public string Cnp { get; init; } = "";
+    /// <summary>TipLocM: „PRINCIPAL” sau „SECUNDAR”; deducerea personală se dă doar la locul de muncă principal.</summary>
+    public string TipLocMunca { get; init; } = "PRINCIPAL";
+    /// <summary>Numărul persoanelor în întreținere (dedang cu PI bifat).</summary>
+    public int PersoaneIntretinere { get; init; }
+    /// <summary>CNP-urile persoanelor în întreținere înscrise la școală (dedang.SCOALA = 1).</summary>
+    public IReadOnlyList<string> CnpCopiiScoala { get; init; } = [];
+    /// <summary>Salariul de încadrare (SalIncadrare), comparat cu salariul minim.</summary>
+    public decimal SalariuIncadrare { get; init; }
+    /// <summary>Are dreptul la salariul minim pentru studii superioare (peste 1 an vechime și funcție cu studii superioare).</summary>
+    public bool SalariuMinimStudiiSuperioare { get; init; }
+    public bool Pensionar { get; init; }
+    /// <summary>Scutiri din gradul de handicap.</summary>
+    public bool ScutitCas { get; init; }
+    public bool ScutitCass { get; init; }
+    public bool ScutitImpozit { get; init; }
+    /// <summary>nCalcImp = 1: nu se calculează impozit.</summary>
+    public bool FaraImpozit { get; init; }
+    /// <summary>VBr_DepMin = 1: unitatea nu suportă diferența de CAS/CASS până la salariul minim.</summary>
+    public bool VenitBrutDepasesteMinim { get; init; }
+    public SindicatAngajat Sindicat { get; init; } = new(false, "0");
+    /// <summary>ImpozitDif: diferență de impozit introdusă manual (contează la cumulul de funcții).</summary>
+    public decimal ImpozitDiferenta { get; init; }
+    /// <summary>ImpNhSupl: impozit suplimentar pe norma de hrană, introdus manual.</summary>
+    public decimal ImpozitNormaHranaSuplimentar { get; init; }
+    /// <summary>Tichete de masă: număr introdus manual (bm_manual) sau dreptul lunar (Drept_Bonuri).</summary>
+    public bool BonuriManual { get; init; }
+    public decimal NrBonuriManual { get; init; }
+    public decimal DreptBonuri { get; init; }
+    /// <summary>Certificatele medicale care ating luna de calcul (pentru bazele CAS și CASS).</summary>
+    public IReadOnlyList<ConcediuMedicalLuna> ConcediiMedicaleSuprapuse { get; init; } = [];
+    /// <summary>Reținerile valabile în luna de calcul.</summary>
+    public IReadOnlyList<RetinereAngajat> Retineri { get; init; } = [];
+    /// <summary>Sumele de pe celelalte contracte ale aceleiași persoane (null = fără cumul).</summary>
+    public SumeContributiiCnp? ContributiiAlteContracte { get; init; }
+
     /// <summary>
     /// Câmpurile numerice ale fișei, după numele din FoxPro (ex. SALT201803). Unele setări (78, 79, 80) dau baza
     /// de calcul ca nume de câmp; vezi <see cref="ExpresieBaza"/>.

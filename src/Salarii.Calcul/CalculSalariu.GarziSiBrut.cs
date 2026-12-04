@@ -37,9 +37,14 @@ public static partial class CalculSalariu
             decimal baza = ValoareCamp(s, sub, formula);
             decimal valoareCalculata = oreLuna != 0 ? Rotunjire.LaLeu(baza / oreLuna * g.NrOre * procent / 100) : 0;
             decimal valoare = valoareCalculata + g.ValoareSuplimentara;
-            if (neplatite || (set.GarziNeplatiteSuntOrePenalizare && set.GarziNeplatite.Contains(g.IdGarda)))
+            bool neplatitaPenalizare = set.GarziNeplatiteSuntOrePenalizare && set.GarziNeplatite.Contains(g.IdGarda);
+            if (neplatite || neplatitaPenalizare)
             {
                 valoare = 0;
+            }
+            if (!neplatitaPenalizare)
+            {
+                s.OreGarda += g.NrOre;
             }
             calculate.Add(new GardaCalculata(g.Data, g.IdGarda, g.NrOre, valoareCalculata, valoare));
         }
