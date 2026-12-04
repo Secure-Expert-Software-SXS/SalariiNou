@@ -149,5 +149,6 @@ public static class Endpointuri
         g.MapNomenclatoare();
         g.MapPersonal();
         g.MapLuna();
+        g.MapCalcul();
     }
 }

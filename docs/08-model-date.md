@@ -232,6 +232,32 @@ testul „spital gol” și interfața folosesc exact același drum.
 - Testul `Motorul_calculeaza_angajatul_cu_datele_lunii` verifică drumul complet: angajat, concediu, gardă, primă,
   reținere și ore de noapte introduse prin API, apoi calculate de motor.
 
+## API pentru calculul lunii și statul de plată (făcut, decembrie 2026)
+
+`ServiciuCalcul` (Salarii.Servicii), sub `/api/spital/luna`:
+
+- **Verificarea** (`GET …/verificare[?luna=…]`, oricine din spital): rulează tot calculul în memorie și nu scrie
+  nimic. Lista de probleme are marca, numele, tipul, mesajul și dacă e gravă. Gravă = angajatul nu se poate calcula
+  (fără încadrare, fără salariu tarifar în lună, fără rândul lunii, eroare în motor). Celelalte sunt avertismente:
+  salariu sub minim, rest de plată negativ, gradație, schimbare de vechime și angajații fără cont bancar (plătiți în
+  numerar).
+- **Calculul** (`POST …/calcul[?luna=…]`, administrator spital și salarizare): doar într-o lună deschisă. Un angajat
+  cu probleme grave nu oprește calculul celorlalți. Calculul nou înlocuiește rezultatele și problemele lunii, într-o
+  singură tranzacție. Fiecare contract are un rând în `rezultate_luna`: sumele principale în coloane, rezultatul
+  complet al motorului în JSON, plus versiunea motorului și ora calculului. Salariul de încadrare calculat se scrie
+  pe rândul lunii, ca SALINCADRA în programul vechi. Jurnalul de audit primește un singur rând pentru tot calculul,
+  cu numărul de angajați calculați și necalculați.
+- **Statul de plată** (`GET …/stat-de-plata[?luna=…]`, oricine din spital): din rezultatele păstrate, așa că se poate
+  citi și pentru lunile închise. Rândurile sunt grupate pe locuri de muncă, în ordinea din nomenclator, cu total pe
+  fiecare loc și total general.
+  - Coloanele de venit, adunate, dau venitul brut: salariul de bază, sporul de vechime, sporuri, ore suplimentare și
+    de noapte, gărzi, indemnizația de concediu, concedii medicale, prime și alte venituri. „Alte venituri” e restul
+    (norma de hrană, penalizări).
+  - Urmează CAS, CASS, deducerea, impozitul, reținerile, suma de plată, partea pe card și restul în numerar.
+  - Problemele lunii apar odată cu statul.
+- Deocamdată statul e o listă de date (pentru ecran). PDF-ul și Excelul vin în etapa 4. Concediile medicale se
+  introduc prin API în pasul următor (4e).
+
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 
 Comanda: `dotnet run --project src/Salarii.Administrare -- import --spital <cod>` (într-o bază goală) sau cu `--reface`

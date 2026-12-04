@@ -1,0 +1,217 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Salarii.Calcul;
+using Salarii.Catalog;
+using Salarii.Date;
+using Salarii.Servicii;
+
+namespace Salarii.Teste.MultiSpital;
+
+/// <summary>
+/// Verificarea dinainte de calcul, calculul lunii și statul de plată prin API, pe spitale configurate doar din
+/// șablon. CNP-urile și numerele de card sunt inventate.
+/// </summary>
+[Collection(ColectieMultiSpital.Nume)]
+public sealed class ApiCalculTeste(MediuMultiSpital m) : TesteApi(m)
+{
+    private static readonly DateOnly Septembrie = new(2026, 9, 1);
+    private const long Prima = 1; // din șablon
+    private const string Card = "4000123412341234";
+
+    private sealed record Nom(long Functie, long Loc, long Regim8, long Banca);
+
+    private static readonly Dictionary<string, Nom> Nomenclatoare = [];
+
+    private async Task<(HttpClient Client, Nom Nom)> Spital(string cod)
+    {
+        Mediu.SariDacaLipseste();
+        string email = $"salarizare@{cod}.test.ro";
+        await using (var scope = Mediu.Scope())
+        {
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
+            if (await conturi.FindByEmailAsync(email) is null)
+            {
+                var spital = spitale.Creeaza(new SpitalNou(cod, $"Spitalul {cod}"));
+                spitale.AplicaSablonNational(spital, "test");
+                await conturi.CreeazaContAsync(email, "Salarizare", Mediu.ParolaTest, Roluri.Salarizare, spital);
+            }
+        }
+        var c = await Logat(email);
+        if (!Nomenclatoare.TryGetValue(cod, out var nom))
+        {
+            const string n = "/api/spital/nomenclatoare";
+            var toate = await Json(await c.GetAsync(n, Ct));
+            nom = new Nom(
+                (await Citeste<FunctieDto>(await c.PostAsJsonAsync($"{n}/functii", new FunctieDate("Infirmier", false, false), OptiuniJson, Ct))).Id,
+                (await Citeste<LocMuncaDto>(await c.PostAsJsonAsync($"{n}/locuri-munca", new LocMuncaDate("Secția Interne"), OptiuniJson, Ct))).Id,
+                toate.GetProperty("regimuriLucru").EnumerateArray().First(r => r.GetProperty("denumire").GetString()!.EndsWith("8 ore", StringComparison.Ordinal)).GetProperty("id").GetInt64(),
+                (await Citeste<BancaDto>(await c.PostAsJsonAsync($"{n}/banci", new BancaDate("Banca de test"), OptiuniJson, Ct))).Id);
+            Nomenclatoare[cod] = nom;
+            await Citeste<StareLuni>(await c.PostAsJsonAsync("/api/spital/luna/pornire", new { luna = "2026-09-01" }, Ct));
+        }
+        return (c, nom);
+    }
+
+    private static async Task<long> Angajeaza(HttpClient c, Nom n, string cnp, string nume, decimal salariu, string? card = Card)
+    {
+        var fisa = await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", new DateAngajare
+        {
+            Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Test" },
+            DataAngajare = new(2026, 1, 15),
+            Contract = new DateContract { ContBancar = card, BancaId = card is null ? null : n.Banca },
+            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = salariu },
+            Vechime = new VechimeDate(4, 0, 0, Septembrie),
+        }, OptiuniJson, Ct));
+        return fisa.Marca;
+    }
+
+    private async Task<SalariiDbContext> Baza(string cod)
+    {
+        var scope = Mediu.Scope();
+        var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+        return spitale.DeschideBaza(spitale.Gaseste(cod), "test");
+    }
+
+    [Fact]
+    public async Task Verificarea_calculul_si_statul_de_plata()
+    {
+        var (c, n) = await Spital("calcul");
+        long bun = await Angajeaza(c, n, "1950601400101", "BUN", 6000);
+        long faraCard = await Angajeaza(c, n, "1960712400126", "FARACARD", 6000, card: null);
+        long subMinim = await Angajeaza(c, n, "2970823400136", "SUBMINIM", 3000);
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{bun}/prime", new PrimaDate(Prima, new(2026, 9, 20), 500), OptiuniJson, Ct));
+        long[] ai = [bun, faraCard, subMinim];
+
+        // Verificarea: problemele se văd înainte de calcul și nu se scrie nimic.
+        var v = await Citeste<VerificareLuna>(await c.GetAsync("/api/spital/luna/verificare", Ct));
+        Assert.Equal(Septembrie, v.Luna);
+        Assert.Contains(v.Probleme, p => p.Marca == faraCard && p.Tip == ServiciuCalcul.TipFaraCont && !p.Grava && p.Nume == "FARACARD Test");
+        var sub = Assert.Single(v.Probleme, p => p.Marca == subMinim && p.Tip == CalculLuna.Tipuri.SalariuSubMinim);
+        Assert.Contains("(3000)", sub.Mesaj);
+        Assert.DoesNotContain(v.Probleme, p => p.Marca == bun);
+        Assert.Equal(0, v.ProblemeGrave);
+        await using (var db = await Baza("calcul"))
+        {
+            Assert.False(await db.Rezultate.AnyAsync(r => db.Contracte.Any(x => x.Id == r.ContractId && ai.Contains(x.Marca)), Ct));
+        }
+
+        // Calculul păstrează rezultatele și problemele lunii.
+        var calcul = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        Assert.Equal(Septembrie, calcul.Luna);
+        Assert.True(calcul.Calculati >= 3);
+        Assert.Equal(0, calcul.Necalculati);
+
+        var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct));
+        Assert.Equal(calcul.DataCalcul, stat.DataCalcul);
+        var randuri = stat.Grupe.SelectMany(g => g.Randuri).ToList();
+        var r = randuri.Single(x => x.Marca == bun);
+        Assert.Equal(("BUN Test", "Infirmier", 6000m, 500m), (r.Nume, r.Functie, r.SalariuTarifar, r.Prime));
+        // Din 2018 vechimea e în gradație (sporul separat e 0); restul venitului brut e norma de hrană din șablon.
+        Assert.Equal((0m, 347m, 6000m + 500m + 347m), (r.SporVechime, r.AlteVenituri, r.VenitBrut));
+        Assert.Equal(Card, (await Json(await c.GetAsync($"/api/spital/angajati/{bun}", Ct))).GetProperty("contract").GetProperty("contBancar").GetString());
+        Assert.Equal(r.DePlata, r.Card);
+        var fara = randuri.Single(x => x.Marca == faraCard);
+        Assert.Equal((0m, fara.DePlata), (fara.Card, fara.RestPlata));
+        Assert.Contains(stat.Probleme, p => p.Marca == faraCard && p.Tip == ServiciuCalcul.TipFaraCont);
+
+        // Coloanele de venit adunate dau venitul brut; totalurile sunt sumele rândurilor.
+        foreach (var x in randuri)
+        {
+            Assert.Equal(x.VenitBrut, x.SalariuBaza + x.SporVechime + x.Sporuri + x.OreSuplimentare + x.Garzi + x.IndemnizatieConcediu
+                + x.ConcediiMedicale + x.Prime + x.AlteVenituri);
+            Assert.Equal(x.DePlata, x.Card + x.RestPlata);
+        }
+        var interne = Assert.Single(stat.Grupe, g => g.LocMunca == "Secția Interne");
+        Assert.Equal(interne.Randuri.Sum(x => x.VenitBrut), interne.Total.VenitBrut);
+        Assert.Equal(randuri.Sum(x => x.VenitBrut), stat.Total.VenitBrut);
+        Assert.Equal(randuri.Sum(x => x.DePlata), stat.Total.DePlata);
+        Assert.Equal(calcul.TotalVenitBrut, stat.Total.VenitBrut);
+        Assert.Equal(calcul.TotalDePlata, stat.Total.DePlata);
+
+        // Un calcul nou înlocuiește rezultatele (o singură dată fiecare angajat) și ține cont de datele schimbate.
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{bun}/prime", new PrimaDate(Prima, new(2026, 9, 21), 300), OptiuniJson, Ct));
+        var calcul2 = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var stat2 = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata?luna=2026-09-01", Ct));
+        var randuri2 = stat2.Grupe.SelectMany(g => g.Randuri).ToList();
+        Assert.Equal(randuri.Count, randuri2.Count);
+        Assert.Equal(800, randuri2.Single(x => x.Marca == bun).Prime);
+        Assert.Equal(calcul2.Calculati, randuri2.Count);
+
+        await using (var db = await Baza("calcul"))
+        {
+            var jurnal = await db.Jurnal.Where(j => j.Tabel == "rezultate_luna").OrderByDescending(j => j.Id).FirstAsync(Ct);
+            Assert.StartsWith("Calcul luna 09.2026:", jurnal.Operatie);
+            Assert.Equal(randuri2.Count, await db.Rezultate.CountAsync(x => x.Luna == Septembrie, Ct));
+        }
+    }
+
+    [Fact]
+    public async Task Angajatul_fara_salariu_nu_se_calculeaza_dar_ceilalti_da()
+    {
+        var (c, n) = await Spital("calculgol");
+        long fara = await Angajeaza(c, n, "1981104400148", "FARASALARIU", 6000);
+        long bun = await Angajeaza(c, n, "2990315400150", "CUSALARIU", 6000);
+        await using (var db = await Baza("calculgol"))
+        {
+            // Ca o fișă incompletă venită dintr-un import: nicio perioadă de salariu.
+            var contract = await db.Contracte.Include(x => x.SalariiTarifare).SingleAsync(x => x.Marca == fara, Ct);
+            db.RemoveRange(contract.SalariiTarifare);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var v = await Citeste<VerificareLuna>(await c.GetAsync("/api/spital/luna/verificare", Ct));
+        var p = Assert.Single(v.Probleme, x => x.Marca == fara && x.Grava);
+        Assert.Contains($"Marca {fara} nu are salariu tarifar în 09.2026", p.Mesaj);
+        Assert.Equal(1, v.ProblemeGrave);
+
+        var calcul = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        Assert.Equal((1, 1), (calcul.Calculati, calcul.Necalculati));
+        var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct));
+        Assert.Equal([bun], stat.Grupe.SelectMany(g => g.Randuri).Select(x => x.Marca));
+        Assert.Contains(stat.Probleme, x => x.Marca == fara && x.Grava);
+    }
+
+    [Fact]
+    public async Task Luna_inchisa_sau_nepornita_nu_se_calculeaza()
+    {
+        var (c, n) = await Spital("calculinchis");
+        await Angajeaza(c, n, "1700405400070", "INCHIS", 6000);
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        await using (var db = await Baza("calculinchis"))
+        {
+            var luna = await db.Luni.SingleAsync(x => x.Luna == Septembrie, Ct);
+            luna.Inchisa = true;
+            await db.SaveChangesAsync(Ct);
+        }
+
+        Assert.Contains("e închisă", await Detaliu(await c.PostAsync("/api/spital/luna/calcul?luna=2026-09-01", null, Ct)));
+        Assert.Contains("10.2026 nu e pornită", await Detaliu(await c.PostAsync("/api/spital/luna/calcul", null, Ct)));
+        Assert.Contains("nu e pornită", await Detaliu(await c.GetAsync("/api/spital/luna/verificare?luna=2026-11-01", Ct)));
+        // Statul unei luni închise rămâne de citit.
+        var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata?luna=2026-09-01", Ct));
+        Assert.Single(stat.Grupe.SelectMany(g => g.Randuri));
+    }
+
+    [Fact]
+    public async Task Consultarea_vede_statul_dar_nu_calculeaza()
+    {
+        await Spital("calcul");
+        await using (var scope = Mediu.Scope())
+        {
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
+            if (await conturi.FindByEmailAsync("consultare@calcul.test.ro") is null)
+            {
+                await conturi.CreeazaContAsync("consultare@calcul.test.ro", "Consultare", Mediu.ParolaTest, Roluri.Consultare, spitale.Gaseste("calcul"));
+            }
+        }
+        var consultare = await Logat("consultare@calcul.test.ro");
+        Assert.Equal(HttpStatusCode.OK, (await consultare.GetAsync("/api/spital/luna/verificare", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await consultare.GetAsync("/api/spital/luna/stat-de-plata", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await consultare.PostAsync("/api/spital/luna/calcul", null, Ct)).StatusCode);
+    }
+}

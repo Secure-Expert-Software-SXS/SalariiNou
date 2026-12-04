@@ -1,0 +1,271 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Salarii.Calcul;
+using Salarii.Date;
+using Salarii.Domeniu;
+
+namespace Salarii.Servicii;
+
+/// <param name="Grava">Angajatul nu poate fi calculat (sau calculul lui ar fi greșit) până nu se repară.</param>
+public sealed record ProblemaDto(long Marca, string Nume, string Tip, string Mesaj, bool Grava);
+
+/// <param name="Angajati">Contractele active în lună (cele care se calculează).</param>
+public sealed record VerificareLuna(DateOnly Luna, int Angajati, int ProblemeGrave, List<ProblemaDto> Probleme);
+
+public sealed record CalculLunaDto(DateOnly Luna, DateTimeOffset DataCalcul, int Calculati, int Necalculati, decimal TotalVenitBrut,
+    decimal TotalDePlata, List<ProblemaDto> Probleme);
+
+/// <summary>
+/// Un rând al statului de plată (un contract), cu sumele calculate. Coloanele de la SalariuBaza la AlteVenituri
+/// adunate dau venitul brut (AlteVenituri e restul: norma de hrană, penalizări, alte sume).
+/// </summary>
+/// <param name="Sporuri">Sporurile acordate, sporul CFP și sporul suplimentar (fără sporul de vechime).</param>
+/// <param name="OreSuplimentare">Orele suplimentare, de noapte și dublate.</param>
+/// <param name="IndemnizatieConcediu">Concediul de odihnă, evenimentele și zilele libere pentru copii.</param>
+/// <param name="Prime">Primele, premiile, diferențele și sumele din OUG 63/2023.</param>
+public sealed record RandStat(long Marca, string Nume, string Functie, decimal SalariuTarifar, decimal ZileLucrate, decimal SalariuBaza,
+    decimal SporVechime, decimal Sporuri, decimal OreSuplimentare, decimal Garzi, decimal IndemnizatieConcediu, decimal ConcediiMedicale,
+    decimal Prime, decimal AlteVenituri, decimal VenitBrut, decimal Cas, decimal Cass, decimal DeducerePersonala, decimal Impozit, decimal Retineri, decimal DePlata,
+    decimal Card, decimal RestPlata);
+
+public sealed record GrupaStat(string LocMunca, List<RandStat> Randuri, RandStat Total);
+
+public sealed record StatDePlata(DateOnly Luna, DateTimeOffset? DataCalcul, List<GrupaStat> Grupe, RandStat Total, List<ProblemaDto> Probleme);
+
+/// <summary>
+/// Calculul lunii: verificarea dinainte (lista de problemelor, fără să se scrie nimic), calculul tuturor angajaților
+/// (rezultatele și problemele se păstrează pentru lună) și statul de plată din rezultatele păstrate.
+/// </summary>
+public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
+{
+    private readonly LuniSpital _luni = new(db);
+
+    /// <summary>Ce ar ieși la calcul, fără să se scrie nimic: problemele de date și cele găsite de motor.</summary>
+    public VerificareLuna Verifica(DateOnly? luna = null)
+    {
+        var l = LunaDeCalcul(luna);
+        var (_, probleme, angajati, _) = Ruleaza(l);
+        return new VerificareLuna(l, angajati, probleme.Count(p => p.Grava), probleme);
+    }
+
+    /// <summary>
+    /// Calculează luna pentru toți angajații activi. Un angajat cu date greșite nu oprește calculul celorlalți: apare
+    /// în lista de probleme, fără rezultat. Un calcul nou înlocuiește rezultatele anterioare ale lunii.
+    /// </summary>
+    public CalculLunaDto Calculeaza(DateOnly? luna = null)
+    {
+        var l = LunaDeCalcul(luna);
+        var (rezultat, probleme, _, date) = Ruleaza(l);
+        // Trunchiat la microsecunde, cât păstrează PostgreSQL: răspunsul și statul arată aceeași oră.
+        var acum = DateTimeOffset.UtcNow;
+        acum = acum.AddTicks(-(acum.Ticks % 10));
+        string versiune = typeof(CalculSalariu).Assembly.GetName().Version?.ToString() ?? "";
+        var contracte = date.Contracte.ToDictionary(c => c.Marca, c => c.Id);
+
+        using var tranzactie = db.Database.BeginTransaction();
+        // Rezultatele sunt calculate, nu introduse: în jurnal intră un singur rând pentru tot calculul.
+        db.AuditActiv = false;
+        db.Rezultate.Where(r => r.Luna == l).ExecuteDelete();
+        db.Probleme.Where(p => p.Luna == l).ExecuteDelete();
+        foreach (var r in rezultat.Rezultate)
+        {
+            var c = r.Contributii;
+            db.Rezultate.Add(new RezultatLunaContract
+            {
+                ContractId = contracte[r.Marca],
+                Luna = l,
+                SalariuBaza = r.SalariuBaza,
+                ZileLucrate = r.ZileLucrate,
+                VenitBrut = r.VenitBrut,
+                BazaCas = c.BazaCas,
+                Cas = c.Cas,
+                BazaCass = c.BazaCass,
+                Cass = c.Cass,
+                Somaj = c.Somaj,
+                VenitNet = c.VenitNet,
+                DeducerePersonala = c.DeducerePersonala,
+                BazaImpozit = c.BazaImpozit,
+                Impozit = c.Impozit,
+                TotalRetineri = r.Plata.TotalRetineri,
+                DePlata = r.Plata.DePlata,
+                SumaCard = r.Plata.SumaCard,
+                RestPlata = r.Plata.RestPlata,
+                RezultatComplet = JsonSerializer.Serialize(r),
+                VersiuneMotor = versiune,
+                DataCalcul = acum,
+            });
+        }
+        db.Probleme.AddRange(probleme.Select(p => new ProblemaLuna { Luna = l, Marca = p.Marca, Tip = p.Tip, Mesaj = p.Mesaj }));
+        // Ca programul vechi (SALINCADRA în fișă): salariul de încadrare calculat rămâne pe rândul lunii.
+        var incadrare = rezultat.Rezultate.ToDictionary(r => contracte[r.Marca], r => r.Plata.SalariuIncadrare);
+        foreach (var v in db.ValoriLuna.Where(v => v.Luna == l).ToList())
+        {
+            if (incadrare.TryGetValue(v.ContractId, out var s))
+            {
+                v.SalariuIncadrare = s;
+            }
+        }
+        db.SaveChanges();
+        db.AuditActiv = true;
+        db.Jurnal.Add(new JurnalAudit
+        {
+            Data = acum,
+            Utilizator = db.Utilizator,
+            Tabel = "rezultate_luna",
+            Cheie = $"{l:yyyy-MM}",
+            Operatie = $"Calcul luna {l:MM.yyyy}: {rezultat.Rezultate.Count} angajați calculați, {probleme.Count(p => p.Grava)} necalculați",
+        });
+        db.SaveChanges();
+        tranzactie.Commit();
+
+        return new CalculLunaDto(l, acum, rezultat.Rezultate.Count, probleme.Count(p => p.Tip == CalculLuna.Tipuri.Necalculat),
+            rezultat.Rezultate.Sum(r => r.VenitBrut), rezultat.Rezultate.Sum(r => r.Plata.DePlata), probleme);
+    }
+
+    /// <summary>Statul de plată din rezultatele păstrate ale lunii, pe locuri de muncă, cu totaluri.</summary>
+    public StatDePlata Stat(DateOnly? luna = null)
+    {
+        var l = LuniSpital.PrimaZiDinLuna(luna ?? _luni.LunaDeLucru());
+        var rezultate = db.Rezultate.AsNoTracking().Where(r => r.Luna == l).ToList();
+        var contracte = db.Contracte.AsNoTracking().Include(c => c.Incadrari).ToDictionary(c => c.Id);
+        var persoane = db.Persoane.AsNoTracking().Select(p => new { p.Id, p.Nume, p.Prenume }).ToDictionary(p => p.Id);
+        var functii = db.Functii.AsNoTracking().ToDictionary(f => f.Id, f => f.Denumire.Trim());
+        var locuri = db.LocuriMunca.AsNoTracking().ToDictionary(x => x.Id, x => (x.Denumire.Trim(), x.Ordine));
+
+        var randuri = rezultate.Select(r =>
+        {
+            var c = contracte[r.ContractId];
+            var p = persoane[c.PersoanaId];
+            var inc = LuniSpital.IncadrareLa(c, l);
+            var loc = inc?.LocMuncaId is { } idl && locuri.TryGetValue(idl, out var x) ? x : ("Fără loc de muncă", "~");
+            string functie = inc?.FunctieId is { } f && functii.TryGetValue(f, out var df) ? df : inc?.DenumireFunctie.Trim() ?? "";
+            return (Loc: loc, Rand: Rand(c.Marca, $"{p.Nume.Trim()} {p.Prenume.Trim()}", functie, r));
+        }).ToList();
+
+        var grupe = randuri.GroupBy(x => x.Loc).OrderBy(g => g.Key.Item2, StringComparer.Ordinal).ThenBy(g => g.Key.Item1, StringComparer.CurrentCulture)
+            .Select(g =>
+            {
+                var lista = g.Select(x => x.Rand).OrderBy(x => x.Marca).ToList();
+                return new GrupaStat(g.Key.Item1, lista, Total($"Total {g.Key.Item1}", lista));
+            }).ToList();
+        var probleme = db.Probleme.AsNoTracking().Where(p => p.Luna == l).OrderBy(p => p.Marca).ToList();
+        var nume = Nume();
+        return new StatDePlata(l, rezultate.Select(r => (DateTimeOffset?)r.DataCalcul).Max(), grupe,
+            Total("Total general", randuri.Select(x => x.Rand).ToList()),
+            probleme.Select(p => new ProblemaDto(p.Marca, nume.GetValueOrDefault(p.Marca, ""), p.Tip, p.Mesaj, EsteGrava(p.Tip))).ToList());
+    }
+
+    // ------------------------------------------------------------------ calculul
+
+    private DateOnly LunaDeCalcul(DateOnly? luna)
+    {
+        var l = LuniSpital.PrimaZiDinLuna(luna ?? _luni.LunaDeLucru());
+        if (!_luni.EsteDeschisa(l))
+        {
+            throw new CerereInvalidaException(db.Luni.Any(x => x.Luna == l && x.Inchisa)
+                ? $"Luna {l:MM.yyyy} e închisă; nu se mai calculează."
+                : $"Luna {l:MM.yyyy} nu e pornită.");
+        }
+        return l;
+    }
+
+    /// <summary>Verificările de date și calculul motorului, în memorie.</summary>
+    private (RezultatLuna Rezultat, List<ProblemaDto> Probleme, int Angajati, DateSpital Date) Ruleaza(DateOnly luna)
+    {
+        var date = DateSpital.CitesteDin(db);
+        var conversie = new ConversieMotor(date, luna, protectie);
+        var active = conversie.ContracteActive.ToList();
+        var nume = Nume();
+        var probleme = new List<ProblemaCalcul>();
+        var intrari = new List<IntrareAngajat>();
+        foreach (var c in active)
+        {
+            var lipsuri = VerificaDate(c, luna);
+            if (lipsuri.Count > 0)
+            {
+                probleme.AddRange(lipsuri.Select(m => new ProblemaCalcul(c.Marca, CalculLuna.Tipuri.Necalculat, m)));
+                continue;
+            }
+            intrari.Add(conversie.Intrare(c));
+        }
+        foreach (var c in date.Contracte.Where(c => LuniSpital.ActivInLuna(c, luna) && c.ValoriLuna.All(v => v.Luna != luna)))
+        {
+            probleme.Add(new ProblemaCalcul(c.Marca, CalculLuna.Tipuri.Necalculat,
+                $"Marca {c.Marca} e angajată în {luna:MM.yyyy}, dar nu are rândul lunii. Salvați din nou fișa angajatului."));
+        }
+        var rezultat = CalculLuna.Calculeaza(intrari, conversie.Parametri, conversie.CumulPeCnp);
+        probleme.AddRange(rezultat.Probleme);
+        foreach (var c in active.Where(c => string.IsNullOrWhiteSpace(c.NrCard)))
+        {
+            probleme.Add(new ProblemaCalcul(c.Marca, TipFaraCont, "Nu are cont bancar: salariul se plătește în numerar (pe card 0 lei)."));
+        }
+        var lista = probleme.OrderBy(p => p.Marca).ThenBy(p => p.Tip)
+            .Select(p => new ProblemaDto(p.Marca, nume.GetValueOrDefault(p.Marca, ""), p.Tip, p.Mesaj, EsteGrava(p.Tip))).ToList();
+        return (rezultat, lista, active.Count, date);
+    }
+
+    public const string TipFaraCont = "Angajați fără cont bancar";
+
+    private static bool EsteGrava(string tip) => tip == CalculLuna.Tipuri.Necalculat;
+
+    /// <summary>Lipsurile care fac calculul unui angajat imposibil sau sigur greșit.</summary>
+    private static List<string> VerificaDate(Contract c, DateOnly luna)
+    {
+        var lipsuri = new List<string>();
+        var sfarsit = LuniSpital.Sfarsit(luna);
+        if (c.Incadrari.Count == 0)
+        {
+            lipsuri.Add($"Marca {c.Marca} nu are încadrare (funcție, loc de muncă, regim de lucru).");
+        }
+        bool areSalariu = c.SalariiTarifare.Any(s => (s.ValabilDeLa ?? DateOnly.MinValue) <= sfarsit && (s.ValabilPanaLa ?? DateOnly.MaxValue) >= luna);
+        if (!areSalariu && Vocabular.FelContract(c.TipContract) != FelContract.Garzi)
+        {
+            lipsuri.Add($"Marca {c.Marca} nu are salariu tarifar în {luna:MM.yyyy}. Completați-l în fișă (schimbare de încadrare).");
+        }
+        return lipsuri;
+    }
+
+    private Dictionary<long, string> Nume()
+    {
+        var persoane = db.Persoane.AsNoTracking().Select(p => new { p.Id, p.Nume, p.Prenume }).ToDictionary(p => p.Id);
+        return db.Contracte.AsNoTracking().Select(c => new { c.Marca, c.PersoanaId }).AsEnumerable()
+            .ToDictionary(c => c.Marca, c => persoane.TryGetValue(c.PersoanaId, out var p) ? $"{p.Nume.Trim()} {p.Prenume.Trim()}" : "");
+    }
+
+    // ------------------------------------------------------------------ statul de plată
+
+    private static RandStat Rand(long marca, string nume, string functie, RezultatLunaContract r)
+    {
+        using var json = JsonDocument.Parse(r.RezultatComplet);
+        var e = json.RootElement;
+        decimal V(params string[] cale)
+        {
+            var x = e;
+            foreach (var p in cale)
+            {
+                if (x.ValueKind != JsonValueKind.Object || !x.TryGetProperty(p, out x))
+                {
+                    return 0;
+                }
+            }
+            return x.ValueKind == JsonValueKind.Number ? x.GetDecimal() : 0;
+        }
+        decimal sporVechime = V("SporVechime");
+        decimal sporuri = V("Spor2") + V("SporCFP") + V("SporSuplimentar");
+        decimal ore = V("SumaOreSuplimentare") + V("SumaNoapte") + V("ValoareOreDuble");
+        decimal garzi = V("Garzi");
+        decimal concediu = V("IndemnizatieCO") + V("ValoareEvenimente") + V("ValoareZileLibereCopii");
+        decimal medicale = V("CMUnitate") + V("CMAsigurari") + V("CMAccident");
+        decimal prime = V("Prime") + V("Premii") + V("Diferente") + V("Oug63Garzi") + V("Oug63Asistenti") + V("Oug63ZileRepaus");
+        decimal alte = r.VenitBrut - r.SalariuBaza - sporVechime - sporuri - ore - garzi - concediu - medicale - prime;
+        return new RandStat(marca, nume, functie, V("SalariuTarifar"), r.ZileLucrate, r.SalariuBaza, sporVechime, sporuri, ore, garzi,
+            concediu, medicale, prime, alte, r.VenitBrut, r.Cas, r.Cass, r.DeducerePersonala, r.Impozit, r.TotalRetineri, r.DePlata, r.SumaCard, r.RestPlata);
+    }
+
+    private static RandStat Total(string titlu, List<RandStat> r) => new(0, titlu, "",
+        r.Sum(x => x.SalariuTarifar), r.Sum(x => x.ZileLucrate), r.Sum(x => x.SalariuBaza), r.Sum(x => x.SporVechime), r.Sum(x => x.Sporuri),
+        r.Sum(x => x.OreSuplimentare), r.Sum(x => x.Garzi), r.Sum(x => x.IndemnizatieConcediu), r.Sum(x => x.ConcediiMedicale),
+        r.Sum(x => x.Prime), r.Sum(x => x.AlteVenituri), r.Sum(x => x.VenitBrut),
+        r.Sum(x => x.Cas), r.Sum(x => x.Cass), r.Sum(x => x.DeducerePersonala), r.Sum(x => x.Impozit), r.Sum(x => x.Retineri),
+        r.Sum(x => x.DePlata), r.Sum(x => x.Card), r.Sum(x => x.RestPlata));
+}
