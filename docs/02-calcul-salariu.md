@@ -398,6 +398,15 @@ Codul e în `src/Salarii.Calcul/CalculLuna.cs` (`CalculLuna.Calculeaza(angajați
 În septembrie 2026: 0 gradații greșite (programul vechi le corectase deja), 1 angajat cu tranșă nouă de vechime,
 14 contracte de gărzi sub salariul minim, 0 resturi de plată negative, 0 angajați necalculați.
 
+## Date introduse în noul program (decembrie 2026)
+
+- Un spor acordat fără dată de început sau de sfârșit (ex. „de la angajare”, „fără sfârșit”) acoperă toată luna de
+  calcul. Programul vechi punea mereu date (31.12.2099 sau 2999 pentru „fără sfârșit”), deci rezultatele pe datele
+  vechi nu se schimbă (golden 295/295).
+- La angajare, încadrarea ia orele pe zi și „salariul pentru 8 ore” din regimul de lucru ales, iar gradația (și
+  gradul) din grila de vechime, după vechimea din luna de lucru. Încadrarea folosită de calcul e cea valabilă la
+  începutul lunii (ca în programul vechi); salariul se ia pe zile, cu schimbările din timpul lunii.
+
 ## Ce înseamnă „gata” pentru motorul de calcul
 
 Pentru fiecare angajat din `fispers.dbf` (luna septembrie 2026, copia anonimizată), noul motor produce aceleași

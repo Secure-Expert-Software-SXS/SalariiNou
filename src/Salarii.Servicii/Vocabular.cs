@@ -52,8 +52,62 @@ public enum CategorieOug63
     AltPersonalMedical,
 }
 
+public enum FelContract
+{
+    ContractDeMunca,
+    TimpPartial,
+    /// <summary>Contract doar pentru gărzi (personal din afara unității sau cumul pe gărzi).</summary>
+    Garzi,
+}
+
+/// <summary>Ce rudă e persoana din întreținere (persoane_intretinere.Tip).</summary>
+public enum RudaIntretinere
+{
+    Copil,
+    SotSotie,
+    Parinte,
+    Alta,
+}
+
 public static class Vocabular
 {
+    public static FelContract FelContract(string text) => text.Trim().ToUpperInvariant() switch
+    {
+        "CONTR. TIMP PARTIAL" => Servicii.FelContract.TimpPartial,
+        "GARZI" => Servicii.FelContract.Garzi,
+        _ => Servicii.FelContract.ContractDeMunca,
+    };
+
+    /// <summary>Textele din programul vechi; motorul recunoaște „CONTRACT DE MUNCA” și „GARZI”.</summary>
+    public static string TextFelContract(FelContract f) => f switch
+    {
+        Servicii.FelContract.TimpPartial => "CONTR. TIMP PARTIAL",
+        Servicii.FelContract.Garzi => "GARZI",
+        _ => "CONTRACT DE MUNCA",
+    };
+
+    public const string LocMuncaPrincipal = "PRINCIPAL";
+    public const string LocMuncaSecundar = "SECUNDAR";
+
+    public static RudaIntretinere Ruda(string text) => text.Trim().ToUpperInvariant() switch
+    {
+        "C" => RudaIntretinere.Copil,
+        "S" => RudaIntretinere.SotSotie,
+        "P" => RudaIntretinere.Parinte,
+        _ => RudaIntretinere.Alta,
+    };
+
+    public static string TextRuda(RudaIntretinere r) => r switch
+    {
+        RudaIntretinere.Copil => "C",
+        RudaIntretinere.SotSotie => "S",
+        RudaIntretinere.Parinte => "P",
+        _ => "A",
+    };
+
+    /// <summary>Încadrarea fără categorie OUG 63 proprie: se ia categoria funcției.</summary>
+    public const string Oug63ConformFunctie = "ConformFunctie";
+
     // Tipurile de spor din programul vechi pe care le folosește calculul.
     public const int TipConducere = 4;
     public const int TipMerit = 6;

@@ -38,7 +38,8 @@ public sealed class FiltruCerereInvalida : IEndpointFilter
                 detail: e.Message,
                 title: "Datele nu sunt complete sau corecte.");
         }
-        catch (Exception e) when (e is CerereInvalidaException or ArgumentException)
+        // Doar ArgumentException „simplu” (ex. cod de spital greșit); subclasele lui sunt greșeli de program (500).
+        catch (Exception e) when (e is CerereInvalidaException || e.GetType() == typeof(ArgumentException))
         {
             return Results.Problem(e.Message, statusCode: StatusCodes.Status400BadRequest);
         }
@@ -146,5 +147,6 @@ public static class Endpointuri
         });
 
         g.MapNomenclatoare();
+        g.MapPersonal();
     }
 }

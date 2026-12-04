@@ -218,7 +218,8 @@ public static partial class CalculSalariu
             {
                 continue;
             }
-            randuri.Add(new RandSpor(sp, sp.DeLa, sp.PanaLa, sp.Valoare)
+            // Un spor fără dată de început sau de sfârșit (acordat „de la angajare” / „fără sfârșit”) acoperă luna.
+            randuri.Add(new RandSpor(sp, sp.DeLa ?? luna.DeLa, sp.PanaLa ?? luna.PanaLa, sp.Valoare)
             {
                 Covid = sp.Tip == set.TipSporCovidZile || sp.Tip == set.TipSporCovidGarzi,
             });

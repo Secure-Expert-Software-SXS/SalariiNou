@@ -185,6 +185,29 @@ testul „spital gol” și interfața folosesc exact același drum.
   (politica `SpitalScriere`). Contabilitatea și consultarea primesc 403 la modificare. Orice modificare intră în
   jurnalul de audit, cu e-mailul contului.
 
+## API pentru introducerea datelor: angajarea și fișa angajatului (făcut, decembrie 2026)
+
+`ServiciuPersonal` (Salarii.Servicii), expus la `/api/spital/angajati` și `/api/spital/persoane`:
+
+- **Căutare după CNP** înainte de angajare (`POST /persoane/cauta-cnp`; CNP-ul nu apare niciodată în adresă).
+- **Angajare** (`POST /angajati`): datele personale (CNP verificat cu cifra de control; sexul și data nașterii se
+  iau din CNP; persoanele din întreținere cu CNP), contractul (felul: contract de muncă / timp parțial / gărzi; loc
+  de muncă principal sau secundar; banca și contul, IBAN verificat; sindicatul), încadrarea (funcția, locul de
+  muncă, regimul de lucru, salariul tarifar, categoria OUG 63 sau „conform funcției”), vechimea la o dată și
+  sporurile. Marca e următoarea liberă dacă nu se dă. Un CNP existent e refuzat, cu numele și marca persoanei,
+  dacă nu se cere explicit „încă un contract” (cumul de funcții).
+- **Fișa** (`GET /angajati/{marca}`), **lista** (`GET /angajati`, implicit doar activii din luna de lucru).
+- **Modificări**: datele personale (`PUT /persoane/{id}`), datele contractului (`PUT /angajati/{marca}/contract`),
+  vechimea (`PUT …/vechime`, gradația se potrivește), încadrarea și salariul de la o dată (`POST …/incadrari`: perioada
+  veche se încheie în ziua dinainte; aceeași dată = corectare), sporurile (`POST …/sporuri`, `PUT …/sporuri/{id}`
+  pentru sumă sau dată de sfârșit; nu se suprapune același spor), încetarea (`POST …/incetare`, fără dată = anulare).
+- **Lunile închise nu se mai modifică**: perioadele noi încep cel mai devreme după ultima lună închisă; un spor plătit
+  în luni închise nu-și mai schimbă suma (se încheie și se acordă din nou). La un angajat cu încadrarea de demult
+  (spital pornit cu oameni existenți) perioadele încep după ultima lună închisă.
+- **Luna deschisă** primește imediat rândul angajatului (activ, vechimea, salariul de încadrare), ca să intre în calcul.
+- Vechimea pe luni se socotește deocamdată din vechimea scrisă în fișă plus timpul trecut; calculul exact lună de lună
+  (fără zilele de suspendare, ca programul vechi la trecerea în luna următoare) vine cu închiderea lunii.
+
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 
 Comanda: `dotnet run --project src/Salarii.Administrare -- import --spital <cod>` (într-o bază goală) sau cu `--reface`
