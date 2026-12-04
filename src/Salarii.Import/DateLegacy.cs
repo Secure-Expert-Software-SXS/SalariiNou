@@ -35,6 +35,11 @@ public sealed record DateLegacy
     public required IReadOnlyList<PlafonariCataloage> PlafonariCataloage { get; init; }
     public required IReadOnlyList<SporuriConfig> SporuriConfig { get; init; }
     public required IReadOnlyList<Istoric> Istoric { get; init; }
+    public required IReadOnlyList<ConfCM> ConfCM { get; init; }
+    public required IReadOnlyList<ConcMed> ConcMed { get; init; }
+    public required IReadOnlyList<Garzi> Garzi { get; init; }
+    public required IReadOnlyList<GarziOre> GarziOre { get; init; }
+    public required IReadOnlyList<Functii> Functii { get; init; }
 
     /// <summary>Setarea cu ID-ul dat (tabelul setari), sau null dacă nu există.</summary>
     public Setari? Setare(int id) => Setari.FirstOrDefault(s => s.ID == id);
@@ -79,6 +84,11 @@ public sealed record DateLegacy
             PlafonariCataloage = Citeste(dataDir, Tabele.PlafonariCataloage.CaleRelativa, Tabele.PlafonariCataloage.Din),
             SporuriConfig = Citeste(dataDir, Tabele.SporuriConfig.CaleRelativa, Tabele.SporuriConfig.Din),
             Istoric = Citeste(dataDir, Tabele.Istoric.CaleRelativa, Tabele.Istoric.Din),
+            ConfCM = Citeste(dataDir, Tabele.ConfCM.CaleRelativa, Tabele.ConfCM.Din),
+            ConcMed = Citeste(dataDir, Tabele.ConcMed.CaleRelativa, Tabele.ConcMed.Din),
+            Garzi = Citeste(dataDir, Tabele.Garzi.CaleRelativa, Tabele.Garzi.Din),
+            GarziOre = Citeste(dataDir, Tabele.GarziOre.CaleRelativa, Tabele.GarziOre.Din),
+            Functii = Citeste(dataDir, Tabele.Functii.CaleRelativa, Tabele.Functii.Din),
         };
     }
 

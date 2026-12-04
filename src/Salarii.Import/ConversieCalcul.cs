@@ -42,6 +42,9 @@ public sealed class ConversieCalcul
     private readonly ILookup<long, Spang> _spang;
     private readonly ILookup<long, PrimeAng> _prime;
     private readonly ILookup<long, Istoric> _istoric;
+    private readonly ILookup<long, GarziAng> _garzi;
+    private readonly ILookup<decimal, Fispers> _fisePeCnp;
+    private readonly Dictionary<string, Functii> _functii = [];
     private readonly Dictionary<long, Sporuri> _sporuri = [];
     private readonly Dictionary<long, Concedii> _nomenclatorConcedii = [];
     private readonly Dictionary<int, ConcediiTip> _tipuriConcedii = [];
@@ -57,6 +60,12 @@ public sealed class ConversieCalcul
         _spang = date.Spang.ToLookup(s => s.MARCA);
         _prime = date.PrimeAng.ToLookup(p => p.MARCA);
         _istoric = date.Istoric.ToLookup(i => i.MARCA);
+        _garzi = date.GarziAng.ToLookup(g => g.MARCA);
+        _fisePeCnp = date.Fispers.ToLookup(f => f.CNP);
+        foreach (var f in date.Functii)
+        {
+            _functii.TryAdd(f.DENUMIRE.Trim(), f);
+        }
         foreach (var s in date.Sporuri)
         {
             _sporuri.TryAdd(s.ID, s);
@@ -83,6 +92,7 @@ public sealed class ConversieCalcul
     {
         var luna = _date.LunaCurenta;
         var cm = _cm[f.MARCA].ToList();
+        _functii.TryGetValue(f.FUNCANG.Trim(), out var functie);
         return new IntrareAngajat
         {
             Marca = f.MARCA,
@@ -94,9 +104,15 @@ public sealed class ConversieCalcul
             OreRegimLucru = f.OREREGLUC,
             SalariiTarifare = _salarii[f.MARCA].Select(s => new SalariuTarifar(s.DE_LA, s.PANA_LA, s.SALTARIFAR)).ToList(),
             Concedii = _concedii[f.MARCA].Select(Concediu).ToList(),
-            ConcediiMedicale = cm
-                .Where(c => ConcediuMedicalInLuna(c, luna))
-                .Select(c => new ConcediuMedical(c.DE_LA, c.PANA_LA, c.INRZILE, c.COD_INDEMN))
+            ConcediiMedicale = cm.Where(c => ConcediuMedicalInLuna(c, luna)).Select(ConcediuMedical).ToList(),
+            ConcediiMedicaleDePlata = cm.Where(c => c.LUNA.Trim() == $"{luna:yyyyMM}").Select(ConcediuMedical).ToList(),
+            Garzi = _garzi[f.MARCA]
+                .Where(g => g.DATA is { } d && d.Year == luna.Year && d.Month == luna.Month)
+                .Select(g => new Garda(g.DATA!.Value, g.ID_GARDA, g.NR_ORE)
+                {
+                    ValoareSuplimentara = g.VAL_SUPL,
+                    NrLiniiOug63 = g.NRLINIIO63,
+                })
                 .ToList(),
             AlteConcediiMedicale = cm
                 .Where(c => !ConcediuMedicalInLuna(c, luna))
@@ -111,6 +127,7 @@ public sealed class ConversieCalcul
                     Ore300 = o.ORES300,
                     OreDuble = o.OREDUBLE,
                     ZileRepaos = o.ZILEREPAOS,
+                    OrePenalizare = o.OREPEN,
                 })
                 .ToList(),
             SporuriBaza = SporuriBaza(f.MARCA),
@@ -123,6 +140,18 @@ public sealed class ConversieCalcul
             Prima2 = f.PRIMA2,
             Premii = f.PREMII,
             Diferente = f.DIFERENTE,
+            DiferentaCMUnitate = f.DIFCMSOC,
+            DiferentaCMAsigurari = f.DIFCMASIG,
+            SumCmp1802 = f.SUMCMP1802,
+            FaraBonuri = f.FARA_BONUR,
+            NormaHranaManuala = f.LNORMAHRAN,
+            NormaHrana = f.NORMAHRANA,
+            // FoxPro ~3935: „ConformFunctie” = categoria din nomenclatorul de funcții.
+            TipAngajatOug63 = f.TIPANG_O63.Trim() == "ConformFunctie"
+                ? (functie?.TIPANG_O63 ?? f.TIPANG_O63).Trim()
+                : f.TIPANG_O63.Trim(),
+            AreAltContractInUnitate = _fisePeCnp[f.CNP].Any(x => x.MARCA != f.MARCA && x.TIPCONTRAC.Trim() != "GARZI"),
+            FunctieUmf = functie?.UMF == 1,
             CampuriFisa = CampuriNumerice.ToDictionary(p => p.Name, p => Convert.ToDecimal(p.GetValue(f), CultureInfo.InvariantCulture)),
         };
     }
@@ -145,6 +174,19 @@ public sealed class ConversieCalcul
         }
         return new Concediu(c.DE_LA, c.PANA_LA, (int)c.NRZILELUC, tip, nomenclator?.PLATIT);
     }
+
+    private static ConcediuMedical ConcediuMedical(Concmang c) => new(c.DE_LA, c.PANA_LA, c.INRZILE, c.COD_INDEMN)
+    {
+        IdCertificat = c.ID_CMA,
+        TipId = c.ID,
+        XDeLa = c.XDE_LA,
+        Initial = c.INITIAL,
+        ZileInitiale = c.ZILE_INI,
+        IndemnizatieZilnica = c.CUANT_INDE,
+        MedieZilnicaBaza = c.MED_ZI_BC,
+        MotivNeretinereZi1 = c.MOTNURTZI1,
+        DataStartSume = c.DATAS_SUME,
+    };
 
     /// <summary>
     /// Filtrul de pe CONCMANG din FoxPro (fispers.scx, procedura filtre, lcFiltru_cm): LUNA = luna de calcul
@@ -232,6 +274,16 @@ public sealed class ConversieCalcul
                 .Select(c => (Legatura: c, Plafon: plafonari[c.PLAFONID]))
                 .Select(x => new PlafonareSpor(x.Legatura.CATALOGID, x.Plafon.DATASTART, x.Plafon.DATAEND, x.Plafon.SUMABRUTA))
                 .ToList(),
+            ConfigurareConcediiMedicale = date.ConfCM
+                .Select(c => new TransaConcediuMedical(c.ID, (int)c.DE_LA, (int)c.PANA_LA, c.TIP_ZILE, c.PLATIT_DE))
+                .ToList(),
+            TipuriConcediiMedicale = date.ConcMed
+                .GroupBy(c => c.ID)
+                .ToDictionary(g => g.Key, g => new TipConcediuMedical(g.First().BASS, g.First().FAAMBP)),
+            TipuriGarda = date.Garzi
+                .GroupBy(g => g.ID)
+                .ToDictionary(g => g.Key, g => new TipGarda(g.First().PROCENT, new ExpresieBaza(g.First().FORMULA.Trim()), g.First().OREBAZAUID)),
+            OreLunareGarda = date.GarziOre.Select(o => new OreLunareGarda(o.NR_ORE, o.VALOARE)).ToList(),
             Setari = new SetariCalcul
             {
                 SporNoapteSiLaCO = SetareNumar(date, 63) == 1,
@@ -243,6 +295,20 @@ public sealed class ConversieCalcul
                 TipSporCovidZile = (int)SetareNumar(date, 136),
                 TipSporCovidGarzi = (int)SetareNumar(date, 137),
                 PlafonareDoctorat = PlafonareDoctorat(date),
+                NeplataZi1DeLa = DataSetare(date, 156),
+                NeplataZi1PanaLa = DataSetare(date, 157),
+                GarziNeplatite = ValoareSetare(date, 100) is string ids
+                    ? ids.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(x => (long)Val(x)).ToHashSet()
+                    : [],
+                GarziNeplatiteSuntOrePenalizare = SetareNumar(date, 101) == 1,
+                NormaHranaLunara = Val(SetareText(date, 127)),
+                NormaHranaInVenitBrut = SetareNumar(date, 131) == 1,
+                NormaHranaInBazaCam = SetareNumar(date, 133) == 1,
+                Oug63OreLinieGarda = SetareNumar(date, 144) is > 0 and var ore ? ore : 18,
+                Oug63AsistentiProportional = SetareNumar(date, 146) == 1,
+                Oug63GarziDoarPersonalUnitate = SetareNumar(date, 147) == 1,
+                Oug63ZileCOSuntLucrate = ValoareSetare(date, 148) is not decimal v148 || v148 is not (0 or 1) || v148 == 1,
             },
         };
     }
@@ -302,6 +368,9 @@ public sealed class ConversieCalcul
         }
         return decimal.TryParse(text[..i], NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0;
     }
+
+    private static DateOnly? DataSetare(DateLegacy date, int id) =>
+        DateOnly.TryParseExact(SetareText(date, id), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
 
     /// <summary>Setările 153 (de la), 154 (până la, text aaaa-ll-zz) și 155 (valoarea maximă).</summary>
     private static PlafonareDoctorat? PlafonareDoctorat(DateLegacy date)

@@ -9,6 +9,34 @@ public sealed record PlafonareSpor(long SporId, DateOnly? DeLa, DateOnly? PanaLa
 /// <summary>Plafonarea sporului de doctorat (setările 153–155).</summary>
 public sealed record PlafonareDoctorat(DateOnly DeLa, DateOnly PanaLa, decimal Valoare);
 
+/// <summary>Un rând din CONFCM: cine plătește ziua a N-a a unui concediu medical de tipul dat.</summary>
+/// <param name="TipZile">„Lucratoare” sau „Calendaristice” (contează prima literă).</param>
+/// <param name="PlatitDe">„Asigurari” sau „Societate” (contează prima literă).</param>
+public sealed record TransaConcediuMedical(long TipId, int ZiDeLa, int ZiPanaLa, string TipZile, string PlatitDe);
+
+/// <summary>Din concmed: cine suportă partea de asigurări (BASS = bugetul asigurărilor, FAAMBP = accidente de muncă).</summary>
+public sealed record TipConcediuMedical(bool Bass, bool Faambp);
+
+/// <summary>Un tip de gardă (garzi.dbf).</summary>
+/// <param name="OreBaza">„NrMediuOreLucratoare” = numărul mediu de ore din garzi_ore; altfel orele lucrătoare ale lunii.</param>
+public sealed record TipGarda(decimal Procent, ExpresieBaza Formula, string OreBaza);
+
+/// <summary>garzi_ore.dbf: numărul mediu lunar de ore pentru un regim de lucru.</summary>
+public sealed record OreLunareGarda(decimal OrePeZi, decimal OreLuna);
+
+/// <summary>Sumele din OUG 63/2023 (în programul vechi scrise în cod).</summary>
+public sealed record SumeOug63
+{
+    public decimal MediciPrimariSpecialisti1Garda { get; init; } = 500;
+    public decimal MediciPrimariSpecialisti2Garzi { get; init; } = 1000;
+    public decimal MediciRezidenti1Garda { get; init; } = 250;
+    public decimal MediciRezidenti2Garzi { get; init; } = 500;
+    public decimal Biologi2Garzi { get; init; } = 500;
+    public decimal AsistentiTehnicieni { get; init; } = 500;
+    public decimal AltPersonalPeZiRepaus { get; init; } = 100;
+    public decimal AltPersonalMaxim { get; init; } = 300;
+}
+
 /// <summary>
 /// Baza de calcul dată de o setare ca nume de câmp (setările 78, 79, 80; în FoxPro evaluate cu macro <c>&amp;</c>).
 /// Se acceptă doar un nume de câmp al fișei, nu cod.
@@ -44,6 +72,32 @@ public sealed record SetariCalcul
     /// </summary>
     public decimal ProcentZileLibereCopii { get; init; } = 75;
     public decimal ProcentPlafonZileLibereCopii { get; init; } = 75;
+
+    /// <summary>Setările 156–157: perioada în care prima zi de concediu medical nu se plătește.</summary>
+    public DateOnly? NeplataZi1DeLa { get; init; }
+    public DateOnly? NeplataZi1PanaLa { get; init; }
+
+    /// <summary>Setarea 100: tipurile de gărzi neplătite (neefectuate).</summary>
+    public IReadOnlySet<long> GarziNeplatite { get; init; } = new HashSet<long>();
+    /// <summary>Setarea 101 = 1: orele gărzilor neplătite intră la penalizare, iar garda nu se plătește.</summary>
+    public bool GarziNeplatiteSuntOrePenalizare { get; init; }
+
+    /// <summary>Setarea 127: norma de hrană lunară (pentru o lună lucrată integral).</summary>
+    public decimal NormaHranaLunara { get; init; }
+    /// <summary>Setarea 131: norma de hrană intră în venitul brut.</summary>
+    public bool NormaHranaInVenitBrut { get; init; }
+    /// <summary>Setarea 133: norma de hrană intră în baza CAM.</summary>
+    public bool NormaHranaInBazaCam { get; init; }
+
+    /// <summary>Setarea 144: orele unei linii de gardă (implicit 18).</summary>
+    public decimal Oug63OreLinieGarda { get; init; } = 18;
+    /// <summary>Setarea 146: suma pentru asistenți se dă proporțional cu zilele lucrate.</summary>
+    public bool Oug63AsistentiProportional { get; init; }
+    /// <summary>Setarea 147: medicii / biologii primesc suma pe gărzi doar dacă au și contract de bază în unitate.</summary>
+    public bool Oug63GarziDoarPersonalUnitate { get; init; }
+    /// <summary>Setarea 148: zilele de concediu de odihnă și evenimente se socotesc lucrate (implicit da).</summary>
+    public bool Oug63ZileCOSuntLucrate { get; init; } = true;
+    public SumeOug63 SumeOug63 { get; init; } = new();
 }
 
 /// <summary>Ce e comun tuturor angajaților într-o lună de calcul.</summary>
@@ -59,6 +113,12 @@ public sealed record ParametriLuna
     public decimal SalariuMediu { get; init; }
     public SetariCalcul Setari { get; init; } = new();
     public IReadOnlyList<PlafonareSpor> PlafonariSporuri { get; init; } = [];
+    /// <summary>CONFCM, în ordinea din tabel.</summary>
+    public IReadOnlyList<TransaConcediuMedical> ConfigurareConcediiMedicale { get; init; } = [];
+    public IReadOnlyDictionary<long, TipConcediuMedical> TipuriConcediiMedicale { get; init; } = new Dictionary<long, TipConcediuMedical>();
+    public IReadOnlyDictionary<long, TipGarda> TipuriGarda { get; init; } = new Dictionary<long, TipGarda>();
+    /// <summary>garzi_ore, în ordinea din tabel.</summary>
+    public IReadOnlyList<OreLunareGarda> OreLunareGarda { get; init; } = [];
 
     /// <summary>
     /// Sporurile permanente dintr-o lună din istoric (în programul vechi: din State_Plata.dbf al lunii, aflat în

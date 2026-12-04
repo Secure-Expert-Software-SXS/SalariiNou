@@ -190,6 +190,7 @@ public static partial class CalculSalariu
         decimal prime = s.Intrare.Prime
             .Where(p => p.Data is { } d && d.Year == luna.Year && d.Month == luna.Month)
             .Sum(p => p.Valoare);
+        s.PrimeAngajat = prime;
         s.Prime = prime + s.Intrare.Prima2;
     }
 

@@ -206,7 +206,7 @@ plătite din salariu, prime, media din istoric). Setările folosite se citesc î
   concediu – programul vechi folosește acolo valori rămase de la ultima sub-perioadă, am presupus la fel; sporurile
   „pe gărzi” (mod de calcul cu „garzi”) – deocamdată calculul se oprește cu mesaj; **sporurile permanente din istoric**
   (`ValSpi`, din `State_Plata.dbf` al fiecărei luni din dosarul de istoric, setarea 138) – fără dosar se folosește 0.
-- `OreCM` de pe fișă e rescris de pasul concediilor medicale (zilele plătite); se va compara acolo.
+- `OreCM` de pe fișă e rescris de pasul concediilor medicale (zilele plătite); se compară acolo.
 
 ### Ce verifică testul golden (pașii 14–20)
 
@@ -218,6 +218,69 @@ sporul Covid pe ore, plafonarea doctoratului, 14 sporuri plafonate (`Plafonari`,
 concediul de odihnă plătit din media pe 3 luni din istoric (cu sporurile permanente din istoric = 0, rezultatul e
 identic, deci nici programul vechi nu le-a găsit). Nu apar (verificate doar cu teste construite): ore de noapte și
 suplimentare, zile libere pentru copii, prime, spor CFP, spor suplimentar.
+
+## Detalii descoperite la implementare (concedii medicale, gărzi, OUG 63, normă de hrană, venit brut)
+
+Cod: `src/Salarii.Calcul/CalculSalariu.ConcediiMedicale.cs` și `CalculSalariu.GarziSiBrut.cs`. Ordinea pașilor în
+`CalculSalariu.Calculeaza`: … zile libere copii → **concedii medicale** → prime → **gărzi** → CO din istoric →
+**OUG 63** → **normă de hrană** → **cod 10** → **venit brut și penalizări**.
+
+- **Concedii medicale** (`concediimedicale` ~606):
+  - Se plătesc certificatele din `concmang` cu `LUNA` = luna de calcul, în ordinea datei de început.
+  - Indemnizația pe zi (`CUANT_INDE`) e cea salvată pe certificat; baza de calcul (`bazacalculcm`) nu se recalculează
+    lunar, ci la introducerea certificatului (etapa de interfață).
+  - **Prima zi neplătită** (setările 156–157, perioada în care se aplică): plata începe a doua zi la certificatele
+    inițiale fără motiv de neplată (`MOTNURTZI1`). În afara perioadei se folosește data salvată (`DATAS_SUME`).
+  - **Cine plătește**: zilele certificatului se numără de la 0 (plus zilele certificatului inițial la continuări și
+    zilele din lunile anterioare); tranșele din `CONFCM` spun ce zile plătește unitatea („Societate”) și ce zile
+    asigurările. Zilele se numără calendaristic sau lucrător, după prima tranșă a tipului; se plătesc doar zilele
+    lucrătoare, cu indemnizația pe zi rotunjită la 8 zecimale; suma se rotunjește la leu la final.
+  - Zilele (nu și sumele) se trec pe fișă doar dacă luna lui `DATAS_SUME` = luna lui `XDE_LA` (ca în FoxPro).
+  - `concmed.BASS` / `FAAMBP` decid dacă partea asigurărilor e din bugetul asigurărilor sau accident de muncă
+    (`CmAcc`, `ZileCmAcc`). Pe fișă nu intră tipul 6 și codul 10.
+  - `CmSoc` / `CmAsig` primesc și diferențele introduse manual (`DifCmSoc`, `DifCmAsig`).
+- **Cod 10** (reducerea timpului de lucru cu 1/4, `calcul_cm_cod_10` ~2009): în zilele certificatului salariul de bază
+  e 3/4, iar 1/4 e indemnizație (cel mult 25% din media zilnică × zile). Ca în FoxPro: la `OreCM` se adună suma de
+  accident de muncă, nu zilele, și o valoare rămasă din iterația anterioară se poate aduna la alt certificat.
+  **Neverificat pe date**: în copie nu există certificate cu cod 10.
+- **Gărzi** (`garzi_normal` ~1573): valoare = rotunjit(bază / ore lunare × ore gardă × procent / 100) + `VAL_SUPL`.
+  - Baza e formula tipului de gardă (`garzi.FORMULA`, în date `SalT201803`), din perioada de salariu în care cade garda.
+  - Ore lunare: `garzi_ore` (după orele pe zi) dacă tipul are „NrMediuOreLucratoare”, altfel ore pe zi × zile
+    lucrătoare ale lunii.
+  - Gărzile nu se plătesc deloc dacă angajatul nu are zile lucrătoare, nu are regim de ore sau e toată luna fără plată.
+  - **Gărzi neplătite** (setările 100–101): tipurile din setarea 100 nu se plătesc, iar orele lor se scad din orele de
+    penalizare (garda „acoperă” orele datorate).
+  - **Greșeală în programul vechi**: dacă salariul se schimbă în timpul lunii, totalul gărzilor se scrie și pe prima
+    perioadă, deci gărzile de după schimbare intră **de două ori** în venitul brut. Deocamdată păstrat ca în FoxPro
+    (în septembrie 2026 nu apare); decizia de corectare e la Andrei.
+- **OUG 63/2023** (`calculsume_oug632023` ~3890; în FoxPro „OG 42/2023”): categoria angajatului (`TIPANG_O63`, sau
+  din nomenclatorul de funcții dacă e „ConformFunctie”).
+  - Medici primari/specialiști: 500 lei la o linie de gardă, 1.000 la două; rezidenți 250 / 500; biologi 500 la două.
+    Numărul de linii = Σ `NRLINIIO63` pe gărzile lunii. Cu setarea 147, medicii primari și biologii fără alt contract
+    în unitate (alt contract cu același CNP, care nu e de gărzi) nu primesc suma.
+  - Asistenți/tehnicieni: 500 lei; cu setarea 146, proporțional cu zilele lucrate (+ CO și evenimente, setarea 148).
+  - Asistenți și „Altul”: 100 lei pe zi de repaus lucrată, cel mult 300.
+- **Norma de hrană** (~9472): setarea 127 × zile lucrate / zile lucrătoare (sau valoarea manuală; 0 la „fără bonuri”).
+  Intră în venitul brut (setarea 131) și/sau în baza CAM (setarea 133). **Programul vechi o anulează** (și o scade din
+  `VenitBrut1`, `VenitBrut`, `BazaCam`) dacă salariul net depășește setarea 149 (6.000 lei); asta ține de pasul
+  contribuțiilor și nu e încă implementat.
+- **Venitul brut** (~9489) se adună pe perioadele de salariu; prima perioadă primește și sumele care există doar pe
+  fișă (CO, premii, diferențe, prime fără `Prima2`, OUG 63, concedii medicale). `SumCmp1802` se adună pe fiecare
+  perioadă (ca în FoxPro). La contractele de gărzi sumele de pe perioade nu se anulează.
+- **Penalizări** (~9526): pe fiecare perioadă, (venit brut 1 − ore suplimentare − noapte) / (zile lucrate + CO + CE +
+  zile libere copii) / ore pe zi × ore de penalizare; suma se rotunjește o singură dată. Ora e dublă la funcțiile UMF
+  fără „salariu pe 8 ore”. Venitul brut nu scade sub 0. `BazaCam` = venit brut 1 + CM plătit de unitate.
+
+### Ce verifică testul golden (concedii medicale … venit brut)
+
+Toți cei 295 de angajați activi au valori identice pentru `OreCM`, `OreCMSoc`, `OreCmAsig`, `ZileCmAcc`, `CmSoc`,
+`CmAsig`, `CmAcc`, `ZiCm_Cod10`, `Garzi`, `IndGd_O63`, `IndAs_O63`, `IndZl_O63`, `NormaHrana`, `OrePen`, `SumaPen`,
+`VenitBrut1`, `VenitBrut`, `BazaCam`, iar cele 5 certificate medicale ale lunii au aceleași valori în `concmang`
+(`DATAS_SUME`, `ZILE_LC`, `VAL_LC`, zilele și sumele pe plătitor). La 24 de angajați programul vechi a anulat norma de
+hrană (net peste 6.000 lei, verificat aproximativ); testul aplică anularea doar la ei, până la pasul contribuțiilor.
+În date apar: 20 de angajați cu gărzi, 17 cu OUG 63 pentru gărzi, 105 asistenți, 101 cu zile de repaus, 193 cu normă de
+hrană, 1 cu penalizare, 2 cu CM plătit de unitate și 2 din asigurări. Nu apar (verificate doar cu teste construite):
+cod 10, accident de muncă, neplata primei zile, gărzi neplătite, gărzi pe două perioade de salariu.
 
 ## Ce înseamnă „gata” pentru motorul de calcul
 

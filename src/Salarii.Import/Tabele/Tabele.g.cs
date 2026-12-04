@@ -2568,3 +2568,292 @@ public sealed partial record Istoric
         VAL_COZLCS = r.Intreg("VAL_COZLCS"),
     };
 }
+
+/// <summary>Transele concediilor medicale: cine plătește ziua a N-a (unitate / asigurări). Fișier: <c>Data/Model/CONFCM.DBF</c>.</summary>
+public sealed partial record ConfCM
+{
+    public const string CaleRelativa = "Data/Model/CONFCM.DBF";
+
+    /// <summary>N10</summary>
+    public long ID { get; init; }
+    /// <summary>N4</summary>
+    public decimal DE_LA { get; init; }
+    /// <summary>N4</summary>
+    public decimal PANA_LA { get; init; }
+    /// <summary>C15</summary>
+    public string TIP_ZILE { get; init; } = "";
+    /// <summary>N4.2</summary>
+    public decimal PROCENT { get; init; }
+    /// <summary>C10</summary>
+    public string PLATIT_DE { get; init; } = "";
+
+    public static ConfCM Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        DE_LA = r.Numar("DE_LA"),
+        PANA_LA = r.Numar("PANA_LA"),
+        TIP_ZILE = r.Text("TIP_ZILE"),
+        PROCENT = r.Numar("PROCENT"),
+        PLATIT_DE = r.Text("PLATIT_DE"),
+    };
+}
+
+/// <summary>Nomenclatorul tipurilor de concediu medical (cod indemnizație, BASS, FAAMBP). Fișier: <c>Data/Model/concmed.dbf</c>.</summary>
+public sealed partial record ConcMed
+{
+    public const string CaleRelativa = "Data/Model/concmed.dbf";
+
+    /// <summary>N4</summary>
+    public long ID { get; init; }
+    /// <summary>C150</summary>
+    public string NUME { get; init; } = "";
+    /// <summary>C4</summary>
+    public string TIPVECHIME { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool CASSP { get; init; }
+    /// <summary>L1</summary>
+    public bool CASSS { get; init; }
+    /// <summary>L1</summary>
+    public bool SC_IMP { get; init; }
+    /// <summary>N2</summary>
+    public decimal EXP_CAS { get; init; }
+    /// <summary>L1</summary>
+    public bool BASS { get; init; }
+    /// <summary>L1</summary>
+    public bool FAAMBP { get; init; }
+    /// <summary>C2</summary>
+    public string COD_INDEMN { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool ACCIDENT { get; init; }
+    /// <summary>L1</summary>
+    public bool FNUASS { get; init; }
+    /// <summary>C100</summary>
+    public string UNIQUEID { get; init; } = "";
+    /// <summary>C10</summary>
+    public string ORDINE { get; init; } = "";
+    /// <summary>I4</summary>
+    public int LUNI_BC { get; init; }
+    /// <summary>L1</summary>
+    public bool RET_CAS { get; init; }
+    /// <summary>C15</summary>
+    public string D112 { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool CM_ACCMUNC { get; init; }
+    /// <summary>L1</summary>
+    public bool FORTEZ_CN { get; init; }
+    /// <summary>I4</summary>
+    public int INDEMNID { get; init; }
+    /// <summary>I4</summary>
+    public int ACTIV { get; init; }
+
+    public static ConcMed Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        NUME = r.Text("NUME"),
+        TIPVECHIME = r.Text("TIPVECHIME"),
+        CASSP = r.Logic("CASSP"),
+        CASSS = r.Logic("CASSS"),
+        SC_IMP = r.Logic("SC_IMP"),
+        EXP_CAS = r.Numar("EXP_CAS"),
+        BASS = r.Logic("BASS"),
+        FAAMBP = r.Logic("FAAMBP"),
+        COD_INDEMN = r.Text("COD_INDEMN"),
+        ACCIDENT = r.Logic("ACCIDENT"),
+        FNUASS = r.Logic("FNUASS"),
+        UNIQUEID = r.Text("UNIQUEID"),
+        ORDINE = r.Text("ORDINE"),
+        LUNI_BC = r.Intreg("LUNI_BC"),
+        RET_CAS = r.Logic("RET_CAS"),
+        D112 = r.Text("D112"),
+        CM_ACCMUNC = r.Logic("CM_ACCMUNC"),
+        FORTEZ_CN = r.Logic("FORTEZ_CN"),
+        INDEMNID = r.Intreg("INDEMNID"),
+        ACTIV = r.Intreg("ACTIV"),
+    };
+}
+
+/// <summary>Tipurile de gărzi: procent, formula bazei de calcul, orele de bază. Fișier: <c>Data/Model/garzi.dbf</c>.</summary>
+public sealed partial record Garzi
+{
+    public const string CaleRelativa = "Data/Model/garzi.dbf";
+
+    /// <summary>N10</summary>
+    public long ID { get; init; }
+    /// <summary>C50</summary>
+    public string NUME { get; init; } = "";
+    /// <summary>N10.3</summary>
+    public decimal PROCENT { get; init; }
+    /// <summary>C100</summary>
+    public string FORMULA { get; init; } = "";
+    /// <summary>I4</summary>
+    public int TIPID { get; init; }
+    /// <summary>C25</summary>
+    public string OREBAZAUID { get; init; } = "";
+    /// <summary>C25</summary>
+    public string TIPORE { get; init; } = "";
+
+    public static Garzi Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        NUME = r.Text("NUME"),
+        PROCENT = r.Numar("PROCENT"),
+        FORMULA = r.Text("FORMULA"),
+        TIPID = r.Intreg("TIPID"),
+        OREBAZAUID = r.Text("OREBAZAUID"),
+        TIPORE = r.Text("TIPORE"),
+    };
+}
+
+/// <summary>Numărul mediu lunar de ore pentru fiecare regim de lucru (la gărzi). Fișier: <c>Data/Model/garzi_ore.dbf</c>.</summary>
+public sealed partial record GarziOre
+{
+    public const string CaleRelativa = "Data/Model/garzi_ore.dbf";
+
+    /// <summary>N2</summary>
+    public long ID { get; init; }
+    /// <summary>N4.1</summary>
+    public decimal NR_ORE { get; init; }
+    /// <summary>N10.3</summary>
+    public decimal VALOARE { get; init; }
+
+    public static GarziOre Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        NR_ORE = r.Numar("NR_ORE"),
+        VALOARE = r.Numar("VALOARE"),
+    };
+}
+
+/// <summary>Nomenclatorul de funcții (UMF, categoria pentru OUG 63/2023). Fișier: <c>Data/Model/Functii.dbf</c>.</summary>
+public sealed partial record Functii
+{
+    public const string CaleRelativa = "Data/Model/Functii.dbf";
+
+    /// <summary>N10</summary>
+    public long ID { get; init; }
+    /// <summary>C100</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>N2</summary>
+    public decimal ORDINE { get; init; }
+    /// <summary>N10</summary>
+    public decimal SAL_MINIM { get; init; }
+    /// <summary>N10</summary>
+    public decimal SAL_MAXIM { get; init; }
+    /// <summary>N2</summary>
+    public decimal BONURI_MAS { get; init; }
+    /// <summary>I4</summary>
+    public int UMF { get; init; }
+    /// <summary>I4</summary>
+    public int CONDUCERE { get; init; }
+    /// <summary>I4</summary>
+    public int ANEXA20ID { get; init; }
+    /// <summary>C15</summary>
+    public string CORCOD { get; init; } = "";
+    /// <summary>C15</summary>
+    public string ANEXAID { get; init; } = "";
+    /// <summary>C50</summary>
+    public string ANEXA_284 { get; init; } = "";
+    /// <summary>C200</summary>
+    public string DENANX284 { get; init; } = "";
+    /// <summary>I4</summary>
+    public int TIPID { get; init; }
+    /// <summary>I4</summary>
+    public int CLASESAL { get; init; }
+    /// <summary>N5.2</summary>
+    public decimal COEFG1 { get; init; }
+    /// <summary>I4</summary>
+    public int CLASESALG2 { get; init; }
+    /// <summary>N5.2</summary>
+    public decimal COEFG2 { get; init; }
+    /// <summary>I4</summary>
+    public int CLASESUPL { get; init; }
+    /// <summary>I4</summary>
+    public int GARZI { get; init; }
+    /// <summary>C100</summary>
+    public string DENUM_2010 { get; init; } = "";
+    /// <summary>C100</summary>
+    public string DENUM_2011 { get; init; } = "";
+    /// <summary>C10</summary>
+    public string CORCOD2014 { get; init; } = "";
+    /// <summary>I4</summary>
+    public int GRADPID_M5 { get; init; }
+    /// <summary>I4</summary>
+    public int FCID_M5 { get; init; }
+    /// <summary>C50</summary>
+    public string ALTFC_M5 { get; init; } = "";
+    /// <summary>C100</summary>
+    public string EXPFC_M5 { get; init; } = "";
+    /// <summary>I4</summary>
+    public int NIVSTID_M5 { get; init; }
+    /// <summary>I4</summary>
+    public int LINIEGARDA { get; init; }
+    /// <summary>I4</summary>
+    public int GRADMANUAL { get; init; }
+    /// <summary>N13.2</summary>
+    public decimal SALGR0 { get; init; }
+    /// <summary>N13.2</summary>
+    public decimal SALGR1 { get; init; }
+    /// <summary>N13.2</summary>
+    public decimal SALGR2 { get; init; }
+    /// <summary>N13.2</summary>
+    public decimal SALGR3 { get; init; }
+    /// <summary>N13.2</summary>
+    public decimal SALGR4 { get; init; }
+    /// <summary>N13.2</summary>
+    public decimal SALGR5 { get; init; }
+    /// <summary>I4</summary>
+    public int GRADPID_L3 { get; init; }
+    /// <summary>I4</summary>
+    public int FCID_L3 { get; init; }
+    /// <summary>C150</summary>
+    public string ALTFC_L3 { get; init; } = "";
+    /// <summary>C150</summary>
+    public string EXPFC_L3 { get; init; } = "";
+    /// <summary>C150</summary>
+    public string TIPANG_O63 { get; init; } = "";
+
+    public static Functii Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        ORDINE = r.Numar("ORDINE"),
+        SAL_MINIM = r.Numar("SAL_MINIM"),
+        SAL_MAXIM = r.Numar("SAL_MAXIM"),
+        BONURI_MAS = r.Numar("BONURI_MAS"),
+        UMF = r.Intreg("UMF"),
+        CONDUCERE = r.Intreg("CONDUCERE"),
+        ANEXA20ID = r.Intreg("ANEXA20ID"),
+        CORCOD = r.Text("CORCOD"),
+        ANEXAID = r.Text("ANEXAID"),
+        ANEXA_284 = r.Text("ANEXA_284"),
+        DENANX284 = r.Text("DENANX284"),
+        TIPID = r.Intreg("TIPID"),
+        CLASESAL = r.Intreg("CLASESAL"),
+        COEFG1 = r.Numar("COEFG1"),
+        CLASESALG2 = r.Intreg("CLASESALG2"),
+        COEFG2 = r.Numar("COEFG2"),
+        CLASESUPL = r.Intreg("CLASESUPL"),
+        GARZI = r.Intreg("GARZI"),
+        DENUM_2010 = r.Text("DENUM_2010"),
+        DENUM_2011 = r.Text("DENUM_2011"),
+        CORCOD2014 = r.Text("CORCOD2014"),
+        GRADPID_M5 = r.Intreg("GRADPID_M5"),
+        FCID_M5 = r.Intreg("FCID_M5"),
+        ALTFC_M5 = r.Text("ALTFC_M5"),
+        EXPFC_M5 = r.Text("EXPFC_M5"),
+        NIVSTID_M5 = r.Intreg("NIVSTID_M5"),
+        LINIEGARDA = r.Intreg("LINIEGARDA"),
+        GRADMANUAL = r.Intreg("GRADMANUAL"),
+        SALGR0 = r.Numar("SALGR0"),
+        SALGR1 = r.Numar("SALGR1"),
+        SALGR2 = r.Numar("SALGR2"),
+        SALGR3 = r.Numar("SALGR3"),
+        SALGR4 = r.Numar("SALGR4"),
+        SALGR5 = r.Numar("SALGR5"),
+        GRADPID_L3 = r.Intreg("GRADPID_L3"),
+        FCID_L3 = r.Intreg("FCID_L3"),
+        ALTFC_L3 = r.Text("ALTFC_L3"),
+        EXPFC_L3 = r.Text("EXPFC_L3"),
+        TIPANG_O63 = r.Text("TIPANG_O63"),
+    };
+}

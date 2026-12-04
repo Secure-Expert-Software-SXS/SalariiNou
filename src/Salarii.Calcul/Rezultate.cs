@@ -57,7 +57,39 @@ public sealed record SubPerioada
     public decimal ValoareCONeplatit { get; init; }
     public decimal ValoareEvenimente { get; init; }
     public decimal ValoareZileLibereCopii { get; init; }
+    public decimal Garzi { get; init; }
+    public decimal OrePenalizare { get; init; }
+    public decimal SumaPenalizare { get; init; }
+    public decimal VenitBrut1 { get; init; }
+    public decimal VenitBrut { get; init; }
 }
+
+/// <summary>Rezultatul unui certificat medical în luna de calcul (în FoxPro scris înapoi în CONCMANG).</summary>
+public sealed record RezultatConcediuMedical
+{
+    public long IdCertificat { get; init; }
+    public long TipId { get; init; }
+    public string CodIndemnizatie { get; init; } = "";
+    /// <summary>Prima zi plătită (DATAS_SUME).</summary>
+    public DateOnly DataStartSume { get; init; }
+    /// <summary>Zilele certificatului dinaintea lunii (Zile_Ant).</summary>
+    public int ZileAnterioare { get; init; }
+    /// <summary>Zile lucrătoare plătite din asigurări (Zile_A) și de unitate (Zile_S).</summary>
+    public int ZileAsigurari { get; init; }
+    public int ZileUnitate { get; init; }
+    public decimal ValoareAsigurari { get; init; }
+    public decimal ValoareUnitate { get; init; }
+    public int ZileLc => ZileAsigurari + ZileUnitate;
+    public int ZileIndemnizatieAngajator { get; init; }
+    public decimal SumaIndemnizatieAngajator { get; init; }
+    public int ZileIndemnizatieBuget { get; init; }
+    public decimal SumaIndemnizatieBuget { get; init; }
+    public int ZileIndemnizatieFaambp { get; init; }
+    public decimal SumaIndemnizatieFaambp { get; init; }
+}
+
+/// <summary>O gardă cu valoarea ei (în FoxPro scrisă înapoi în Garzi_Ang: Val_Calc, Valoare).</summary>
+public sealed record GardaCalculata(DateOnly Data, long IdGarda, decimal NrOre, decimal ValoareCalculata, decimal Valoare);
 
 /// <summary>Rezultatul calculului unei mărci într-o lună; numele din FoxPro sunt în comentarii.</summary>
 public sealed record RezultatCalcul
@@ -133,6 +165,34 @@ public sealed record RezultatCalcul
     public decimal Prime { get; init; }
     public decimal Premii { get; init; }
     public decimal Diferente { get; init; }
+
+    // ---- Concedii medicale, gărzi, OUG 63, normă de hrană, venit brut
+
+    public IReadOnlyList<RezultatConcediuMedical> ConcediiMedicale { get; init; } = [];
+    public int ZileCMUnitate { get; init; }                 // OreCMSoc
+    public int ZileCMAsigurari { get; init; }               // OreCmAsig
+    public int ZileCMAccident { get; init; }                // ZileCmAcc
+    /// <summary>Zilele de concediu medical plătite (OreCM de pe fișă).</summary>
+    public int ZileCMPlatite { get; init; }
+    public decimal CMUnitate { get; init; }                 // CmSoc (cu DifCmSoc)
+    public decimal CMAsigurari { get; init; }               // CmAsig (cu DifCmAsig)
+    public decimal CMAccident { get; init; }                // CmAcc
+    public int ZileCMCod10 { get; init; }                   // ZiCm_Cod10
+    public decimal Garzi { get; init; }
+    public IReadOnlyList<GardaCalculata> GarziCalculate { get; init; } = [];
+    public decimal Oug63Garzi { get; init; }                // IndGd_O63
+    public decimal Oug63Asistenti { get; init; }            // IndAs_O63
+    public decimal Oug63ZileRepaus { get; init; }           // IndZl_O63
+    /// <summary>
+    /// Norma de hrană. ATENȚIE: programul vechi o anulează mai târziu dacă salariul net depășește plafonul din
+    /// setarea 149; asta ține de pasul contribuțiilor și nu e încă aplicat aici.
+    /// </summary>
+    public decimal NormaHrana { get; init; }
+    public decimal OrePenalizare { get; init; }             // OrePen
+    public decimal SumaPenalizare { get; init; }            // SumaPen
+    public decimal VenitBrut1 { get; init; }
+    public decimal VenitBrut { get; init; }
+    public decimal BazaCam { get; init; }
 
     /// <summary>Pentru concediul medical cu codul 10: zilele și valoarea sporurilor întregi (parCm_Cod10).</summary>
     public decimal ZileSporuriIntregi { get; init; }

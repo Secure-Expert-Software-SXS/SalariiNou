@@ -18,8 +18,37 @@ public enum TipConcediu
 public sealed record Concediu(DateOnly? DeLa, DateOnly? PanaLa, int NrZileLucratoare,
     TipConcediu Tip = TipConcediu.Odihna, bool? Platit = true);
 
-/// <summary>Concediu medical din CONCMANG, deja filtrat pe luna de calcul.</summary>
-public sealed record ConcediuMedical(DateOnly? DeLa, DateOnly? PanaLa, int NrZile, string CodIndemnizatie);
+/// <summary>Concediu medical (certificat) din CONCMANG.</summary>
+public sealed record ConcediuMedical(DateOnly? DeLa, DateOnly? PanaLa, int NrZile, string CodIndemnizatie)
+{
+    /// <summary>ID_CMA: identificatorul rândului.</summary>
+    public long IdCertificat { get; init; }
+    /// <summary>concmang.ID: tipul concediului medical (concmed.ID, confcm.ID).</summary>
+    public long TipId { get; init; }
+    /// <summary>XDE_LA: începutul perioadei de plată a certificatului.</summary>
+    public DateOnly? XDeLa { get; init; }
+    /// <summary>Certificat inițial (nu continuare).</summary>
+    public bool Initial { get; init; } = true;
+    /// <summary>ZILE_INI: zilele din certificatele anterioare, la o continuare.</summary>
+    public int ZileInitiale { get; init; }
+    /// <summary>CUANT_INDE: indemnizația pe zi, calculată la introducerea certificatului.</summary>
+    public decimal IndemnizatieZilnica { get; init; }
+    /// <summary>MED_ZI_BC: media zilnică a bazei de calcul (folosită la codul 10).</summary>
+    public decimal MedieZilnicaBaza { get; init; }
+    /// <summary>MOTNURTZI1: motivul pentru care nu se reține prima zi (gol = se reține).</summary>
+    public string MotivNeretinereZi1 { get; init; } = "";
+    /// <summary>DATAS_SUME: prima zi plătită, salvată la calculul anterior.</summary>
+    public DateOnly? DataStartSume { get; init; }
+}
+
+/// <summary>O gardă efectuată (Garzi_Ang).</summary>
+public sealed record Garda(DateOnly Data, long IdGarda, decimal NrOre)
+{
+    /// <summary>VAL_SUPL: sumă suplimentară introdusă manual.</summary>
+    public decimal ValoareSuplimentara { get; init; }
+    /// <summary>NRLINIIO63: liniile de gardă pentru OUG 63/2023.</summary>
+    public int NrLiniiOug63 { get; init; }
+}
 
 /// <summary>O perioadă cu date posibil lipsă (ex. toate concediile medicale ale mărcii, din orice lună).</summary>
 public sealed record PerioadaDate(DateOnly? DeLa, DateOnly? PanaLa);
@@ -33,6 +62,7 @@ public sealed record OreSpecialePerioada(DateOnly? DeLa, DateOnly? PanaLa, decim
     public decimal Ore300 { get; init; }
     public decimal OreDuble { get; init; }
     public decimal ZileRepaos { get; init; }
+    public decimal OrePenalizare { get; init; }
 }
 
 public enum TipSporBaza
@@ -105,6 +135,13 @@ public sealed record IntrareAngajat
     /// <see cref="ConcediiMedicale"/> dau toate zilele de concediu medical, folosite la zilele pentru sporuri.
     /// </summary>
     public IReadOnlyList<PerioadaDate> AlteConcediiMedicale { get; init; } = [];
+    /// <summary>
+    /// Certificatele medicale cu LUNA = luna de calcul (de aici se calculează indemnizațiile). Pot diferi puțin de
+    /// <see cref="ConcediiMedicale"/>, care are și filtrul pe perioada XDE_LA – XPANA_LA.
+    /// </summary>
+    public IReadOnlyList<ConcediuMedical> ConcediiMedicaleDePlata { get; init; } = [];
+    /// <summary>Gărzile din luna de calcul.</summary>
+    public IReadOnlyList<Garda> Garzi { get; init; } = [];
     /// <summary>Rândurile din OreSpeciale ale mărcii, în ordinea din tabel.</summary>
     public IReadOnlyList<OreSpecialePerioada> OreSpeciale { get; init; } = [];
     public IReadOnlyList<SporBaza> SporuriBaza { get; init; } = [];
@@ -120,6 +157,24 @@ public sealed record IntrareAngajat
     public decimal Prima2 { get; init; }
     public decimal Premii { get; init; }
     public decimal Diferente { get; init; }
+    /// <summary>Diferențe de concediu medical (DifCmSoc, DifCmAsig) introduse manual.</summary>
+    public decimal DiferentaCMUnitate { get; init; }
+    public decimal DiferentaCMAsigurari { get; init; }
+    /// <summary>SumCmp1802 de pe fișă (intră în venitul brut).</summary>
+    public decimal SumCmp1802 { get; init; }
+
+    /// <summary>Fara_Bonuri: fără normă de hrană.</summary>
+    public bool FaraBonuri { get; init; }
+    /// <summary>lNormaHran: norma de hrană introdusă manual (<see cref="NormaHrana"/>).</summary>
+    public bool NormaHranaManuala { get; init; }
+    public decimal NormaHrana { get; init; }
+
+    /// <summary>Categoria pentru OUG 63/2023 (deja rezolvată din fișă sau din funcție), ex. „PersonalSpecialitateMedical_Altul”.</summary>
+    public string TipAngajatOug63 { get; init; } = "";
+    /// <summary>Există o altă fișă cu același CNP, cu contract care nu e de gărzi (setarea 147).</summary>
+    public bool AreAltContractInUnitate { get; init; }
+    /// <summary>Funcția are bifa UMF (orele de penalizare se dublează la cei fără salariu pe 8 ore).</summary>
+    public bool FunctieUmf { get; init; }
 
     /// <summary>
     /// Câmpurile numerice ale fișei, după numele din FoxPro (ex. SALT201803). Unele setări (78, 79, 80) dau baza

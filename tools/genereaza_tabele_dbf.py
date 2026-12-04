@@ -47,6 +47,11 @@ TABELE = [
     ("PlafonariCataloage", "Data/Model/Plafonari_Cataloage.dbf", "Legătura plafonare – spor."),
     ("SporuriConfig", "Data/Model/Sporuri_Config.dbf", "Configurări suplimentare ale sporurilor (ex. anulare de sporul Covid)."),
     ("Istoric", "Data/Model/istoric.dbf", "Fișele lunilor închise (o linie pe marcă și lună)."),
+    ("ConfCM", "Data/Model/CONFCM.DBF", "Transele concediilor medicale: cine plătește ziua a N-a (unitate / asigurări)."),
+    ("ConcMed", "Data/Model/concmed.dbf", "Nomenclatorul tipurilor de concediu medical (cod indemnizație, BASS, FAAMBP)."),
+    ("Garzi", "Data/Model/garzi.dbf", "Tipurile de gărzi: procent, formula bazei de calcul, orele de bază."),
+    ("GarziOre", "Data/Model/garzi_ore.dbf", "Numărul mediu lunar de ore pentru fiecare regim de lucru (la gărzi)."),
+    ("Functii", "Data/Model/Functii.dbf", "Nomenclatorul de funcții (UMF, categoria pentru OUG 63/2023)."),
 ]
 
 # Numele lungi din luna.dbc, folosite în codul FoxPro (în DBF sunt tăiate la 10 caractere).
