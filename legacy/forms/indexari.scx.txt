@@ -1,0 +1,411 @@
+### forms/indexari.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmIndexari  [forma]
+  props: Caption = "Indexare Salarii Tarifare" | Name = "frmIndexari"
+PROCEDURE selectie
+DODEFAULT()
+LOCAL tmpProcent, tmpRotunjire
+tmpProcent = ThisForm.txtProcent.Value
+tmpRotunjire = - (LEN(ALLTRIM(STR(ThisForm.txtRotunjire.Value))) - 1)
+SELECT Salariati
+IF ((DELETED()) OR (EOF()) OR (BOF()))
+	txtMesaj = 'Selectati mai intai un salariat...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!')
+	RETURN 0
+ENDIF 
+SCATTER MEMVAR 
+DELETE
+SELECT SalariatiS
+*m.NewSalTarifar = ROUND(m.OldSalTarifar + m.OldSalTarifar * tmpProcent / 100, tmpRotunjire)
+nSuma = ROUND(m.OldSalTarifar + m.oldSalTarifar * tmpProcent / 100, 2)
+nSuma01 = INT(nSuma)
+IF nSuma - nSuma01 > 0
+	nSuma01 = nSuma01 + 1
+ENDIF 
+m.NewSalTarifar = nSuma01
+APPEND BLANK 
+GATHER MEMVAR 
+ENDPROC
+PROCEDURE renuntare
+DODEFAULT()
+SELECT SalariatiS
+IF ((DELETED()) OR (EOF()) OR (BOF()))
+	txtMesaj = 'Selectati mai intai un salariat...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!')
+	RETURN 0
+ENDIF 
+SCATTER MEMVAR 
+DELETE
+SELECT Salariati
+m.NewSalTarifar = m.OldSalTarifar
+APPEND BLANK 
+GATHER MEMVAR 
+
+ENDPROC
+PROCEDURE salvare
+DODEFAULT()
+LOCAL NrCrt, NrMax, txtMesaj, m.Data, m.Procent, m.Id_Index
+LOCAL ldDatai, ldDatae
+ldDatai = ThisForm.txtData.Value 
+ldDatae = ldDatai - 1
+STORE 0 TO NrCrt, NrMax
+m.Data = DATE()
+m.Procent = ThisForm.txtProcent.Value
+m.Id_Index = ALLTRIM(ThisForm.txtId_Index.Value)
+SELECT SalariatiS
+NrMax = RECCOUNT()
+GO TOP 
+SCAN 
+	NrCrt = NrCrt + 1
+	txtMesaj = ALLTRIM(STR(ROUND(NrCrt * 100 / NrMax, 2)))
+	WAIT WINDOW txtMesaj + '%' NOWAIT 
+	SCATTER MEMVAR 
+	SELECT SalariiTarifare
+*!*		REPLACE ALL SalTarifar WITH m.NewSalTarifar ;
+*!*			FOR ((Marca = m.Marca) AND EMPTY(Pana_la))
+	LOCATE FOR Marca = m.Marca AND EMPTY(Pana_la)
+	IF FOUND()
+		REPLACE Pana_la WITH ldDatae
+	ENDIF 
+	SELECT MAX(Id) as Maxim FROM SalariiTarifare INTO CURSOR cMax
+	SELECT cMax
+	IF RECCOUNT() < 1
+		lnMaxim = 0
+	ELSE 
+		IF ISNULL(cMax.Maxim)
+			lnMaxim = 0
+		ELSE 
+			lnMaxim = cMax.Maxim
+		ENDIF 
+	ENDIF 
+	USE IN cMax
+	SELECT SalariiTarifare
+	m.Id = lnMaxim
+	m.De_la = ldDatai
+	m.Pana_la = {}
+	m.SalTarifar = m.NewSalTarifar
+	APPEND BLANK 
+	GATHER MEMVAR 
+	SELECT Indexari
+	APPEND BLANK 
+	GATHER MEMVAR 
+	SELECT FisPers
+	LOCATE FOR Marca = m.Marca
+	IF FOUND()
+		REPLACE SalTarifar WITH m.NewSalTarifar
+	ENDIF 
+	SELECT SalariatiS
+ENDSCAN 
+WAIT CLEAR 
+txtMesaj = 'Indexare salarii tarifare terminata...'
+MESSAGEBOX(txtMesaj, 64, 'TERMINAT !!!')
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('FisPers')
+	USE fispers AGAIN IN 0 SHARED
+ENDIF
+IF NOT USED('SalariiTarifare')
+	USE SalariiTarifare AGAIN IN 0 SHARED
+ENDIF
+IF NOT USED('Indexari')
+	USE Indexari AGAIN IN 0 SHARED
+ENDIF 
+SELECT fp.Marca, ALLTRIM(fp.Nume) + ' ' + ALLTRIM(fp.Prenume) as 'Nume', ;
+	st.SalTarifar as 'OldSalTarifar', st.SalTarifar as 'NewSalTarifar', ;
+	0 as 'Selectat' ;
+	FROM FisPers fp Left Join SalariiTarifare st on fp.Marca = st.Marca ;
+	WHERE EMPTY(st.Pana_la) AND fp.Activ = .t. ;
+	ORDER BY fp.Nume ;
+	Into Cursor Salariati READWRITE 
+SELECT Salariati
+GO TOP 
+SELECT * From Salariati WHERE Marca = 0 ;
+	INTO CURSOR SalariatiS READWRITE 
+SELECT SalariatiS
+GO Top
+IF NOT EOF()
+	DELETE ALL
+ENDIF
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+LOCAL lnId_Index, lcId_Index
+lnId_Index = 0
+lcId_Index = '0000'
+ThisForm.txtProcent.Value = 0.001
+ThisForm.txtRotunjire.Value = 0
+SELECT Indexari
+SELECT MAX(VAL(Id_Index)) as 'Maxim' FROM Indexari INTO CURSOR cMax
+SELECT cMax
+IF RECCOUNT() > 0
+	lnId_Index = IIF(ISNULL(cMax.Maxim), 0, cMax.Maxim)
+ENDIF 
+lnId_Index = lnId_Index + 1
+lcId_Index = PADL(ALLTRIM(STR(lnId_Index)), 4, '0')
+IF USED('cMax')
+	USE IN cMax
+ENDIF 
+ThisForm.txtId_Index.Value = lcId_Index
+ThisForm.txtData.Value = dDataInceput
+ThisForm.Refresh
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT Salariati
+USE 
+SELECT SalariatiS
+USE
+
+ENDPROC
+
+=== INDEXARI.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== INDEXARI.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== INDEXARI.cmdExport  [Buton]
+  props: Caption = "Salvare" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL ldData, llContinui, lnInregistrari
+ldData = ThisForm.txtData.Value 
+llContinui = .t.
+lnInregistrari = 0
+SELECT Salariitarifare
+SELECT * from SalariiTarifare ;
+	WHERE ((EMPTY(Pana_la)) AND (De_la > ldData)) ;
+	INTO CURSOR cSal
+SELECT cSal
+lnInregistrari = RECCOUNT()
+IF lnInregistrari > 0
+	lcMesaj = 'Exista salariati cu data modificarii salariului ulterioara indexarii.' + CHR(13) + ;
+		'Acestia nu vor fi luati in calcul !!!'
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32, 'Atentie...')
+	IF lnRaspuns <> 6
+		llContinui = .f.
+	ENDIF 
+	SELECT cs.Marca, ALLTRIM(f.Nume) + ' ' + ALLTRIM(f.Prenume) as 'Nume' ;
+		FROM cSal cs LEFT JOIN fispers f ON cs.Marca = f.Marca ;
+		INTO CURSOR cTemp ;
+		ORDER BY f.Nume, f.Prenume
+	SELECT ctemp
+	BROWSE NOEDIT NOMENU 
+	USE IN ctemp
+	SELECT csal
+ENDIF 
+SELECT SalariatiS
+IF ((llContinui = .t.) AND (lnInregistrari > 0))
+	SELECT cSal
+	GO TOP 
+	SCAN 
+		SCATTER MEMVAR 
+		SELECT SalariatiS
+		DELETE ALL FOR Marca = m.Marca
+		SELECT cSal
+	ENDSCAN 
+ENDIF 
+USE IN cSal
+IF llContinui = .f.
+	RETURN 
+ENDIF 
+
+***		Concediu ingrijire copil
+IF NOT USED('ConcMAng')
+	USE ConcMAng IN 0 SHARED 
+ENDIF 
+SELECT ConcMAng
+SELECT * from ConcMAng ;
+	WHERE ((Id = 6) AND (BETWEEN(ldData, De_la, Pana_la))); 
+	INTO CURSOR cCM
+SELECT cCM
+IF RECCOUNT() > 0
+	GO TOP 
+	SCAN 
+		SCATTER MEMVAR 
+		SELECT SalariatiS
+		DELETE ALL FOR Marca = m.Marca
+		SELECT cCM
+	ENDSCAN 
+ENDIF 
+USE IN cCM
+***		Suspendati
+IF NOT USED('ConcAng')
+	USE ConcAng IN 0 SHARED 
+ENDIF 
+SELECT ConcAng
+SELECT * from ConcAng ;
+	WHERE ((Id = 3) AND (BETWEEN(ldData, De_la, Pana_la))); 
+	INTO CURSOR cCO
+SELECT cCO
+IF RECCOUNT() > 0
+	GO TOP 
+	SCAN 
+		SCATTER MEMVAR 
+		SELECT SalariatiS
+		DELETE ALL FOR Marca = m.Marca
+		SELECT cCO
+	ENDSCAN 
+ENDIF 
+USE IN cCO
+SELECT SalariatiS
+ThisForm.Salvare
+ThisForm.cmdRenuntare.Click 
+ENDPROC
+
+=== INDEXARI.cmdRenuntare  [Buton]
+  props: Caption = "Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== INDEXARI.Eticheta3  [Eticheta]
+  props: Caption = "Lista Salariati" | Name = "Eticheta3"
+
+=== INDEXARI.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== INDEXARI.lblTitlu  [Eticheta]
+  props: Caption = "Indexare Salarii tarifare" | Name = "lblTitlu"
+
+=== INDEXARI.Eticheta1  [Eticheta]
+  props: Caption = "Procent Indexare" | Name = "Eticheta1"
+
+=== INDEXARI.txtProcent  [Text]
+  props: ControlSource = "" | InputMask = "999.99" | Name = "txtProcent"
+
+=== INDEXARI.lstSalariatiD  [Lista]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "Salariati.Nume,OldSalTarifar" | ControlSource = "Salariati.Nume" | Name = "lstSalariatiD"
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.btnSel.Click 
+ENDPROC
+
+=== INDEXARI.txtRotunjire  [Text]
+  props: ControlSource = "" | InputMask = "999,999,999" | Name = "txtRotunjire"
+
+=== INDEXARI.Eticheta2  [Eticheta]
+  props: Caption = "Rotunjire la" | Name = "Eticheta2"
+
+=== INDEXARI.lstSalariatiS  [Lista]
+  props: ColumnCount = 2 | RowSourceType = 6 | RowSource = "SalariatiS.Nume,NewSalTarifar" | ControlSource = "SalariatiS.Nume" | Name = "lstSalariatiS"
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.btnBack.Click 
+ENDPROC
+
+=== INDEXARI.btnSelAll  [Buton]
+  props: Caption = ">>" | Name = "btnSelAll"
+PROCEDURE Click
+DODEFAULT()
+SELECT Salariati
+SCAN 
+	ThisForm.Selectie 
+	SELECT Salariati
+ENDSCAN 
+IF EOF()
+	GO BOTTOM 
+ENDIF 
+SELECT SalariatiS
+INDEX ON Nume TAG Nume ADDITIVE 
+GO TOP 
+ThisForm.lstSalariatiD.Requery 
+ThisForm.lstSalariatiS.Requery 
+ThisForm.Refresh 
+ENDPROC
+
+=== INDEXARI.btnSel  [Buton]
+  props: Caption = ">" | Name = "btnSel"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Selectie 
+SELECT SalariatiS
+INDEX ON Nume TAG Nume ADDITIVE 
+ThisForm.lstSalariatiD.Requery 
+ThisForm.lstSalariatiS.Requery 
+ThisForm.Refresh 
+ENDPROC
+
+=== INDEXARI.btnBack  [Buton]
+  props: Caption = "<" | Name = "btnBack"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Renuntare 
+SELECT Salariati
+INDEX ON Nume TAG Nume ADDITIVE 
+ThisForm.lstSalariatiD.Requery 
+ThisForm.lstSalariatiS.Requery 
+ThisForm.Refresh 
+ENDPROC
+
+=== INDEXARI.btnBackAll  [Buton]
+  props: Caption = "<<" | Name = "btnBackAll"
+PROCEDURE Click
+DODEFAULT()
+SELECT SalariatiS
+SCAN 
+	ThisForm.Renuntare
+	SELECT SalariatiS
+ENDSCAN 
+IF EOF()
+	GO BOTTOM 
+ENDIF 
+SELECT Salariati
+INDEX ON Nume TAG Nume ADDITIVE 
+GO TOP 
+ThisForm.lstSalariatiD.Requery 
+ThisForm.lstSalariatiS.Requery 
+ThisForm.Refresh 
+ENDPROC
+
+=== INDEXARI.Eticheta4  [Eticheta]
+  props: Caption = "Lista Salariati propusi pentru indexare" | Name = "Eticheta4"
+
+=== INDEXARI.btnRecalculare  [Buton]
+  props: Caption = "Recalculare" | Name = "btnRecalculare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL OldNume, tmpProcent, tmpRotunjire
+tmpProcent = ThisForm.txtProcent.Value
+tmpRotunjire = - (LEN(ALLTRIM(STR(ThisForm.txtRotunjire.Value))) - 1)
+SELECT SalariatiS
+OldNume = SalariatiS.Nume
+GO TOP 
+SCAN
+	SCATTER FIELDS OldSalTarifar MEMVAR 
+	m.NewSalTarifar = ROUND(m.OldSalTarifar + m.OldSalTarifar * tmpProcent / 100, tmpRotunjire)
+	GATHER FIELDS NewSalTarifar MEMVAR 
+ENDSCAN
+SELECT SalariatiS
+INDEX ON Nume TAG Nume ADDITIVE 
+SEEK OldNume
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ThisForm.lstSalariatiS.Requery 
+ThisForm.Refresh 
+ENDPROC
+
+=== INDEXARI.Eticheta5  [Eticheta]
+  props: Caption = "%" | Name = "Eticheta5"
+
+=== INDEXARI.Eticheta6  [Eticheta]
+  props: Caption = "Nr. Indexare:" | Name = "Eticheta6"
+
+=== INDEXARI.txtId_Index  [Text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtId_Index"
+
+=== INDEXARI.txtData  [Text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtData"
+
+=== INDEXARI.Eticheta7  [Eticheta]
+  props: Caption = "De la data" | Name = "Eticheta7"

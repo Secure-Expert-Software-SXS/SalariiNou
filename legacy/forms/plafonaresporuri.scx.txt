@@ -1,0 +1,159 @@
+### forms/plafonaresporuri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== PLAFONARESPORURI  [forma]
+  props: Caption = "Lista plafonari sporuri angajati" | Name = "PLAFONARESPORURI"
+PROCEDURE getdata
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If llSuccess
+	Use In Select(Thisform.cAlias_Lista)
+	Try
+		Select iId, Denumire, DataStart, DataEnd ;
+			From Plafonari pf ;
+			Where Alltrim(TipUId) == "Sporuri" ;
+			Order By Denumire, iId ;
+			Into Cursor (Thisform.cAlias_Lista)
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "A aparut o eroare la preluarea listei cu plafonarile sporurilor !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+	If llSuccess And Not Used(Thisform.cAlias_Lista)
+		llSuccess = .F.
+		lcMesajErr = "Lista cu plafonarile sporurilor a fost generata, dar nu poate fi acecsata !!!"
+	Endif
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.cAlias_Lista = "crsListaPlafonari"
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Thisform.grdLista.RecordSource = ""
+If llSuccess
+	llSuccess = llSuccess And Thisform.GetData()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	Thisform.grdLista.FormatareGrid()
+	Thisform.Refresh()
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI.btnNou  [buton]
+  props: Name = "btnNou"
+
+=== PLAFONARESPORURI.btnStergere  [buton]
+  props: Name = "btnStergere"
+
+=== PLAFONARESPORURI.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI.Buton4  [buton]
+  props: Name = "Buton4"
+
+=== PLAFONARESPORURI.grdLista  [tabel]
+  props: ColumnCount = 3 | Name = "grdLista"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used(Thisform.cAlias_Lista)
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select (Thisform.cAlias_Lista)
+	This.RecordSource = Thisform.cAlias_Lista
+	This.Column1.ControlSource = "Denumire"
+	This.Column2.ControlSource = "DataStart"
+	This.Column3.ControlSource = "DataEnd"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI.grdLista.Column1.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== PLAFONARESPORURI.grdLista.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== PLAFONARESPORURI.grdLista.Column2.Header1  [header]
+  props: Caption = "Data inceput" | Name = "Header1"
+
+=== PLAFONARESPORURI.grdLista.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== PLAFONARESPORURI.grdLista.Column3.Header1  [header]
+  props: Caption = "Data sfarsit" | Name = "Header1"
+
+=== PLAFONARESPORURI.grdLista.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== PLAFONARESPORURI.cmdSporuriPlafonate  [buton]
+  props: Caption = "Lista sporuri plafonate" | Name = "cmdSporuriPlafonate"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnPlafonareSporId
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnPlafonareSporId
+If llSuccess And Not Used(Thisform.cAlias_Lista)
+	llSuccess = .F.
+	lcMesajErr = "Lista cu plafonarile sporurilor nu este generata !!!"
+Endif
+If llSuccess
+	lnPlafonareSporId = Int(Val(Alltrim(Transform(Nvl(Evaluate(Thisform.cAlias_Lista + ".iId"), 0)))))
+	If lnPlafonareSporId = 0
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti nici-o plafonare selectata pentru a configura sporurile aferente acesteia !!!"
+	Endif
+Endif
+If llSuccess
+	Do Form PlafonareSporuri_Edit With lnPlafonareSporId
+Endif
+Thisform.grdLista.SetFocus()
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC

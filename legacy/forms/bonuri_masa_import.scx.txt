@@ -1,0 +1,517 @@
+### forms/bonuri_masa_import.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== frmBonuri_Masa_Import  [forma]
+  props: Caption = "Import tichete de masa - Excel" | Name = "frmBonuri_Masa_Import"
+PROCEDURE get_data
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsRaport")
+	Select fp.DenLocM As "Sectie", fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As "Nume", fp.FuncAng As "Functie", ;
+			fp.Drept_Bonuri, fp.NrBonuri As "NrBonuri" ;
+		From FisPers fp ;
+		Where ((fp.Activ)) ;
+		Order By fp.DenLocM, fp.Ordine ;
+		Into Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	Sum NrBonuri To Thisform.NrBonuri
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsRaport"
+ThisForm.grdTabel.Column1.ControlSource = "Sectie"
+ThisForm.grdTabel.Column2.ControlSource = "Nume"
+ThisForm.grdTabel.Column3.ControlSource = "Marca"
+ThisForm.grdTabel.Column4.ControlSource = "Functie"
+ThisForm.grdTabel.Column5.ControlSource = "Drept_Bonuri"
+ThisForm.grdTabel.Column6.ControlSource = "NrBonuri"
+*ThisForm.grdTabel.SetAll("DynamicForeColor", "IIF(BETWEEN(NrBonuri, 0, Drept), RGB(0,0,0), RGB(255,0,0))", "Column")
+
+ENDPROC
+PROCEDURE Init
+Local lnRecords
+DoDefault()
+
+Thisform.NrBonuri = 0
+Thisform.txtNrRanduri.Value = 0
+Thisform.txtColoanaMarca.Value = "B"
+Thisform.txtColoanaBonuri.Value = "F"
+Thisform.lImportExcel = .F.
+Thisform.Get_Data()
+Thisform.FormatareGrid()
+Thisform.Refresh()
+ENDPROC
+
+=== frmBonuri_Masa_Import.grdTabel  [tabel]
+  props: ColumnCount = 6 | Name = "grdTabel"
+
+=== frmBonuri_Masa_Import.grdTabel.Column1.Header1  [header]
+  props: Caption = " Sectie" | Name = "Header1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column2.Header1  [header]
+  props: Caption = " Nume si prenume" | Name = "Header1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column3.Header1  [header]
+  props: Caption = " Marca " | Name = "Header1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column4.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column5.Header1  [header]
+  props: Caption = "Drept bonuri" | Name = "Header1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column6.Header1  [header]
+  props: Caption = "Numar bonuri" | Name = "Header1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Import.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmBonuri_Masa_Import.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+Local llSuccess, lcWait, lnAnul, lnLuna, lnMarca, lnRecno, lcMesaj, lcMesajErr
+DoDefault()
+
+llSuccess = .T.
+If llSuccess
+	Select crsRaport
+	lnMarca = crsRaport.Marca
+	lnRecno = Recno("crsRaport")
+	Thisform.grdTabel.RecordSource = ""
+	Thisform.Get_Data()
+	Thisform.FormatareGrid()
+	If Used("crsRaport")
+		Select crsRaport
+		Go Top
+		Thisform.grdTabel.Refresh()
+		Locate For Marca = lnMarca
+		If Not Found()
+			If lnRecno <= Reccount("crsRaport")
+				Go Record lnRecno
+			Else
+				Go Top
+			Endif
+		Endif
+	Endif
+	Thisform.Refresh()
+Endif
+Wait Clear
+
+Return llSuccess
+ENDPROC
+
+=== frmBonuri_Masa_Import.cmdAnulareBonuriMasa  [buton]
+  props: Caption = "Anulare date" | Name = "cmdAnulareBonuriMasa"
+PROCEDURE Click
+Local llSuccess, lcWait, lnAnul, lnLuna, lnMarca, lnRecno, lcMesaj, lcMesajErr
+DoDefault()
+
+llSuccess = .T.
+lcMesajErr = ""
+If llSuccess
+	lcMesaj = "Ati optat pentru anularea bonurilor de masa din baza de date." + Chr(13) + Chr(13) + "Confirmati ?"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lcWait = "Asteptati..." + Space(50) + Chr(13)
+	Wait Window Nowait lcWait + "Anulez bonurile de masa..."
+	lnAnul = Year(dDataInceput)
+	lnLuna = Month(dDataInceput)
+	Thisform.grdTabel.RecordSource = ""
+	Select FisPers
+	Replace All NrBonuri With 0
+	Replace All ValBonuri With 0
+	If Thisform.chkCalculAutomat.Value = 1
+		Replace All BM_Manual With .T.
+	Else
+		Replace All BM_Manual With .F.
+	Endif
+	Delete From Bonuri_Masa Where Anul = lnAnul And Luna = lnLuna
+	Select crsRaport
+	lnMarca = crsRaport.Marca
+	lnRecno = Recno("crsRaport")
+	Thisform.Get_Data()
+	Thisform.FormatareGrid()
+	If Used("crsRaport")
+		Select crsRaport
+		Go Top
+		Thisform.grdTabel.Refresh()
+		Locate For Marca = lnMarca
+		If Not Found()
+			If lnRecno <= Reccount("crsRaport")
+				Go Record lnRecno
+			Else
+				Go Top
+			Endif
+		Endif
+	Endif
+	Thisform.Refresh()
+Endif
+Wait Clear
+
+If llSuccess
+	Messagebox("Anularea tichetelor masa in baza de date terminata.", 64, _Screen.Caption)
+Else
+	If NOT Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	ENDIF 
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmBonuri_Masa_Import.cmdImport  [buton]
+  props: Caption = "Import date" | Name = "cmdImport"
+PROCEDURE Click
+LOCAL pcSubtitlu, i, NrSheets, llEroare, llSuccess, lcLuna, lcMarca, lcBonuri, lnRecno, lcFisierExcel, lnRanduri, lcWait
+LOCAL llErrorGetBonuriExcel, llErrorGetMarca, lnNrEroare, lcMesajEroare
+LOCAL oExcel AS "excel.application"
+DODEFAULT()
+
+llSuccess = .t.
+lnRanduri = ROUND(VAL(TRANSFORM(ThisForm.txtNrRanduri.Value)), 0)
+lcMesaj = 0
+lnNrEroare = 0
+lcMesajEroare = ""
+lcWait = "Asteptati..." + SPACE(50) + CHR(13)
+WAIT WINDOW NOWAIT lcWait + "Pregatesc datele..."
+IF llSuccess
+	lcFisierExcel = ALLTRIM(ThisForm.txtFisierExcel.Value)
+	IF NOT (NOT EMPTY(lcFisierExcel) AND FILE(lcFisierExcel) AND RIGHT(lcFisierExcel, 4) == ".XLS")
+		lcMesaj = "Fisierul din care trebuie sa preiau datele nespelcificat, inexistent sau incorect"
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess 
+	lcLuna = LEFT(DTOS(dDataInceput), 6)
+	SELECT crsRaport 
+	lnRecno = RECNO()
+	REPLACE ALL NrBonuri WITH 0
+	lcLinieMarca = UPPER(ALLTRIM(ThisForm.txtColoanaMarca.Value))
+	lcLinieBonuri = UPPER(ALLTRIM(ThisForm.txtColoanaBonuri.Value))
+	IF NOT ISALPHA(lcLinieMarca) OR NOT ISALPHA(lcLinieBonuri)
+		lcMesaj = "Informatiile <Linie Marca> si <Linie Bonuri> - eronate..."
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess 
+	lnLinieMarca = MAX(0, ASC(lcLinieMarca) - 64)
+	lnLinieBonuri = MAX(0, ASC(lcLinieBonuri) - 64)
+	IF ((lnLinieMarca = 0) OR (lnLinieBonuri = 0))
+		lcMesaj = "Informatiile <Linie Marca> si <Linie Bonuri> - eronate..."
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess
+	TRY 
+		oExcel = CreateObject("excel.application")
+	CATCH 
+		llSuccess = .f.
+	ENDTRY 
+	IF llSuccess = .f.
+		lcMesaj = "Nu aveti excelul instalat."
+	ENDIF 
+ENDIF 
+IF llSuccess 
+	CREATE CURSOR crsSheets (iId I(4), cNume C(100))
+	oExcel.Workbooks.Open(lcFisierExcel)
+	lnDetaliiSheet = 0
+	lnSheets = oExcel.ActiveWorkbook.Sheets.Count
+	IF lnSheets < 1
+		lcMesaj = "Fisierul <Excel> specificat nu are sheet-uri cu date..."
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess 
+	lnDetaliiSheets = 0
+	FOR i = 1 TO lnSheets
+		lcSheetName = oExcel.ActiveWorkbook.Sheets(i).Name
+		INSERT INTO crsSheets (iId, cNume) VALUES (i, lcSheetName)
+		IF ALLTRIM(UPPER(lcSheetName)) == "BONURI_DETALIAT"
+			lnDetaliiSheets = lnDetaliiSheets + 1
+			IF lnDetaliiSheet = 0
+				lnDetaliiSheet = i
+			ENDIF 
+		ENDIF 
+	ENDFOR 
+	IF lnDetaliiSheets # 1
+		DO FORM Bonuri_Masa_Import_SelectSheet WITH lcFisierExcel TO lnSheetId
+		SELECT crsSheets
+		GO TOP 
+		LOCATE FOR iId = lnSheetId
+		IF NOT FOUND()
+			GO TOP 
+		ENDIF  
+		lnDetaliiSheet = crsSheets.iId
+	ENDIF 
+	USE IN SELECT("crsSheets")
+	lcComanda = "oExcel.ActiveWorkbook.Sheets(" + ALLTRIM(STR(lnDetaliiSheet)) + ").Select"
+	&lcComanda
+	_ClipText = CHR(23)
+	oExcel.ActiveWorkbook.ActiveSheet.Paste()
+	lcLastCell = oExcel.ActiveCell.SpecialCells(11).Address()
+	lnPozitie = AT("$",lcLastCell,2)
+	lnRanduri1 = RIGHT(lcLastCell, LEN(lcLastCell) - lnPozitie)
+	lnRanduri1 = ROUND(VAL(TRANSFORM(lnRanduri1)), 0)
+	IF lnRanduri = 0
+		lnRanduri = lnRanduri1
+	ENDIF 
+	FOR i = 1 TO lnRanduri
+		WAIT WINDOW NOWAIT lcWait + "Preiau informatiile, " + ALLTRIM(STR(i / lnRanduri * 100)) + "%"
+		lnMarca = 0
+		llErrorGetMarca = .f.
+		TRY 
+			lnMarca = oExcel.Cells(i, lnLinieMarca).Value
+		CATCH 
+			llErrorGetMarca = .t.
+		ENDTRY 
+		IF NOT llErrorGetMarca
+			lnMarca = ROUND(VAL(TRANSFORM(NVL(lnMarca, ""))), 0)
+		ENDIF 
+		IF lnMarca # 0
+			lnNrBonuri = 0
+			llErrorGetBonuriExcel = .f.
+			TRY 
+				lnNrBonuri = oExcel.Cells(i, lnLinieBonuri).Value
+			CATCH 
+				llErrorGetBonuriExcel = .t.
+			ENDTRY 
+			IF NOT llErrorGetBonuriExcel
+				lnNrBonuri = ROUND(VAL(TRANSFORM(NVL(lnNrBonuri, ""))), 0)
+			ELSE 
+				lnNrEroare = lnNrEroare + 1
+				lcMesajEroare = lcMesajEroare + CHR(13) + CHR(10) + CHR(13) + CHR(10) + ;
+					ALLTRIM(STR(lnNrEroare)) + ".   " + "Randul: " + ALLTRIM(STR(i)) + CHR(13) + CHR(10) + ;
+					"     Coloana: " + ALLTRIM(STR(lnLinieBonuri)) + CHR(13) + CHR(10) + ;
+					"     Marca angajat: " + ALLTRIM(TRANSFORM(NVL(lnMarca, "###")))
+			ENDIF 
+			SELECT crsRaport
+			GO TOP 
+			LOCATE FOR Marca = lnMarca
+			IF FOUND()
+				REPLACE NrBonuri WITH lnNrBonuri
+			ENDIF 
+		ENDIF 
+	ENDFOR 
+	oExcel.ActiveWindow.Close(.f.)
+	oExcel.Quit()
+	SELECT crsRaport 
+	SUM NrBonuri TO ThisForm.NrBonuri
+	IF BETWEEN(lnRecno, 1, RECCOUNT())
+		GO RECORD lnRecno
+	ELSE 
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+
+WAIT CLEAR 
+IF llSuccess 
+	ThisForm.lImportExcel = .t.
+	lcMesaj = "Preluarea numarului tichetelor de masa terminata"
+	IF NOT EMPTY(lcMesajEroare)
+		lcMesaj = lcMesaj + ", dar cu erori"
+	ENDIF 
+	lcMesaj = lcMesaj + "."
+	MESSAGEBOX(lcMesaj, 64, _Screen.Caption)
+	IF NOT EMPTY(lcMesajEroare)
+		lcErrorFile = ADDBS(SYS(2023)) + SYS(3) + "_" + DTOS(DATE()) + "_" + STRTRAN(TIME(), ":", "") + ".txt"
+		lcMesajEroare = "Au aparut erori la preluarea tichetelor de masa !!!" + CHR(13) + CHR(10) + lcMesajEroare
+		STRTOFILE(lcMesajEroare, lcErrorFile)
+		DECLARE INTEGER ShellExecute IN shell32.dll ; 
+			INTEGER hndWin, ; 
+			STRING cAction, ; 
+			STRING cFileName, ; 
+			STRING cParams, ;  
+			STRING cDir, ; 
+			INTEGER nShowWin
+		ShellExecute(0, "Open", lcErrorFile, "", "", 1)
+	ENDIF 
+ELSE 
+	IF EMPTY(lcMesaj)
+		lcMesaj = "Eroare la preluarea numarului de tichete de masa..."
+	ENDIF 
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+ENDIF 
+
+ENDPROC
+
+=== frmBonuri_Masa_Import.txtColoanaMarca  [text]
+  props: Name = "txtColoanaMarca"
+
+=== frmBonuri_Masa_Import.txtNrRanduri  [text]
+  props: Name = "txtNrRanduri"
+
+=== frmBonuri_Masa_Import.Eticheta5  [eticheta]
+  props: Caption = "Nr. randuri citite din Excel" | Name = "Eticheta5"
+
+=== frmBonuri_Masa_Import.txtColoanaBonuri  [text]
+  props: Name = "txtColoanaBonuri"
+
+=== frmBonuri_Masa_Import.Eticheta2  [eticheta]
+  props: Caption = "Coloana <Nr. bonuri>" | Name = "Eticheta2"
+
+=== frmBonuri_Masa_Import.Eticheta1  [eticheta]
+  props: Caption = "Coloana <Marca>" | Name = "Eticheta1"
+
+=== frmBonuri_Masa_Import.txtTotalBonuri  [text]
+  props: ControlSource = "ThisForm.NrBonuri" | InputMask = "999,999,999,999" | Name = "txtTotalBonuri"
+
+=== frmBonuri_Masa_Import.Eticheta3  [eticheta]
+  props: Caption = "Total BONURI" | Name = "Eticheta3"
+
+=== frmBonuri_Masa_Import.txtFisierExcel  [text]
+  props: Name = "txtFisierExcel"
+
+=== frmBonuri_Masa_Import.Eticheta4  [eticheta]
+  props: Caption = "Fisier <Excel> din care fac preluarea bonurilor" | Name = "Eticheta4"
+
+=== frmBonuri_Masa_Import.cmdSelectieFisierExcel  [buton]
+  props: Caption = " ..." | Name = "cmdSelectieFisierExcel"
+PROCEDURE Click
+LOCAL lcFileName, lcCurDir
+DODEFAULT()
+
+lcCurDir = FULLPATH(CURDIR())
+lcFileName = ""
+lcFileName = UPPER(ALLTRIM(GETFILE("xls", "Fisier bonuri", "selectie fisier <Excel> cu bonurile de masa")))
+CD &lcCurDir
+IF NOT EMPTY(lcFileName) AND UPPER(RIGHT(lcFileName, 4)) == ".XLS" AND FILE(lcFileName)
+	ThisForm.txtFisierExcel.Value = lcFileName
+	ThisForm.Refresh()
+ELSE 
+	lcMesaj = "Fisier inexstent sau eronat..."
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+ENDIF 
+ENDPROC
+
+=== frmBonuri_Masa_Import.cmdSalvare  [buton]
+  props: Caption = "Salvare date" | Name = "cmdSalvare"
+PROCEDURE Click
+LOCAL lcWait, lnAnul, lnLuna, lnMarca, lnZileLucratoare, lnRecno, lnCrt, lnMax, llSuccess
+DODEFAULT()
+
+llSuccess = .t.
+IF NOT ThisForm.lImportExcel
+	lcMesaj = "Nu ati facut importul tichetelor dintrun fisier <Excel>."
+	llSuccess = .f.
+ENDIF 
+IF llSuccess 
+	lcWait = "Asteptati..." + SPACE(50) + CHR(13)
+	WAIT WINDOW NOWAIT lcWait + "Pregatesc datele..."
+	lnAnul = YEAR(dDataInceput)
+	lnLuna = MONTH(dDataInceput)
+	lnZileLucratoare = ZileLuc1(dDataInceput)
+	SELECT FisPers 
+	REPLACE ALL NrBonuri WITH 0
+	REPLACE ALL ValBonuri WITH 0
+	IF ThisForm.chkCalculAutomat.Value = 1
+		REPLACE ALL BM_Manual WITH .t.
+	ENDIF 
+	SELECT crsRaport 
+	lnRecno = RECNO()
+	lnCrt = 0
+	COUNT TO lnMax
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		WAIT WINDOW NOWAIT lcWait + "Procesez - " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%"
+		SELECT Bonuri_Masa
+		SCATTER FIELDS Anul, Luna, Marca, Zile_Luc, OreLucrate, Drept, NrBonuri, Update NAME loBon
+		lnMarca = crsRaport.Marca
+		loBon.Marca = lnMarca
+		loBon.Luna = lnLuna
+		loBon.Anul = lnAnul
+		loBon.Zile_Luc = lnZileLucratoare
+		loBon.OreLucrate = 0
+		loBon.Drept = 0
+		loBon.NrBonuri = crsRaport.NrBonuri
+		loBon.Update = .t.
+		SELECT FisPers 
+		GO TOP 
+		LOCATE FOR Marca = lnMarca
+		IF FOUND()
+			loBon.OreLucrate = FisPers.OreLucrate
+			loBon.Drept = FisPers.Drept_Bonuri
+			REPLACE NrBonuri WITH loBon.NrBonuri
+		ENDIF 
+		SELECT Bonuri_Masa
+		GO TOP 
+		LOCATE FOR ((Anul = lnAnul) AND (Luna = lnLuna) AND (Marca = lnMarca))
+		IF NOT FOUND()
+			INSERT INTO Bonuri_Masa (Anul, Luna, Marca) VALUES (lnAnul, lnLuna, lnMarca)
+		ENDIF 
+		GATHER NAME loBon 
+		SELECT crsRaport 
+	ENDSCAN 
+	SELECT crsRaport 
+	IF BETWEEN(lnRecno, 1, RECCOUNT())
+		GO RECORD lnRecno 
+	ELSE 
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+WAIT CLEAR 
+
+IF llSuccess 
+	MESSAGEBOX("Salvare tichete masa in baza de date terminata.", 64, _Screen.Caption)
+ELSE 
+	IF EMPTY(lcMesaj)
+		lcMesaj = "Nu s-a efectuat salvarea tichetelor in baza de date..."
+	ENDIF 
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+ENDIF 
+ENDPROC
+
+=== frmBonuri_Masa_Import.chkCalculAutomat  [bife]
+  props: Caption = "Setez <Fara calcul automat BM> la import" | Value = 1 | Name = "chkCalculAutomat"

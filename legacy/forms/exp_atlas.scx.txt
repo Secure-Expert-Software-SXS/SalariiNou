@@ -1,0 +1,287 @@
+### forms/exp_atlas.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmExp_atlas  [forma]
+  props: Caption = 'Export Date in "ATLAS ASIGURATI"' | Name = "frmExp_atlas"
+PROCEDURE check_file
+DODEFAULT()
+LOCAL lcMesaj_Eroare, lcDirector_Export
+
+STORE '' TO lcMesaj_Eroare, lcDirector_Export
+
+lcDirector_Export = ALLTRIM(ThisForm.txtDir_Atlas.Value)
+IF NOT DIRECTORY(lcDirector_Export)
+	lcMesaj_Eroare = lcMesaj_Eroare + '   Directorul specificat "' + ;
+		UPPER(lcDirector_Export) + '" NU exista.' + CHR(13)
+ENDIF 
+
+RETURN lcMesaj_Eroare
+ENDPROC
+PROCEDURE creare_cursor
+DODEFAULT()
+LOCAL lcMesaj_Eroare, lcComanda, llEroare
+
+STORE '' TO lcMesaj_Eroare, lcComanda
+STORE .f. TO llEroare
+
+lcComanda = 'CREATE CURSOR CATLAS ('
+SELECT Str_Atlas
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	m.Nume_Camp = ALLTRIM(m.Nume_Camp)
+	m.Tip_Camp = ALLTRIM(m.Tip_Camp)
+	m.Lungime = ALLTRIM(m.Lungime)
+	m.Zecimale = ALLTRIM(m.Zecimale)
+	lcComanda = lcComanda + m.Nume_Camp + ' ' + m.Tip_Camp + '(' + ;
+		m.Lungime + IIF(UPPER(m.Tip_Camp) = 'N', ', ' + m.Zecimale, '') + ;
+		')'
+	IF RECNO() # RECCOUNT()
+		lcComanda = lcComanda + ', '
+	ELSE 
+		lcComanda = lcComanda + ')'
+	ENDIF 
+ENDSCAN 
+TRY 
+	&lcComanda
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesajEroare = '   Nu a putut fi creat cursorul "cAtlas".'
+ENDIF 
+RETURN lcMesaj_Eroare
+ENDPROC
+PROCEDURE export
+DODEFAULT()
+LOCAL lcMesaj_Eroare, lnProcent_Angajator
+LOCAL lnNrCrt, lnNrMax
+
+STORE '' TO lcMesaj_Eroare
+STORE 0 TO lnProcent_Angajator
+STORE 0 TO lnNrCrt, lnNrMax
+m.CF = ALLTRIM(Date_Soc.CodFiscal)
+lnProcent_Angajator = ParLun.CASSSoc
+m.La_Luna = ALLTRIM(STR(YEAR(dDataInceput))) + ;
+	PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0')
+SELECT FisPers
+SET FILTER TO 
+SET ORDER TO Nume 
+lnNrCrt = 0
+COUNT FOR Activ = .t. TO lnNrMax
+GO TOP 
+SCAN FOR Activ = .t.
+	lnNrCrt = lnNrCrt + 1
+	WAIT WINDOW NOWAIT 'Lucrez - ' + ;
+		ALLTRIM(STR((lnNrCrt / lnNrMax * 100), 6, 2)) + '% ...'
+	SCATTER FIELDS CasaAsigurari, CNP, Nume, Prenume, DataContractM, TipContractM, ;
+		VenitBrut1, Suma7, CMSoc MEMVAR 
+	m.CAS = 'CAS_B'
+	DO CASE 
+		CASE UPPER(CasaAsigurari) = 'CASMB'
+			m.CAS = 'CAS_B'
+		CASE UPPER(CasaAsigurari) = 'OPSNAJ'
+			m.CAS = 'CAS_O'
+		CASE UPPER(CasaAsigurari) = 'TRANSP.'
+			m.CAS = 'CAS_T'
+	ENDCASE 
+	m.Nume = ALLTRIM(m.Nume)
+	m.Prenume = ALLTRIM(m.Prenume)
+	m.Intrare = PADL(ALLTRIM(STR(YEAR(m.DataContractM))),4,'0') + ;
+		PADL(ALLTRIM(STR(MONTH(m.DataContractM))),2,'0') + ;
+		PADL(ALLTRIM(STR(DAY(m.DataContractM))),2,'0')
+	m.Forma = 'ACC'
+	IF ALLTRIM(m.TipContractm) == 'CONTRACT DE MUNCA'
+		m.Forma = 'S'
+	ENDIF 
+	m.Salariu = m.VenitBrut1
+	m.Asg_Dat = ROUND(m.Suma7, 2)
+	m.Asg_Vir = m.Asg_Dat
+	m.Ang_Dat = ROUND(((m.VenitBrut1 + m.CMSoc) * lnProcent_Angajator / 100), 2)
+	*m.Ang_Dat = ROUND((m.VenitBrut1 * lnProcent_Angajator / 100), 2)
+	m.Ang_Vir = m.Ang_Dat
+	SELECT cAtlas
+	APPEND BLANK 
+	GATHER MEMVAR 
+	SELECT FisPers
+ENDSCAN 
+WAIT CLEAR 
+RETURN lcMesaj_Eroare
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.txtDir_Atlas.Value = ALLTRIM(Date_Soc.ExpAtlas)
+ThisForm.lblFisier_Exp.Caption = 'ATLAS_ASIG.DBF'
+ThisForm.lblLuna_Exp.Caption = UPPER(LunaCuv(dDataInceput)) + ;
+	' ' + ALLTRIM(STR(YEAR(dDataInceput)))
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+IF NOT USED('ParLun')
+	USE ParLun IN 0 SHARED 
+ENDIF 
+IF NOT USED('Str_Atlas')
+	USE Str_Atlas IN 0 SHARED 
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED('Date_Soc')
+	USE IN Date_Soc
+ENDIF 
+IF USED('ParLun')
+	USE IN ParLun
+ENDIF 
+IF USED('Str_Atlas')
+	USE IN Str_Atlas
+ENDIF 
+IF USED('FisPers')
+	USE IN FisPers
+ENDIF 
+ENDPROC
+
+=== frmExport.Container3  [container]
+  props: Name = "Container3"
+
+=== frmExport.Container4  [container]
+  props: Name = "Container4"
+
+=== frmExport.Eticheta4  [Eticheta]
+  props: Caption = "Date Export" | Name = "Eticheta4"
+
+=== frmExport.cmdExport  [Buton]
+  props: Caption = "Export" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lcDirector, lcFisier, llContinui, lnRaspuns
+
+STORE '' TO lcMesaj, lcDirector, lcFisier
+STORE .t. TO llContinui
+STORE 0 TO lnRaspuns
+
+lcDirector = ALLTRIM(ThisForm.txtDir_Atlas.Value)
+lcFisier = (ThisForm.lblFisier_Exp.Caption)
+
+lcMesaj = ThisForm.Check_File ()
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = 'Au aparut erori.' + CHR(13) + lcMesaj + CHR(13) + ;
+		'Exportul nu a putut fi realizat !!!'
+	MESSAGEBOX(lcMesaj, 16, 'ATENTIE ...')
+	llContinui = .f.
+	RETURN 0
+ENDIF 
+
+lcMesaj = ThisForm.Creare_Cursor ()
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = 'Eroare interna.' + CHR(13) + lcMesaj + CHR(13) + ;
+		'Exportul nu a putut fi realizat !!!'
+	MESSAGEBOX(lcMesaj, 16, 'ATENTIE ...')
+	llContinui = .f.
+	RETURN 0
+ENDIF 
+
+IF FILE(lcDirector + lcFisier)
+	lcMesaj = 'Fisierul "' + lcDirector + lcFisier + '" exista.' + CHR(13) + ;
+		'Il inlocuiesc ?'
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32, 'ATENTIE ...')
+	IF lnRaspuns # 6
+		RETURN 0
+	ENDIF 
+ENDIF 
+
+lcMesaj = ThisForm.Export ()
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = 'Eroare interna.' + CHR(13) + lcMesaj + CHR(13) + ;
+		'Exportul nu a putut fi realizat !!!'
+	MESSAGEBOX(lcMesaj, 16, 'ATENTIE ...')
+	llContinui = .f.
+ENDIF 
+
+IF llContinui = .t.
+	IF FILE(lcDirector + lcFisier)
+		TRY 
+			DELETE FILE (lcDirector + lcFisier)
+		CATCH 
+			llContinui = .f.
+		ENDTRY 
+	ENDIF 
+	IF llContinui = .f.
+		lcMesaj = 'Eroare... ' + CHR(13) + ;
+			'Fisierul "' + UPPER(lcDirector) + UPPER(lcFisier) + ;
+			'" NU a putut fi sters.' + ;
+			CHR(13) + CHR(13) + 'Exportul nu a putut fi realizat !!!'
+		MESSAGEBOX(lcMesaj, 16, 'ATENTIE ...')
+	ELSE 
+		SELECT cAtlas
+		COPY TO (lcDirector + lcFisier) TYPE FOX2X 
+	ENDIF 
+ENDIF 
+
+IF USED('cAtlas')
+	USE IN cAtlas
+ENDIF 
+IF llContinui = .t.
+	lcMesaj = 'Exportul s-a realizat cu succes.'
+	MESSAGEBOX(lcMesaj, 64, 'Terminat ...')
+ENDIF 
+ThisForm.cmdIesire.SetFocus 
+ENDPROC
+
+=== frmExport.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmExport.Eticheta3  [Eticheta]
+  props: Caption = "Director Fisier Export" | Name = "Eticheta3"
+
+=== frmExport.txtDir_Atlas  [Text]
+  props: ControlSource = "" | Name = "txtDir_Atlas"
+
+=== frmExport.btnDirImport  [Buton]
+  props: Caption = "..." | Name = "btnDirImport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL ctFolder, tmpMesaj
+tmpMesaj = ''
+ctFolder = ThisForm.txtDir_Atlas.Value 
+IF LEN(ALLTRIM(ctfolder)) = 0
+	ctFolder = 'C:\'
+ENDIF 
+ctFolder = ALLTRIM(GETDIR(ctFolder))
+IF LEN(ALLTRIM(ctFolder)) = 0
+	RETURN 0
+ENDIF
+IF DIRECTORY(ctFolder) = .F.
+	MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+ctFolder = ADDBS(ctFolder)
+SELECT Date_Soc
+Replace ExpAtlas WITH ctFolder
+ThisForm.txtDir_Atlas.Value = ctFolder
+ThisForm.Refresh
+ENDPROC
+
+=== frmExport.lblFisier  [Eticheta]
+  props: Caption = "Fisier" | Name = "lblFisier"
+
+=== frmExport.lblFisier_Exp  [Eticheta]
+  props: Caption = "IANUARIE 2006" | Name = "lblFisier_Exp"
+
+=== frmExport.lblLuna  [Eticheta]
+  props: Caption = "Luna" | Name = "lblLuna"
+
+=== frmExport.lblLuna_Exp  [Eticheta]
+  props: Caption = "IANUARIE 2006" | Name = "lblLuna_Exp"

@@ -1,0 +1,242 @@
+### forms/rap_cm_sume.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== frmRap_cm_sume  [forma]
+  props: Caption = "Sume Concedii Medicale" | Name = "frmRap_cm_sume"
+PROCEDURE date2str
+Parameters ldData
+Local lcData
+DoDefault()
+
+lcData = Alltrim(Str(Val(Padl(Alltrim(Str(Year(dDataInceput))),4,'0') + Padl(Alltrim(Str(Month(dDataInceput))),2,'0'))))
+
+Return lcData
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("cFisPers")
+Use In Select("cSectii")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Public OldListIndex, MarcaAngajat, OldListIndexs, pcSectie
+Local llSuccess
+llSuccess = DoDefault()
+
+Wait Window 'Va rog asteptati...' + Chr(13) + 'Pregatesc datele.' Nowait
+OldListIndex = 1
+OldListIndexs = 1
+MarcaAngajat = 0
+pcSectie = ''
+If llSuccess
+	Use In Select("cSectii")
+	Select Distinct DenLocm ;
+		From FisPers ;
+		Where Not Empty(Alltrim(DenLocm)) ;
+		Order By DenLocm ;
+		Into Cursor cSectii
+	If Not Used("cSectii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("cFisPers")
+	Select Marca, (Alltrim(Nume) + ' ' + Alltrim(Prenume)) As Nume, DenLocm, FuncAng, Avans ;
+		From FisPers ;
+		Order By Nume ;
+		Into Cursor cFisPers
+	If Not Used("cFisPers")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Select cFisPers
+	Go Top
+	Thisform.optAngajati.Click()
+	lcSir = ""
+	For i = 65 To 90
+		lcSir = lcSir + Chr(i)
+	Endfor
+	Thisform.txtLitere.Value = lcSir
+	Wait Clear
+	Thisform.txtDataS.Value = dDataInceput
+	Thisform.txtDataE.Value = dDataSfarsit
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_cm_sume.Container1  [container]
+  props: Name = "Container1"
+
+=== frmRap_cm_sume.Container2  [container]
+  props: Name = "Container2"
+
+=== frmRap_cm_sume.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmRap_cm_sume.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRap_cm_sume.lblTitlu  [eticheta]
+  props: Caption = "Sume Concedii Medicale" | Name = "lblTitlu"
+
+=== frmRap_cm_sume.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_cm_sume.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+Public pcSubtitlu
+Local llSuccess, txtMesaj, lcFiltru, lcLuna, lcSectii
+llSuccess = DoDefault()
+
+lcDataS = Dtoc(Thisform.txtDataS.Value)
+lcDataE = Dtoc(Thisform.txtDataE.Value)
+lcFiltru = "Where (Not ((Pana_la < CToD('" + lcDataS + "')) Or (De_La > CToD('" + lcDataE + "')))"
+pcSubtitlu = "Perioada: " + lcDataS + " - " + lcDataE
+lcSectii = Upper(Alltrim(Thisform.txtLitere.Value))
+lcFiltru = lcFiltru + " And (Occurs(Left(Upper(Alltrim(fp.DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcSubtitlu = pcSubtitlu + Chr(13) + "Pentru sectiile " + lcSectii
+Do Case
+	Case Thisform.optAngajati.Value = 2		&&	O Sectie
+		lcSectie = Alltrim(Thisform.cboSectii.DisplayValue)
+		lcFiltru = lcFiltru + " And (Alltrim(fp.DenLocM) == '" + lcSectie + "')"
+		pcSubtitlu = pcSubtitlu + Chr(13) + "O Sectie: " + lcSectie
+	Case Thisform.optAngajati.Value = 3		&&	Un Angajat
+		lcMarca = Alltrim(Str(cFisPers.Marca))
+		lcFiltru = lcFiltru + " And (fp.Marca = " + lcMarca + ")"
+		pcSubtitlu = pcSubtitlu + Chr(13) + "Un Angajat: " + Alltrim(cFisPers.Nume) + " (" + lcMarca + ")"
+Endcase
+lcFiltru = lcFiltru + ")"
+Select cma.Id_cma, cma.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As "Nume", cma.De_La, cma.Pana_La, ;
+		cma.iNrZile, cma.Zile_lc, cma.Val_lc, cma.Cod_Indemn, cma.Nume_CM, cma.ProcIndemn As Procent_Indemnizatie, ;
+		cma.Seria, cma.Numar, cma.Baza_Calcul, cma.Zile_Baza_Calc, ;
+		cma.Med_Zi_bc, cma.Cuant_Indemn, Dtoc(cma.De_La) + " - " + Dtoc(cma.Pana_La) As "Perioada", ;
+		cma.Zile_Ind_Ang, cma.Suma_ind_ang, cma.Zile_Ind_Bug, cma.Suma_ind_Bug, ;
+		cma.Zile_ind_Fas, cma.Suma_ind_Fas, cma.Initial ;
+	From ConcMAng cma ;
+		Left Join FisPers fp On cma.Marca = fp.Marca ;
+	&lcFiltru ;
+	Order By fp.Nume, fp.Prenume ;
+	Into Cursor cRaport
+
+Select cRaport
+Go Top
+If Reccount() > 0
+	Report Form Conc_Med_Sume To Printer Prompt Preview
+Else
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	Messagebox(txtMesaj, 64, 'Terminat ...')
+Endif
+Use In Select("cRaport")
+
+Release pcSubtitlu
+Return llSuccess
+ENDPROC
+
+=== frmRap_cm_sume.optAngajati  [butoaneradio]
+  props: Value = 1 | Name = "optAngajati"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .t.
+		ThisForm.cboSectii.ListIndex = OldListIndexs
+	CASE This.Value = 3		&&	Un Angajat
+		ThisForm.cboAngajat.Enabled = .t.
+		ThisForm.cboAngajat.ListIndex = OldListIndex
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_cm_sume.cboAngajat  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cFisPers.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = cFisPers.Marca
+ENDPROC
+
+=== frmRap_cm_sume.Eticheta2  [eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== frmRap_cm_sume.chkActiv  [bife]
+  props: Caption = "Doar Angajatii Activi" | Value = 1 | Name = "chkActiv"
+
+=== frmRap_cm_sume.cboSectii  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cSectii.DenLocM" | Name = "cboSectii"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndexs = This.ListIndex
+pcSectie = ALLTRIM(cSectii.DenLocM)
+ENDPROC
+
+=== frmRap_cm_sume.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_cm_sume.Eticheta3  [eticheta]
+  props: Caption = "Sectiile" | Name = "Eticheta3"
+
+=== frmRap_cm_sume.Buton1  [buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+DoDefault()
+lcSir = ""
+For i = 65 To 90
+	lcSir = lcSir + Chr(i)
+Endfor
+Thisform.txtLitere.Value = lcSir
+Thisform.txtLitere.Refresh()
+ENDPROC
+
+=== frmRap_cm_sume.txtDataS  [text]
+  props: ControlSource = "" | Name = "txtDataS"
+
+=== frmRap_cm_sume.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== frmRap_cm_sume.txtDataE  [text]
+  props: ControlSource = "" | Name = "txtDataE"

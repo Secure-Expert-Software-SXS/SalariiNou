@@ -1,0 +1,99 @@
+### forms/generare_numarzilecalendaristicelucrate_fondhandicap.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== Generare_NumarZileCalendaristice_FondHandicap  [forma]
+  props: Caption = "Generare numar zile calendaristice lucrate - fond handicap" | Name = "Generare_NumarZileCalendaristice_FondHandicap"
+PROCEDURE Init
+Parameters pnMarca
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.nMarca = Iif(Vartype(pnMarca) = "N", pnMarca, 0)
+Thisform.txtLuna.Value = LunaCuv(dDataInceput) + " " + Alltrim(Str(Year(dDataInceput), 4, 0))
+If llSuccess
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_NumarZileCalendaristice_FondHandicap.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== Generare_NumarZileCalendaristice_FondHandicap.cmdGenerareState  [buton]
+  props: Caption = "Generare numar zile" | Name = "cmdGenerareState"
+PROCEDURE Click
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+If llSuccess
+	llSuccess = llSuccess And SetNumarZileCalendaristiceLucrate(Thisform.nMarca, 0)
+	If Not llSuccess
+		lcMesajErr = oApp.MesajEroare
+	Endif
+Endif
+If llSuccess
+	lcMesajErr = "Generare numar zile calendaristice lucrate de angajati s-a finalizat cu success."
+	Messagebox(lcMesajErr, 64, _Screen.Caption)
+	Thisform.Release()
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== Generare_NumarZileCalendaristice_FondHandicap.Eticheta1  [eticheta]
+  props: Caption = "Pentru luna" | Name = "Eticheta1"
+
+=== Generare_NumarZileCalendaristice_FondHandicap.txtLuna  [text]
+  props: Name = "txtLuna"

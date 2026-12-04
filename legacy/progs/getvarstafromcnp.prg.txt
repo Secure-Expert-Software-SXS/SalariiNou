@@ -1,0 +1,30 @@
+FUNCTION GetVarstaFromCnp
+
+PARAMETERS pCnp 
+LOCAL lnVarsta, lcCnp
+
+lnVarsta = 0
+IF VARTYPE(pCnp) = "C" AND LEN(ALLTRIM(pCnp)) = 13
+	lcCnp = ALLTRIM(pCnp)
+	DO CASE 
+		CASE VAL(LEFT(lcCnp, 1)) = 3 OR VAL(LEFT(lcCnp, 1)) = 4
+			lcAn = "18"
+		CASE VAL(LEFT(lcCnp, 1)) = 5 OR VAL(LEFT(lcCnp, 1)) = 6
+			lcAn = "20"
+		OTHERWISE 
+			lcAn = "19"
+	ENDCASE 
+	lcAn = lcAn + SUBSTR(lcCnp, 2, 2)
+	ldDataN = DATE(VAL(lcAn), VAL(SUBSTR(lcCnp, 4, 2)), VAL(SUBSTR(lcCnp, 6, 2)))
+	lnI = 0
+	DO WHILE GOMONTH(ldDataN, lnI) <= DATE()
+		lnI = lnI + 1
+	ENDDO 
+	
+	lnVarsta = INT((lnI - 1) / 12)
+ENDIF 
+	
+
+
+
+RETURN lnVarsta

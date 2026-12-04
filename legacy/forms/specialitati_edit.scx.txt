@@ -1,0 +1,192 @@
+### forms/specialitati_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== SPECIALITATI_EDIT  [forma]
+  props: Caption = "Editare specialitate" | Name = "SPECIALITATI_EDIT"
+PROCEDURE validaredate
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If Empty(Alltrim(Nvl(Thisform.oRecord.Denumire, "")))
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - denumirea trebuie specificata"
+Endif
+If Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpFcId_L3, 0))))) = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - specialitatea pentru declaratia L153 trebuie specificata"
+Endif
+If Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpFcId_M5, 0))))) = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - specialitatea pentru declaratia M500 trebuie specificata"
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la validarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE salvaredate
+Local llSuccess, lcMesajErr, lnId, loRecord, lnSpFcId_L153, lnSpFcId_M500
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lnId = Thisform.oParametru.iId
+loRecord = ThisForm.oRecord
+lnSpFcId_L153 = Int(Val(Alltrim(Transform(NVL(Thisform.oRecord.SpFcId_L3, 0)))))
+lnSpFcId_M500 = Int(Val(Alltrim(Transform(NVL(Thisform.oRecord.SpFcId_M5, 0)))))
+If llSuccess
+	Do Case
+		Case Thisform.oParametru.Action = "New"
+			Insert Into Specia (Denumire, SpFcId_L3, SpFcId_M5) Values (loRecord.Denumire, lnSpFcId_L153, lnSpFcId_M500)
+			Thisform.oParametru.iId = Nvl(Specia.Id, 0)
+		Case Thisform.oParametru.Action = "Edit"
+			Update Specia Set Denumire = loRecord.Denumire, SpFcId_L3 = lnSpFcId_L153, SpFcId_M5 = lnSpFcId_M500 ;
+				Where Id = lnId
+	Endcase
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Thisform.ErrMesaj = "Sunt erori la salvarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters oParametru
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Thisform.oParametru = oParametru
+If llSuccess And Vartype(Thisform.oParametru) # "O"
+	llSuccess = .F.
+	lcMesajErr = "Parametru primit incorect!!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei..."
+Endif
+llSuccess = llSuccess And Thisform.GetData()
+
+If llSuccess
+	Thisform.Refresh()
+Else
+	If Not Empty(Alltrim(lcMesajErr))
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsSpecialitatiM500")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll From NomenclatorM500_Specialitate_functie Order By Cod Into Cursor crsSpecialitatiM500
+	If Not Used("crsSpecialitatiM500")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsSpecialitatiL153")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll From NomenclatorL153_Specialitate_functie Order By Cod Into Cursor crsSpecialitatiL153
+	If Not Used("crsSpecialitatiL153")
+		llSuccess = .F.
+	Endif
+Endif
+ThisForm.ReturnValue = .f.
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsSpecialitatiM500")
+
+Return Thisform.ReturnValue
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+lnId = Thisform.oParametru.iId
+If llSuccess
+	Use In Select("crsSpeciaEditData")
+	Select Id, Denumire, SpFcId_L3, SpFcId_M5 From Specia Where Id = lnId Into Cursor crsSpeciaEditData Readwrite
+	If Not Used("crsSpeciaEditData")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSpeciaEditData
+	If Reccount() < 1
+		Append Blank
+	Endif
+	Go Top
+	Scatter Name Thisform.oRecord
+	Thisform.oRecord.SpFcId_M5 = Alltrim(Transform(Thisform.oRecord.SpFcId_M5))
+	Thisform.oRecord.SpFcId_L3 = Alltrim(Transform(Thisform.oRecord.SpFcId_L3))
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SPECIALITATI_EDIT.Eticheta1  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta1"
+
+=== SPECIALITATI_EDIT.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oRecord.Denumire" | Name = "txtDenumire"
+
+=== SPECIALITATI_EDIT.txtId  [text_id]
+  props: ControlSource = "ThisForm.oRecord.Id" | Name = "txtId"
+
+=== SPECIALITATI_EDIT.cmdSpecialitateM500  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsSpecialitatiM500.DenumireAll),iId" | ControlSource = "ThisForm.oRecord.SpFcId_M5" | Name = "cmdSpecialitateM500"
+
+=== SPECIALITATI_EDIT.cmdSave  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSave"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.ValidareDate()
+llSuccess = llSuccess And Thisform.SalvareDate()
+If llSuccess
+	Thisform.ReturnValue = .T.
+	Thisform.Release()
+Else
+	If Not Empty(Alltrim(Nvl(Thisform.ErrMesaj, "")))
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SPECIALITATI_EDIT.cmdExit  [buton]
+  props: Caption = "\<Renuntare" | Name = "cmdExit"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== SPECIALITATI_EDIT.Eticheta2  [eticheta]
+  props: Caption = "Specialitate M500" | Name = "Eticheta2"
+
+=== SPECIALITATI_EDIT.cmdSpecialitateL153  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsSpecialitatiL153.DenumireAll),iId" | ControlSource = "ThisForm.oRecord.SpFcId_L3" | Name = "cmdSpecialitateL153"
+
+=== SPECIALITATI_EDIT.Eticheta3  [eticheta]
+  props: Caption = "Specialitate L153" | Name = "Eticheta3"

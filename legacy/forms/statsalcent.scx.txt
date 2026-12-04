@@ -1,0 +1,123 @@
+### forms/statsalcent.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmStatsalcent  [forma]
+  props: Caption = "Centralizator State Plata" | Name = "frmStatsalcent"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+ThisForm.cboLunaInceput.ListIndex = Month(Date())
+ThisForm.cboLunaSfarsit.ListIndex = Month(Date())
+
+ThisForm.Refresh 
+ENDPROC
+
+=== FUNCTII.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== FUNCTII.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== FUNCTII.imgClass  [image]
+  props: Name = "imgClass"
+
+=== FUNCTII.lblTitlu  [Eticheta]
+  props: Caption = "Centralizator State Plata" | Name = "lblTitlu"
+
+=== FUNCTII.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== FUNCTII.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Thisform.release
+ENDPROC
+
+=== FUNCTII.lblJudetNastere  [Eticheta]
+  props: Caption = "Luna:" | Name = "lblJudetNastere"
+
+=== FUNCTII.cboLunaInceput  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "Ianuarie,01,Februarie,02,Martie,03,Aprilie,04,Mai,05,Iunie,06,Iulie,07,August,08,Septembrie,09,Octombrie,10,Noiembrie,11,Decembrie,12" | ControlSource = "" | Name = "cboLunaInceput"
+
+=== FUNCTII.lbAnul  [Eticheta]
+  props: Caption = "Anul:" | Name = "lbAnul"
+
+=== FUNCTII.spnAnulInceput  [Contoar]
+  props: Value = (year(date())) | Name = "spnAnulInceput"
+
+=== FUNCTII.Eticheta1  [Eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== FUNCTII.Eticheta2  [Eticheta]
+  props: Caption = "Inceput" | Name = "Eticheta2"
+
+=== FUNCTII.Eticheta3  [Eticheta]
+  props: Caption = "Sfarsit" | Name = "Eticheta3"
+
+=== FUNCTII.Eticheta4  [Eticheta]
+  props: Caption = "Luna:" | Name = "Eticheta4"
+
+=== FUNCTII.cboLunaSfarsit  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "Ianuarie,01,Februarie,02,Martie,03,Aprilie,04,Mai,05,Iunie,06,Iulie,07,August,08,Septembrie,09,Octombrie,10,Noiembrie,11,Decembrie,12" | ControlSource = "" | Name = "cboLunaSfarsit"
+
+=== FUNCTII.Label1  [Eticheta]
+  props: Caption = "Anul:" | Name = "Label1"
+
+=== FUNCTII.spnAnulSfarsit  [Contoar]
+  props: Value = (year( date() )) | Name = "spnAnulSfarsit"
+
+=== FUNCTII.Buton1  [Buton]
+  props: Caption = "\<Listare" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+DO Case
+	CASE ThisForm.spnAnulInceput.Value > ThisForm.spnAnulSfarsit.Value
+		txtMesaj = 'Anul de inceput este mai mare decat anul de sfarsit !!!' + ;
+			CHR(13) + 'VERIFICATI !!!'
+		Messagebox(txtMesaj, 16, 'ATENTIE !!!')
+		RETURN 0
+	CASE (ThisForm.spnAnulInceput.Value = ThisForm.spnAnulSfarsit.Value) AND (ThisForm.cboLunaInceput.ListIndex > ThisForm.cboLunaSfarsit.ListIndex)
+		txtMesaj = 'Luna de inceput este mai mare decat luna de sfarsit !!!' + ;
+			CHR(13) + 'VERIFICATI !!!'
+		Messagebox(txtMesaj, 16, 'ATENTIE !!!')
+		RETURN 0
+	
+ENDCASE
+LOCAL Cale, TmpFisier
+STORE '' TO Cale, TmpFisier
+Cale = ALLTRIM(SYS(2023)) + '\'
+TmpFisier = LEFT(ALLTRIM(SYS(2015)),8) + '.tmp'
+IF NOT USED('fispers')
+	USE fispers IN 0
+ENDIF
+SELECT fispers
+COPY STRUCTURE TO (Cale + TmpFisier)
+USE (Cale + TmpFisier) IN 0 EXCLUSIVE ALIAS tmpfispers
+SELECT tmpfispers
+Brow
+SELECT * from fispers INTO CURSOR tmp READWRITE 
+SELECT tmp
+INSERT INTO tmp (marca) VALUES (1500)
+
+*CREATE CURSOR Lucru (Nrcrt N(5), Nume C(30), Prenume C(30), Functia C(30))
+*SELECT Lucru
+*INSERT INTO Lucru VALUES (1, 'CIOBANU', 'CLAUDIU', 'PROGRAMATOR')
+Brow
+*SELECT Lucru
+USE
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC

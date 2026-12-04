@@ -1,0 +1,669 @@
+### forms/seltip.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmSeltip  [forma]
+  props: Caption = "Selectie tiparire state" | Name = "frmSeltip"
+PROCEDURE recapitulatie
+PARAMETERS tmpCasaAsigurari
+DODEFAULT(tmpCasaAsigurari)
+LOCAL suma, suma1, suma0, numar, Suma_Asig
+LOCAL Asigurari, Filtru, Sal_Incadrare
+LOCAL lcFiltru, old_Filtru
+Asigurari = UPPER(ALLTRIM(tmpCasaAsigurari))
+Sal_Incadrare = 0
+*zilelucratoare = zileluc(ddatainceput)
+STORE 0 TO suma, suma1, numar
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+IF NOT USED('ParLun')
+	USE ParLun IN 0 SHARED
+ENDIF 
+IF NOT USED('AjDeces')
+	USE AjDeces IN 0 SHARED
+ENDIF 
+IF NOT USED('fispers')
+	USE fispers IN 0 SHARED
+ENDIF
+CREATE CURSOR Rec (Nrangajati N(10), SalTarifar N(10), CasaAsig C(50))
+SELECT FisPers
+Filtru = SET('Filter')
+*SET FILTER TO
+SET FILTER TO Activ = .t.
+IF NOT EMPTY(Asigurari)
+	SET FILTER TO ((FisPers.CasaAsigurari = Asigurari) AND (Activ = .t.))
+	INSERT INTO Rec (CasaAsig) VALUES ('pentru ' + Asigurari)
+ELSE
+	INSERT INTO Rec (CasaAsig) VALUES ('')
+ENDIF 
+
+***		Numarul de angajati
+SELECT fispers
+COUNT TO numar
+SELECT Rec
+REPLACE NrAngajati WITH numar
+***		Salariul Tarifar
+SELECT fispers
+SUM ROUND((IIF(ZileLucrat # 0, SalTarifar / ZileLucrat * OreLucrate, 0)),0) TO suma
+*SUM ROUND(ROUND((saltarifar / zilelucrat * orelucrate),0) / 10000, 0) TO suma
+SELECT rec
+replace saltarifar WITH suma
+suma1 = 0
+***		Sporul de vechime
+SELECT fispers
+*SUM ROUND(sporvec / 10000,0) TO suma
+SUM ROUND(sporvec,0) TO suma
+SELECT rec
+ALTER TABLE rec ADD sporvec N(10)
+replace sporvec WITH suma
+suma1 = suma1 + suma
+***		Prime de Vacanta
+SELECT fispers
+SUM ROUND(PrimaV,0) TO suma
+SELECT rec
+ALTER TABLE rec ADD PrimaV N(10)
+replace PrimaV WITH suma
+suma1 = suma1 + suma
+***		Ore suplimentare
+SELECT fispers
+*SUM ROUND(sumoresup / 10000, 0) to suma
+SUM ROUND(sumoresup, 0) to suma
+SELECT rec
+ALTER TABLE rec ADD oresup N(10)
+replace oresup WITH suma
+suma1 = suma1 + suma
+***		Sporul CFP
+SELECT fispers
+*SUM ROUND(sporcfp / 10000, 0) TO suma
+SUM ROUND(sporcfp, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD sporcfp N(10)
+replace sporcfp WITH suma
+suma1 = suma1 + suma
+***		Salariul de merit
+SELECT fispers
+SUM ROUND((IIF(ZileLucrat # 0, salmerit / zilelucrat * orelucrate, 0)),0) TO suma
+*SUM ROUND(ROUND((salmerit / zilelucrat * orelucrate),0) / 10000, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD salmerit N(10)
+replace salmerit WITH suma
+suma1 = suma1 + suma
+***		Indemnizatia de conducere
+SELECT fispers
+SUM ROUND((IIF(ZileLucrat # 0, indcond / zilelucrat * orelucrate, 0)),0) TO suma
+*SUM ROUND(ROUND((indcond / zilelucrat * orelucrate),0) / 10000, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD indcond N(10)
+replace indcond WITH suma
+suma1 = suma1 + suma
+***		Sporul de noapte
+SELECT fispers
+*SUM ROUND(sumanoapte / 10000, 0) TO suma
+SUM ROUND(sumanoapte, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD spornoapte N(10)
+replace spornoapte WITH suma
+suma1 = suma1 + suma
+***		Alte sporuri
+SELECT fispers
+*SUM (ROUND(sumatitlu / 10000, 0) + ROUND(sporper / 10000, 0) + ;
+	ROUND(sporincps / 10000, 0) + ROUND(spornev / 10000, 0) + ;
+	ROUND(sumasd / 10000, 0) + ROUND(oresd1 / 10000, 0) + ;
+	ROUND(spor11 / 10000, 0) + ROUND(spor22 / 10000, 0) + ;
+	ROUND(premii / 10000, 0) + ROUND(spor2 / 10000, 0)) TO suma
+	
+SUM (ROUND(sumatitlu, 0) + ROUND(sporper, 0) + ;
+	ROUND(sporincps, 0) + ROUND(spornev, 0) + ;
+	ROUND(sumasd, 0) + ROUND(oresd1, 0) + ;
+	ROUND(spor11, 0) + ROUND(spor22, 0) + ;
+	ROUND(premii, 0) + ROUND(spor2, 0)) TO suma
+SELECT rec
+ALTER TABLE rec ADD altesp N(10)
+replace altesp WITH suma
+suma1 = suma1 + suma
+***		Diferentele
+SELECT fispers
+*SUM ROUND(diferente / 10000, 0) TO suma
+SUM ROUND(diferente, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD dif N(10)
+replace dif WITH suma
+suma1 = suma1 + suma
+***		Total sporuri
+ALTER TABLE rec ADD sporuri N(10)
+replace sporuri WITH suma1
+Sal_Incadrare = Sal_Incadrare - Suma1
+***		Concediul de odihna
+SELECT fispers
+*SUM ROUND(indco / 10000, 0) TO suma
+SUM ROUND(indco, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD sumaco N(10)
+replace sumaco WITH suma
+suma1 = suma1 + suma
+Sal_Incadrare = Sal_Incadrare - SumaCO
+***		Salariul 13
+SELECT fispers
+*SUM (ROUND(prima2 / 10000, 0) + ROUND(Prime / 10000, 0)) TO suma
+SUM (ROUND(prima2, 0) + ROUND(Prime, 0) + ROUND(Garzi, 0)) TO suma
+SELECT rec
+ALTER TABLE rec ADD sal13 N(10)
+replace sal13 WITH suma
+suma1 = suma1 + suma
+Sal_Incadrare = Sal_Incadrare - Suma
+***		Total salarii brute 1
+SELECT fispers
+*SUM ROUND(venitbrut1 / 10000, 0) TO suma
+SUM ROUND(venitbrut1, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD salbr1 N(10)
+replace salbr1 WITH suma
+Sal_Incadrare = Sal_Incadrare + Suma
+REPLACE SalTarifar WITH Sal_Incadrare
+ALTER TABLE rec ADD altev N(10)
+replace altev WITH suma - suma1 - saltarifar
+***		Concedii medicale unitate
+SELECT fispers
+*SUM ROUND(cmsoc / 10000, 0) TO suma
+SUM ROUND(cmsoc, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD cmsoc N(10)
+replace cmsoc WITH suma
+***		Total salarii brute 2
+SELECT rec
+ALTER TABLE rec ADD salbr2 N(10)
+replace salbr2 WITH salbr1 + cmsoc
+***		Concedii medicale asigurari
+SELECT fispers
+*SUM ROUND(cmasig / 10000, 0) TO suma
+SUM ROUND(cmasig, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD cmasig N(10)
+replace cmasig WITH suma
+
+***		Ajutorul de deces
+lcFiltru = 'WHERE ((BETWEEN(ad.Data, dDataInceput, dDataSfarsit))'
+IF NOT EMPTY(Asigurari)
+	lcFiltru = lcFiltru + ' AND (UPPER(ALLTRIM(fp.CasaAsigurari)) == UPPER(Asigurari))'
+ENDIF 
+lcFiltru = lcFiltru + ')'
+SELECT ad.Marca, ad.Data, ad.Valoare, fp.CasaAsigurari ;
+	FROM AjDeces ad LEFT JOIN FisPers fp ON ad.Marca = fp.Marca ;
+	&lcFiltru ;
+	INTO CURSOR cAjDeces
+SELECT cAjDeces
+SUM Valoare TO Suma0
+IF USED('cAjDeces')
+	USE IN cAjDeces
+ENDIF 
+SELECT rec
+ALTER TABLE rec ADD AjDeces N(10)
+Replace AjDeces WITH Suma0
+
+***		Concedii medicale ingrijire copil sub 2 ani
+SELECT fispers
+*SUM ROUND(conc_copil / 10000, 0) TO suma
+SUM ROUND(conc_copil, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD cmcopil N(10)
+replace cmcopil WITH suma
+
+***************************************
+***		De aici incep minusurile	***
+***************************************
+
+suma0 = 0
+***		Avansuri 
+SELECT fispers
+*SUM ROUND(avans / 10000, 0) TO suma
+SUM ROUND(avans, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD avans N(10)
+replace avans WITH suma
+suma0 = suma0 + suma
+***		Impozit pe salarii
+SELECT fispers
+*SUM ROUND(impozit / 10000, 0) TO suma
+SUM ROUND(impozit, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD impozit N(10)
+replace impozit WITH suma
+suma0 = suma0 + suma
+
+***		Somaj 1%
+*SET STEP ON 
+SELECT fispers
+*SUM ROUND(suma1 / 10000,0) TO suma
+Suma_Asig = 0
+SUM ROUND(suma1,0) TO suma FOR CMAsig = 0
+SUM ROUND(suma1,0) TO Suma_Asig FOR CMAsig # 0
+SELECT rec
+ALTER TABLE rec ADD somaj N(10)
+ALTER TABLE rec ADD SomajAsig N(10)
+replace somaj WITH suma
+REPLACE SomajAsig WITH Suma_Asig
+*replace cmasig WITH Rec.CMAsig - Suma_Asig
+suma0 = suma0 + suma
+
+***		CAS 9,5%
+SELECT fispers
+*SUM ROUND(suma5 / 10000, 0) TO suma
+SUM ROUND(suma5, 0) TO suma
+
+***		9,5% CAS Asigurari
+STORE 0 TO lnZileCMUA, lnCASAsig
+SELECT FisPers
+SUM OreCMSoc + OreCMAsig TO lnZileCMUA
+lnCASAsig = ParLun.SalMin * (ParLun.PensSal / 100) / ;
+	ZileLuc1(dDataInceput) * lnZileCMUA
+lnCASAsig = ROUND(lnCASAsig, 0)
+Suma = Suma - lnCASAsig
+SELECT Rec
+ALTER TABLE rec ADD cas N(10)
+ALTER TABLE Rec ADD CASAsig N(10)
+replace cas WITH suma
+REPLACE CASAsig WITH lnCASAsig
+suma0 = suma0 + suma
+
+***		CASS 6,5%
+SELECT fispers
+*SUM ROUND(suma7 / 10000, 0) TO suma
+SUM ROUND(suma7, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD cass N(10)
+replace cass WITH suma
+suma0 = suma0 + suma
+
+***		Diferente Calculate la Salariul NET
+SELECT fispers
+*SUM -ROUND(Spor21 / 10000, 0) TO suma
+SUM -ROUND(Spor21, 0) TO suma
+SELECT rec
+ALTER TABLE rec ADD DifNet N(10)
+replace DifNet WITH suma
+suma0 = suma0 + suma
+***		Alte retineri
+SELECT fispers
+*SUM (ROUND(retineri / 10000, 0) - ROUND(avans / 10000, 0)) TO suma
+SUM (ROUND(retineri, 0) - ROUND(avans, 0)) TO suma
+SELECT rec
+ALTER TABLE rec ADD alteret N(10)
+replace alteret WITH suma
+suma0 = suma0 + suma
+***		Total retineri
+SELECT rec
+ALTER TABLE rec ADD totret N(10)
+replace totret WITH suma0
+
+***		Card
+*!*	SELECT fispers
+*!*	SUM ROUND(sumacard, 0) TO suma
+*!*	SELECT rec
+*!*	ALTER TABLE rec ADD card N(10)
+*!*	replace card WITH suma
+***		Modificat 08.09.2005 - Claudiu
+SELECT fispers
+lcFiltru = ''
+lcFiltru = FILTER('FisPers')
+lcFiltru = 'WHERE ((NOT EMPTY(ALLTRIM(fp.Banca)))'
+IF NOT EMPTY(lcFiltru)
+	lcFiltru = lcFiltru + ' AND (UPPER(ALLTRIM(fp.CasaAsigurari)) = UPPER(Asigurari))'
+ENDIF 
+lcFiltru = lcFiltru + ')'
+SELECT fp.Marca, fp.Banca, fp.SumaCard, b.Nume, b.Card ;
+	FROM FisPers fp LEFT JOIN Banci b ON ALLTRIM(fp.Banca) == ALLTRIM(b.Nume) ;
+	&lcFiltru ;
+	INTO CURSOR cBanci
+SELECT cBanci
+SUM ROUND(sumacard, 0) TO suma FOR Card = .t.
+SUM ROUND(sumacard, 0) TO suma0 FOR Card = .f.
+IF USED('cBanci')
+	USE IN cBanci
+ENDIF 
+SELECT rec
+ALTER TABLE rec ADD Card N(10)
+ALTER TABLE rec ADD Contc N(10)
+REPLACE Card WITH suma
+REPLACE Contc WITH Suma0
+***		Sfarsit Modificare
+
+***		Rest plata
+SELECT rec
+ALTER TABLE rec ADD restplata N(10)
+replace restplata WITH SalBR2 - TotRet - Card - ContC
+
+*!*	***		9,5% CAS
+*!*	STORE 0 TO lnZileCMUA, lnCASAsig
+
+*!*	SELECT FisPers
+*!*	SUM OreCMSoc + OreCMAsig TO lnZileCMUA
+*!*	lnCASAsig = ParLun.SalMin * (ParLun.PensSal / 100) / ;
+*!*		ZileLuc1(dDataInceput) * lnZileCMUA
+*!*	lnCASAsig = ROUND(lnCASAsig, 0)
+*!*	SELECT Rec
+*!*	ALTER TABLE Rec ADD CASAsig N(10)
+*!*	REPLACE CASAsig WITH lnCASAsig
+
+***		6,5% Concedii medcale
+*SET STEP ON 
+SELECT fispers
+SUM orecmsoc + orecmasig TO suma
+SUM zilecmcopil TO suma0
+***		Modificat Claudiu
+Suma0 = 0
+LOCAL lnConcMed, lnBazaCM
+STORE 0 TO lnConcMed, lnBazaCM
+lnBazaCM = ROUND((ParLun.SalMin * Suma / ZileLuc1(dDataInceput)), 0)
+lnConcMed = ROUND((lnBazaCM * ParLun.CASSoc / 100), 0)
+***		Sfarsit modificat
+
+*!*	numar = 2 * ROUND(parlun.salmin / 10000, 0) / zileluc(dDataInceput) * suma * parlun.casssal / 100
+*!*	numar = 2 * ROUND(parlun.salmin, 0) / zileluc(dDataInceput) * suma * parlun.casssal / 100
+*!*	numar = numar + 2 * ROUND(parlun.salmin / 10000, 0) / zileluc(dDataInceput) * ;
+*!*		suma0 * parlun.casssal / 100
+*!*	numar = numar + 2 * ROUND(parlun.salmin, 0) / zileluc(dDataInceput) * ;
+*!*		suma0 * parlun.casssal / 100
+Numar = 0
+SELECT rec
+ALTER TABLE rec ADD concmed N(10)
+ALTER TABLE Rec ADD ConcMedN C(100)
+ALTER TABLE rec ADD zilecm N(10)
+ALTER TABLE rec ADD zilecmc N(10)
+ALTER TABLE rec ADD CASConcMed N(10)
+ALTER TABLE rec ADD CASBazaCM N(10)
+replace concmed WITH numar
+replace zilecm WITH suma
+replace zilecmc WITH suma0
+REPLACE CASConcMed WITH lnConcMed
+REPLACE CASBazaCM WITH lnBazaCM
+lcLuna = ''
+lcLuna = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, '0') + ;
+	PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, '0')
+*REPLACE ConcMedN WITH 'Concedii Medicale ' + ALLTRIM(STR(ParLun.CASSSal,6,2)) + '%'
+REPLACE ConcMedN WITH 'Baza calcul CAS CM'
+SELECT cma.Id_cma, cma.Marca, cma.Id, cma.Suma_ind_ang, cma.Suma_ind_bug, ;
+	cma.Suma_ind_fas, cm.Accident ;
+	FROM ConcMAng cma LEFT JOIN ConcMed cm ON cma.Id = cm.Id ;
+	WHERE ((cm.Accident = .t.) AND (cma.Luna = lcLuna)) ;
+	INTO CURSOR cConcMedicale
+SELECT cConcMedicale
+m.CMAcc = 0
+SUM Suma_ind_ang + Suma_ind_fas TO m.CMAcc
+IF USED('cConcMedicale')
+	USE IN cConcMedicale
+ENDIF 
+SELECT Rec
+ALTER TABLE Rec ADD CMAcc N(18,0)
+GATHER FIELDS CMAcc MEMVAR 
+SELECT Rec
+ALTER TABLE Rec ADD CASUnit N(6,2)
+ALTER TABLE Rec ADD CASUnitN C(100)
+REPLACE CASUnitN WITH 'CAS Unitate ' + ALLTRIM(STR(ParLun.CASSoc,6,2)) + '%'
+REPLACE CASUnit WITH ROUND(Rec.SalBr1 * ParLun.CASSoc / 100, 0)
+ALTER TABLE Rec ADD SomUnit N(6,2)
+ALTER TABLE Rec ADD SomUnitN C(100)
+REPLACE SomUnitN WITH 'Somaj Unitate ' + ALLTRIM(STR(ParLun.SomCMSoc,6,2)) + '%'
+REPLACE SomUnit WITH ROUND(Rec.SalBr2 * ParLun.SomCMSoc / 100, 0)
+ALTER TABLE Rec ADD SanUnit N(6,2)
+ALTER TABLE Rec ADD SanUnitN C(100)
+REPLACE SanUnitN WITH 'Sanatate Unitate ' + ALLTRIM(STR(ParLun.CASSSoc,6,2)) + '%'
+REPLACE SanUnit WITH ROUND(Rec.SalBr2 * ParLun.CASSSoc / 100, 0)
+ALTER TABLE Rec ADD FRUnit N(6,2)
+ALTER TABLE Rec ADD FRUnitN C(100)
+REPLACE FRUnitN WITH 'Fond de Risc ' + ALLTRIM(STR(ParLun.FR,6,3)) + '%'
+REPLACE FRUnit WITH ROUND(Rec.SalBr1 * ParLun.FR / 100, 0)
+ALTER TABLE Rec ADD TPUnit N(6,2)
+ALTER TABLE Rec ADD TPUnitN C(100)
+REPLACE TPUnitN WITH 'Taxe Postale ' + ALLTRIM(STR(ParLun.TP,6,2)) + '%'
+REPLACE TPUnit WITH ROUND((RestPlata + CMCopil + CMAsig + AjDeces) * ParLun.TP / 100, 0)
+ALTER TABLE Rec ADD CCIUnit N(6,2)
+ALTER TABLE Rec ADD CCIUnitN C(100)
+REPLACE CCIUnitN WITH 'Contr. CMI ' + ALLTRIM(STR(ParLun.CCI,6,2)) + '%'
+REPLACE CCIUnit WITH ROUND(Rec.SalBr2 * ParLun.CCI / 100, 0)
+ALTER TABLE Rec ADD FRNUnit N(6,2)
+ALTER TABLE Rec ADD FRNUnitN C(100)
+REPLACE FRNUnitN WITH 'Fond de garantare ' + ALLTRIM(STR(ParLun.FondRisc,6,2)) + '%'
+REPLACE FRNUnit WITH ROUND(Rec.SalBr2 * ParLun.FondRisc / 100, 0)
+
+
+*!*	***		Afisare
+*!*	DEFINE WINDOW temp FROM 0,0 TO 100,100 FONT 'Courier new', 10 IN desktop
+*!*	ACTIVATE WINDOW temp
+*!*	ZOOM WINDOW temp max
+*!*	SELECT Rec
+*!*	BROWSE IN WINDOW temp
+*!*	RELEASE WINDOWS temp
+*!*	*THISFORM.Recapitulatie()
+
+*REPO FORM recbanca_ROL NOCO TO PRINTER PROMPT PREVIEW
+REPO FORM recbanca NOCO TO PRINTER PROMPT PREVIEW
+
+IF EMPTY(Asigurari)
+	*REPO FORM retineri3 NOCO TO PRINTER PROMPT PREVIEW SUMMARY
+ENDIF 
+SELECT fispers
+SET FILTER TO &Filtru
+SELECT rec
+*USE 
+ENDPROC
+PROCEDURE Activate
+DODEFAULT()
+IF NOT USED('seltip')
+	USE seltip IN 0 SHARED 
+ENDIF 
+WAIT CLEAR 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+WAIT WINDOW 'Va rog asteptati pregatirea datelor...' NOWAIT 
+*DO act_temp
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED("Struct")
+	USE IN STRUCT
+ENDIF
+
+ENDPROC
+
+=== frmSeltip.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmSeltip.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmSeltip.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmSeltip.lblTitlu  [eticheta]
+  props: Caption = "Selectie sectii pentru tiparire state plata" | Name = "lblTitlu"
+
+=== frmSeltip.lstSectii  [lista]
+  props: ColumnCount = 2 | RowSourceType = 6 | RowSource = "seltip.text,id" | Name = "lstSectii"
+PROCEDURE MouseUp
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+*!*	indicator=0
+*!*	indicator2=0
+*!*	FOR N=1 TO THIS.LISTCOUNT
+*!*		IF THIS.SELECTEDID(N) AND indicator = 1
+*!*			indicator2=1
+*!*		ENDIF
+*!*		IF THIS.SELECTEDID(N)
+*!*			indicator=1
+*!*		ENDIF
+*!*	ENDFOR
+*!*	IF indicator = 0
+*!*		THISFORM.btnTipStat.ENABLED = .F.
+*!*	ELSE
+*!*		THISFORM.btnTipStat.ENABLED = .T.
+*!*	ENDIF
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.Highlightme(THIS)
+
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+
+
+ENDPROC
+
+=== frmSeltip.btnTipStat  [buton]
+  props: Caption = "Stat plata" | Name = "btnTipStat"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.Highlightme(THIS)
+
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Visible = .f.
+DO FORM Stat_Plata
+ThisForm.Visible = .t.
+ENDPROC
+
+=== frmSeltip.btnCaseAsigurari  [buton]
+  props: Caption = "Case asigurari" | Name = "btnCaseAsigurari"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.Highlightme(THIS)
+
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL tmpFiltru
+IF EMPTY(THISFORM.Combo1.VALUE)
+	txtMesaj = 'Selectati mai intai o casa de asigurari !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF
+SELECT FisPers
+tmpFiltru = SET('Filter')
+SET FILTER TO 
+lcCasa = ALLTRIM(THISFORM.Combo1.VALUE)
+COUNT TO lnAngajati FOR UPPER(ALLTRIM(CasaAsigurari)) = UPPER(ALLTRIM(lcCasa))
+IF lnAngajati = 0
+	MESSAGEBOX("Nu exista angajati la aceasta casa de asigurari.", 64, 'TERMINAT...')
+	RETURN 0
+ENDIF
+
+ThisForm.Recapitulatie (lcCasa)
+SELECT FisPers
+
+ENDPROC
+
+=== frmSeltip.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+*CLOSE TABLES aLL
+THISFORM.RELEASE
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.Highlightme(THIS)
+ENDPROC
+
+=== frmSeltip.btnRestPlata  [buton]
+  props: Caption = "Rest plata" | Name = "btnRestPlata"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.Highlightme(THIS)
+
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Visible = .f.
+DO FORM RestPlata
+ThisForm.Visible = .t.
+ENDPROC
+
+=== frmSeltip.btnRecapitulatie  [buton]
+  props: Caption = "\<Recapitulatie" | Name = "btnRecapitulatie"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Recapitulatie ('')
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.Highlightme(THIS)
+ENDPROC
+
+=== frmSeltip.btnFluturasi  [buton]
+  props: Caption = "Fluturasi" | Name = "btnFluturasi"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.Highlightme(THIS)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcFiltru
+*DO act_temp
+SELECT FisPers
+lcFiltru = FILTER()
+SET FILTER TO 
+IF NOT USED('temp3')
+	USE temp3 IN 0 SHARED 
+ENDIF 
+SELECT temp3
+SELECT *, SalTarifar as 'SalIncadrare', 0 as 'OrePen', 0 as 'SumaPen' ;
+	From Temp3 ORDER BY DenLocM, Nume, Prenume INTO CURSOR Tmp READWRITE 
+SELECT Temp3
+USE
+SELECT Tmp
+GO TOP 
+SCAN 
+	SCATTER FIELDS Marca MEMVAR 
+	m.Activ = .t.
+	STORE 0 TO m.SalIncadrare, m.OrePen, m.SumaPen
+	m.SalIncadrare = Tmp.SalTarifar
+	SELECT FisPers 
+	GO TOP 
+	LOCATE FOR Marca = m.Marca
+	IF FOUND()
+		SCATTER FIELDS Activ, SalIncadrare, OrePen, SumaPen MEMVAR 
+	ENDIF 
+	SELECT Tmp
+	IF m.Activ = .f.
+		DELETE 
+	ELSE 
+		GATHER FIELDS SalIncadrare, OrePen, SumaPen MEMVAR 
+	ENDIF 
+ENDSCAN 
+Label Form fluturasi_primarie Noconsole To Printer Prompt PREVIEW FOR NOT DELETED()
+SELECT Tmp
+USE 
+SELECT FisPers
+SET FILTER TO &lcFiltru
+*!*	Use In temp
+*!*	Use In temp3
+*!*	Use In retang
+ENDPROC
+
+=== frmSeltip.Combo1  [combo]
+  props: RowSourceType = 1 | RowSource = "CASMB,OPSNAJ,TRANSP." | Name = "Combo1"

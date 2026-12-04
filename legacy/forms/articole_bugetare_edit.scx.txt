@@ -1,0 +1,117 @@
+### forms/articole_bugetare_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmArticole_bugetare_edit  [forma]
+  props: Caption = "Configurare articol bugetar" | Name = "frmArticole_bugetare_edit"
+PROCEDURE validari
+DODEFAULT()
+LOCAL lcMesajEroare, lcAlias
+
+lcMesajEroare = ""
+lcAlias = ALIAS()
+
+IF EMPTY(ALLTRIM(ThisForm.oPozitie.Articol))
+	lcMesajEroare = lcMesajEroare + CHR(13) + "- Articolul trebuie specificat"
+ELSE 
+	SELECT Articol
+	COUNT FOR ALLTRIM(Articol) == ALLTRIM(ThisForm.oPozitie.Articol) AND iId # ThisForm.oPozitie.iId TO lnArticole
+	IF lnArticole > 0
+		lcMesajEroare = lcMesajEroare + CHR(13) + "- Articolul introdus exista deja in baza de date"
+	ENDIF 
+ENDIF 
+IF EMPTY(ALLTRIM(ThisForm.oPozitie.Denumire))
+	lcMesajEroare = lcMesajEroare + CHR(13) + "- Denumirea articolului trebuie specificata"
+ENDIF 
+
+IF NOT EMPTY(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la introducerea datelor" + CHR(13) + lcMesajEroare
+ENDIF 
+IF NOT EMPTY(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+
+RETURN lcMesajEroare
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.lSalvat 
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.lSalvat = .f.
+ThisForm.oPozitie = poPozitie
+ThisForm.lblId.Caption = ALLTRIM(STR(ThisForm.oPozitie.iId))
+ENDPROC
+
+=== frmArticole_Bugetare_Edit.Container1  [container]
+  props: Name = "Container1"
+
+=== frmArticole_Bugetare_Edit.btnNou  [Buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj
+lcMesaj = ThisForm.Validari()
+IF EMPTY(lcMesaj)
+	ThisForm.lSalvat = .t.
+	ThisForm.btnIesire.Click()
+ELSE 
+	MESSAGEBOX(lcMesaj, 16, "")
+ENDIF 
+ENDPROC
+
+=== frmArticole_Bugetare_Edit.btnIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmArticole_Bugetare_Edit.txtArticol  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Articol" | InputMask = "" | Name = "txtArticol"
+
+=== frmArticole_Bugetare_Edit.Eticheta1  [Eticheta]
+  props: Caption = "Articol" | Name = "Eticheta1"
+
+=== frmArticole_Bugetare_Edit.txtDenumire  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | InputMask = "" | Name = "txtDenumire"
+
+=== frmArticole_Bugetare_Edit.Eticheta3  [Eticheta]
+  props: Caption = "Formula" | Name = "Eticheta3"
+
+=== frmArticole_Bugetare_Edit.Eticheta2  [Eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"
+
+=== frmArticole_Bugetare_Edit.edtFormula  [Edit]
+  props: ControlSource = "ThisForm.oPozitie.Formula" | Name = "edtFormula"
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nKeyCode = -3
+	loPozitie = CreateObject("Empty")
+	AddProperty(loPozitie, "Formula", "")
+	DO FORM Articole_Bugetare_Edit_Formula WITH loPozitie TO llSalvat
+	IF llSalvat = .t.
+		*SET STEP ON
+		lnPozitie = This.SelStart
+		lcValoare = ALLTRIM(This.Value)
+		lcValoare1 = LEFT(lcValoare, lnPozitie)
+		lcValoare2 = RIGHT(lcValoare, LEN(lcValoare) - lnPozitie)
+		This.Value = lcValoare1 + loPozitie.Formula + lcValoare2
+		This.Refresh 
+		This.SelStart = lnPozitie + LEN(loPozitie.Formula)
+	ENDIF 
+ENDIF 
+ENDPROC
+
+=== frmArticole_Bugetare_Edit.lblId  [Eticheta]
+  props: Caption = "iId" | Name = "lblId"
+
+=== frmArticole_Bugetare_Edit.Eticheta4  [Eticheta]
+  props: Caption = "Tip" | Name = "Eticheta4"
+
+=== frmArticole_Bugetare_Edit.cboTip  [Combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(Articol_Tip.Denumire),iId" | ControlSource = "ThisForm.oPozitie.TipId" | Name = "cboTip"

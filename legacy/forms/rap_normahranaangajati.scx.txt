@@ -1,0 +1,422 @@
+### forms/rap_normahranaangajati.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== RAP_NORMAHRANAANGAJATI  [forma]
+  props: Caption = "Norma hrana angajati" | Name = "RAP_NORMAHRANAANGAJATI"
+PROCEDURE get_data
+Local llSuccess, lcFiltru, lcOrdine, lcSubTitlu, lcConditie, lnZileLucratoareLuna, lnZecimaleNormaHrana, lnValoareNormaHrana
+llSuccess = DoDefault()
+
+Store "" To lcFiltru, lcOrdine, lcSubTitlu, lcConditie
+lnZileLucratoareLuna = ZileLuc1(dDataInceput)
+lnZecimaleNormaHrana = 0
+lnValoareNormaHrana = Get_Setare_Id(127)
+lnValoareNormaHrana = Round(Val(Alltrim(Transform(Nvl(lnValoareNormaHrana, 0)))), lnZecimaleNormaHrana)
+If llSuccess
+	lcSubTitlu = "Pentru luna: " + Alltrim(Thisform.cboLuna.DisplayValue) + " " + Alltrim(Str(Thisform.spnAnul.Value))
+	lcFiltru = "Where ((fp.Activ) And (fp.NormaHrana # 0)"
+	lcConditie = Upper(Alltrim(Thisform.txtLitere.Value))
+	lcSubTitlu = lcSubTitlu + Chr(13) + "Filele: " + lcConditie
+	lcFiltru = lcFiltru + " And (Occurs(Left(Upper(Alltrim(fp.DenLocM)),1), '" + lcConditie + "') > 0)"
+	If Thisform.chkSectie.Value = 1
+		lcConditie = Alltrim(Thisform.cboSectie.Value)
+		lcFiltru = lcFiltru + " And (Alltrim(fp.DenLocM) == '" + lcConditie + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "O sectie: " + Alltrim(Thisform.cboSectie.DisplayValue)
+	Endif
+	If Thisform.chkFunctie.Value = 1
+		lcConditie = Alltrim(Thisform.cboFunctie.Value)
+		lcFiltru = lcFiltru + " And (Alltrim(fp.FuncAng) == '" + lcConditie + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "O functie: " + Alltrim(Thisform.cboFunctie.DisplayValue)
+	Endif
+	lcFiltru = lcFiltru + ")"
+	lcOrdine = "Order By " + Alltrim(Thisform.cboOrdine.Value)
+	Use In Select("crsRaport")
+	Select fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As Nume_Angajat, fp.Cnp, fp.DenLocM As Sectie, fp.FuncAng As Functie, ;
+			lnZileLucratoareLuna As Zile_Lucratoare, fp.OreLucrate As Zile_Lucrate, lnValoareNormaHrana As NormaHrana_Drept, fp.NormaHrana As Norma_Hrana ;
+		From FisPers fp ;
+		&lcFiltru ;
+		&lcOrdine ;
+		Into Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+Thisform.cSubTitlu = lcSubTitlu
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Creaza_Cursor_Luni("crsLunaS")
+If llSuccess
+	Use In Select("crsOrdonare")
+	Create Cursor crsOrdonare (Denumire C(50), Ordine C(100))
+	If Not Used("crsOrdonare")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Insert Into crsOrdonare (Denumire, Ordine) Values ("Ordonare dupa ordine state plata", "fp.Ordine, fp.Nume, fp.Prenume, fp.Marca")
+	Insert Into crsOrdonare (Denumire, Ordine) Values ("Ordonare dupa nume", "fp.Nume, fp.Prenume, fp.Marca")
+	Insert Into crsOrdonare (Denumire, Ordine) Values ("Ordonare dupa sectie", "fp.DenLocM, fp.Nume, fp.Prenume, fp.Marca")
+	Insert Into crsOrdonare (Denumire, Ordine) Values ("Ordonare dupa functie", "fp.FuncAng, fp.Nume, fp.Prenume, fp.Marca")
+Endif
+If llSuccess
+	Use In Select("crsSectiiFiltruDate")
+	Select Id As iId, Text As Denumire, Text As cId From Struct Order By Text Where Text In (Select DenLocM From FisPers) Into Cursor crsSectiiFiltruDate
+	If Not Used("crsSectiiFiltruDate")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsFunctiiFiltruDate")
+	Select Id As iId, Denumire, Denumire As cId From Functii Order By Denumire Where Denumire In (Select FuncAng From FisPers) Into Cursor crsFunctiiFiltruDate
+	If Not Used("crsFunctiiFiltruDate")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.grdTabel.RecordSource = ""
+If llSuccess
+	Thisform.cboLuna.ListIndex = Month(dDataInceput)
+	Thisform.spnAnul.Value = Year(dDataInceput)
+	ThisForm.cboOrdine.ListIndex = 1
+	ThisForm.cmdLitere.Click()
+	Thisform.cboSectie.ListIndex = 1
+	Thisform.cboFunctie.ListIndex = 1
+Endif
+llSuccess = llSuccess And ThisForm.cmdAfiseaza.Click()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsLunaS")
+Use In Select("crsOrdonare")
+Use In Select("crsSectiiFiltruDate")
+Use In Select("crsFunctiiFiltruDate")
+Use In Select("crsRaport")
+Use In Select("Zile")
+
+Return llSuccess
+ENDPROC
+
+=== RAP_NORMAHRANAANGAJATI.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== RAP_NORMAHRANAANGAJATI.cboLuna  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsLunaS.cDenumire),nNumar" | Name = "cboLuna"
+
+=== RAP_NORMAHRANAANGAJATI.spnAnul  [contoar]
+  props: Name = "spnAnul"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel  [tabel]
+  props: ColumnCount = 6 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "Nume_Angajat"
+	This.Column2.ControlSource = "Functie"
+	This.Column3.ControlSource = "Zile_Lucratoare"
+	This.Column4.ControlSource = "Zile_Lucrate"
+	This.Column5.ControlSource = "NormaHrana_Drept"
+	This.Column6.ControlSource = "Norma_Hrana"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column1.Header1  [header]
+  props: Caption = "Angajat" | Name = "Header1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column2.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column3.Header1  [header]
+  props: Caption = "Zile lucratoare" | Name = "Header1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column4.Header1  [header]
+  props: Caption = "Zile lucrate" | Name = "Header1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column5.Header1  [header]
+  props: Caption = "Drept" | Name = "Header1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column6.Header1  [header]
+  props: Caption = "Valoare norma hrana" | Name = "Header1"
+
+=== RAP_NORMAHRANAANGAJATI.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_NORMAHRANAANGAJATI.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnRecno, lnNrSheets, lnNrCrt, lnNrMax, lnSubTitlu, laSubTitlu, lcSubTitlu
+Local oExcel As "Excel.Application"
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcSubTitlu
+Store 0 To lnNrCrt, lnNrMax, lnSubTitlu
+Dimension laSubTitlu[1]
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+	lcMesajErr = "Eroare interna - nu este pregatita lista angajatilor"
+Endif
+If llSuccess
+	Try
+		oExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la initializarea Excel-ului (Probabil nu aveti excel-ul instalat)"
+	Endtry
+Endif
+If llSuccess
+	Select crsRaport
+	lnRecno = Recno()
+	lnNrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add()
+	oExcel.SheetsInNewWorkBook = lnNrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Norma_hrana"
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.Range("A1:J1").MergeCells = .T.
+	oExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+	oExcel.Range("A2:J2").MergeCells = .T.
+	lcCodFiscal = Date_Soc.CodFiscal
+	lcCodFiscal = "Cod fiscal: " + Iif(Vartype(lcCodFiscal) = "C", Alltrim(lcCodFiscal), "-")
+	oExcel.Cells(3,1).Value = lcCodFiscal
+	oExcel.Range("A3:J3").MergeCells = .T.
+	oExcel.Cells(5,1).Value = "Tabel nominal cu persoanele care beneficiaza de norma de hrana"
+	oExcel.Cells(5,1).WrapText = .T.
+	oExcel.Cells(5,1).Font.Bold = .T.
+	oExcel.Range("A5:J5").MergeCells = .T.
+	lnCol = 6
+	lnColStartSubTitlu = lnCol
+	lnSubTitlu = Alines(laSubTitlu, Thisform.cSubTitlu, 1, Chr(13))
+	For lnI = 1 To lnSubTitlu
+		lnCol = lnCol + 1
+		oExcel.Cells(lnCol,1).Value = laSubTitlu[lnI]
+		oExcel.Range("A" + Alltrim(Str(lnCol)) + ":J" + Alltrim(Str(lnCol))).MergeCells = .T.
+	Endfor
+	lnCol = lnCol + 1
+	oExcel.Cells(lnCol, 1) = "Nr. crt."
+	oExcel.Cells(lnCol, 2) = "Marca"
+	oExcel.Cells(lnCol, 3) = "Nume si prenume angajat"
+	oExcel.Cells(lnCol, 4) = "CNP"
+	oExcel.Cells(lnCol, 5) = "Sectie"
+	oExcel.Cells(lnCol, 6) = "Functie"
+	oExcel.Cells(lnCol, 7) = "Zile lucratoare"
+	oExcel.Cells(lnCol, 8) = "Zile lucrate"
+	oExcel.Cells(lnCol, 9) = "Drept norma hrana"
+	oExcel.Cells(lnCol, 10) = "Valoare norma hrana"
+	oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":J" + Alltrim(Str(lnCol))).Columns.Font.Bold = .T.
+	lnColStart = lnCol
+	lnNrCrt = 0
+	Select crsRaport
+	Count To lnNrMax
+	Go Top
+	Scan
+		lnNrCrt = lnNrCrt + 1
+		lnCol = lnCol + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnNrCrt / lnNrMax * 100)) + "%" Nowait
+		oExcel.Cells(lnCol, 1) = Alltrim(Str(lnNrCrt, 10, 0))
+		oExcel.Cells(lnCol, 2) = Alltrim(Str(crsRaport.Marca))
+		oExcel.Cells(lnCol, 3) = Alltrim(crsRaport.Nume_angajat)
+		oExcel.Cells(lnCol, 4) = Alltrim(Str(crsRaport.Cnp, 13, 0))
+		oExcel.Cells(lnCol, 5) = Alltrim(crsRaport.Sectie)
+		oExcel.Cells(lnCol, 6) = Alltrim(crsRaport.Functie)
+		oExcel.Cells(lnCol, 7) = Alltrim(Str(crsRaport.Zile_Lucratoare, 10, 0))
+		oExcel.Cells(lnCol, 8) = Alltrim(Str(crsRaport.Zile_Lucrate, 10, 0))
+		oExcel.Cells(lnCol, 9) = Alltrim(Str(crsRaport.NormaHrana_Drept, 10, 0))
+		oExcel.Cells(lnCol, 10) = Alltrim(Str(crsRaport.Norma_Hrana, 10, 0))
+	Endscan
+	Wait Window "Formatez fisier rezultat..." Nowait
+	For lnI = 1 To 4
+		oExcel.Cells(lnI, 1).HorizontalAlignment = 2
+	Endfor
+	For lnI = lnColStartSubTitlu To lnColStartSubTitlu + lnSubTitlu
+		oExcel.Cells(lnI, 1).HorizontalAlignment = 2
+	Endfor
+	oExcel.Columns(1).NumberFormat = '#,##0'
+	oExcel.Columns(2).NumberFormat = '##0'
+	oExcel.Columns(4).NumberFormat = '#############'
+	oExcel.Columns(4).HorizontalAlignment = 3
+	oExcel.Columns.AutoFit()
+	oExcel.Rows.AutoFit()
+	For lnI = 7 To 10
+		oExcel.Columns(lnI).NumberFormat = '#,##0'
+		oExcel.Columns(lnI).HorizontalAlignment = -4152
+		oExcel.Cells(lnI, lnColStartSubTitlu + lnSubTitlu + 1).WrapText = .T.
+		oExcel.Columns(lnI).ColumnWidth = 10
+	Endfor
+	oExcel.Rows(5).HorizontalAlignment = 3
+	oExcel.Rows(lnColStartSubTitlu + lnSubTitlu + 1).HorizontalAlignment = 3
+	oExcel.Rows(lnColStartSubTitlu + lnSubTitlu + 1).VerticalAlignment = 2
+	oExcel.Rows(lnColStartSubTitlu + lnSubTitlu + 1).WrapText = .T.
+	oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnColStart)) + ":J" + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	oExcel.Columns.AutoFit()
+	oExcel.Rows.AutoFit()
+	Wait Clear
+	Select crsRaport
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	oExcel.Visible=.T.
+	oExcel.Cells(1,1).Activate
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== RAP_NORMAHRANAANGAJATI.cmdAfiseaza  [buton]
+  props: Caption = "Afiseaza" | Name = "cmdAfiseaza"
+PROCEDURE Click
+Local llSuccess, lnMarca
+llSuccess = DoDefault()
+
+lnMarca = 0
+If Used("crsRaport")
+	lnMarca = Nvl(crsRaport.Marca, 0)
+Endif
+ThisForm.cSubTitlu = ""
+ThisForm.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.Get_Data()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+If llSuccess
+	Select crsRaport
+	Go Top
+	Thisform.grdTabel.Refresh()
+	If lnMarca # 0
+		Locate For Marca = lnMarca
+		If Not Found()
+			Go Top
+		Endif
+	Endif
+	Thisform.Refresh()
+Endif
+ThisForm.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== RAP_NORMAHRANAANGAJATI.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== RAP_NORMAHRANAANGAJATI.cboOrdine  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsOrdonare.Denumire),Ordine" | Name = "cboOrdine"
+
+=== RAP_NORMAHRANAANGAJATI.Eticheta2  [eticheta]
+  props: Caption = "Ordine afisare" | Name = "Eticheta2"
+
+=== RAP_NORMAHRANAANGAJATI.txtLitere  [text]
+  props: Name = "txtLitere"
+
+=== RAP_NORMAHRANAANGAJATI.cmdLitere  [buton]
+  props: Caption = "Toate" | Name = "cmdLitere"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	lcSir = ""
+	For i = 65 To 90
+		lcSir = lcSir + Chr(i)
+	Endfor
+	Thisform.txtLitere.Value = lcSir
+	Thisform.txtLitere.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== RAP_NORMAHRANAANGAJATI.Eticheta3  [eticheta]
+  props: Caption = "Filele" | Name = "Eticheta3"
+
+=== RAP_NORMAHRANAANGAJATI.chkSectie  [bife]
+  props: Caption = "O sectie" | Name = "chkSectie"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.cboSectie.Enabled = This.Value
+	Thisform.cboSectie.SetFocus()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== RAP_NORMAHRANAANGAJATI.chkFunctie  [bife]
+  props: Caption = "O functie" | Name = "chkFunctie"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.cboFunctie.Enabled = This.Value
+	Thisform.cboFunctie.SetFocus()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== RAP_NORMAHRANAANGAJATI.cboSectie  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsSectiiFiltruDate.Denumire),cId" | Name = "cboSectie"
+
+=== RAP_NORMAHRANAANGAJATI.cboFunctie  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsFunctiiFiltruDate.Denumire),cId" | Name = "cboFunctie"

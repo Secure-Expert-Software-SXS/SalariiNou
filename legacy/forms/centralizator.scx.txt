@@ -1,0 +1,532 @@
+### forms/centralizator.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmCentralizator  [forma]
+  props: Caption = "Centralizator 6 luni" | Name = "frmCentralizator"
+PROCEDURE calcul
+DoDefault()
+Local tmpAn, tmpLuna, tmpCale
+Local lcConditie, lcDenLocM
+Store '' To lcConditie, lcDenLocM
+
+Select FisPers
+Select *, '  ' As 'Luna', '    ' As 'An', 9999 As 'OreLucratoare', 0 As SporMunc, 0 As Cic ;
+	From FisPers ;
+	Where (.F.) ;
+	Into Cursor cFisPers Readwrite
+Select cFisPers
+Delete All
+Select cPerioada
+cTitluRaport = 'Perioada ' + Thisform.cboLunaStart.Value + ' ' + ;
+	ALLTRIM(Str(Thisform.spAnStart.Value)) + ' - ' + Thisform.cboLunaEnd.Value + ' ' + ;
+	ALLTRIM(Str(Thisform.spAnEnd.Value))
+Go Top
+Scan
+	tmpAn = Alltrim(cPerioada.An)
+	tmpLuna = Alltrim(cPerioada.Luna)
+	txtSir = Alltrim(Str(Year(dDataInceput))) + Padl(Alltrim(Str(Month(dDataInceput))), 2, '0')
+	If ((tmpAn + tmpLuna) = txtSir)		&&	Luna Curenta
+		lnZileLuc = ZileLuc1(dDataInceput)
+		Select *, 9999 As 'OreLucratoare' From FisPers Into Cursor Tmp Readwrite
+		Select Tmp
+		Replace All OreLucratoare With lnZileLuc
+		Try
+			Replace All Impozit With Impozit + ImpBonuri
+			Replace All OreCmAsig With OreCmAsig + ZileCmAcc, CmAsig With CmAsig + CmAcc
+		Catch
+		Endtry
+	Else
+		Select * From Istoric ;
+			Where (Alltrim(Luna) = (tmpAn + tmpLuna)) And (Activ)  ;
+			Into Cursor Tmp Readwrite
+		Try
+			Replace All Impozit With Impozit + ImpBonuri
+			Replace All OreCmAsig With OreCmAsig + ZileCmAcc, CmAsig With CmAsig + CmAcc
+		Catch
+		Endtry
+	Endif
+	Select Tmp
+	Go Top
+	Scan
+		Scatter Memvar
+		m.Luna = tmpLuna
+		m.An = tmpAn
+		Select cFisPers
+		Append Blank
+		Gather Memvar
+		Select Tmp
+	Endscan
+	Select Tmp
+	Use
+	Select cPerioada
+Endscan
+Store 'WHERE ((Marca >= 0) And (Activ)' To lcConditie
+If Thisform.Optiongroup2.Value = 2
+	lcConditie = lcConditie + ' AND (Marca = ' + Alltrim(Str(MarcaAngajat)) + ')'
+Endif
+If Thisform.Optiongroup2.Value = 3
+	lcDenLocM = Alltrim(Thisform.cboSectii.Value)
+	lcConditie = lcConditie + ' AND (ALLTRIM(DenLocM) == "' + Alltrim(lcDenLocM) + '")'
+Endif
+
+Do Case
+	Case Thisform.Optiongroup3.Value = 1		&&	Toti angajatii
+		*
+	Case Thisform.Optiongroup3.Value = 2		&&	Functionarii Publici
+		lcConditie = lcConditie + ' AND (Functionar = .t.)'
+	Case Thisform.Optiongroup3.Value = 3		&&	Cei care nu sunt functionari publici
+		lcConditie = lcConditie + ' AND (Functionar = .f.)'
+Endcase
+lcConditie = lcConditie + ')'
+lcOrdine = ""
+If ((Thisform.chkSectii.Enabled) And (Thisform.chkSectii.Value = 1))
+	lcOrdine = lcOrdine + "DenLocM, "
+Endif
+lcOrdine = lcOrdine + "Nume, Prenume, Marca, An, Luna, DenLocM"
+Select cFisPers
+Select * ;
+	From cFisPers ;
+	&lcConditie ;
+	Order By &lcOrdine ;
+	Into Cursor Tmp Readwrite
+Select cFisPers
+Use
+If Thisform.chkActivilc.Value = 1
+	Select Marca From FisPers Where Activ = .T. Into Cursor crsActivi
+	Select * From Tmp Where (Marca In (Select Marca From crsActivi)) ;
+		Order By &lcOrdine Into Cursor Tmp Readwrite
+	Use In Select("crsActivi")
+Endif
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+STORE 1 TO OldListIndex, OldListIndexS, MarcaAngajat
+ThisForm.cbolunaStart.ListIndex = MONTH(dDataInceput)
+ThisForm.spAnStart.Value = YEAR(dDataInceput)
+ThisForm.cbolunaEnd.ListIndex = MONTH(dDataInceput)
+ThisForm.spAnEnd.Value = YEAR(dDataInceput)
+ThisForm.lblTitlu.Caption = 'Centralizator ' + ThisForm.cboLunaStart.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnStart.Value)) + ' - ' + ThisForm.cboLunaEnd.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnEnd.Value))
+ThisForm.Optiongroup2.Click 
+WAIT CLEAR 
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC OldListIndex, OldListIndexS, MarcaAngajat
+WAIT WINDOW 'Asteptati pregatirea datelor ...' NOWAIT 
+
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+IF NOT USED('fispers')
+	USE fispers again IN 0 ALIAS fispers
+ENDIF
+*!*	IF NOT USED('Istoric')
+*!*		USE Istoric IN 0 SHARED 
+*!*	ENDIF
+
+USE IN SELECT("Istoric")
+USE Istoric IN 0 SHARED ALIAS IstoricDbf
+SELECT * FROM IstoricDbf INTO CURSOR crsIstoric READWRITE 
+USE IN SELECT("IstoricDbf")
+SELECT * FROM crsIstoric INTO CURSOR Istoric READWRITE 
+USE IN SELECT("crsIstoric")
+
+SELECT DISTINCT DenLocm ;
+	FROM FisPers ;
+	WHERE NOT EMPTY(ALLTRIM(DenLocM)) ;
+	INTO CURSOR cSectii ;
+	ORDER BY DenLocM
+
+CREATE CURSOR cPerioada (An C(4), Luna C(2))
+SELECT FisPers
+SELECT ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'Nume', Marca ;
+	FROM FisPers ;
+	INTO CURSOR Pers_Deces READWRITE 
+SELECT Pers_Deces
+INDEX ON Nume TAG Nume ADDITIVE 
+SELECT Istoric
+SELECT DISTINCT Marca FROM Istoric INTO CURSOR cIstoric
+SELECT cIstoric
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	SELECT Pers_Deces
+	LOCATE FOR Marca = m.Marca
+	IF NOT FOUND()
+		SELECT Istoric
+		SELECT * From Istoric ;
+			WHERE Marca = m.Marca ;
+			INTO CURSOR cMarcaIstoric
+		SELECT cMarcaIstoric
+		IF RECCOUNT() > 0
+			GO BOTTOM 
+			m.Nume = ALLTRIM(cMarcaIstoric.Nume) + ' ' + ALLTRIM(cMarcaIstoric.Prenume)
+			SELECT Pers_Deces
+			APPEND BLANK 
+			GATHER MEMVAR 
+		ENDIF 
+		USE IN cMarcaIstoric
+	ENDIF 
+ENDSCAN 
+USE IN cIstoric
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RELEASE OldListIndex, OldListIndexS, MarcaAngajat
+SELECT cPerioada
+Use
+ENDPROC
+
+=== frmCentralizator.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== frmCentralizator.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmCentralizator.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmCentralizator.lblTitlu  [eticheta]
+  props: Caption = "Rest Plata" | Name = "lblTitlu"
+
+=== frmCentralizator.cboLunaStart  [combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "Ianuarie,01,Februarie,02,Martie,03,Aprilie,04,Mai,05,Iunie,06,Iulie,07,August,08,Septembrie,09,Octombrie,10,Noiembrie,11,Decembrie,12" | ControlSource = "" | Name = "cboLunaStart"
+PROCEDURE InteractiveChange
+DODEFAULT()
+ThisForm.lblTitlu.Caption = 'Centralizator ' + ThisForm.cboLunaStart.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnStart.Value)) + ' - ' + ThisForm.cboLunaEnd.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnEnd.Value))
+ThisForm.Refresh
+
+ENDPROC
+
+=== frmCentralizator.cmdListare  [buton]
+  props: Caption = "Listare" | Name = "cmdListare"
+PROCEDURE Click
+Parameters pcExcel
+DoDefault(pcExcel)
+Local lcStart, lcEnd, ldStart, ldEnd, lnLuni, lcCale, lnAn, lnLuna, lcSir, llExcel
+Store 0 To lnLuni, lnAn, lnLuna
+Store '' To lcStart, lcEnd, lcCale, lcSir
+Store Date() To ldStart, ldEnd
+
+llExcel = .F.
+If Vartype(pcExcel) = "C"
+	If Upper(Alltrim(pcExcel)) == "DA"
+		llExcel = .T.
+	Endif
+Endif
+*SET STEP ON
+lcStart = Alltrim(Str(Thisform.spAnStart.Value)) + Padl(Alltrim(Str(Thisform.cboLunaStart.ListIndex)),2,'0')
+lcEnd = Alltrim(Str(Thisform.spAnEnd.Value)) + Padl(Alltrim(Str(Thisform.cboLunaEnd.ListIndex)),2,'0')
+ldStart = Ctod('01.' + Right(lcStart,2) + '.' + Left(lcStart,4))
+ldEnd = Ctod('01.' + Right(lcEnd,2) + '.' + Left(lcEnd,4))
+
+If Val(lcEnd) < Val(lcStart)
+	txtMesaj = 'Perioada incorecta...'
+	Messagebox(txtMesaj, 16, 'ATENTIE !!!')
+	Return 0
+Endif
+If ldEnd > dDataInceput
+	txtMesaj = 'Luna ' + Right(Dtoc(ldEnd),7) + ' este viitoare perioadei de lucru (' + ;
+		RIGHT(Dtoc(dDataInceput),7) + ')...'
+	Messagebox(txtMesaj, 16, 'ATENTIE !!!')
+	Return 0
+Endif
+If Not Used('Istoric')
+	Use Istoric In 0 Shared
+Endif
+Select Distinct Luna From Istoric Into Cursor cLuni Readwrite
+Select cLuni
+Append Blank
+Replace Luna With Alltrim(Str(Year(dDataInceput))) + Padl(Alltrim(Str(Month(dDataInceput))),2,'0')
+Go Top
+lnLuni = (Thisform.spAnEnd.Value - Thisform.spAnStart.Value) * 12 + 1
+lnLuni = lnLuni + Thisform.cboLunaEnd.ListIndex - Thisform.cboLunaStart.ListIndex
+Create Cursor cErori (Eroare C(100))
+Select cPerioada
+Delete All
+For i = 0 To lnLuni - 1
+	lnLuna = Mod(Thisform.cboLunaStart.ListIndex + i, 12)
+	If lnLuna = 0
+		lnLuna = 12
+	Endif
+	lnAn = Thisform.spAnStart.Value + Int((Thisform.cboLunaStart.ListIndex + i - 1)/12)
+	Select cLuni
+	Locate For Luna = Alltrim(Str(lnAn)) + Padl(Alltrim(Str(lnLuna)),2,'0')
+	If Not Found()
+		Select cErori
+		Append Blank
+		Replace Eroare With 'Nu sunt date pentru luna ' + ;
+			PADL(Alltrim(Str(lnLuna)),2,'0') + '.' + Alltrim(Str(lnAn))
+	Endif
+	Select cPerioada
+	Append Blank
+	Replace An With Alltrim(Str(lnAn))
+	Replace Luna With Padl(Alltrim(Str(lnLuna)),2,'0')
+Endfor
+Select cErori
+If Reccount() > 0
+	txtMesaj = 'Nu exista suficiente date pentru a continua...' + Chr(13) + Chr(13) + ;
+		'Doriti sa vizualizati erorile aparute???'
+	If Messagebox(txtMesaj, 4+32, 'ATENTIE !!!') = 6
+		Define Window Temp From 0,0 To 1,1 ;
+			Title 'Vizualizare Erori...' ;
+			Font 'Times New Roman', 10
+		Activate Window Temp
+		Zoom Window Temp Max
+		Select cErori
+		Go Top
+		Browse In Window Temp
+		Release Window Temp
+	Endif
+	Use
+	Return 0
+Endif
+Use
+Select cPerioada
+Thisform.Calcul()
+Try
+	Select Tmp
+	Update Tmp Set OreCo = OreCo + Ore_CoZLCS, IndCo = IndCo + Val_CoZLCS
+	Go Top
+Catch
+Endtry
+Select Tmp
+If Reccount() > 0
+	If llExcel
+		Copy To C:\Centralizator.Xls Xls
+	Else
+		If Thisform.optiongroup1.Value = 1
+			cTitluRaport = 'Raport Detaliat' + Chr(13) + cTitluRaport
+			Report Form StatIstoricD To Printer Prompt Preview
+		Else
+			cTitluRaport = 'Raport Centralizat' + Chr(13) + cTitluRaport
+			If Thisform.chkSectii.Value = 1
+				Report Form StatIstoricCS To Printer Prompt Preview
+			Else
+				Report Form StatIstoricC To Printer Prompt Preview
+			Endif
+		Endif
+	Endif
+Else
+	lcMesaj = 'Nu sunt date conform selectiei !!!'
+	Messagebox(lcMesaj, 48, '')
+Endif
+Use In Select("Tmp")
+ENDPROC
+
+=== frmCentralizator.Optiongroup1  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+PROCEDURE Click
+DODEFAULT()
+IF This.Value = 1
+	ThisForm.chkSectii.Enabled = .f.
+	ThisForm.chkSectii.Value = 0
+ELSE 
+	ThisForm.chkSectii.Enabled = .t.
+ENDIF 
+ENDPROC
+
+=== frmCentralizator.spAnStart  [contoar]
+  props: Name = "spAnStart"
+PROCEDURE InteractiveChange
+DODEFAULT()
+ThisForm.lblTitlu.Caption = 'Centralizator ' + ThisForm.cboLunaStart.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnStart.Value)) + ' - ' + ThisForm.cboLunaEnd.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnEnd.Value))
+ThisForm.Refresh
+
+ENDPROC
+
+=== frmCentralizator.cboLunaEnd  [combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "Ianuarie,01,Februarie,02,Martie,03,Aprilie,04,Mai,05,Iunie,06,Iulie,07,August,08,Septembrie,09,Octombrie,10,Noiembrie,11,Decembrie,12" | ControlSource = "" | Name = "cboLunaEnd"
+PROCEDURE InteractiveChange
+DODEFAULT()
+ThisForm.lblTitlu.Caption = 'Centralizator ' + ThisForm.cboLunaStart.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnStart.Value)) + ' - ' + ThisForm.cboLunaEnd.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnEnd.Value))
+ThisForm.Refresh
+
+ENDPROC
+
+=== frmCentralizator.spAnEnd  [contoar]
+  props: Name = "spAnEnd"
+PROCEDURE InteractiveChange
+DODEFAULT()
+ThisForm.lblTitlu.Caption = 'Centralizator ' + ThisForm.cboLunaStart.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnStart.Value)) + ' - ' + ThisForm.cboLunaEnd.Value + ' ' + ;
+	ALLTRIM(STR(ThisForm.spAnEnd.Value))
+ThisForm.Refresh
+
+ENDPROC
+
+=== frmCentralizator.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== frmCentralizator.Eticheta2  [eticheta]
+  props: Caption = "De la" | Name = "Eticheta2"
+
+=== frmCentralizator.Eticheta3  [eticheta]
+  props: Caption = "Pana la" | Name = "Eticheta3"
+
+=== frmCentralizator.Command2  [buton]
+  props: Caption = "Listare" | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcStart, lcEnd, ldStart, ldEnd, lnLuni, lcCale, lnAn, lnLuna, lcSir
+STORE 0 TO lnLuni, lnAn, lnLuna
+STORE '' TO lcStart, lcEnd, lcCale, lcSir
+STORE DATE() TO ldStart, ldEnd
+
+*SET STEP ON 
+lcStart = ALLTRIM(STR(ThisForm.spAnStart.Value)) + PADL(ALLTRIM(STR(ThisForm.cboLunaStart.ListIndex)),2,'0')
+lcEnd = ALLTRIM(STR(ThisForm.spAnEnd.Value)) + PADL(ALLTRIM(STR(ThisForm.cboLunaEnd.ListIndex)),2,'0')
+ldStart = CTOD('01.' + RIGHT(lcStart,2) + '.' + LEFT(lcStart,4))
+ldEnd = CTOD('01.' + RIGHT(lcEnd,2) + '.' + LEFT(lcEnd,4))
+
+IF VAL(lcEnd) < VAL(lcStart)
+	txtMesaj = 'Perioada incorecta...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF 
+IF ldEnd > dDataInceput
+	txtMesaj = 'Luna ' + RIGHT(DTOC(ldEnd),7) + ' este viitoare perioadei de lucru (' + ;
+		RIGHT(DTOC(dDataInceput),7) + ')...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF 
+lnLuni = (ThisForm.spAnEnd.Value - ThisForm.spAnStart.Value) * 12 + 1
+lnLuni = lnLuni + ThisForm.cboLunaEnd.ListIndex - ThisForm.cboLunaStart.ListIndex
+lcCale = SYS(5) + CURDIR()
+lcCale = ADDBS(LEFT(lcCale, LEN(lcCale) - 7))
+CREATE CURSOR cErori (Eroare C(100))
+SELECT cPerioada
+DELETE ALL
+FOR i = 0 TO lnLuni - 1
+	lnLuna = MOD(ThisForm.cboLunaStart.ListIndex + i, 12)
+	IF lnLuna = 0
+		lnLuna = 12
+	ENDIF 
+	lnAn = ThisForm.spAnStart.Value + INT((ThisForm.cboLunaStart.ListIndex + i - 1)/12)
+	lcSir = PADL(ALLTRIM(STR(lnLuna)),2,'0') + ALLTRIM(STR(lnAn))
+	IF lcSir = SUBSTR(DTOC(dDataInceput), 4, 2) + RIGHT(DTOC(dDataInceput),4)
+		lcSir = 'CURENT\DATA\MODEL\'
+	ELSE
+		lcSir = 'ISTORIC\' + lcSir + '\DATA\MODEL\'
+	ENDIF 
+	IF FILE(lcCale + lcSir + 'FisPers.dbf') = .f.
+		SELECT cErori
+		APPEND BLANK 
+		REPLACE Eroare WITH 'Nu sunt date pentru luna ' + ;
+			SUBSTR(lcSir, 9, 2) + '.' + SUBSTR(lcSir, 11, 4)
+	ENDIF 
+	SELECT cPerioada
+	APPEND BLANK 
+	REPLACE An WITH ALLTRIM(STR(lnAn))
+	REPLACE Luna WITH PADL(ALLTRIM(STR(lnLuna)),2,'0')
+	REPLACE Cale WITH (lcCale + lcSir)
+ENDFOR 
+SELECT cErori
+IF RECCOUNT() > 0
+	txtMesaj = 'Nu exista suficiente date pentru a continua...' + CHR(13) + CHR(13) + ;
+		'Doriti sa vizualizati erorile aparute???'
+	IF MESSAGEBOX(txtMesaj, 4+32, 'ATENTIE !!!') = 6
+		DEFINE WINDOW Temp FROM 0,0 TO 1,1 ;
+			TITLE 'Vizualizare Erori...' ;
+			FONT 'Times New Roman', 10
+		ACTIVATE WINDOW Temp
+		ZOOM WINDOW Temp MAX 
+		SELECT cErori
+		GO TOP 
+		BROWSE IN WINDOW temp
+		RELEASE WINDOW Temp
+	ENDIF 
+	USE 
+	RETURN 0
+ENDIF 
+USE 
+SELECT cPerioada
+*BROWSE
+ThisForm.Calcul
+
+
+ENDPROC
+
+=== frmCentralizator.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmCentralizator.Optiongroup2  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+SELECT Pers_Deces 
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+	CASE This.Value = 2		&&	Un angajat
+		ThisForm.cboAngajat.Enabled = .t.
+		ThisForm.cboAngajat.ListIndex = OldListIndex
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+	OTHERWISE 				&&	O Sectie
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .t.
+		ThisForm.cboSectii.ListIndex = OldListIndexS
+ENDCASE 
+MarcaAngajat = Pers_Deces.Marca
+ThisForm.Refresh 
+ENDPROC
+
+=== frmCentralizator.Eticheta4  [eticheta]
+  props: Caption = "Angajat:" | Name = "Eticheta4"
+
+=== frmCentralizator.cboAngajat  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "Pers_Deces.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = Pers_Deces.Marca
+ENDPROC
+
+=== frmCentralizator.Optiongroup3  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup3"
+
+=== frmCentralizator.cboSectii  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cSectii.DenLocM" | Name = "cboSectii"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndexS = This.ListIndex
+MarcaAngajat = Pers_Deces.Marca
+
+ENDPROC
+
+=== frmCentralizator.Eticheta5  [eticheta]
+  props: Caption = "Sectie:" | Name = "Eticheta5"
+
+=== frmCentralizator.chkActivilc  [bife]
+  props: Caption = "Doar angajatii activi in luna curenta" | Name = "chkActivilc"
+
+=== frmCentralizator.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.cmdListare.Click("DA")
+ENDPROC
+
+=== frmCentralizator.chkSectii  [bife]
+  props: Caption = "Doar totalurile pe sectii" | Name = "chkSectii"

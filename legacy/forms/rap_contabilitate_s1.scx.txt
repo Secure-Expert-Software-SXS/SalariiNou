@@ -1,0 +1,555 @@
+### forms/rap_contabilitate_s1.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== RAP_CONTABILITATE_S1  [forma]
+  props: Caption = "Situatie contabilitate - S1" | Name = "RAP_CONTABILITATE_S1"
+PROCEDURE initializaredate
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+lnId = 0
+If Used("crsRaport")
+	lnId = Nvl(crsRaport.iId, 0)
+Endif
+Thisform.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.GetData()
+If llSuccess
+	Select crsRaport
+	Go Top
+	Thisform.grdTabel.FormatareGrid()
+	Thisform.Refresh()
+	If lnId > 0
+		Locate For iId = lnId
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.Refresh()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE excelangajati
+Local i, NrSheets, llEroare, lnColoane, vFields, lcColoanaEnd, lcCORCod, lcSex
+Local oExcel As "excel.application"
+DoDefault()
+
+If Not Used("crsAngajatiRaport")
+	lcMesaj = "Eroare interna (nu este pregatita lista angajatilor)."
+	Messagebox(lcMesaj, 48, _Screen.Caption)
+	Return 0
+Endif
+Select crsAngajatiRaport
+llEroare = .F.
+Try
+	oExcel = Createobject("excel.application")
+Catch
+	llEroare = .T.
+Endtry
+If llEroare = .T.
+	lcMesaj = "Nu aveti excelul instalat"
+	Messagebox(lcMesaj, 48, "")
+	Return 0
+Endif
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Angajati"
+oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = Thisform.cTitluExcel
+oExcel.Cells(4,1).Font.Bold = .T.
+oExcel.Range("A4:L4").MergeCells = .T.
+oExcel.Cells(6, 1) = "Marca"
+oExcel.Cells(6, 2) = "Nume"
+oExcel.Cells(6, 3) = "CNP"
+oExcel.Cells(6, 4) = "Functie"
+oExcel.Cells(6, 5) = "Sectie"
+oExcel.Cells(6, 6) = "Norma"
+oExcel.Cells(6, 7) = "Brut2"
+oExcel.Cells(6, 8) = "Garzi plus"
+oExcel.Cells(6, 9) = "Garzi minus"
+oExcel.Cells(6, 10) = "Tichete masa"
+oExcel.Cells(6, 11) = "Pozitie in raport"
+oExcel.Cells(6, 12) = "Inclus in raport"
+oExcel.ActiveSheet.Range("A6:L6").Columns.Font.Bold = .T.
+lnCol = 6
+lnCrt = 0
+Select crsAngajatiRaport
+Count To lnMax
+Go Top
+Scan
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+	oExcel.Cells(lnCol, 1) = crsAngajatiRaport.Marca
+	oExcel.Cells(lnCol, 2) = Alltrim(crsAngajatiRaport.Nume)
+	oExcel.Cells(lnCol, 3) = Alltrim(crsAngajatiRaport.Cnp)
+	oExcel.Cells(lnCol, 4) = Alltrim(crsAngajatiRaport.Functie)
+	oExcel.Cells(lnCol, 5) = Alltrim(crsAngajatiRaport.Sectie)
+	oExcel.Cells(lnCol, 6) = Alltrim(Str(crsAngajatiRaport.Norma_Ang, 5, 1))
+	oExcel.Cells(lnCol, 7) = Alltrim(Str(crsAngajatiRaport.Brut2, 10, 0))
+	oExcel.Cells(lnCol, 8) = Alltrim(Str(crsAngajatiRaport.ValGarziPlus, 10, 0))
+	oExcel.Cells(lnCol, 9) = Alltrim(Str(crsAngajatiRaport.ValGarziMinus, 10, 0))
+	oExcel.Cells(lnCol, 10) = Alltrim(Str(crsAngajatiRaport.ValBonuri, 10, 2))
+	oExcel.Cells(lnCol, 11) = Alltrim(crsAngajatiRaport.Nr_Crt)
+	oExcel.Cells(lnCol, 12) = crsAngajatiRaport.Includ_In_Raport
+Endscan
+Wait Window "Formatez fisier rezultat..." Nowait
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Cells(6,1).WrapText = .T.
+For lnI = 7 To 10
+	oExcel.Columns(lnI).NumberFormat = "#,##0"
+Endfor
+oExcel.Columns.AutoFit()
+oExcel.Rows.AutoFit()
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Columns[1].ColumnWidth = 6
+oExcel.Columns[3].NumberFormat = "0000000000000"
+oExcel.Columns[12].NumberFormat = "0"
+oExcel.ActiveSheet.Range("A6:L" + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+Wait Clear
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+PROCEDURE creaza_cursor_macheta
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsRaport")
+	Create Cursor crsRaport (iId I(4), UniqueId C(100), NrRand C(25), Denumire C(150), Personal N(15,2), Valoare_FS N(15, 2), CastigBrut N(15,2), lBold L(1))
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (1, "NrPaturi", "I", "Nr. paturi (spitalizare continua sau de zi)", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (2, "StructuraPersonal", "II", "STRUCTURA PERSONALULUI", .T.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (3, "NrPosturi_Total", "II.1", "Nr. posturi aprobate, din care:", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (4, "NrPosturi_Vacante", "II.1.1", "Nr. posturi vacante", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (5, "NrPosturi_Ocupate_Total", "II.1.2", "Nr. posturi ocupate, din care:", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (6, "NrPosturi_Ocupate_Medici_Total", "II.1.2.1", "Medici, din care:", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (6, "NrPosturi_Ocupate_Medici", "II.1.2.1.1", "Medici", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (7, "NrPosturi_Ocupate_MediciRezidenti_Total", "II.1.2.1.2", "Medici rezidenti, din care:", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (7, "NrPosturi_Ocupate_MediciRezidenti_Post", "II.1.2.1.2.1", "Rezidenti pe post", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (8, "NrPosturi_Ocupate_MediciRezidenti_Loc", "II.1.2.1.2.2", "Rezidenti pe loc", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (9, "NrPosturi_Ocupate_AltPersonalSanitar", "II.1.2.2", "Alt personal sanitar superior", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (10, "NrPosturi_Ocupate_PersonalSanitarMediu", "II.1.2.3", "Personal sanitar mediu (inclusiv asistente medicale cu studii superioare)", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (11, "NrPosturi_Ocupate_PersonalSanitarAuxiliar", "II.1.2.4", "Personal auxiliar sanitar", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (12, "NrPosturi_Ocupate_PersonalTesa", "II.1.2.5", "TESA", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (13, "NrPosturi_Ocupate_PersonalMuncitori", "II.1.2.6", "Muncitori si personal de deservire", .F.)
+	Insert Into crsRaport (iId, UniqueId, NrRand, Denumire, lBold) Values (14, "NrPosturi_MediciGarzi", "II.2", "Medici inclusi in liniile de garda pt. garzile efectuate in afara programului de la norma de baza", .F.)
+	Select crsRaport
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.Creaza_Cursor_Macheta()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.InitializareDate()
+If llSuccess
+	Thisform.grdTabel.SetAll("DynamicFontBold", "IIF(lBold, .t., .f.)", "Column")
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsRaport")
+Use In Select("crsFisPers")
+Use In Select("Zile")
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lnId, lnPersonal, lnValoare, lnCastigBrut, lnCaractereCodSectie, lcSectiiGarziExt, lnI, lcSectiiGranturi, lnIncludNormaHranaVenitBrut1
+llSuccess = DoDefault()
+
+Store 0 To lnIncludNormaHranaVenitBrut1, lnId
+lnIncludNormaHranaVenitBrut1 = Get_Setare_Id(131)
+lnIncludNormaHranaVenitBrut1 = Iif(Vartype(lnIncludNormaHranaVenitBrut1) = "N" And Inlist(lnIncludNormaHranaVenitBrut1, 0, 1), lnIncludNormaHranaVenitBrut1, 0)
+lcSectiiGarziExt = Get_Setare_Id(99)
+If Vartype(lcSectiiGarziExt) # "C"
+	lcSectiiGarziExt = ""
+Endif
+lcSectiiGarziExt = Alltrim(lcSectiiGarziExt)
+If Empty(lcSectiiGarziExt)
+	lcSectiiGarziExt = "A2200"
+Endif
+
+lcSectiiGranturi = Get_Setare_Id(89)
+If Vartype(lcSectiiGranturi) # "C"
+	lcSectiiGranturi = ""
+Endif
+lcSectiiGranturi = Alltrim(lcSectiiGranturi)
+If Empty(lcSectiiGranturi)
+	lcSectiiGranturi = "E"
+Endif
+
+lnCaractereCodSectie = Get_Setare_Id(69)
+If Vartype(lnCaractereCodSectie) # "N"
+	lnCaractereCodSectie = 0
+Endif
+lnCaractereCodSectie = Iif(lnCaractereCodSectie = 0, 5, lnCaractereCodSectie)
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = Thisform.Creaza_Cursor_Macheta()
+Endif
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	lnId = Nvl(crsRaport.iId, 0)
+Endif
+Thisform.grdTabel.RecordSource = ""
+If llSuccess
+	Select ga.Marca, Sum(Iif(ga.Valoare > 0, ga.Valoare, 0000000000)) As ValGarziPlus, Sum(Iif(ga.Valoare < 0, ga.Valoare, 0000000000)) As ValGarziMinus ;
+		From Garzi_Ang ga ;
+		Where ((Year(Data) = Year(dDataSfarsit)) And (Month(Data) = Month(dDataSfarsit))) ;
+		Group By ga.Marca ;
+		Into Cursor crsGarziAng
+	Select Space(25) As Nr_Crt, fp.Marca, fp.Activ, fp.Nume, fp.Prenume, Str(fp.Cnp, 13, 0) As Cnp, fp.DenLocM, fp.FuncAng, fp.Specialit As Profesie, fp.TipLocM, ;
+			fp.VenitBrut As Brut2, fp.NormaHrana As ValBonuri, fp.NormaHrana As NormaHranaVb, fp.OreRegLuc As RegimLucru, fp.Sal_8_Ore, Iif(fp.Sal_8_Ore, 1.0, 0.5) As Norma_Ang, ;
+			Left(Alltrim(DenLocM), lnCaractereCodSectie) As CodSectie, ;
+			Nvl(ga.ValGarziPlus, 0000000000) As ValGarziPlus, Nvl(ga.ValGarziMinus, 0000000000) As ValGarziMinus, ;
+			fp.Id_S1, s1.Nr_Crt As Nr_Crt_S1, .T. As IauInCalcul ;
+		From FisPers fp ;
+			Left Join crsGarziAng ga On fp.Marca = ga.Marca ;
+			Left Join S1_Config s1 On fp.Id_S1 = s1.iId ;
+		Where fp.Activ ;
+		Order By fp.Nume, fp.Prenume, fp.Marca ;
+		Into Cursor crsFisPers Readwrite
+	Select crsFisPers
+	If lnIncludNormaHranaVenitBrut1 = 1
+		Replace All ValBonuri With 0
+	Endif
+	Replace All Brut2 With Brut2 - ValGarziPlus - ValGarziMinus
+	Replace All Profesie With Alltrim(Profesie)
+	Replace All Norma_Ang With 0.5 For Alltrim(Nr_Crt_S1) == "III.12"
+	Replace All Norma_Ang With 0, IauInCalcul With .F. For Inlist(Left(Alltrim(CodSectie), 1), lcSectiiGranturi)
+	Replace All IauInCalcul With .F. For Brut2 + ValGarziMinus = 0
+	Replace All Nr_Crt_S1 With "II.12.1" For Alltrim(Nr_Crt_S1) == "II.12" And Alltrim(Profesie) == "MEDIC"
+	Replace All Nr_Crt_S1 With "II.12.2" For Alltrim(Nr_Crt_S1) == "II.12" And Alltrim(Profesie) == "ASISTENT MEDICAL"
+	Replace All Nr_Crt_S1 With "II.12.3" For Alltrim(Nr_Crt_S1) == "II.12"
+	Replace All Nr_Crt With "II.1.2.1" For Alltrim(Nr_Crt_S1) == "III.01" Or Alltrim(Nr_Crt_S1) == "III.12" Or Alltrim(Nr_Crt_S1) == "II.12.1"
+	Replace All Nr_Crt With "II.1.2.1.1" For Inlist(Alltrim(Nr_Crt_S1), "II.06", "II.08", "II.09", "II.10", "II.11") And Alltrim(Profesie) = "MEDIC"
+	Replace All Nr_Crt With "II.1.2.2" For Inlist(Alltrim(Nr_Crt_S1), "II.06", "II.08", "II.09", "II.10", "II.11") And Not Alltrim(Profesie) = "MEDIC"
+	Replace All Nr_Crt With "II.1.2.2" For Alltrim(Nr_Crt_S1) == "III.03" Or Alltrim(Nr_Crt_S1) == "III.02" Or Alltrim(Nr_Crt_S1) == "II.12.3"
+	Replace All Nr_Crt With "II.1.2.3" For Alltrim(Nr_Crt_S1) == "III.04" Or Alltrim(Nr_Crt_S1) == "III.05" Or Alltrim(Nr_Crt_S1) == "II.12.2"
+	Replace All Nr_Crt With "II.1.2.4" For Alltrim(Nr_Crt_S1) == "III.06"
+	Replace All Nr_Crt With "II.1.2.5" For Alltrim(Nr_Crt_S1) == "III.07"
+	Replace All Nr_Crt With "II.1.2.6" For Inlist(Alltrim(Nr_Crt_S1), "III.08", "III.09", "III.10")
+	Replace All Nr_Crt With "II.2" For Alltrim(Nr_Crt_S1) == "III.13"
+	Replace All Norma_Ang With 1 For Alltrim(Nr_Crt) == "II.2"
+	Go Top
+	Select Nr_Crt, Cnp, Min(Marca) As MinMarca, Count(*) As Numar From crsFisPers Where IauInCalcul Group By Nr_Crt, Cnp Having Numar # 1 Into Cursor crsAngajatiCnpMultiplu
+	Select crsAngajatiCnpMultiplu
+	Go Top
+	Scan
+		Scatter Name loRecno
+		lnMarcaRamane = loRecno.MinMarca
+		lcFiltru = "(ALLTRIM(Nr_Crt) == '" + Alltrim(loRecno.Nr_Crt) + "') AND (ALLTRIM(Cnp) == '" + Alltrim(loRecno.Cnp) + "')"
+		Select crsFisPers
+		Go Top
+		Locate For (&lcFiltru And (Alltrim(TipLocM) == "PRINCIPAL"))
+		If Found()
+			lnMarcaRamane = crsFisPers.Marca
+		Endif
+		Replace All Norma_Ang With 0 For &lcFiltru And Not Marca = lnMarcaRamane
+		Select crsAngajatiCnpMultiplu
+	Endscan
+
+	Select crsFisPers
+	Sum Norma_Ang To lnNormaAng For Left(Alltrim(Nr_Crt), 6) == "II.1.2" And IauInCalcul
+	Sum Brut2 + ValGarziMinus + ValBonuri To lnValoareFs For Left(Alltrim(Nr_Crt), 6) == "II.1.2"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_Total"
+	Select crsFisPers
+	Sum Norma_Ang To lnNormaAng For Left(Alltrim(Nr_Crt), 8) == "II.1.2.1" And IauInCalcul
+	Sum Brut2 + ValGarziMinus + ValBonuri To lnValoareFs For Left(Alltrim(Nr_Crt), 8) == "II.1.2.1"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_Medici_Total"
+	Select crsFisPers
+	Sum Norma_Ang To lnNormaAng For Alltrim(Nr_Crt) == "II.1.2.1" And IauInCalcul
+	Sum Brut2 + ValGarziMinus + ValBonuri To lnValoareFs For Alltrim(Nr_Crt) == "II.1.2.1"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_Medici"
+	Select crsFisPers
+	Sum Norma_Ang To lnNormaAng For Alltrim(Nr_Crt) == "II.1.2.1.1" And IauInCalcul
+	Sum Brut2 + ValGarziMinus + ValBonuri To lnValoareFs For Alltrim(Nr_Crt) == "II.1.2.1.1"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_MediciRezidenti_Total"
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_MediciRezidenti_Post"
+	Select crsFisPers
+	Sum Norma_Ang To lnNormaAng For Alltrim(Nr_Crt) == "II.1.2.2" And IauInCalcul
+	Sum Brut2 + ValGarziMinus + ValBonuri To lnValoareFs For Alltrim(Nr_Crt) == "II.1.2.2"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_AltPersonalSanitar"
+	Select crsFisPers
+	Sum Norma_Ang To lnNormaAng For Alltrim(Nr_Crt) == "II.1.2.3" And IauInCalcul
+	Sum Brut2 + ValGarziMinus + ValBonuri To lnValoareFs For Alltrim(Nr_Crt) == "II.1.2.3"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_PersonalSanitarMediu"
+	Select crsFisPers
+	Sum Norma_Ang To lnNormaAng For Alltrim(Nr_Crt) == "II.1.2.4" And IauInCalcul
+	Sum Brut2 + ValGarziMinus + ValBonuri To lnValoareFs For Alltrim(Nr_Crt) == "II.1.2.4"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_PersonalSanitarAuxiliar"
+	Select crsFisPers
+	Sum Norma_Ang To lnNormaAng For Alltrim(Nr_Crt) == "II.1.2.5" And IauInCalcul
+	Sum Brut2 + ValGarziMinus + ValBonuri To lnValoareFs For Alltrim(Nr_Crt) == "II.1.2.5"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_PersonalTesa"
+	Select crsFisPers
+	Sum Norma_Ang To lnNormaAng For Alltrim(Nr_Crt) == "II.1.2.6" And IauInCalcul
+	Sum Brut2 + ValGarziMinus + ValBonuri To lnValoareFs For Alltrim(Nr_Crt) == "II.1.2.6"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_Ocupate_PersonalMuncitori"
+	Select crsFisPers
+	BROWSE LAST 
+	SET STEP ON 
+	Sum Norma_Ang To lnNormaAng For Alltrim(Nr_Crt) == "II.2" And (Brut2 + ValGarziMinus + ValGarziPlus # 0)
+	Sum Brut2 + ValGarziMinus + ValGarziPlus + ValBonuri To lnValoareFs For Alltrim(Nr_Crt) == "II.2"
+	lnCastigBrut = Iif(lnNormaAng # 0, Round(lnValoareFs / lnNormaAng, 0), 0)
+	Update crsRaport Set Personal = lnNormaAng, Valoare_Fs = lnValoareFs, CastigBrut = lnCastigBrut Where Alltrim(UniqueId) == "NrPosturi_MediciGarzi"
+
+	Select crsFisPers
+	Count To lnNormaAng For ValGarziPlus # 0 And Not Alltrim(Nr_Crt) == "II.2"
+	Sum ValGarziPlus To lnValoareFs For ValGarziPlus # 0 And Not Alltrim(Nr_Crt) == "II.2"
+	Update crsRaport Set Personal = Personal + lnNormaAng, Valoare_Fs = Valoare_Fs + lnValoareFs Where Alltrim(UniqueId) == "NrPosturi_MediciGarzi"
+	Update crsRaport Set CastigBrut = Round(Valoare_Fs / Personal, 0) Where Alltrim(UniqueId) == "NrPosturi_MediciGarzi" And Personal # 0
+	Select crsFisPers
+	Update crsFisPers Set Nr_Crt = "II.1.2.1.2.1" Where Alltrim(Nr_Crt) == "II.1.2.1.1"
+	Update crsFisPers Set Nr_Crt = "II.1.2.1.2.2" Where Alltrim(Nr_Crt) == "II.1.2.1.2"
+	Update crsFisPers Set Nr_Crt = "II.1.2.1.1" Where Alltrim(Nr_Crt) == "II.1.2.1"
+	Select crsRaport
+	Go Top
+Endif
+Use In Select("crsGarziAng")
+Use In Select("crsAngajatiCnpMultiplu")
+
+If llSuccess And Used("crsRaport")
+	Thisform.grdTabel.FormatareGrid()
+	Select crsRaport
+	Go Top
+	Thisform.grdTabel.Refresh()
+	Locate For iId = lnId
+	If Not Found()
+		Go Top
+	Endif
+	Thisform.grdTabel.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== RAP_CONTABILITATE_S1.grdTabel  [tabel]
+  props: ColumnCount = 5 | Name = "grdTabel"
+PROCEDURE formataregrid
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess AND NOT USED("crsRaport")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	SELECT crsRaport 
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "NrRand"
+	This.Column2.ControlSource = "Denumire"
+	This.Column3.ControlSource = "Personal"
+	This.Column4.ControlSource = "Valoare_FS"
+	This.Column5.ControlSource = "CastigBrut"
+	This.Column3.InputMask = "999,999,999.9"
+	This.Column4.InputMask = "999,999,999,999"
+	This.Column5.InputMask = "999,999,999,999"
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column1.Header1  [header]
+  props: Caption = " Nr. crt." | Name = "Header1"
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column2.Header1  [header]
+  props: Caption = " Indicator" | Name = "Header1"
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column3.Header1  [header]
+  props: Caption = "Nr. posturi  " | Name = "Header1"
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column4.Header1  [header]
+  props: Caption = "Fond salarii  " | Name = "Header1"
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column5.Header1  [header]
+  props: Caption = "Castig mediu brut  " | Name = "Header1"
+
+=== RAP_CONTABILITATE_S1.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_CONTABILITATE_S1.cmdListaAngajati  [buton]
+  props: Caption = "Lista angajati" | Name = "cmdListaAngajati"
+PROCEDURE Click
+LOCAL lcAlias
+
+lcAlias = ALIAS()
+ThisForm.cTitluExcel = "Lista angajati"
+SELECT Marca, ALLTRIM(Nume) + " " + ALLTRIM(Prenume) As Nume, Cnp, DenlocM As Sectie, FuncAng As Functie, ;
+		Norma_Ang, Brut2, ValGarziPlus, ValGarziMinus, ValBonuri, Nr_Crt, IIF(IauInCalcul, 1, 0) As Includ_In_Raport ;
+	FROM crsFisPers ;
+	ORDER BY Nr_Crt, Nume, Prenume, Marca ;
+	INTO CURSOR crsAngajatiRaport
+SELECT crsAngajatiRaport
+ThisForm.ExcelAngajati()
+USE IN SELECT("crsAngajatiRaport")
+ThisForm.cTitluExcel = ""
+IF NOT EMPTY(lcAlias) AND USED(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+ENDPROC
+
+=== RAP_CONTABILITATE_S1.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+Local i, NrSheets, llEroare, ln4Height
+Local oExcel As "Excel.Application"
+DoDefault()
+
+If Not Used("crsRaport")
+	lcMesaj = "Eroare interna (nu este pregatita lista angajatilor)."
+	Messagebox(lcMesaj, 48, _Screen.Caption)
+	Return 0
+Endif
+Select crsRaport
+lnRecno = Recno()
+llEroare = .F.
+Try
+	oExcel = Createobject("Excel.Application")
+Catch
+	llEroare = .T.
+Endtry
+If llEroare = .T.
+	lcMesaj = "Nu aveti excelul instalat"
+	Messagebox(lcMesaj, 48, "")
+	Return 0
+Endif
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Raportare_contabilitate"
+oExcel.Range("A1:E1").MergeCells = .T.
+oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+oExcel.Range("A2:E2").MergeCells = .T.
+oExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+oExcel.Range("A4:E4").MergeCells = .T.
+oExcel.Cells(4,1).Value = "Raportare lunara S1 - contabilitate"
+oExcel.Cells(4,1).WrapText = .T.
+oExcel.Cells(4,1).Font.Bold = .T.
+ln4Height = oExcel.Rows(4).RowHeight * 2
+oExcel.Cells(6, 1) = "Nr crt"
+oExcel.Cells(6, 2) = "Indicator"
+oExcel.Cells(6, 3) = "Nr. posturi"
+oExcel.Cells(6, 4) = "Castig brut"
+oExcel.Cells(6, 5) = "Castig mediu brut"
+oExcel.ActiveSheet.Range("A6:E6").Columns.Font.Bold = .T.
+lnCol = 6
+lnColStart = lnCol
+lnCrt = 0
+Select crsRaport
+Count To lnMax
+Go Top
+Scan
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+	oExcel.Cells(lnCol, 1) = Alltrim(crsRaport.NrRand)
+	oExcel.Cells(lnCol, 2) = Rtrim(crsRaport.Denumire)
+	oExcel.Cells(lnCol, 3) = crsRaport.Personal
+	oExcel.Cells(lnCol, 4) = crsRaport.Valoare_FS
+	oExcel.Cells(lnCol, 5) = crsRaport.CastigBrut
+Endscan
+Wait Window "Formatez fisier rezultat..." Nowait
+For lnI = 1 To 5
+	oExcel.ActiveSheet.Cells(lnI, 1).HorizontalAlignment = 2
+Endfor
+oExcel.Columns(3).NumberFormat = '#,##0.0'
+oExcel.Columns(4).NumberFormat = '#,##0'
+oExcel.Columns(5).NumberFormat = '#,##0'
+oExcel.Columns(3).HorizontalAlignment = -4152
+oExcel.Columns.AutoFit()
+oExcel.Rows.AutoFit()
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.ActiveSheet.Range("A6:E" + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+Wait Clear
+Select crsRaport
+If lnRecno <= Reccount()
+	Go Record lnRecno
+Else
+	Go Top
+Endif
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== RAP_CONTABILITATE_S1.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== RAP_CONTABILITATE_S1.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+ThisForm.InitializareDate()
+ENDPROC

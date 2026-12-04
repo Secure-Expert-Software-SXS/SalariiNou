@@ -1,0 +1,86 @@
+### forms/handicap_grade_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmHandicap_grade_edit  [forma]
+  props: Caption = "Editare sindicat" | Name = "frmHandicap_grade_edit"
+PROCEDURE validari
+PARAMETERS plAfiseazaMesaj
+DODEFAULT(plAfiseazaMesaj)
+
+LOCAL lcMesaj, llFaraErori
+
+lcMesaj = ""
+llFaraErori = .t.
+IF EMPTY(ALLTRIM(ThisForm.oPozitie.Denumire))
+	lcMesaj = lcMesaj + CHR(13) + " - trebuie specificat un nume"
+ENDIF 
+IF NOT INLIST(NVL(ThisForm.oPozitie.Inclus_FH, "0"), "1", "2")
+	lcMesaj = lcMesaj + CHR(13) + " - specificati daca e inclus in calculul contributiei la fondul de handicap"
+ENDIF 
+IF NOT INLIST(NVL(ThisForm.oPozitie.Scutit_Imp, "0"), "1", "2")
+	lcMesaj = lcMesaj + CHR(13) + " - specificati daca e scutit de la plata impozitului"
+ENDIF 
+
+IF NOT EMPTY(lcMesaj)
+	llFaraErori = .f.
+	lcMesaj = "Aveti erori la introducerea datelor." + CHR(13) + lcMesaj
+	IF plAfiseazaMesaj
+		MESSAGEBOX(lcMesaj, 48, "")
+	ENDIF 
+ENDIF 
+
+RETURN llFaraErori
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.oPozitie = poPozitie
+ThisForm.oPozitie.lSalvat = .f.
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oPozitie
+ENDPROC
+
+=== Sindicate_Edit.Container1  [container]
+  props: Name = "Container1"
+
+=== Sindicate_Edit.btnNou  [Buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+IF ThisForm.Validari(.t.)
+	ThisForm.oPozitie.lSalvat = .t.
+	ThisForm.btnIesire.Click 
+ENDIF 
+ENDPROC
+
+=== Sindicate_Edit.btnIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== Sindicate_Edit.txtDenumire  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | Name = "txtDenumire"
+
+=== Sindicate_Edit.Eticheta2  [Eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"
+
+=== Sindicate_Edit.cboInclus_FH  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "DA,1,NU,2" | ControlSource = "ThisForm.oPozitie.Inclus_FH" | Name = "cboInclus_FH"
+
+=== Sindicate_Edit.Eticheta1  [Eticheta]
+  props: Caption = "Inclus in calculul contributiei la fondul de handicap" | Name = "Eticheta1"
+
+=== Sindicate_Edit.txtId  [Text]
+  props: ControlSource = "ThisForm.oPozitie.iId" | Name = "txtId"
+
+=== Sindicate_Edit.cboScutit_Imp  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "DA,1,NU,2" | ControlSource = "ThisForm.oPozitie.Scutit_Imp" | Name = "cboScutit_Imp"
+
+=== Sindicate_Edit.Eticheta3  [Eticheta]
+  props: Caption = "Scutit de la plata impozitului" | Name = "Eticheta3"

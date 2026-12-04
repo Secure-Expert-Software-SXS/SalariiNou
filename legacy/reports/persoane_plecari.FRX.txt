@@ -1,0 +1,25 @@
+### reports/persoane_plecari.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj9]  :: Plecari.denlocm
+[obj5]  :: "LISTA PLECARI PERSOANE"
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj8]  :: Plecari.denlocm
+[obj8]  :: alltrim(Plecari.nume)+" "+alltrim(plecari.prenume)
+[obj8]  :: Plecari.carnetmunc
+[obj8]  :: Plecari.dataincetare
+[obj5]  :: "Data plecarii"
+[obj5]  :: "Seriecarnet de munca"
+[obj5]  :: "Denumirea locului de munca "
+[obj5]  :: "Numele si prenumele "
+[obj8]  :: alltrim(upper(lcLuna))+" - "+alltrim(str(lnAnul))
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj25] dataenvironment :: Top = 220
+Left = 1
+Width = 520
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

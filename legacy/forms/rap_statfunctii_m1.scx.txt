@@ -1,0 +1,406 @@
+### forms/rap_statfunctii_m1.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== Dataenvironment.Cursor13  [cursor]
+  props: Name = "Cursor13"
+
+=== frmRap_StatFunctii_M1  [forma]
+  props: Caption = "Stat de functii - Macheta 1" | Name = "frmRap_StatFunctii_M1"
+PROCEDURE getdata
+SELECT sp.Nrc, sp.Marca, fpsf.UniqueId As "FpUniqueId", fpsf.Ordine As "OrdineFisPers", ;
+		NVL(nc.CorDenum, fp.FuncAng) As "Functie", fp.FuncAng, NVL(f.Umf, 0) As "Umf", ;
+		NVL(fsf.Ordine, 9999) As "OrdineFunc", ;
+		fsf.Denumire As "FunctieFS", NVL(fsf.UniqueId, "Diverse" + SPACE(100)) As "FuncUniqueId", ;
+		st.Text As "DenLocM", st.Text As "Sectie", stsf.UniqueId As "StructUniqueId", ;
+		NVL(stsf.Ordine, 9999) As "OrdineStruct", fp.Ordine As "OrdineAngajat", ;
+		IIF(EMPTY(ALLTRIM(fp.Grad)), fp.Specialit, fp.Grad) As "Specialitate", ;
+		IIF(fp.Sal_8_Ore, 1.0, 0.5) As "NrPosturi", ;
+		fp.SalBazaZl, 0000000000 As "SumaCompensatorie", NVL(stu.Presc, " - " + SPACE(20)) As "NivelStudii", ;
+		IIF(f.Conducere = 1, Grade.Denumire, Gradatii.Denumire) As "Grad", ;
+		ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Initiala) + " " + ALLTRIM(fp.Prenume) As "Nume", ;
+		000 As "NrClase", f.ClaseSal, f.ClaseSalG2, f.ClaseSupl, f.Conducere, fp.GradId, fp.GradatieId ;
+	FROM State_Plata sp ;
+		LEFT JOIN FisPers fp ON sp.Marca = fp.Marca ;
+		LEFT JOIN Functii f ON fp.FuncAng == f.Denumire ;
+		LEFT JOIN NomCor nc ON f.CorCod = nc.CorCod ;
+		LEFT JOIN Functii_StatFunctii fsf ON f.TipId = fsf.iId ;
+		LEFT JOIN Struct st ON fp.IdLocM = st.Id ;
+		LEFT JOIN Struct_StatFunctii stsf ON st.StatFuncId = stsf.iId ;
+		LEFT JOIN FisPers_StatFunctii fpsf ON fp.StatFuncId = fpsf.iId ;
+		LEFT JOIN Grade ON fp.GradId = Grade.iId ;
+		LEFT JOIN Gradatii ON fp.GradatieId = Gradatii.iId ;
+		LEFT JOIN Studii_Tip stu ON fp.NivelSId = stu.Id ;
+	WHERE fp.Activ ;
+	INTO CURSOR crsRaportTemp READWRITE 
+SELECT * FROM crsRaportTemp INTO CURSOR crsRaportTemp1
+SELECT crsRaportTemp
+GO TOP 
+SCAN 
+	SCATTER NAME loAng
+	IF loAng.Conducere = 1
+		loAng.NrClase = loAng.ClaseSal
+		IF loAng.GradId = 2
+			loAng.NrClase = loAng.ClasesalG2
+		ENDIF 
+	ELSE 
+		loAng.NrClase = loAng.ClaseSal + loAng.ClaseSupl
+		SELECT SporVec
+		LOCATE FOR GradatieId = loAng.GradatieId
+		IF FOUND()
+			loAng.NrClase = loAng.NrClase + SporVec.ClaseSupl
+		ENDIF 
+	ENDIF 
+	SELECT crsRaportTemp 
+	GATHER FIELDS NrClase NAME loAng 
+ENDSCAN 
+IF ThisForm.cboModAfisare.Value = "NomFunc"
+	REPLACE ALL Functie WITH FuncAng 
+ENDIF 
+IF ThisForm.chkPostUmf.Value = 1
+	REPLACE NrPosturi WITH 0.5 FOR Umf = 1
+ENDIF 
+REPLACE ALL Functie WITH PROPER(Functie)
+REPLACE ALL Sectie WITH PROPER(RIGHT(ALLTRIM(Sectie), LEN(ALLTRIM(Sectie)) - 6))
+REPLACE ALL OrdineFunc WITH 9999 FOR OrdineFunc = 0
+REPLACE ALL OrdineStruct WITH 9999 FOR OrdineStruct = 0
+REPLACE ALL Functie WITH STRTRAN(STRTRAN(STRTRAN(STRTRAN(Functie, " Vi", " VI"), " Iv", " IV"), " Iii", " III"), " Ii", " II")
+REPLACE ALL Sectie WITH STRTRAN(STRTRAN(STRTRAN(STRTRAN(Sectie, " Vi", " VI"), " Iv", " IV"), " Iii", " III"), " Ii", " II")
+REPLACE ALL Functie WITH STRTRAN(STRTRAN(STRTRAN(Functie, ".iv", " IV"), ".iii", " III"), ".ii", " II")
+REPLACE ALL Sectie WITH STRTRAN(STRTRAN(STRTRAN(sectie, ".iv", " IV"), ".iii", " III"), ".ii", " II")
+SELECT Nrc, FpUniqueId, OrdineFisPers, Functie, Umf, OrdineFunc, FunctieFs, FuncUniqueId, ;
+		DenLocM, sectie, StructUniqueId, OrdineStruct, OrdineAngajat, ;
+		Specialitate, NrPosturi, NrClase, SalBazaZl, SumaCompensatorie, Grad, NivelStudii, Nume, .t. As "lSuma" ;
+	FROM crsRaportTemp ;
+	ORDER BY OrdineStruct, DenLocM, OrdineFunc, Umf ;
+	INTO CURSOR crsRaportTemp READWRITE 
+SELECT Nrc, Functie, Specialitate, NrPosturi, NrClase, SalBazaZl, SumaCompensatorie, Grad, Nivelstudii, Nume, .f. As "lSuma" ;
+	FROM crsRaportTemp ;
+	WHERE .f. ;
+	INTO CURSOR crsRaport READWRITE 
+SELECT crsRaportTemp 
+REPLACE ALL Nrc WITH RECNO()
+SELECT DISTINCT DenLocM, Sectie FROM crsRaportTemp ORDER BY DenLocM INTO CURSOR crsSectii 
+SELECT crsSectii 
+lnNrc = 0
+GO TOP 
+SCAN 
+	lcDenLocM = ALLTRIM(crsSectii.DenLocM)
+	lcSectie = ALLTRIM(crsSectii.Sectie)
+	SELECT crsRaport 
+	SCATTER NAME loRecord BLANK 
+	loRecord.Functie = lcSectie
+	INSERT INTO crsRaport FROM NAME loRecord 
+	SELECT crsRaportTemp 
+	GO TOP 
+	SCAN FOR ALLTRIM(DenLocM) == lcDenLocM
+		lnNrc = lnNrc + 1
+		SCATTER FIELDS Nrc, Functie, Specialitate, NrPosturi, NrClase, SalBazaZl, SumaCompensatorie, Grad, NivelStudii, Nume, lSuma NAME loRecord 
+		loRecord.Nrc = lnNrc
+		SELECT crsRaport 
+		INSERT INTO crsRaport FROM NAME loRecord
+		SELECT crsRaportTemp 
+	ENDSCAN 
+	SELECT crsSectii 
+ENDSCAN 
+
+USE IN SELECT("crsSectii")
+*USE IN SELECT("crsRaportTemp")
+***		Total general
+SELECT crsRaport
+SCATTER NAME loRecord BLANK 
+SUM NrPosturi, SalBazaZl, SumaCompensatorie TO ;
+	loRecord.Nrposturi, loRecord.SalBazaZl, loRecord.SumaCompensatorie FOR lSuma
+loRecord.Functie = "TOTAL"
+INSERT INTO crsRaport FROM NAME loRecord
+GO TOP 
+
+ENDPROC
+PROCEDURE Unload
+USE IN SELECT("crsRaport")
+USE IN SELECT("crsModAfisare")
+DODEFAULT()
+ENDPROC
+PROCEDURE Init
+PARAMETERS pPar1, pPar2, pPar3, pPar4, pPar5, pPar6, pPar7, pPar8, pPar9, pPar10
+DODEFAULT()
+ThisForm.cboModAfisare.Value = "Cor"
+ThisForm.cmdCalcul.Click()
+*!*	ThisForm.GetData()
+*!*	SELECT crsRaport 
+*!*	GO TOP 
+*!*	ThisForm.grdTabel.FormatareGrid()
+*!*	ThisForm.Refresh()
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+
+CREATE CURSOR crsModAfisare (Denumire C(100), cId C(15))
+INSERT INTO crsModAfisare (Denumire, cId) VALUES ("Functiile din COR", "Cor")
+INSERT INTO crsModAfisare (Denumire, cId) VALUES ("Functiile din nomenclatorul de functii", "NomFunc")
+
+ENDPROC
+
+=== frmRap_StatFunctii_M1.cmdRaport  [buton]
+  props: Caption = "Raport" | Name = "cmdRaport"
+PROCEDURE Click
+SELECT crsRaport 
+REPORT FORM Stat_Functii_M1 TO PRINTER PROMPT PREVIEW 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== frmRap_StatFunctii_M1.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_StatFunctii_M1.grdTabel  [tabel]
+  props: ColumnCount = 10 | Name = "grdTabel"
+PROCEDURE formataregrid
+This.RecordSource = "crsRaport"
+This.Column1.ControlSource = "Nrc"
+This.Column2.ControlSource = "Functie"
+This.Column3.ControlSource = "Specialitate"
+This.Column4.ControlSource = "NivelStudii"
+This.Column5.ControlSource = "NrPosturi"
+This.Column6.ControlSource = "Grad"
+This.Column7.ControlSource = "NrClase"
+This.Column8.ControlSource = "SalbazaZl"
+This.Column9.ControlSource = "SumaCompensatorie"
+This.Column10.ControlSource = "Nume"
+
+This.Column5.InputMask = "999,999,999,999.9"
+FOR i = 7 TO 8
+	lcComanda = "This.Column" + ALLTRIM(STR(i)) + ".InputMask = '999,999,999,999'"
+	&lcComanda
+ENDFOR 
+ENDPROC
+
+=== frmRap_StatFunctii_M1.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nrc " | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column2.Header1  [header]
+  props: Caption = " Functia" | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column3.Header1  [header]
+  props: Caption = " Specialitatea" | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column4.Header1  [header]
+  props: Caption = "Nivel studii" | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column5.Header1  [header]
+  props: Caption = "Cuantum post" | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column6.Header1  [header]
+  props: Caption = "Grad / Gradatia" | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column7.Header1  [header]
+  props: Caption = "Nr. clase" | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column8.Header1  [header]
+  props: Caption = "Salariu de baza" | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column9.Header1  [header]
+  props: Caption = "din care, suma compensatorie" | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column10.Header1  [header]
+  props: Caption = " Nume" | Name = "Header1"
+
+=== frmRap_StatFunctii_M1.grdTabel.Column10.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M1.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+DODEFAULT()
+LOCAL i, NrSheets, llEroare
+LOCAL oExcel AS "excel.application"
+
+SELECT crsRaport 
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Stat de functii"
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Cells(1,12).Value = "Macheta 1"
+oExcel.Cells(1,12).HorizontalAlignment = -4152
+oExcel.Cells(2,1).Value = UPPER(ALLTRIM(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = "Stat de functii pentru luna " + LunaCuv(dDataInceput) + " " + ;
+		ALLTRIM(STR(YEAR(dDataInceput)))
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Range("A4:L4").MergeCells = .t.
+SELECT crsRaport
+lnMax = RECCOUNT()
+lnCrt = 0
+lnCol = 6
+oExcel.Cells(lnCol, 1) = "Nr. crt."
+oExcel.Cells(lnCol, 2) = "Functia, gradul sau treapta profesionala conform Legii cadru nr. 330 / 2009"
+oExcel.Cells(lnCol, 3) = "Specialitatea"
+oExcel.Cells(lnCol, 4) = "Nivel studii"
+oExcel.Cells(lnCol, 5) = "Cuantum post"
+oExcel.Cells(lnCol, 6) = "Grad / gradatia"
+oExcel.Cells(lnCol, 7) = "Nr. clase"
+oExcel.Cells(lnCol, 8) = "Salariul de baza conf. Legii - cadru nr. 330 / 2009 si OUG nr. 1 / 2010"
+oExcel.Cells(lnCol, 9) = "din care, suma compensatorie"
+oExcel.Cells(lnCol, 10) = "Nume si prenume"
+oExcel.Cells(lnCol, 11) = "Vacant / ocupat"
+oExcel.Cells(lnCol, 12) = "Observatii"
+oExcel.Activesheet.RANGE("A6:L6").COLUMNS.Font.Bold = .t.
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	oExcel.Cells(lnCol, 1) = IIF(crsRaport.NrC # 0, ALLTRIM(STR(crsRaport.NrC)), "")
+	oExcel.Cells(lnCol, 2) = ALLTRIM(crsRaport.Functie)
+	oExcel.Cells(lnCol, 3) = PROPER(ALLTRIM(crsRaport.Specialitate))
+	oExcel.Cells(lnCol, 4) = ALLTRIM(crsRaport.NivelStudii)
+	oExcel.Cells(lnCol, 5) = IIF(lSuma, ALLTRIM(STR(crsRaport.NrPosturi, 10, 1)), "")
+	oExcel.Cells(lnCol, 6) = ALLTRIM(crsRaport.Grad)
+	oExcel.Cells(lnCol, 7) = IIF(crsRaport.NrClase # 0, crsRaport.NrClase, "")
+	oExcel.Cells(lnCol, 8) = ALLTRIM(STR(crsRaport.SalBazaZl))
+	oExcel.Cells(lnCol, 9) = ALLTRIM(STR(crsRaport.SumaCompensatorie))
+	oExcel.Cells(lnCol, 10) = ALLTRIM(crsRaport.Nume)
+ENDSCAN 
+WAIT WINDOW "Formatez fisier rezultat..." NOWAIT 
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Cells(6,1).WrapText = .t.
+oExcel.Activesheet.Range("A6:L" + ALLTRIM(STR(lnCol))).WrapText = .t.
+oExcel.Columns(1).ColumnWidth = 3
+oExcel.Columns(2).ColumnWidth = 25
+oExcel.Columns(3).ColumnWidth = 20
+oExcel.Columns(4).ColumnWidth = 6
+oExcel.Columns(5).ColumnWidth = 9
+oExcel.Columns(6).ColumnWidth = 18
+oExcel.Columns(8).ColumnWidth = 14
+oExcel.Columns(10).ColumnWidth = 35
+oExcel.Rows.AutoFit()
+oExcel.Columns(5).NumberFormat = "#,##0.0"
+FOR i = 6 TO 8
+	oExcel.Columns(i).NumberFormat = "#,##0"
+	oExcel.Columns(i).ColumnWidth = 10
+	oExcel.Columns(i).HorizontalAlignment = -4152
+	oExcel.Cells(6,i).WrapText = .t.
+	oExcel.Columns(i).AutoFit()
+ENDFOR 
+oExcel.Columns(7).ColumnWidth = 6
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Activesheet.RANGE("A6:L" + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+oExcel.ActiveSheet.PageSetup.Orientation = 2
+oExcel.ActiveSheet.PageSetup.LeftMargin = 30
+oExcel.ActiveSheet.PageSetup.RightMargin = 30
+WAIT CLEAR 
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== frmRap_StatFunctii_M1.cboModAfisare  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsModAfisare.Denumire),cId" | Name = "cboModAfisare"
+
+=== frmRap_StatFunctii_M1.Eticheta1  [eticheta]
+  props: Caption = "Mod afisare" | Name = "Eticheta1"
+
+=== frmRap_StatFunctii_M1.cmdCalcul  [buton]
+  props: Caption = "Calcul" | Name = "cmdCalcul"
+PROCEDURE Click
+LOCAL lnRecno
+
+lnRecno = 1
+IF USED("crsRaport")
+	SELECT crsRaport
+	lnRecno = RECNO()
+ENDIF 
+ThisForm.grdTabel.RecordSource = ""
+ThisForm.GetData()
+SELECT crsRaport 
+ThisForm.grdTabel.FormatareGrid()
+GO TOP 
+ThisForm.Refresh()
+IF lnRecno <= RECCOUNT()
+	GO RECORD lnRecno
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+
+=== frmRap_StatFunctii_M1.chkPostUmf  [bife]
+  props: Caption = "Medicii UMF au post = 0,5" | Value = 1 | Name = "chkPostUmf"

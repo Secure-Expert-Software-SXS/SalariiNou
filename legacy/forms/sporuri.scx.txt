@@ -1,0 +1,320 @@
+### forms/sporuri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== SPORURI  [forma]
+  props: Caption = "Catalog sporuri" | Name = "SPORURI"
+PROCEDURE validarestergere
+Parameters parSporId
+Local llSuccess, lcMesajErr, lnInregistrari
+llSuccess = DoDefault()
+
+lnInregistrari = 0
+parSporId = Iif(Vartype(parSporId) = "N", parSporId, 0)
+If llSuccess And parSporId = 0
+	llSuccess = .F.
+	lcMesajErr = "Sporul specificat pentru stergere este invalid (0)"
+Endif
+If llSuccess And Used("SpAng")
+	Select SpAng
+	Count For Id = parSporId To lnInregistrari
+Endif
+If llSuccess And lnInregistrari # 0
+	llSuccess = .F.
+	lcMesajErr = "NU puteti face stergerea !!!" + Chr(13) + Chr(13) + "Sporul este asociat angajatilor"
+Endif
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Parameters parPozitieId
+Local llSuccess, llRefreshGrid
+llSuccess = DoDefault()
+
+parPozitieId = Iif(Vartype(parPozitieId) = "N", parPozitieId, 0)
+llRefreshGrid = Iif(parPozitieId # 0 And Pemstatus(Thisform, "grdTabel", 5), .T., .F.)
+If llSuccess
+	If llRefreshGrid
+		Thisform.grdTabel.RecordSource = ""
+	Endif
+	Use In Select("crsSporuri")
+	Select sp.Id, sp.Denumire, sp.ModCalcul, sp.Procent, sp.Procent_M5 As Procent_Decl, sp.Valoare, sp.Tip, sp.Abreviere, ;
+			Nvl(sab.Denumire, sp.Abreviere) As AbreviereDenumire, ;
+			sp.TipVId_L3, Iif(Nvl(tv3.iId, 0) = 0, "Nespecificat ???" + Space(150), Alltrim(tv3.Denumire) + " (" + Alltrim(tv3.Cod) + ")") As TipVenitL153, ;
+			sp.ExpAlt_L3, sp.BazaLg_L3, ;
+			sp.TipVId_M5, Iif(Nvl(tv5.iId, 0) = 0, "Nespecificat ???" + Space(150), Alltrim(tv5.Denumire) + " (" + Alltrim(tv5.Cod) + ")") As TipVenitM500, ;
+			sp.ExpAlt_M5, sp.BazaLg_M5, sp.NrClSp_M5 ;
+		From Sporuri sp ;
+			Left Join NomenclatorL153_Tip_venit tv3 On sp.TipVId_L3 = tv3.iId ;
+			Left Join NomenclatorM500_Tip_venit tv5 On sp.TipVId_M5 = tv5.iId ;
+			Left Join crsSporAbreviere sab On sp.Abreviere == sab.cId ;
+		Order By sp.Denumire, sp.Id ;
+		Into Cursor crsSporuri
+	If Not Used("crsSporuri")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess And llRefreshGrid
+	Select crsSporuri
+	Go Top
+	Thisform.grdTabel.FormatareGrid()
+	Thisform.grdTabel.Refresh()
+	Select crsSporuri
+	Locate For Id = parPozitieId
+	If Not Found()
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And SporAbreviere("crsSporAbreviere")
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsSporAbreviere")
+Use In Select("crsSporuri")
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI.grdTabel  [tabel]
+  props: ColumnCount = 9 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsSporuri")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsSporuri
+	This.RecordSource = "crsSporuri"
+	This.Column1.ControlSource = "Denumire"
+	This.Column2.ControlSource = "ModCalcul"
+	This.Column3.ControlSource = "Procent"
+	This.Column4.ControlSource = "Procent_Decl"
+	This.Column5.ControlSource = "Valoare"
+	This.Column6.ControlSource = "Tip"
+	This.Column7.ControlSource = "AbreviereDenumire"
+	This.Column8.ControlSource = "TipVenitL153"
+	This.Column9.ControlSource = "NrClSp_M5"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.cmdEdit.Click()
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI.grdTabel.Column1.Header1  [header]
+  props: Caption = "Denumire spor" | Name = "Header1"
+
+=== SPORURI.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPORURI.grdTabel.Column2.Header1  [header]
+  props: Caption = "Mod calcul" | Name = "Header1"
+
+=== SPORURI.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPORURI.grdTabel.Column3.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== SPORURI.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPORURI.grdTabel.Column4.Header1  [header]
+  props: Caption = "Procent decl" | Name = "Header1"
+
+=== SPORURI.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPORURI.grdTabel.Column5.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== SPORURI.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPORURI.grdTabel.Column6.Header1  [header]
+  props: Caption = "Tip" | Name = "Header1"
+
+=== SPORURI.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPORURI.grdTabel.Column7.Header1  [header]
+  props: Caption = "Abreviere" | Name = "Header1"
+
+=== SPORURI.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPORURI.grdTabel.Column8.Header1  [header]
+  props: Caption = "Tip venit [L153]" | Name = "Header1"
+
+=== SPORURI.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPORURI.grdTabel.Column9.Header1  [header]
+  props: Caption = "Clase supl" | Name = "Header1"
+
+=== SPORURI.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPORURI.cmdNew  [buton]
+  props: Caption = " \<Adaugare" | Name = "cmdNew"
+PROCEDURE Click
+Local llSuccess, llSucceed, loRecord
+llSuccess = DoDefault()
+
+If llSuccess
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "iId", .Null.)
+	AddProperty(loRecord, "Action", "New")
+
+	Do Form Sporuri_Edit With loRecord To llSucceed
+
+	If llSucceed
+		Thisform.grdTabel.RecordSource = ""
+		Thisform.GetData()
+		Select crsSporuri
+		Thisform.grdTabel.FormatareGrid()
+		Go Top
+		Thisform.grdTabel.Refresh()
+		Locate For Id = loRecord.iId
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.Refresh()
+	Endif
+	llSuccess = llSuccess And llSucceed
+Endif
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI.cmdEdit  [buton]
+  props: Caption = " \<Modificare" | Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, llSucceed, loRecord
+llSuccess = DoDefault()
+
+If llSuccess
+	lnId = Nvl(crsSporuri.Id, 0)
+	If lnId # 0
+		loRecord = Createobject("Empty")
+		AddProperty(loRecord, "iId", lnId)
+		AddProperty(loRecord, "Action", "Edit")
+
+		Do Form Sporuri_Edit With loRecord To llSucceed
+
+		If llSucceed
+			Thisform.grdTabel.RecordSource = ""
+			Thisform.GetData()
+			Select crsSporuri
+			Thisform.grdTabel.FormatareGrid()
+			Go Top
+			Thisform.grdTabel.Refresh()
+			Locate For Id = lnId
+			If Not Found()
+				Go Top
+			Endif
+			Thisform.Refresh()
+		Endif
+		llSuccess = llSuccess And llSucceed
+	Else
+		lcMesaj = "Nu aveti nicio pozitie selectata pentru a fi modificata."
+		Messagebox(lcMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI.cmdDelete  [buton]
+  props: Caption = " \<Stergere" | Name = "cmdDelete"
+PROCEDURE Click
+Local llSuccess, lnId, lnRecno
+llSuccess = DoDefault()
+
+lnId = Nvl(crsSporuri.Id, 0)
+If llSuccess And lnId = 0
+	llSuccess = .F.
+	lcMesajErr = "Nu aveti nicio pozitie selectata pentru a fi stearsa."
+Endif
+If llSuccess And Not Thisform.ValidareStergere(lnId)
+	llSuccess = .F.
+	lcMesajErr = Thisform.ErrMesaj
+Endif
+If llSuccess
+	lcMesaj = "Confirmati stergerea pozitiei selectate ?"
+	If Messagebox(lcMesaj, 4+32, _Screen.Caption) = 6
+		Delete From Sporuri Where Id = lnId
+		Select crsSporuri
+		lnRecno = Recno()
+		Thisform.grdTabel.RecordSource = ""
+		Thisform.GetData()
+		Thisform.grdTabel.FormatareGrid()
+		Select crsSporuri
+		Go Top
+		Thisform.Refresh()
+		If lnRecno <= Reccount()
+			Go Record lnRecno
+		Else
+			Go Bottom
+		Endif
+		Wait Window Nowait "Stergere efectuata..."
+	Endif
+Endif
+Thisform.grdTabel.SetFocus()
+If Not llSuccess And Not Empty(Alltrim(lcMesajErr))
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI.cmdExit  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdExit"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC

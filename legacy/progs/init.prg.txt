@@ -1,0 +1,187 @@
+_Screen.Visible=.F.
+Set Sysmenu Off
+Public Cale_Rap
+cale1=Curdir()+"Forms"
+cale2=Curdir()+"Graphics"
+cale3=Curdir()+"Help"
+cale4=Curdir()+"Menus"
+cale5=Curdir()+"Reports"
+cale6=Curdir()+"Data"
+cale7=Curdir()+"Libs"
+cale8=Curdir()+"Progs"
+cale9=Curdir()+"Data"
+Cale_Rap = Addbs(Sys(5) + cale5)
+Set Path To &cale1,&cale2,&cale3,&cale4,&cale5,&cale6,&cale7,&cale8,&cale9
+Set Talk Off
+Set Notify Off
+Set Clock Off
+Set Compatible Off
+Set Palette On
+Set Bell On
+Set Cpdialog Off
+Set Collate To "Machine"
+Set Bell To '', 1
+Set Safety Off
+Set Escape Off
+Set Keycomp To Windows
+Set Carry Off
+Set Confirm On
+Set StrictDate To 0
+Set Exact On
+Set Near Off
+Set Ansi Off
+Set Lock Off
+Set Exclusive Off
+Set Resource On
+Set Multilocks On
+Set Headings On
+Set Deleted On
+Set Optimize On
+Set Unique Off
+Set Refresh To 0,5
+Set Odometer To 100
+Set Reprocess To 0
+Set Help On
+Set Sysformats Off
+Set Seconds On
+Set Century On
+Set Currency Right
+Set Currency To " lei"
+Set Hours To 24
+Set Decimals To 2
+Set Fdow To 2
+Set Fweek To 1
+Set Mark To "."
+Set Separator To "."
+Set Point To ","
+Set Date German
+Set Procedure To Proced
+Set Procedure To FisaAngajat Additive
+On Shutdown Do Iesire
+Set Message To ' '
+_Screen.Closable=.T.
+_Screen.Caption = "Salarii"
+_Screen.Icon='Salarii.Ico'
+Declare Integer GetSysColor In Win32api Integer
+_Screen.BackColor=GetSysColor(12)
+_Screen.WindowState=2
+Set Message To ''
+On Shutdown Do Iesire
+Local lcVersiune
+lcVersiune = '1.1'
+lcVersiuneFull = lcVersiune
+Dimension aFiles[1]
+lnLungimeVersiune = Agetfileversion(aFiles, (Curdir() + 'Salarii.exe'))
+If lnLungimeVersiune > 0
+	lcVersiuneFull = aFiles[4]
+	lcVersiune = Left(aFiles[4], 3)
+Endif
+lcVersiune = Alltrim(lcVersiune)
+
+*!*	Definire Variabile Globale
+Open Database model\luna
+Public corect,nume_soc,salariu_net,nume_soc,M.marca,M.lunastat,M.anulstat
+Public M.ddatainceput, M.ddatasfarsit,M.nrzile,M.calcule,M.marca_lucru,sal_min,zlucluna
+Public m.proc_carti_munca,loc_de_munca,functie,sal_min, zileconcrm
+Public App_Dosare, oApp
+App_Dosare = .F.
+nume_soc = '#####'
+m.marca = 0
+zileconcrm = 0
+SetOptiuniAplicatie()
+oApp = Newobject("Custom")
+oApp.AddObject("oUSer", "Custom")
+AddProperty(oApp, "ProcentReducereSalar", 0)
+AddProperty(oApp, "NumeFisierIniLogare", "Logon.ini")
+AddProperty(oApp, "LuniCalculBazaCM", 6)
+AddProperty(oApp, "VersiuneAplicatie", lcVersiuneFull)
+AddProperty(oApp, "VersiuneAplicatieSc", "")
+AddProperty(oApp, "MesajEroare", "")
+AddProperty(oApp, "ParametriLuna", Newobject("Custom"))
+AddProperty(oApp, "DateAngajat", Newobject("Custom"))
+
+Use InchLun
+Go Bottom
+ldDataTemp = Date(Year(Date()), Month(Date()), 1)
+ddatainceput = Nvl(InchLun.Data, ldDataTemp)
+ddatasfarsit = Gomonth(ddatainceput,1) - 1
+m.nrzile = ZileInLuna(ddatainceput)
+Use In Select("InchLun")
+
+Public cRaport_DenumireSpital, cRaport_AdresaSpital, cTitluRaport, frmMainForm
+Store '#####' To cRaport_DenumireSpital, cRaport_AdresaSpital
+Local Cale_dbf
+Cale_dbf = Sys(5) + Curdir() + 'Data\Model\'
+If Not Used('Date_soc')
+	Use (Cale_dbf + 'Date_soc.dbf') Shared In 0
+Endif
+Select Date_soc
+Go Top
+If Not Eof()
+	cRaport_DenumireSpital = Date_soc.nume_soc
+	cRaport_AdresaSpital = Date_soc.Adresa_Soc
+	Try
+		App_Dosare = Date_soc.Dosare
+	Catch
+		App_Dosare = .F.
+	Endtry
+Endif
+lnPunct = At(oApp.VersiuneAplicatie, ".", 2) - 1
+If lnPunct > 0
+	oApp.VersiuneAplicatieSc = Left(oApp.VersiuneAplicatie, lnPunct)
+Endif
+loRaport = Createobject("Empty")
+AddProperty(loRaport, "NumeUnitate", Alltrim(cRaport_DenumireSpital))
+AddProperty(loRaport, "AdresaUnitate", Alltrim(cRaport_AdresaSpital))
+AddProperty(loRaport, "CodFiscal", Nvl(Date_soc.CodFiscal, ""))
+AddProperty(loRaport, "TitluRaport", "")
+AddProperty(loRaport, "LunaRaport", "Pentru luna " + LunaCuv(dDataInceput) + ' ' + Alltrim(Str(Year(dDataInceput))))
+AddProperty(loRaport, "SubTitluRaport", "")
+AddProperty(loRaport, "DataOraRaport", "")
+AddProperty(loRaport, "OptiuneRaport1", "")
+AddProperty(loRaport, "OptiuneRaport2", "")
+AddProperty(loRaport, "OptiuneRaport3", "")
+AddProperty(loRaport, "OptiuneRaport4", "")
+AddProperty(loRaport, "OptiuneRaport5", "")
+AddProperty(loRaport, "cAplicatieRaport", "Salarii" + Iif(Empty(oApp.VersiuneAplicatieSc), "", " v" + oApp.VersiuneAplicatie) + " - Copyright (C) SC Adir Soft Advertising SRL")
+AddProperty(oApp, "Raport", loRaport)
+
+Local lcCaption, lcCaptionVersion, lcIniFile, lcCaptionFull, lcCaptionAdd
+
+lcCaption = "Salarii"
+lcCaptionVersion = " v" + lcVersiune
+lcIniFile = oApp.NumeFisierIniLogare
+oApp.NumeFisierIniLogare = "Caption.ini"
+lcCaptionFull = ReadFromIni("AppCaption", "Caption_Full", "")
+lcCaptionAdd = ReadFromIni("AppCaption", "Caption_Add", "")
+oApp.NumeFisierIniLogare = lcIniFile
+lcCaptionFull = Iif(Vartype(lcCaptionFull) = "C", Alltrim(lcCaptionFull), "")
+lcCaptionAdd = Iif(Vartype(lcCaptionAdd) = "C", Alltrim(lcCaptionAdd), "")
+lcCaptionAdd = Iif(Empty(lcCaptionAdd), "", " ") + lcCaptionAdd
+If Not Empty(lcCaptionFull)
+	lcCaption = lcCaptionFull + lcCaptionVersion
+Else
+	If Not Empty(lcCaptionAdd)
+		lcCaption = lcCaption + lcCaptionVersion + lcCaptionAdd
+	Else
+		lcCaption = lcCaption + lcCaptionVersion
+	Endif
+Endif
+_Screen.Caption = lcCaption
+SetObjectParametriLuna()
+Do Form MainForm Name frmMainForm
+frmMainForm.WindowState = 2
+frmMainForm.Refresh()
+Try
+	Use ReducereDrepturiSalariale In 0 Shared
+Catch
+Endtry
+If Used("ReducereDrepturiSalariale")
+	Select ReducereDrepturiSalariale
+	Go Top
+	Locate For Alltrim(luna) = Left(Dtos(ddatainceput), 6)
+	oApp.ProcentReducereSalar = Nvl(ReducereDrepturiSalariale.Procent, 0)
+Endif
+Use In Select("ReducereDrepturiSalariale")
+
+Do "Main.mpr"

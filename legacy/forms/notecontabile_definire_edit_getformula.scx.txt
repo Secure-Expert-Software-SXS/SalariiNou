@@ -1,0 +1,215 @@
+### forms/notecontabile_definire_edit_getformula.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA  [forma]
+  props: Caption = "Definire note contabile (contabilitate) - editare pozitie - formula calcul" | Name = "NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA"
+PROCEDURE getformula
+LOCAL llSuccess, lcFormula, lcUniqueId, lcAlias
+llSuccess = DODEFAULT()
+
+lcAlias = ALIAS()
+IF llSuccess
+	lcFormula = ""
+	SELECT UniqueId FROM crsFormule WHERE UPPER(ALLTRIM(Selectat)) == "DA" INTO CURSOR crsFormuleSelected
+	SELECT crsFormuleSelected
+	GO TOP 
+	SCAN 
+		lcUniqueId = ALLTRIM(TRANSFORM(NVL(crsFormuleSelected.UniqueId, "")))
+		IF NOT EMPTY(lcUniqueId)
+			lcFormula = lcFormula + IIF(EMPTY(lcFormula), "", "+") + lcUniqueId
+		ENDIF 
+	ENDSCAN 
+	ThisForm.cFormula = lcFormula
+	USE IN SELECT("crsFormuleSelected")
+ENDIF 
+IF NOT EMPTY(lcAlias) AND USED(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+RETURN ThisForm.Parameter
+ENDPROC
+PROCEDURE Init
+PARAMETERS parParametru
+LOCAL llSuccess, lnI, lnLines, laLines
+llSuccess = DODEFAULT()
+
+IF VARTYPE(parParametru) # "C"
+	parParametru = ""
+ENDIF 
+
+IF llSuccess
+	ThisForm.Parameter = ""
+	ThisForm.cFormula = parParametru
+ENDIF 
+llSuccess = llSuccess And ThisForm.grdTabel.FormatareGrid()
+ThisForm.Refresh()
+IF llSuccess
+	DIMENSION laLines[1]
+	lnLines = ALINES(laLines, ThisForm.cFormula, 1, "+", "-", "*", "/", ",", ";")
+	FOR lnI = 1 TO lnLines
+		lcFormulaCurent = ALLTRIM(TRANSFORM(NVL(laLines[lnI], "")))
+		SELECT crsFormule
+		GO TOP 
+		LOCATE FOR LOWER(ALLTRIM(UniqueId)) == LOWER(lcFormulaCurent)
+		IF FOUND()
+			REPLACE Selectat WITH "DA"
+		ENDIF 
+	ENDFOR 
+ENDIF 
+IF USED("crsFormule")
+	SELECT crsFormule
+	GO TOP 
+ENDIF 
+ThisForm.Refresh()
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Load
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess AND NOT USED("NoteContabile_Struct")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	SELECT iId, UniqueId, Formula, Explicatii, Ordine, "NU" As Selectat ;
+		FROM NoteContabile_Struct ;
+		ORDER BY Ordine ;
+		INTO CURSOR crsFormule READWRITE 
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.cmdSalvare  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+LOCAL llSuccess, lnId, loRecord
+
+llSuccess = DODEFAULT()
+IF llSuccess
+	ThisForm.Parameter = ThisForm.cFormula
+	ThisForm.Release()
+ENDIF 
+
+RETURN llSuccess 
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.Eticheta5  [eticheta]
+  props: Caption = "Formula rezultata" | Name = "Eticheta5"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.edtFormula  [edit]
+  props: ControlSource = "ThisForm.cFormula" | Name = "edtFormula"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.grdTabel  [tabel]
+  props: ColumnCount = 4 | Name = "grdTabel"
+PROCEDURE formataregrid
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess AND NOT USED("crsFormule")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	SELECT crsFormule
+	This.RecordSource = "crsFormule"
+	This.Column1.ControlSource = "UniqueId"
+	This.Column2.ControlSource = "Formula"
+	This.Column3.ControlSource = "Explicatii"
+	This.Column4.ControlSource = "Selectat"
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Init
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	lcDynamicFontBold = "IIF(UPPER(ALLTRIM(Selectat)) == 'DA', .T., .F.)"
+	ThisForm.grdTabel.SetAll("DynamicFontBold", lcDynamicFontBold, "Column")
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE DblClick
+LOCAL llSuccess, lnRecno, lnId, lcSelected
+llSuccess = DODEFAULT()
+
+lnId = 0
+IF llSuccess
+	lnId = NVL(crsFormule.iId, 0)
+	IF lnId = 0
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess
+	lnRecno = RECNO()
+	lcSelected = NVL(crsFormule.Selectat, "DA")
+	lcSelected = IIF(lcSelected = "DA", "NU", "DA")
+	UPDATE crsFormule SET Selectat = lcSelected WHERE iId = lnId
+	ThisForm.GetFormula()
+	SELECT crsFormule
+	IF lnRecno <= RECCOUNT()
+		GO RECORD lnRecno 
+	ELSE 
+		GO BOTTOM 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+
+IF nKeyCode = 13 OR nKeyCode = 32
+	This.DblClick()
+ENDIF 
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.grdTabel.Column1.Header1  [header]
+  props: Caption = " Identificator" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.grdTabel.Column2.Header1  [header]
+  props: Caption = " Formula calcul" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.grdTabel.Column3.Header1  [header]
+  props: Caption = " Explicatii" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.grdTabel.Column4.Header1  [header]
+  props: Caption = "Selectat" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT_GETFORMULA.Eticheta1  [eticheta]
+  props: Caption = "Bifare / debifare - tastatura tastele <Enter> sau <Sapatiu> sau dublu click cu mouse-ul" | Name = "Eticheta1"

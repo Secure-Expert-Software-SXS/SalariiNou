@@ -1,0 +1,592 @@
+### forms/expbanca_20080603.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmExpbanca_20080603  [forma]
+  props: Caption = "Export Salarii Banca" | Name = "frmExpbanca_20080603"
+PROCEDURE exp_brd
+DODEFAULT()
+LOCAL txtFisier, txtEroare, Ok_Exec
+txtFisier = ALLTRIM(ThisForm.txtFisBRD.Value)
+IF FILE(txtFisier)
+	txtMesaj = 'Fisierul exista deja !!!' + CHR(13) + CHR(13) + 'Suprascriu ?'
+	IF MESSAGEBOX(txtMesaj, 4+32, 'ATENTIE !!!') <> 6
+		RETURN 0
+	ENDIF 
+	Ok_Exec = .t.
+	TRY 
+		DELETE FILE (txtFisier)
+	CATCH
+		Ok_Exec = .f.
+	ENDTRY 
+	IF Ok_Exec = .f.
+		txtMesaj = 'Fisierul ' + txtFisier + ' este deschis !!!' + CHR(13) + ;
+			'Datele nu au fost exportate !!!'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+		RETURN 0
+	ENDIF 
+ENDIF 
+txtEroare = FCREATE(txtFisier)
+IF txtEroare < 0
+	txtMesaj = 'Eroare la crearea fisierului ' + txtFisier + ' !!!' + CHR(13) + ;
+		'Verificati sa nu fie deschis de alta aplicatie...' + CHR(13) + CHR(13) + ;
+		'Datele nu au fost exportate !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF 
+LOCAL txtSir
+SELECT FisBanca
+GO TOP 
+SCAN 
+	SCATTER FIELDS ctas, ctpcbk, suma MEMVAR 
+	txtSir = ALLTRIM(m.ctas) + ',' + ALLTRIM(STR(m.suma))
+	FPUTS(txtEroare, txtSir)
+ENDSCAN 
+FCLOSE(txtEroare)
+txtMesaj = 'Exportul s-a terminat cu succes !!!'
+MESSAGEBOX(txtMesaj, 64, 'TERMINAT !!!')
+ThisForm.cmdRenuntare.SetFocus
+ENDPROC
+PROCEDURE exp_ing
+DODEFAULT()
+LOCAL txtFisier, txtEroare, Ok_Exec
+txtFisier = ALLTRIM(ThisForm.txtFisBRD.Value)
+IF FILE(txtFisier)
+	txtMesaj = 'Fisierul exista deja !!!' + CHR(13) + CHR(13) + 'Suprascriu ?'
+	IF MESSAGEBOX(txtMesaj, 4+32, 'ATENTIE !!!') <> 6
+		RETURN 0
+	ENDIF 
+	Ok_Exec = .t.
+	TRY 
+		DELETE FILE (txtFisier)
+	CATCH
+		Ok_Exec = .f.
+	ENDTRY 
+	IF Ok_Exec = .f.
+		txtMesaj = 'Fisierul ' + txtFisier + ' este deschis !!!' + CHR(13) + ;
+			'Datele nu au fost exportate !!!'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+		RETURN 0
+	ENDIF 
+ENDIF 
+txtEroare = FCREATE(txtFisier)
+IF txtEroare < 0
+	txtMesaj = 'Eroare la crearea fisierului ' + txtFisier + ' !!!' + CHR(13) + ;
+		'Verificati sa nu fie deschis de alta aplicatie...' + CHR(13) + CHR(13) + ;
+		'Datele nu au fost exportate !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF 
+lcBanca = UPPER(ALLTRIM(ThisForm.cboBanca.Value))
+LOCAL txtSir
+txtSir = "NUME BENEFICIAR" + CHR(9) + "BANCA BENEFICIAR" + CHR(9) + ;
+	"CONT BENEFICIAR" + CHR(9) + "SUMA BENEFICIAR"
+FPUTS(txtEroare, txtSir)
+SELECT FisBanca
+GO TOP 
+SCAN 
+	txtSir = ""
+	SCATTER FIELDS ctas, ctpcbk, Nume, Prenume, suma MEMVAR 
+	txtSir = UPPER(ALLTRIM(m.Nume)) + " " + UPPER(ALLTRIM(m.Prenume)) + CHR(9) + ;
+		ALLTRIM(lcBanca) + CHR(9) + ;
+		ALLTRIM(m.ctas) + CHR(9) + ;
+		ALLTRIM(STR(m.suma,15,0))
+	FPUTS(txtEroare, txtSir)
+ENDSCAN 
+FCLOSE(txtEroare)
+txtMesaj = 'Exportul s-a terminat cu succes !!!'
+MESSAGEBOX(txtMesaj, 64, 'TERMINAT !!!')
+ThisForm.cmdRenuntare.SetFocus
+ENDPROC
+PROCEDURE exp_bcr
+DODEFAULT()
+LOCAL txtFisier, txtEroare, Ok_Exec
+txtFisier = ALLTRIM(ThisForm.txtFisBRD.Value)
+Ok_Exec = .t.
+IF FILE(txtFisier)
+	txtMesaj = 'Fisierul exista deja !!!' + CHR(13) + CHR(13) + 'Suprascriu ?'
+	IF MESSAGEBOX(txtMesaj, 4+32, 'ATENTIE !!!') <> 6
+		RETURN 0
+	ENDIF 
+	Ok_Exec = .t.
+	TRY 
+		DELETE FILE (txtFisier)
+	CATCH
+		Ok_Exec = .f.
+	ENDTRY 
+	IF Ok_Exec = .f.
+		txtMesaj = 'Fisierul ' + txtFisier + ' este deschis !!!' + CHR(13) + ;
+			'Datele nu au fost exportate !!!'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+		RETURN 0
+	ENDIF 
+ENDIF 
+IF !Ok_Exec 
+	txtMesaj = 'Eroare la crearea fisierului ' + txtFisier + ' !!!' + CHR(13) + ;
+		'Verificati sa nu fie deschis de alta aplicatie...' + CHR(13) + CHR(13) + ;
+		'Datele nu au fost exportate !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF 
+LOCAL txtSir
+SELECT FisBanca
+GO TOP 
+Create Cursor _Exp(codois n(8),contap c(26),suma n(16,2),dbcr c(6),datval c(13),contpe c(12),marca c(4))
+m.codois=55050
+m.contap = Replicate("0",11)
+m.suma = thisform.txttotal.Value 
+m.dbcr = "C"
+m.datval = Dtos(Date())
+m.contpe = ""
+m.marca = "0" 
+Select _exp 
+Append Blank 
+Gather memo memvar 
+Select fisbanca
+SCAN 
+	Select _exp
+	m.contap = fisbanca.ctas 
+	m.suma = fisbanca.suma 
+	Append Blank 
+	Gather memo memvar 
+ENDSCAN 
+Select _exp
+
+Set Step On 
+
+Local aaa
+aaa = FullPath("fcard.dbf",JustPath(txtFisier))
+Copy To (txtFisier) type xls 
+Select _exp
+Copy To (aaa) type fox2x 
+
+
+txtMesaj = 'Exportul s-a terminat cu succes !!!'
+MESSAGEBOX(txtMesaj, 64, 'TERMINAT !!!')
+ThisForm.cmdRenuntare.SetFocus
+
+
+
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_soc')
+	USE Date_Soc IN 0 SHARED
+ENDIF 
+SELECT Date_Soc
+IF NOT USED('FisPers')
+	USE FisPers AGAIN IN 0 SHARED
+ENDIF 
+*SELECT * FROM Banci WHERE NOT EMPTY(ALLTRIM(Nume)) ORDER BY Nume INTO CURSOR cBanci 
+SELECT DISTINCT fp.Banca, b.iId, b.Nume_Exp, b.Cale_Exp, ALLTRIM(b.Cale_Exp) + ALLTRIM(b.Nume_Exp) as "Fis_Banca" ;
+	FROM FisPErs fp LEFT JOIN Banci b ON ALLTRIM(fp.Banca) == ALLTRIM(b.Nume) ;
+	WHERE NOT EMPTY(ALLTRIM(fp.Banca)) ;
+	ORDER BY fp.Banca ;
+	INTO CURSOR cBanci READWRITE 
+AAAA = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0")
+LL = PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0")
+AA = RIGHT(AAAA, 2)
+SELECT cBanci 
+REPLACE ALL Nume_Exp WITH TEXTMERGE(Nume_Exp)
+REPLACE ALL Fis_Banca WITH TEXTMERGE(Fis_Banca)
+GO TOP 
+BROWSE 
+*!*	SELECT DISTINCT Banca, SPACE(100) as 'Cale' FROM FisPers ;
+*!*		INTO CURSOR cBanci ;
+*!*		WHERE NOT EMPTY(ALLTRIM(Banca)) ;
+*!*		ORDER BY Banca READWRITE 
+*!*	SELECT cBanci
+*!*	GO TOP 
+*!*	SCAN 
+*!*		SCATTER FIELDS Banca MEMVAR 
+*!*		DO CASE 
+*!*			CASE LEFT(ALLTRIM(m.Banca),3) == "BRD"
+*!*				m.Cale = ALLTRIM(Date_Soc.FisBRD)
+*!*			CASE LEFT(ALLTRIM(m.Banca),3) == "ING"
+*!*				m.Cale = ALLTRIM(Date_Soc.FisING)
+*!*			OTHERWISE 
+*!*				m.Cale = ""
+*!*		ENDCASE 
+*!*		GATHER FIELDS Cale MEMVAR 
+*!*	ENDSCAN 
+	
+CREATE CURSOR FisBanca (Nume C(100), Prenume C(100), CNP N(13), SumaCard N(12,2))
+SELECT FisBanca
+
+
+SET ENGINEBEHAVIOR 70
+
+SELECT DISTINCT " " as cod,PADR(sursa_fin,30," ") as sursa_fin FROM fispers WHERE !EMPTY(sursa_fin) INTO CURSOR _surse READWRITE 
+
+SELECT _surse
+INDEX on sursa_fin TAG sursa_fin
+
+APPEND BLANK 
+replace cod WITH "*"
+replace sursa_fin WITH " TOATE SURSELE"
+
+
+
+
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.cboBanca.ListIndex = 1
+ThisForm.cboBanca.InteractiveChange 
+ThisForm.txtTotal.Value = 0
+
+Use struct In 0 alias hhh Again 
+Select DISTINCT Left(text,1) as lit from hhh into cursor aaa where parent<>"0_        "
+
+Select aaa
+Local bbb
+bbb= ""
+Scan 
+	bbb = bbb + Upper(aaa.lit)
+EndScan 
+thisform.text1.Value = bbb
+Use in aaa
+Use in hhh
+
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cBanci
+USE
+SELECT FisBanca
+USE 
+ENDPROC
+
+=== frmExport.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmExport.cmdExportBanca  [Buton]
+  props: Caption = "Export Fisier Banca" | Name = "cmdExportBanca"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE ThisForm.Banca = "BRD"
+		ThisForm.Exp_BRD()
+	CASE ThisForm.Banca = "ING"
+		ThisForm.Exp_ING()
+	CASE ThisForm.Banca = "BCR"
+		ThisForm.Exp_BCR()
+	OTHERWISE 
+		lcMesaj = "Neimplementat."
+		MESSAGEBOX(lcMesaj, 16, "")
+ENDCASE 
+ENDPROC
+
+=== frmExport.cmdRenuntare  [Buton]
+  props: Caption = "Iesire" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+thisform.release()
+
+ENDPROC
+
+=== frmExport.Eticheta3  [Eticheta]
+  props: Caption = "Director Fisier Banca" | Name = "Eticheta3"
+
+=== frmExport.txtFisBRD  [Text]
+  props: ControlSource = "" | Name = "txtFisBRD"
+
+=== frmExport.btnDirImport  [Buton]
+  props: Caption = "..." | Name = "btnDirImport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL txtFisier, txtMesaj
+txtMesaj = ''
+txtFisier = ALLTRIM(ThisForm.txtFisBRD.Value)
+If ThisForm.Banca = "BCR"
+	txtFisier = ALLTRIM(GETFILE('xls', 'Specificati calea pentru directorul bancii', 'Fisier Banca'))
+Else 
+	txtFisier = ALLTRIM(GETFILE('TXT', 'Specificati calea pentru directorul bancii', 'Fisier Banca'))
+EndIf 
+IF EMPTY(ALLTRIM(txtFisier))
+	RETURN 0
+ENDIF 
+SELECT Date_Soc
+DO CASE 
+	CASE ThisForm.Banca = "BRD"
+		REPLACE FisBRD WITH txtFisier
+		ThisForm.txtFisBRD.Value = txtFisier
+		SELECT cBanci
+		REPLACE Cale WITH txtFisier
+	CASE ThisForm.Banca = "ING"
+		REPLACE FisING WITH txtFisier
+		ThisForm.txtFisBRD.Value = txtFisier
+		SELECT cBanci
+		REPLACE Cale WITH txtFisier
+	CASE ThisForm.Banca = "BCR"
+		REPLACE FisBCR WITH txtFisier
+		ThisForm.txtFisBRD.Value = txtFisier
+		SELECT cBanci
+		REPLACE Cale WITH txtFisier
+	OTHERWISE 
+		ThisForm.txtFisBRD.Value = ""
+ENDCASE 
+ThisForm.txtFisBRD.Refresh 
+
+ENDPROC
+
+=== frmExport.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmExport.lblTitlu  [Eticheta]
+  props: Caption = "Export Salarii Banca" | Name = "lblTitlu"
+
+=== frmExport.Eticheta2  [Eticheta]
+  props: Caption = "Banca" | Name = "Eticheta2"
+
+=== frmExport.cboBanca  [Combo]
+  props: RowSourceType = 2 | RowSource = "cBanci.Banca" | ControlSource = "" | Name = "cboBanca"
+PROCEDURE InteractiveChange
+DODEFAULT()
+ThisForm.lblTitlu.Caption = 'Export Salarii Banca ' + ALLTRIM(This.Value)
+ThisForm.btnDirImport.Enabled = .f.
+ThisForm.txtFisBRD.Value = ALLTRIM(cBanci.Fis_Banca)
+*!*	DO CASE 
+*!*		CASE LEFT(ALLTRIM(This.Value),3) == "BRD"
+*!*			ThisForm.Banca = "BRD"
+*!*			ThisForm.txtFisBRD.Value = ALLTRIM(Date_Soc.FisBRD)
+*!*		CASE LEFT(ALLTRIM(This.Value),3) == "ING"
+*!*			ThisForm.Banca = "ING"
+*!*			ThisForm.txtFisBRD.Value = ALLTRIM(Date_Soc.FisING)
+*!*		CASE LEFT(ALLTRIM(This.Value),3) == "BCR"
+*!*			ThisForm.Banca = "BCR"
+*!*			ThisForm.txtFisBRD.Value = ALLTRIM(Date_Soc.FisBCR)
+*!*		OTHERWISE 
+*!*			ThisForm.Banca = ""
+*!*			ThisForm.txtFisBRD.Value = ""
+*!*			ThisForm.btnDirImport.Enabled = .f.
+*!*	ENDCASE 
+ThisForm.lblTitlu.Refresh 
+ENDPROC
+
+=== frmExport.cmdCalcul  [Buton]
+  props: Caption = "Calcul" | Name = "cmdCalcul"
+PROCEDURE Click
+DODEFAULT()
+LOCAL tmpValoare
+tmpValoare = 0
+SELECT FisBanca
+DELETE ALL 
+SELECT FisPers
+SELECT CNP, MIN(Nume) as "Nume", MIN(Prenume) as "PreNume", ;
+		MAX(NrCard) as "NrCard", SUM(SumaCard) as "SumaCard", ;
+		SUM(Prime) as "Prime", SUM(Prima2) as "Prima2", ;
+		MAX(Recalcul) as "Recalcul", ;
+		SUM(avans) as avans ,;
+		SUM(Old_SumaCard) as 'Old_SumaCard', SUM(Old_RestPlata) as 'Old_RestPlata' ;
+	FROM FisPers ;
+	WHERE ;
+		Left(denlocm,1)$thisform.text1.Value and ; 
+		IIF(_surse.cod="*",1=1,ALLTRIM(fispers.sursa_fin)=ALLTRIM(_surse.sursa_fin)) AND ;
+		(ALLTRIM(Banca) == ALLTRIM(ThisForm.cboBanca.Value) AND ;
+		NOT EMPTY(ALLTRIM(NrCard)) AND (IIF(MONTH(DDATAINCEPUT)=12 AND YEAR(DDATAINCEPUT)=2007,1=1,Activ = .t.))) ;
+	GROUP BY CNP ;
+	INTO CURSOR Tmp READWRITE 
+SELECT Tmp
+INDEX on ALLTRIM(Nume) + ALLTRIM(Prenume) TAG Nume ADDITIVE 
+GO TOP 
+SCAN
+	SCATTER FIELDS Nume, Prenume, NrCard, SumaCard, Prime, Prima2, ;
+		Recalcul, Old_SumaCard, Old_RestPlata,avans MEMVAR 
+	m.CTAS = m.NrCard
+	DO CASE 
+		CASE ThisForm.optSuma.Value = 1		&&	Salariul
+			m.Suma = m.SumaCard
+		CASE ThisForm.optSuma.Value = 2		&&	Prime
+			m.Suma = m.Prime
+		CASE ThisForm.optSuma.Value = 3		&&	Al 13-lea salariu
+			m.Suma = m.Prima2
+		CASE ThisForm.optSuma.Value = 4		&&	Diferente
+			IF m.Recalcul = .t.
+				m.Suma = m.SumaCard - m.Old_SumaCard
+			ELSE 
+				m.Suma = 0
+			ENDIF 
+		CASE ThisForm.optSuma.Value = 5		&&	Prima de stabilitate 
+			m.Suma = m.avans			
+		OTHERWISE 
+			m.Suma = 0
+	ENDCASE 
+	m.CNP = ALLTRIM(STR(Tmp.CNP,13))
+	IF m.Suma > 0
+		SELECT FisBanca
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	SELECT Tmp
+ENDSCAN 
+SELECT Tmp
+USE
+SELECT FisBanca
+SUM Suma TO tmpValoare
+GO TOP 
+ThisForm.txtTotal.Value = tmpValoare
+ThisForm.Refresh 
+ThisForm.cmdExportBanca.SetFocus
+ENDPROC
+
+=== frmExport.txtTotal  [Text]
+  props: ControlSource = "" | InputMask = "999,999,999,999,999.99" | Name = "txtTotal"
+
+=== frmExport.cmdExportEXCEL  [Buton]
+  props: Caption = "Export EXCEL" | Name = "cmdExportEXCEL"
+PROCEDURE Click
+DODEFAULT()
+LOCAL i, NrSheets
+LOCAL oExcel AS "excel.application"
+oExcel = CreateObject("excel.application")
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.Columns(1).ColumnWidth = 15
+oExcel.Columns(2).ColumnWidth = 20
+oExcel.Columns(3).ColumnWidth = 20
+oExcel.Columns(4).ColumnWidth = 20
+oExcel.Columns(5).ColumnWidth = 15
+oExcel.Activesheet.COLUMNS[5].COLUMNS.NumberFormat = "#,###"
+oExcel.Activesheet.COLUMNS[4].COLUMNS.NumberFormat = "#############"
+*!*	oExcel.Activesheet.Columns[1].HorizontalAlignment = -4108
+*!*	oExcel.Activesheet.Columns[2].HorizontalAlignment = -4108
+oExcel.Activesheet.Columns[5].HorizontalAlignment = -4152
+oExcel.Cells(1,1).Value = 'Cont - IBAN'
+*oExcel.Cells(1,2).Value = 'CTPCBK'
+oExcel.Cells(1,2).Value = 'NUME'
+oExcel.Cells(1,3).Value = 'PRENUME'
+oExcel.Cells(1,4).Value = 'CNP'
+oExcel.Cells(1,5).Value = 'SUMA'
+oExcel.Activesheet.Rows(1).Font.Bold = .T.
+oExcel.Cells(1,5).VerticalAlignment =  -4108
+oExcel.ActiveWorkbook.ActiveSheet.Name = 'Salarii_' + ThisForm.Banca
+oExcel.Visible=.T.
+SELECT FisBanca
+i = 1
+GO TOP 
+SCAN 
+	SCATTER FIELDS CTAS, CTPCBK, Nume, Prenume, CNP, Suma Memvar
+	i = i + 1
+	oExcel.Cells(i,1).Value = ALLTRIM(m.CTAS)
+	*oExcel.Cells(i,2).Value = ALLTRIM(m.CTPCBK)
+	oExcel.Cells(i,2).Value = ALLTRIM(m.NUME)
+	oExcel.Cells(i,3).Value = ALLTRIM(m.PRENUME)
+	oExcel.Cells(i,4).Value = ALLTRIM(m.CNP)
+	oExcel.Cells(i,5).Value = m.SUMA
+	oExcel.Cells(i,5).Activate
+ENDSCAN 
+oExcel.Cells(i+1,5).Value = 'TOTAL'
+IF i > 1
+	oExcel.Cells(i+1,5).Value = '=SUM(E2:E' + ALLTRIM(STR(i)) + ')'
+ELSE
+	oExcel.Cells(i+1,5).Value = 0
+ENDIF 
+oExcel.Activesheet.RANGE("A1:E" + ALLTRIM(STR(i+1))).COLUMNS.AUTOFIT()
+*oExcel.Activesheet.RANGE("A1:E" + ALLTRIM(STR(i+1))).BORDERS.LineStyle = 1
+
+oExcel.Cells(i+1,5).Activate
+ThisForm.cmdRenuntare.SetFocus
+RETURN 0
+
+
+LOCAL txtDirector, txtFisier
+LOCAL ok_fis
+ok_fis = .f.
+DO WHILE Ok_Fis = .f.
+	Ok_Fis = .t.
+	STORE '' TO txtDirector, txtFisier
+	txtDirector = GETDIR('', 'Directorul unde vreti sa slavati fisierul', 'Nume Director')
+	txtDirector = ADDBS(ALLTRIM(txtDirector))
+	IF EMPTY(txtDirector) = .t.
+		txtMesaj = 'Nu ati selectat nici un director...'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!')
+		RETURN 0
+	ENDIF 
+	txtFisier = 'Salarii_BRD'
+	txtFisier = INPUTBOX('Nume fisier', 'Nume Fisiser', txtFisier)
+	txtFisier = ALLTRIM(txtFisier)
+	IF EMPTY(txtFisier)
+		txtMesaj = 'Nu ati selectat nici un nume pentru fisier ...'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!')
+		RETURN 0
+	ENDIF 
+	IF FILE(txtDirector + txtFisier + '.XLS')
+		txtMesaj = 'Fisierul specificat exista deja !!!' + CHR(13) + CHR(13) + ;
+			'Suprascriu ?'
+		IF MESSAGEBOX(txtMesaj, 4+32, 'ATENTIE !!!') <> 6
+			Ok_Fis = .f.
+		ENDIF
+	ENDIF
+ENDDO
+SELECT FisBanca
+Ok_Fis = .t.
+TRY 
+	COPY TO (txtDirector + txtFisier) TYPE xls
+CATCH 
+	Ok_Fis = .f.
+ENDTRY
+IF ok_fis = .f.
+	txtMesaj = 'Eroare la scrierea fisierului...' + CHR(13) + ;
+		'Verificati sa nu fie deja deschis in EXCEL !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF 
+DECLARE INTEGER ShellExecute IN shell32.dll INTEGER, STRING,  ;
+        STRING, STRING, STRING, INTEGER
+caction = "open"
+shellexecute(0,caction,(txtDirector + txtFisier + '.XLS'),"","",1)
+ThisForm.cmdRenuntare.SetFocus
+ENDPROC
+
+=== frmExport.Grid1  [Tabel]
+  props: ColumnCount = 4 | RecordSource = "FisBanca" | Name = "Grid1"
+
+=== frmExport.Grid1.Column1.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== frmExport.Grid1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmExport.Grid1.Column2.Header1  [header]
+  props: Caption = "Prenume" | Name = "Header1"
+
+=== frmExport.Grid1.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmExport.Grid1.Column3.Header1  [header]
+  props: Caption = "Cont - IBAN" | Name = "Header1"
+
+=== frmExport.Grid1.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmExport.Grid1.Column5.Header1  [header]
+  props: Caption = "Suma Card" | Name = "Header1"
+
+=== frmExport.Grid1.Column5.Text1  [Text]
+  props: InputMask = "999,999,999,999.99" | Name = "Text1"
+
+=== frmExport.Combo2  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "_surse.sursa_fin" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== frmExport.Eticheta1  [Eticheta]
+  props: Caption = "Sursa finantare" | Name = "Eticheta1"
+
+=== frmExport.optSuma  [Butoaneradio]
+  props: Value = 1 | Name = "optSuma"
+
+=== frmExport.Eticheta4  [Eticheta]
+  props: Caption = "Filtru sectii" | Name = "Eticheta4"
+
+=== frmExport.Text1  [Text]
+  props: Value = "" | ControlSource = "" | Name = "Text1"

@@ -1,0 +1,872 @@
+### forms/rap_influentefinanciare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== rap_influentefinanciare  [forma]
+  props: Caption = "Raport - Influente financiare" | Name = "rap_influentefinanciare"
+PROCEDURE exportexcel
+Local llSuccess, lcMesajErr, lnNrSheets, lnNrCrt, lnNrMax, loRecno, lnSubTitlu, laSubTitlu, lcSubTitlu, lnNrInfluente, lnNrColoane, lcColoana, lcLiteraFinal, lcWaitWindow
+Local lnColStartSunTitlu, lnColStartCapTabel
+Local loExcel As "Excel.Application"
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcSubTitlu, lcLiteraFinal
+Store 0 To lnNrCrt, lnNrMax, lnSubTitlu, lnNrInfluente, lnNrColoane
+lcWaitWindow = "Export date in Excel." + Space(50) + Chr(13)
+Wait Window Nowait lcWaitWindow + "Operatii pregatitoare..."
+Dimension laSubTitlu[1]
+If llSuccess And Not Used("crsSumeInfluenteAngajati")
+	llSuccess = .F.
+	lcMesajErr = "Eroare interna - nu este pregatita lista cu sumele angajatilor"
+Endif
+If llSuccess
+	Use In Select("crsSumeInfluenteAngajatiXls")
+	Select * From crsSumeInfluenteAngajati Into Cursor crsSumeInfluenteAngajatiXls
+	If Not Used("crsSumeInfluenteAngajatiXls")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Try
+		loExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la initializarea Excel-ului (Probabil nu aveti excel-ul instalat)"
+	Endtry
+Endif
+If llSuccess
+	Select crsInfluenteFinanciare_Raport
+	Count To lnNrInfluente
+	Go Top
+	lnNrColoane = lnNrInfluente * 2 + 11
+
+	lnNrSheets = loExcel.SheetsInNewWorkBook
+	loExcel.SheetsInNewWorkBook = 1
+	loExcel.Workbooks.Add()
+	loExcel.SheetsInNewWorkBook = lnNrSheets
+	loExcel.ActiveWorkbook.ActiveSheet.Name = "Influente financiare angajati"
+	lcLiteraFinal = Alltrim(Transform(Nvl((loExcel.Rows(1).Columns(lnNrColoane).Address), "")))
+	lcLiteraFinal = Strtran(Strtran(lcLiteraFinal, "1", ""), "$", "")
+	loExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	loExcel.Range("A1:" + lcLiteraFinal + "1").MergeCells = .T.
+	loExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+	loExcel.Range("A2:" + lcLiteraFinal + "2").MergeCells = .T.
+	lcCodFiscal = Date_Soc.CodFiscal
+	lcCodFiscal = "Cod fiscal: " + Iif(Vartype(lcCodFiscal) = "C", Alltrim(lcCodFiscal), "-")
+	loExcel.Cells(3,1).Value = lcCodFiscal
+	loExcel.Range("A3:" + lcLiteraFinal + "3").MergeCells = .T.
+	loExcel.Cells(5,1).Value = "Influente financiare angajati"
+	loExcel.Cells(5,1).WrapText = .T.
+	loExcel.Cells(5,1).Font.Bold = .T.
+	loExcel.Range("A5:" + lcLiteraFinal + "5").MergeCells = .T.
+
+	lnCol = 6
+	lnColStartSubTitlu = lnCol
+	lnSubTitlu = Alines(laSubTitlu, Thisform.cSubTitlu, 1, Chr(13))
+	For lnI = 1 To lnSubTitlu
+		lnCol = lnCol + 1
+		loExcel.Cells(lnCol,1).Value = laSubTitlu[lnI]
+		loExcel.Range("A" + Alltrim(Str(lnCol)) + ":" + lcLiteraFinal + Alltrim(Str(lnCol))).MergeCells = .T.
+	Endfor
+	lnCol = lnCol + 1
+	lnColStartCapTabel = lnCol
+
+	loExcel.Cells(lnCol, 1) = "Nr. crt."
+	loExcel.Range("A" + Alltrim(Str(lnCol)) + ":A" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 2) = "Marca"
+	loExcel.Range("B" + Alltrim(Str(lnCol)) + ":B" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 3) = "Nume si prenume"
+	loExcel.Range("C" + Alltrim(Str(lnCol)) + ":C" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 4) = "CNP"
+	loExcel.Range("D" + Alltrim(Str(lnCol)) + ":D" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 5) = "Data angajare"
+	loExcel.Range("E" + Alltrim(Str(lnCol)) + ":E" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 6) = "Gradatie"
+	loExcel.Range("F" + Alltrim(Str(lnCol)) + ":F" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 7) = "Grad"
+	loExcel.Range("G" + Alltrim(Str(lnCol)) + ":G" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 8) = "Norma"
+	loExcel.Range("H" + Alltrim(Str(lnCol)) + ":H" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 9) = "Sectie"
+	loExcel.Range("I" + Alltrim(Str(lnCol)) + ":I" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 10) = "Functie"
+	loExcel.Range("J" + Alltrim(Str(lnCol)) + ":J" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	loExcel.Cells(lnCol, 11) = "Salariu luna curenta"
+	loExcel.Range("K" + Alltrim(Str(lnCol)) + ":K" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	lnColoanaCurent = 10
+	Select crsInfluenteFinanciare_Raport
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Presc = Alltrim(Transform(Nvl(loRecno.Presc, "")))
+		loRecno.Presc = Iif(Empty(loRecno.Presc), "Influenta " + Alltrim(Str(Nvl(loRecno.iId, 0))), loRecno.Presc)
+		lnColoanaCurent = lnColoanaCurent + 2
+		lcLiteraCurent = Alltrim(Transform(Nvl((loExcel.Rows(1).Columns(lnColoanaCurent).Address), "")))
+		lcLiteraCurent = Strtran(Strtran(lcLiteraCurent, "1", ""), "$", "")
+		lcLiteraNext = Alltrim(Transform(Nvl((loExcel.Rows(1).Columns(lnColoanaCurent + 1).Address), "")))
+		lcLiteraNext = Strtran(Strtran(lcLiteraNext, "1", ""), "$", "")
+		loExcel.Cells(lnCol, lnColoanaCurent) = loRecno.Presc
+		loExcel.Range(lcLiteraCurent + Alltrim(Str(lnCol)) + ":" + lcLiteraNext + Alltrim(Str(lnCol))).MergeCells = .T.
+		loExcel.Cells(lnCol + 1, lnColoanaCurent) = "Suma angajat"
+		loExcel.Cells(lnCol + 1, lnColoanaCurent + 1) = "Influenta"
+		Select crsInfluenteFinanciare_Raport
+	Endscan
+Endif
+If llSuccess
+	lnColStart = lnCol
+	lnCol = lnCol + 1
+	lnNrCrt = 0
+	Select crsSumeInfluenteAngajatiXls
+	Count To lnNrMax
+	Go Top
+	Scan
+		lnNrCrt = lnNrCrt + 1
+		lnCol = lnCol + 1
+		Wait Window Nowait lcWaitWindow + "Export lista angajati..." + Chr(13) + "Procesez - " + Alltrim(Str(lnNrCrt / lnNrMax * 100)) + "%"
+		Scatter Name loRecno
+		loExcel.Cells(lnCol, 1) = Alltrim(Str(lnNrCrt, 10, 0))
+		loExcel.Cells(lnCol, 2) = Alltrim(Str(loRecno.Marca))
+		loExcel.Cells(lnCol, 3) = Alltrim(loRecno.NumePrenume)
+		loExcel.Cells(lnCol, 4) = Alltrim(loRecno.Cnp)
+		loExcel.Cells(lnCol, 5) = Dtoc(loRecno.DataAng)
+		loExcel.Cells(lnCol, 6) = Alltrim(Str(loRecno.Gradatie))
+		loExcel.Cells(lnCol, 7) = Alltrim(Str(loRecno.Grad))
+		loExcel.Cells(lnCol, 8) = Alltrim(Str(loRecno.Norma, 3, 1))
+		loExcel.Cells(lnCol, 9) = Alltrim(loRecno.Sectie)
+		loExcel.Cells(lnCol, 10) = Alltrim(loRecno.Functie)
+		loExcel.Cells(lnCol, 11) = Alltrim(Strtran(Str(loRecno.Suma_Lc, 13, 2), ",", "."))
+		lnNrColoana = 10
+		Select crsInfluenteFinanciare_Raport
+		Go Top
+		Scan
+			Scatter Name loInfluenta
+			lnNrColoana = lnNrColoana + 2
+			lcColoana = "loRecno.Suma_If_" + Alltrim(Str(loInfluenta.iId))
+			loExcel.Cells(lnCol, lnNrColoana) = Alltrim(Strtran(Str(&lcColoana, 13, 2), ",", "."))
+			lcColoana = "loRecno.Diferenta_If_" + Alltrim(Str(loInfluenta.iId))
+			loExcel.Cells(lnCol, lnNrColoana + 1) = Alltrim(Strtran(Str(&lcColoana, 13, 2), ",", "."))
+			lcComanda = ""
+			Select crsInfluenteFinanciare_Raport
+		Endscan
+		Select crsSumeInfluenteAngajatiXls
+	Endscan
+	Wait Window Nowait lcWaitWindow + "Formatez fisier rezultat..."
+	loExcel.Columns(1).NumberFormat = '#,##0'
+	loExcel.Columns(2).NumberFormat = '##0'
+	loExcel.Columns(4).NumberFormat = '#############'
+	loExcel.Columns(4).HorizontalAlignment = 3
+	loExcel.Columns(5).HorizontalAlignment = 3
+	loExcel.Columns(6).NumberFormat = '##0'
+	loExcel.Columns(6).HorizontalAlignment = 4
+	loExcel.Columns(7).NumberFormat = '##0'
+	loExcel.Columns(7).HorizontalAlignment = 4
+	loExcel.Columns(8).NumberFormat = '#,##0.0'
+	loExcel.Columns(8).HorizontalAlignment = 4
+	For lnI = 11 To lnNrColoane
+		loExcel.Columns(lnI).NumberFormat = '#,##0'
+		loExcel.Columns(lnI).HorizontalAlignment = 4
+	Endfor
+	loExcel.Cells(5, 1).HorizontalAlignment = 3
+	For lnI = 1 To lnNrColoane
+		loExcel.Cells(lnColStartCapTabel, lnI).HorizontalAlignment = 3
+		loExcel.Cells(lnColStartCapTabel + 1, lnI).HorizontalAlignment = 3
+		loExcel.Cells(lnColStartCapTabel, lnI).Font.Bold = .T.
+		loExcel.Cells(lnColStartCapTabel + 1, lnI).Font.Bold = .T.
+		loExcel.Cells(lnColStartCapTabel, lnI).WrapText = .T.
+		loExcel.Cells(lnColStartCapTabel + 1, lnI).WrapText = .T.
+	Endfor
+
+	loExcel.ActiveSheet.Range("A1:" + lcLiteraFinal + Alltrim(Str(lnCol))).VerticalAlignment = 2
+	loExcel.ActiveSheet.Range("A" + Alltrim(Str(lnColStart)) + ":" + lcLiteraFinal + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	loExcel.Columns.AutoFit()
+	loExcel.Rows.AutoFit()
+	Wait Clear
+
+	loExcel.Visible=.T.
+	loExcel.Cells(1,1).Activate
+	loExcel.WindowState = -4140
+	loExcel.WindowState = -4137
+Endif
+Use In Select("crsSumeInfluenteAngajatiXls")
+Wait Clear
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata_salbrut2
+Local llSuccess, lcMesajErr, lcFiltru, lcOrdine, lcComanda, lcSectii, lnNrCrt, lnNrMax, lcSubTitlu, lcWaitWindow, lcConditie
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcFiltru, lcOrdine, lcComanda, lcSectii, lcWaitWindow, lcSubTitlu
+Store 0 To lnNrCrt, lnNrMax
+lcWaitWindow = "Generare sume influente financiare." + Chr(13)
+Wait Window Nowait lcWaitWindow + "Operatii pregatitoare..."
+lcSectii = Alltrim(Transform(Nvl(Thisform.txtFilele.Value, "")))
+If llSuccess
+	Use In Select("crsInfluenteFinanciare_Raport")
+	Select ifl.iId, ifl.Denumire, ifl.Explicatii, ifl.Presc, ifl.nAnul, ifl.nLuna, ifl.Raportat, ifl.Ordine ;
+		From InfluenteFinanciare ifl ;
+		Where ifl.Raportat = 1 ;
+		Order By ifl.Ordine Desc, ifl.iId Desc ;
+		Into Cursor crsInfluenteFinanciare_Raport
+	If Not Used("crsInfluenteFinanciare_Raport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Do Case
+		Case Alltrim(Transform(Nvl(Thisform.cboOrdineAfisareAngajati.Value, ""))) == "OrdineNumePrenume"
+			lcOrdine = "fp.Nume, fp.Prenume, fp.Marca"
+		Case Alltrim(Transform(Nvl(Thisform.cboOrdineAfisareAngajati.Value, ""))) == "OrdineMarca"
+			lcOrdine = "fp.Marca"
+		Otherwise
+			lcOrdine = "fp.Ordine, fp.Marca"
+	Endcase
+	Use In Select("crsSumeInfluenteAngajati")
+	lcComanda = "Create Cursor crsSumeInfluenteAngajati (iId I(4) Autoinc, Marca I(4), NumePrenume C(150), Cnp C(25), DataAng D(8), Grad I(4), Gradatie I(4), Norma N(5, 1), " + ;
+		"Sectie C(150), Functie C(150), Suma_lc N(13, 2)"
+	Select crsInfluenteFinanciare_Raport
+	Go Top
+	Scan
+		lnInfluentaId = Nvl(crsInfluenteFinanciare_Raport.iId, 0)
+		If lnInfluentaId # 0
+			lcComanda = lcComanda + ", " + Thisform.cDenumireRanduriSume + Alltrim(Str(lnInfluentaId)) + " N(13, 2), " + ;
+				ThisForm.cDenumireRanduriDiferenta + Alltrim(Str(lnInfluentaId)) + " N(13, 2)"
+		Endif
+		Select crsInfluenteFinanciare_Raport
+	Endscan
+Endif
+If llSuccess
+	lcComanda = lcComanda + ")"
+	Try
+		&lcComanda
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la generarea fisierului raport !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+Endif
+If llSuccess And Not Used("crsSumeInfluenteAngajati")
+	llSuccess = .F.
+	lcMesajErr = "Eroare la accesarea fisierului pentru raport."
+Endif
+If llSuccess
+	lcFiltru = "Where ((fp.Activ)"
+	lcFiltru = lcFiltru + " And (Occurs(Left(Upper(Alltrim(fp.DenLocM)), 1), '" + lcSectii + "') > 0)"
+	lcSubTitlu = "Luna raport: " + Alltrim(Transform(Nvl(Thisform.txtLuna.Value, "")))
+	Do Case
+		Case Len(lcSectii) = 1
+			lcSubTitlu = lcSubTitlu + Chr(13) + "Fila: " + lcSectii
+		Otherwise
+			lcSubTitlu = lcSubTitlu + Chr(13) + "Filele: " + lcSectii
+	Endcase
+	lcConditie = Alltrim(Transform(Nvl(Thisform.cboFaraSectieGarzi.Value, "")))
+	If Not Empty(lcConditie)
+		lcFiltru = lcFiltru + " And (Not ALLTRIM(fp.DenLocM) == '" + lcConditie + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Fara o sectie: " + Alltrim(Transform(Nvl(Thisform.cboFaraSectieGarzi.DisplayValue, "")))
+	Endif
+	lcFiltru = lcFiltru + ")"
+	Use In Select("crsFisPers")
+	Select fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, Alltrim(Str(fp.Cnp, 13, 0)) As Cnp, fp.DataContractM As DataAng, ;
+			Nvl(Gradatii.nGradatie, 00) As Gradatie, Nvl(Grade.nGrad, 00) As Grad, Iif(fp.Sal_8_Ore, 1.0, 0.5) As Norma, fp.DenLocM As Sectie, fp.FuncAng As Functie, fp.VenitBrut As Suma_Lc ;
+		From FisPers fp ;
+			Left Join Functii fc On fp.FuncAng == fc.Denumire ;
+			Left Join Grade On fp.GradId = Grade.iId ;
+			Left Join Gradatii On fp.GradatieId = Gradatii.iId ;
+		&lcFiltru ;
+		Order By &lcOrdine ;
+		Into Cursor crsFisPers
+	If Not Used("crsFisPers")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSumeInfluenteAngajati
+	Append From Dbf("crsFisPers")
+	Go Top
+Endif
+If llSuccess
+	Select crsSumeInfluenteAngajati
+	Count To lnNrMax
+	lnNrCrt = 0
+	Go Top
+	Scan
+		lnNrCrt = lnNrCrt + 1
+		Wait Window Nowait lcWaitWindow + "Generare sume angajati." + Chr(13) + "Procesez - " + Alltrim(Str(lnNrCrt / lnNrMax * 100)) + "%"
+		lnMarca = crsSumeInfluenteAngajati.Marca
+		lnSumaLc = crsSumeInfluenteAngajati.Suma_Lc
+		lnRecno = Recno("crsSumeInfluenteAngajati")
+		Select crsInfluenteFinanciare_Raport
+		Go Top
+		Scan
+			lnInfluentaId = crsInfluenteFinanciare_Raport.iId
+			lnSumaCurent = 0
+			Select InfluenteFinanciare_SumeAngajati
+			Go Top
+			Locate For Marca = lnMarca And AntetId = lnInfluentaId
+			If Found()
+				lnSumaCurent = Nvl(InfluenteFinanciare_SumeAngajati.Brut2, 0)
+			Endif
+			lcComanda = "Update crsSumeInfluenteAngajati Set " + Thisform.cDenumireRanduriSume + Alltrim(Str(lnInfluentaId)) + " = " + ;
+				Strtran(Alltrim(Str(lnSumaCurent, 13, 2)), ",", ".") + " Where Marca = " + Alltrim(Str(lnMarca))
+			Try
+				&lcComanda
+			Catch
+			Endtry
+			lcComanda = "Update crsSumeInfluenteAngajati Set " + Thisform.cDenumireRanduriDiferenta + Alltrim(Str(lnInfluentaId)) + " = " + ;
+				Strtran(Alltrim(Str(lnSumaLc - lnSumaCurent, 13, 2)), ",", ".") + " Where Marca = " + Alltrim(Str(lnMarca))
+			Try
+				&lcComanda
+			Catch
+			Endtry
+			Select crsInfluenteFinanciare_Raport
+		Endscan
+		Select crsSumeInfluenteAngajati
+		Go Record lnRecno
+	Endscan
+Endif
+Wait Clear
+Thisform.cSubTitlu = lcSubTitlu
+
+Use In Select("crsFisPers")
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata_salbaza
+Local llSuccess, lcMesajErr, lcFiltru, lcOrdine, lcComanda, lcSectii, lnNrCrt, lnNrMax, lcSubTitlu, lcWaitWindow, lcConditie
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcFiltru, lcOrdine, lcComanda, lcSectii, lcWaitWindow, lcSubTitlu
+Store 0 To lnNrCrt, lnNrMax
+lcWaitWindow = "Generare sume influente financiare." + Chr(13)
+Wait Window Nowait lcWaitWindow + "Operatii pregatitoare..."
+lcSectii = Alltrim(Transform(Nvl(Thisform.txtFilele.Value, "")))
+If llSuccess
+	Use In Select("crsInfluenteFinanciare_Raport")
+	Select ifl.iId, ifl.Denumire, ifl.Explicatii, ifl.Presc, ifl.nAnul, ifl.nLuna, ifl.Raportat, ifl.Ordine ;
+		From InfluenteFinanciare ifl ;
+		Order By ifl.Ordine Desc, ifl.iId Desc ;
+		Into Cursor crsInfluenteFinanciare_Raport
+	If Not Used("crsInfluenteFinanciare_Raport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Do Case
+		Case Alltrim(Transform(Nvl(Thisform.cboOrdineAfisareAngajati.Value, ""))) == "OrdineNumePrenume"
+			lcOrdine = "fp.Nume, fp.Prenume, fp.Marca"
+		Case Alltrim(Transform(Nvl(Thisform.cboOrdineAfisareAngajati.Value, ""))) == "OrdineMarca"
+			lcOrdine = "fp.Marca"
+		Otherwise
+			lcOrdine = "fp.Ordine, fp.Marca"
+	Endcase
+	Use In Select("crsSumeInfluenteAngajati")
+	lcComanda = "Create Cursor crsSumeInfluenteAngajati (iId I(4) Autoinc, Marca I(4), NumePrenume C(150), Cnp C(25), DataAng D(8), Grad I(4), Gradatie I(4), Norma N(5, 1), " + ;
+		"Sectie C(150), Functie C(150), Suma_Lc N(13, 2)"
+	Select crsInfluenteFinanciare_Raport
+	Go Top
+	Scan
+		lnInfluentaId = Nvl(crsInfluenteFinanciare_Raport.iId, 0)
+		If lnInfluentaId # 0
+			lcComanda = lcComanda + ", " + Thisform.cDenumireRanduriSume + Alltrim(Str(lnInfluentaId)) + " N(13, 2), " + ;
+				ThisForm.cDenumireRanduriDiferenta + Alltrim(Str(lnInfluentaId)) + " N(13, 2)"
+		Endif
+		Select crsInfluenteFinanciare_Raport
+	Endscan
+Endif
+If llSuccess
+	lcComanda = lcComanda + ")"
+	Try
+		&lcComanda
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la generarea fisierului raport !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+Endif
+If llSuccess And Not Used("crsSumeInfluenteAngajati")
+	llSuccess = .F.
+	lcMesajErr = "Eroare la accesarea fisierului pentru raport."
+Endif
+If llSuccess
+	lcFiltru = "Where ((fp.Activ)"
+	lcFiltru = lcFiltru + " And (Occurs(Left(Upper(Alltrim(fp.DenLocM)), 1), '" + lcSectii + "') > 0)"
+	lcSubTitlu = "Luna raport: " + Alltrim(Transform(Nvl(Thisform.txtLuna.Value, "")))
+	Do Case
+		Case Len(lcSectii) = 1
+			lcSubTitlu = lcSubTitlu + Chr(13) + "Fila: " + lcSectii
+		Otherwise
+			lcSubTitlu = lcSubTitlu + Chr(13) + "Filele: " + lcSectii
+	Endcase
+	lcConditie = Alltrim(Transform(Nvl(Thisform.cboFaraSectieGarzi.Value, "")))
+	If Not Empty(lcConditie)
+		lcFiltru = lcFiltru + " And (Not ALLTRIM(fp.DenLocM) == '" + lcConditie + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Fara o sectie: " + Alltrim(Transform(Nvl(Thisform.cboFaraSectieGarzi.DisplayValue, "")))
+	Endif
+	lcFiltru = lcFiltru + ")"
+	Use In Select("crsFisPers")
+	Select fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, Alltrim(Str(fp.Cnp, 13, 0)) As Cnp, fp.DataContractM As DataAng, ;
+			Nvl(Gradatii.nGradatie, 00) As Gradatie, Nvl(Grade.nGrad, 00) As Grad, Iif(fp.Sal_8_Ore, 1.0, 0.5) As Norma, fp.DenLocM As Sectie, fp.FuncAng As Functie, fp.VenitBrut As Suma_Lc ;
+		From FisPers fp ;
+			Left Join Functii fc On fp.FuncAng == fc.Denumire ;
+			Left Join Grade On fp.GradId = Grade.iId ;
+			Left Join Gradatii On fp.GradatieId = Gradatii.iId ;
+		&lcFiltru ;
+		Order By &lcOrdine ;
+		Into Cursor crsFisPers
+	If Not Used("crsFisPers")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSumeInfluenteAngajati
+	Append From Dbf("crsFisPers")
+	Go Top
+Endif
+If llSuccess
+	Select crsSumeInfluenteAngajati
+	Count To lnNrMax
+	lnNrCrt = 0
+	Go Top
+	Scan
+		lnNrCrt = lnNrCrt + 1
+		Wait Window Nowait lcWaitWindow + "Generare sume angajati." + Chr(13) + "Procesez - " + Alltrim(Str(lnNrCrt / lnNrMax * 100)) + "%"
+		lnMarca = crsSumeInfluenteAngajati.Marca
+		lnSumaLc = crsSumeInfluenteAngajati.Suma_Lc
+		lnRecno = Recno("crsSumeInfluenteAngajati")
+		Select crsInfluenteFinanciare_Raport
+		Go Top
+		Scan
+			lnInfluentaId = crsInfluenteFinanciare_Raport.iId
+			lnSumaCurent = 0
+			Select InfluenteFinanciare_SumeAngajati
+			Go Top
+			Locate For Marca = lnMarca And AntetId = lnInfluentaId
+			If Found()
+				lnSumaCurent = Nvl(InfluenteFinanciare_SumeAngajati.SalbazaZl, 0)
+			Endif
+			lcComanda = "Update crsSumeInfluenteAngajati Set " + Thisform.cDenumireRanduriSume + Alltrim(Str(lnInfluentaId)) + " = " + ;
+				Strtran(Alltrim(Str(lnSumaCurent, 13, 2)), ",", ".") + " Where Marca = " + Alltrim(Str(lnMarca))
+			Try
+				&lcComanda
+			Catch
+			Endtry
+			lcComanda = "Update crsSumeInfluenteAngajati Set " + Thisform.cDenumireRanduriDiferenta + Alltrim(Str(lnInfluentaId)) + " = " + ;
+				Strtran(Alltrim(Str(lnSumaLc - lnSumaCurent, 13, 2)), ",", ".") + " Where Marca = " + Alltrim(Str(lnMarca))
+			Try
+				&lcComanda
+			Catch
+			Endtry
+			Select crsInfluenteFinanciare_Raport
+		Endscan
+		Select crsSumeInfluenteAngajati
+		Go Record lnRecno
+	Endscan
+Endif
+Wait Clear
+Thisform.cSubTitlu = lcSubTitlu
+
+Use In Select("crsFisPers")
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.cDenumireRanduriDiferenta = "Diferenta_If_"
+Thisform.cDenumireRanduriSume = "Suma_If_"
+Thisform.cDenumireRanduriSumeLunaPrecedenta = "SumaAnt_If_"
+If llSuccess
+	Use In Select("crsOrdineAfisareAngajati")
+	Create Cursor crsOrdineAfisareAngajati (iId I(4) Autoinc, cId C(75), Denumire C(150))
+	If Not Used("crsOrdineAfisareAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsOrdineAfisareAngajati
+	Insert Into crsOrdineAfisareAngajati (cId, Denumire) Values ("OrdineStatePlata", "Ordine state plata")
+	Insert Into crsOrdineAfisareAngajati (cId, Denumire) Values ("OrdineNumePrenume", "Nume si prenume angajat")
+	Insert Into crsOrdineAfisareAngajati (cId, Denumire) Values ("OrdineMarca", "Marca angajat")
+	Go Top
+Endif
+If llSuccess
+	Use In Select("crsSectiiUnitate")
+	Select Text As Denumire, Text As cId From Struct Order By Ordine Into Cursor crsSectiiUnitate
+	If Not Used("crsSectiiUnitate")
+		llSuccess = .F.
+	Endif
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lcFileleParam, lcSectieGarziCod, lcSectieGarzi
+llSuccess = DoDefault()
+
+Store "" To lcFileleParam, lcSectieGarziCod, lcSectieGarzi
+If llSuccess
+	lcSectieGarziCod = Get_Setare_Id(99)
+	lcSectieGarziCod = Alltrim(Transform(Nvl(lcSectieGarziCod, "")))
+	If Not Empty(lcSectieGarziCod)
+		Use In Select("crsSectieGarziExterioare")
+		Select * From crsSectiiUnitate Where Left(Alltrim(Denumire), Len(lcSectieGarziCod)) == lcSectieGarziCod Into Cursor crsSectieGarziExterioare
+		If Used("crsSectieGarziExterioare")
+			lcSectieGarzi = Alltrim(Transform(Nvl(crsSectieGarziExterioare.Denumire, "")))
+		Endif
+		Use In Select("crsSectieGarziExterioare")
+	Endif
+Endif
+If llSuccess
+	Thisform.cboOrdineAfisareAngajati.RowSource = "Alltrim(crsOrdineAfisareAngajati.Denumire), cId"
+	Thisform.cboFaraSectieGarzi.RowSource = "Alltrim(crsSectiiUnitate.Denumire), cId"
+	Thisform.cboOrdineAfisareAngajati.Value = "OrdineStatePlata"
+	Thisform.cboFaraSectieGarzi.Value = lcSectieGarzi
+
+	Thisform.txtLuna.Value = LunaCuv(dDataInceput) + " " + Alltrim(Str(Year(dDataInceput)))
+	Try
+		lcFileleParam = Get_Setare_Id(143)
+	Catch
+	Endtry
+	lcFileleParam = Iif(Vartype(lcFileleParam) = "C", Alltrim(lcFileleParam), "")
+	If Not Empty(lcFileleParam)
+		Thisform.txtFilele.Value = lcFileleParam
+	Else
+		Thisform.cmdToateFilele.Click()
+	Endif
+	Thisform.cmdExcel.SetFocus()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsOrdineAfisareAngajati")
+Use In Select("crsSectiiUnitate")
+Use In Select("crsSumeInfluenteAngajati")
+Use In Select("crsInfluenteFinanciare_Raport")
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcMesajErr, lcFiltru, lcOrdine, lcComanda, lcSectii, lnNrCrt, lnNrMax, lcSubTitlu, lcWaitWindow, lcConditie, lnLuna, lnAnul, lcAliasLunaAnt
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcFiltru, lcOrdine, lcComanda, lcSectii, lcWaitWindow, lcSubTitlu
+Store 0 To lnNrCrt, lnNrMax, lnLuna, lnAnul
+lcWaitWindow = "Generare sume influente financiare." + Chr(13)
+Wait Window Nowait lcWaitWindow + "Operatii pregatitoare..."
+lcSectii = Alltrim(Transform(Nvl(Thisform.txtFilele.Value, "")))
+If llSuccess
+	Use In Select("crsInfluenteFinanciare_Raport")
+	Select ifl.iId, ifl.Denumire, ifl.Explicatii, ifl.Presc, ifl.nAnul, ifl.nLuna, ifl.nAnulCmp, ifl.nLunaCmp, ifl.Raportat, ifl.Ordine ;
+		From InfluenteFinanciare ifl ;
+		Where ifl.Raportat = 1 ;
+		Order By ifl.Ordine Desc, ifl.iId Desc ;
+		Into Cursor crsInfluenteFinanciare_Raport
+	If Not Used("crsInfluenteFinanciare_Raport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Do Case
+		Case Alltrim(Transform(Nvl(Thisform.cboOrdineAfisareAngajati.Value, ""))) == "OrdineNumePrenume"
+			lcOrdine = "fp.Nume, fp.Prenume, fp.Marca"
+		Case Alltrim(Transform(Nvl(Thisform.cboOrdineAfisareAngajati.Value, ""))) == "OrdineMarca"
+			lcOrdine = "fp.Marca"
+		Otherwise
+			lcOrdine = "fp.Ordine, fp.Marca"
+	Endcase
+	Use In Select("crsSumeInfluenteAngajati")
+	lcComanda = "Create Cursor crsSumeInfluenteAngajati (iId I(4) Autoinc, Marca I(4), NumePrenume C(150), Cnp C(25), DataAng D(8), Grad I(4), Gradatie I(4), Norma N(5, 1), " + ;
+		"Sectie C(150), Functie C(150), Suma_Lc N(13, 2)"
+	Select crsInfluenteFinanciare_Raport
+	Go Top
+	Scan
+		lnInfluentaId = Nvl(crsInfluenteFinanciare_Raport.iId, 0)
+		If lnInfluentaId # 0
+			lcComanda = lcComanda + ", " + Thisform.cDenumireRanduriSume + Alltrim(Str(lnInfluentaId)) + " N(13, 2), " + ;
+				ThisForm.cDenumireRanduriSumeLunaPrecedenta + Alltrim(Str(lnInfluentaId)) + " N(13, 2), " + ;
+				ThisForm.cDenumireRanduriDiferenta + Alltrim(Str(lnInfluentaId)) + " N(13, 2)"
+		Endif
+		Select crsInfluenteFinanciare_Raport
+	Endscan
+Endif
+If llSuccess
+	lcComanda = lcComanda + ")"
+	Try
+		&lcComanda
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la generarea fisierului raport !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+Endif
+If llSuccess And Not Used("crsSumeInfluenteAngajati")
+	llSuccess = .F.
+	lcMesajErr = "Eroare la accesarea fisierului pentru raport."
+Endif
+If llSuccess
+	lcFiltru = "Where ((fp.Activ)"
+	lcFiltru = lcFiltru + " And (Occurs(Left(Upper(Alltrim(fp.DenLocM)), 1), '" + lcSectii + "') > 0)"
+	lcSubTitlu = "Luna raport: " + Alltrim(Transform(Nvl(Thisform.txtLuna.Value, "")))
+	Do Case
+		Case Len(lcSectii) = 1
+			lcSubTitlu = lcSubTitlu + Chr(13) + "Fila: " + lcSectii
+		Otherwise
+			lcSubTitlu = lcSubTitlu + Chr(13) + "Filele: " + lcSectii
+	Endcase
+	lcConditie = Alltrim(Transform(Nvl(Thisform.cboFaraSectieGarzi.Value, "")))
+	If Not Empty(lcConditie)
+		lcFiltru = lcFiltru + " And (Not ALLTRIM(fp.DenLocM) == '" + lcConditie + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Fara o sectie: " + Alltrim(Transform(Nvl(Thisform.cboFaraSectieGarzi.DisplayValue, "")))
+	Endif
+	lcFiltru = lcFiltru + ")"
+	Use In Select("crsFisPers")
+	Select fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, Alltrim(Str(fp.Cnp, 13, 0)) As Cnp, fp.DataContractM As DataAng, ;
+			Nvl(Gradatii.nGradatie, 00) As Gradatie, Nvl(Grade.nGrad, 00) As Grad, Iif(fp.Sal_8_Ore, 1.0, 0.5) As Norma, fp.DenLocM As Sectie, fp.FuncAng As Functie, fp.VenitBrut As Suma_Lc ;
+		From FisPers fp ;
+			Left Join Functii fc On fp.FuncAng == fc.Denumire ;
+			Left Join Grade On fp.GradId = Grade.iId ;
+			Left Join Gradatii On fp.GradatieId = Gradatii.iId ;
+		&lcFiltru ;
+		Order By &lcOrdine ;
+		Into Cursor crsFisPers
+	If Not Used("crsFisPers")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSumeInfluenteAngajati
+	Append From Dbf("crsFisPers")
+	Go Top
+Endif
+If llSuccess
+	Select crsInfluenteFinanciare_Raport
+	Go Top
+	Scan For llSuccess
+		lnInfluentaId = crsInfluenteFinanciare_Raport.iId
+		lnAnul = crsInfluenteFinanciare_Raport.nAnulCmp
+		lnLuna = crsInfluenteFinanciare_Raport.nLunaCmp
+		lcAliasLunaAnt = "crsFisPersIst_" + Alltrim(Str(lnInfluentaId))
+		Use In Select(lcAliasLunaAnt)
+		GetSalariiAngajatiIstoric(lnAnul, lnLuna, "SalBazaZl SalBazaZl", lcAliasLunaAnt, 0)
+		If Not Used(lcAliasLunaAnt)
+			llSuccess = .F.
+			lcMesajErr = "Eroare la generarea sumelor angajtilor din istoric (" + Padl(Alltrim(Str(lnLuna)), 2, "0") + "-" + Padl(Alltrim(Str(lnAnul)), 4, "0") + ") !!!" + Chr(13) + Chr(13) + oApp.MesajEroare
+		Endif
+		Select crsInfluenteFinanciare_Raport
+	Endscan
+Endif
+If llSuccess
+	Select crsSumeInfluenteAngajati
+	Count To lnNrMax
+	lnNrCrt = 0
+	Go Top
+	Scan
+		lnNrCrt = lnNrCrt + 1
+		Wait Window Nowait lcWaitWindow + "Generare sume angajati." + Chr(13) + "Procesez - " + Alltrim(Str(lnNrCrt / lnNrMax * 100)) + "%"
+		lnMarca = crsSumeInfluenteAngajati.Marca
+		lnSumaLc = crsSumeInfluenteAngajati.Suma_Lc
+		lnRecno = Recno("crsSumeInfluenteAngajati")
+		Select crsInfluenteFinanciare_Raport
+		Go Top
+		Scan
+			lnInfluentaId = crsInfluenteFinanciare_Raport.iId
+			lnSumaCurent = 0
+			lnSumaLunaAnt = 0
+			lcAliasLunaAnt = "crsFisPersIst_" + Alltrim(Str(lnInfluentaId))
+			If Used(lcAliasLunaAnt)
+				Select (lcAliasLunaAnt)
+				Go Top
+				Locate For Marca = lnMarca
+				If Found()
+					lnSumaLunaAnt = Nvl(Evaluate(lcAliasLunaAnt + ".SalBazaZl"), 0)
+				Endif
+			Endif
+			Select InfluenteFinanciare_SumeAngajati
+			Go Top
+			Locate For Marca = lnMarca And AntetId = lnInfluentaId
+			If Found()
+				lnSumaCurent = Nvl(InfluenteFinanciare_SumeAngajati.SalbazaZl, 0)
+			Endif
+			lcComanda = "Update crsSumeInfluenteAngajati Set " + Thisform.cDenumireRanduriSume + Alltrim(Str(lnInfluentaId)) + " = " + ;
+				Strtran(Alltrim(Str(lnSumaCurent, 13, 2)), ",", ".") + " Where Marca = " + Alltrim(Str(lnMarca))
+			Try
+				&lcComanda
+			Catch
+			Endtry
+			lcComanda = "Update crsSumeInfluenteAngajati Set " + Thisform.cDenumireRanduriSumeLunaPrecedenta + Alltrim(Str(lnInfluentaId)) + " = " + ;
+				Strtran(Alltrim(Str(lnSumaLunaAnt, 13, 2)), ",", ".") + " Where Marca = " + Alltrim(Str(lnMarca))
+			Try
+				&lcComanda
+			Catch
+			Endtry
+			lcComanda = "Update crsSumeInfluenteAngajati Set " + Thisform.cDenumireRanduriDiferenta + Alltrim(Str(lnInfluentaId)) + " = " + ;
+				Strtran(Alltrim(Str(lnSumaCurent - lnSumaLunaAnt, 13, 2)), ",", ".") + " Where Marca = " + Alltrim(Str(lnMarca))
+			Try
+				&lcComanda
+			Catch
+			Endtry
+			Select crsInfluenteFinanciare_Raport
+		Endscan
+		Select crsSumeInfluenteAngajati
+		Go Record lnRecno
+	Endscan
+Endif
+Wait Clear
+Thisform.cSubTitlu = lcSubTitlu
+
+If Used("crsInfluenteFinanciare_Raport")
+	Select crsInfluenteFinanciare_Raport
+	Go Top
+	Scan
+		lnInfluentaId = crsInfluenteFinanciare_Raport.iId
+		lcAliasLunaAnt = "crsFisPersIst_" + Alltrim(Str(lnInfluentaId))
+		Use In Select(lcAliasLunaAnt)
+		Select crsInfluenteFinanciare_Raport
+	Endscan
+Endif
+Use In Select("crsFisPers")
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== rap_influentefinanciare.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If llSuccess
+	llSuccess = llSuccess And Thisform.GetData()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	llSuccess = llSuccess And Thisform.ExportExcel()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== rap_influentefinanciare.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== rap_influentefinanciare.Eticheta1  [eticheta]
+  props: Caption = "Filele" | Name = "Eticheta1"
+
+=== rap_influentefinanciare.txtFilele  [text]
+  props: Name = "txtFilele"
+
+=== rap_influentefinanciare.cmdToateFilele  [buton]
+  props: Caption = "Toate" | Name = "cmdToateFilele"
+PROCEDURE Click
+Local llSuccess, lcSir
+llSuccess = DoDefault()
+
+Store "" To lcSir
+If llSuccess
+	For i = 65 To 90
+		lcSir = lcSir + Chr(i)
+	Endfor
+	Thisform.txtFilele.Value = lcSir
+	Thisform.txtFilele.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== rap_influentefinanciare.Eticheta2  [eticheta]
+  props: Caption = "Luna raport" | Name = "Eticheta2"
+
+=== rap_influentefinanciare.txtLuna  [text]
+  props: Name = "txtLuna"
+
+=== rap_influentefinanciare.cboOrdineAfisareAngajati  [combo]
+  props: RowSourceType = 6 | Name = "cboOrdineAfisareAngajati"
+
+=== rap_influentefinanciare.Eticheta3  [eticheta]
+  props: Caption = "Ordine afisare" | Name = "Eticheta3"
+
+=== rap_influentefinanciare.cboFaraSectieGarzi  [combo]
+  props: RowSourceType = 6 | Name = "cboFaraSectieGarzi"
+
+=== rap_influentefinanciare.Eticheta4  [eticheta]
+  props: Caption = "Fara sectia" | Name = "Eticheta4"
+
+=== rap_influentefinanciare.cmdFaraSectieGarzi  [buton]
+  props: Caption = "Fara" | Name = "cmdFaraSectieGarzi"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	ThisForm.cboFaraSectieGarzi.Value = ""
+	ThisForm.cboFaraSectieGarzi.Refresh()
+Endif
+ThisForm.cboFaraSectieGarzi.SetFocus()
+
+Return llSuccess
+ENDPROC

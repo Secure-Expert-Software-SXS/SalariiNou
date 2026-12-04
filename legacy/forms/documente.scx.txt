@@ -1,0 +1,146 @@
+### forms/documente.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmDocumente  [forma]
+  props: Caption = "Documente" | Name = "frmDocumente"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource,_again
+DODEFAULT(pcAlias, pcOrder, pcCursorSource,_again)
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+IF _again
+	USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias) AGAIN 
+ELSE 
+	USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+ENDIF 
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+
+
+lcAlias = "fise_personale"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource,.t.)
+
+
+lcAlias = "rapoarte"
+lcOrder = ""
+lcCursorSource = "rapoarte"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource,.t.)
+ENDPROC
+PROCEDURE Init
+PARAMETERS k
+DODEFAULT(k)
+IF PCOUNT()<>0
+	thisform.marca = k 
+ELSE 
+	thisform.marca = 0
+ENDIF 
+
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+try_close("fise_personale")
+try_close("rapoarte")
+
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Listare" | Name = "lblTitlu"
+
+=== PONTAJ.Buton1  [Buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+
+=== PONTAJ.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== PONTAJ.lstListaAngajati  [Lista]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "Alltrim(fise_personale.Nume)+' '+alltrim(fise_personale.prenume),Marca" | Name = "lstListaAngajati"
+PROCEDURE ProgrammaticChange
+DODEFAULT()
+THIS.INTERACTIVECHANGE
+
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+*!*	ThisForm.LockScreen=.T.
+*!*	ThisForm.cboPagini.SetFocus
+*!*	ThisForm.lblTitlu.Caption="Fişa personala a angajatului: "+Alltrim(fp.Nume)+' '+alltrim(fp.prenume)
+*!*	ThisForm.Refresh
+*!*	ThisForm.LockScreen=.F.
+
+*!*	ThisForm.pagini.activepage = 1
+*!*	ThisForm.pagini.DatePersonale.txtDomiciliuFlotant.SetFocus
+*!*	ThisForm.pagini.activepage = 3
+*!*	ThisForm.pagini.SalariuDateAngajare.txtSalTarifar.SetFocus
+
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+THIS.INTERACTIVECHANGE
+ENDPROC
+
+=== PONTAJ.txtCautNume  [Text]
+  props: ControlSource = "" | Name = "txtCautNume"
+PROCEDURE LostFocus
+DODEFAULT()
+IF NOT EMPTY(ALLTRIM(This.Value))
+	LOCAL lcNume, lnNume, lnPozitie
+	lcNume = UPPER(ALLTRIM(This.Value))
+	lnNume = LEN(lcNume)
+	SELECT fp
+	lnPozitie = RECNO()
+	GO TOP 
+	LOCATE FOR LEFT((ALLTRIM(Nume) + " " + ALLTRIM(Prenume)), lnNume) = lcNume
+	IF NOT FOUND()
+		GO lnPozitie
+		WAIT WINDOW NOWAIT 'Persoana negasita in aceste conditii ...'
+	ELSE 
+		WAIT WINDOW NOWAIT 'Gasit ...'
+	ENDIF 
+	ThisForm.lstListaAngajati.Value = fp.Marca
+	ThisForm.lstListaAngajati.Refresh 
+	ThisForm.lstListaAngajati.InteractiveChange()
+	This.Value = ""
+	ThisForm.lstListaAngajati.SetFocus 
+ENDIF 
+ENDPROC
+
+=== PONTAJ.Lista1  [Lista]
+  props: ColumnCount = 0 | RowSourceType = 6 | RowSource = "rapoarte.den_img" | Name = "Lista1"
+PROCEDURE Click
+DODEFAULT()
+THIS.INTERACTIVECHANGE
+ENDPROC
+PROCEDURE ProgrammaticChange
+DODEFAULT()
+THIS.INTERACTIVECHANGE
+
+ENDPROC

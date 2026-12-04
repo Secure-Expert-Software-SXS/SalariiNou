@@ -1,0 +1,115 @@
+### forms/rap_handicap_lista.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== frmRap_handicap_lista  [forma]
+  props: Caption = "Lista persoane cu handicap" | Name = "frmRap_handicap_lista"
+PROCEDURE Init
+DODEFAULT()
+SELECT Struct 
+GO TOP 
+ThisForm.Sectie = ALLTRIM(NVL(Struct.Text, ""))
+SELECT Handicap_Grade
+GO TOP 
+ThisForm.HandicapId = NVL(Handicap_Grade.iId, 0)
+ThisForm.chkSectie.Click()
+ThisForm.chkGradHandicap.Click()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmRap_handicap_lista.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_handicap_lista.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcFiltru, pcDataOra
+LOCAL lcFiltru
+
+pcFiltru = ""
+lcFiltru = "WHERE ((Activ) AND (NOT ISNULL(hg.Denumire))"
+IF ThisForm.chkSectie.Value = 1
+	lcConditie = ALLTRIM(ThisForm.cboSectie.Value)
+	lcFiltru = lcFiltru + " AND (ALLTRIM(fp.DenLocM) == '" + lcConditie + "')"
+	pcFiltru = pcFiltru + "O sectie:  " + lcConditie + CHR(13)
+ENDIF 
+IF ThisForm.chkGradHandicap.Value = 1
+	lcConditie = ALLTRIM(STR(ThisForm.cboGradHandicap.Value))
+	lcFiltru = lcFiltru + " AND (fp.HandicapId = " + lcConditie + ")"
+	pcFiltru = pcFiltru + "Un tip de handicap:  " + ALLTRIM(ThisForm.cboGradHandicap.DisplayValue) + CHR(13)
+ENDIF 
+lcFiltru = lcFiltru + ")"
+SELECT fp.Marca, fp.Nume, fp.Initiala, fp.Prenume, ;
+	ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Initiala) + " " + ALLTRIM(fp.Prenume) As "NumePrenume", ;
+	fp.FuncAng, fp.DenLocM, ;
+	fp.HandicapId, hg.Denumire As "GradHandicap" ;
+	FROM FisPers fp LEFT JOIN Handicap_Grade hg ON fp.HandicapId = hg.iId ;
+	&lcFiltru ;
+	ORDER BY hg.Denumire, fp.DenLocM, fp.Nume, fp.Initiala, fp.Prenume ;
+	INTO CURSOR cRaport 
+SELECT cRaport 
+IF RECCOUNT() > 0
+	pcDataOra = DTOC(DATE()) + " / " + LEFT(TIME(), 5)
+	REPORT FORM Handicap_Grade TO PRINTER PROMPT PREVIEW 
+ELSE 
+	lcMesaj = "Nu sunt date conform selectiei."
+	MESSAGEBOX(lcMesaj, 64, "")
+ENDIF 
+USE IN SELECT("cRaport")
+RELEASE pcFiltru, pcDataOra
+ENDPROC
+
+=== frmRap_handicap_lista.cboSectie  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(Struct.Text)" | Name = "cboSectie"
+
+=== frmRap_handicap_lista.cboGradHandicap  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(Handicap_Grade.Denumire),iId" | Value = 0 | Name = "cboGradHandicap"
+
+=== frmRap_handicap_lista.chkGradHandicap  [bife]
+  props: Caption = "Un grad handicap" | Name = "chkGradHandicap"
+PROCEDURE Click
+DODEFAULT()
+IF This.Value = 1
+	ThisForm.cboGradHandicap.Enabled = .t.
+	ThisForm.cboGradHandicap.Value = ThisForm.HandicapId
+ELSE 
+	ThisForm.cboGradHandicap.Enabled = .f.
+	ThisForm.HandicapId = ThisForm.cboGradHandicap.Value
+	ThisForm.cboGradHandicap.Value = 0
+ENDIF 
+ThisForm.cboGradHandicap.Refresh()
+ENDPROC
+
+=== frmRap_handicap_lista.chkSectie  [bife]
+  props: Caption = "O sectie" | Name = "chkSectie"
+PROCEDURE Click
+DODEFAULT()
+IF This.Value = 1
+	ThisForm.cboSectie.Enabled = .t.
+	ThisForm.cboSectie.Value = ThisForm.Sectie
+ELSE 
+	ThisForm.cboSectie.Enabled = .f.
+	ThisForm.Sectie = ThisForm.cboSectie.Value
+	ThisForm.cboSectie.Value = ""
+ENDIF 
+ThisForm.cboSectie.Refresh()
+ENDPROC

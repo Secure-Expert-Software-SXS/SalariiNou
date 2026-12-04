@@ -1,0 +1,513 @@
+### forms/rap_statfunctii_m2.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== frmRap_StatFunctii_M2  [forma]
+  props: Caption = "Stat de functii - Macheta 2" | Name = "frmRap_StatFunctii_M2"
+PROCEDURE getdata
+SELECT sp.Nrc, sp.Marca, fpsf.UniqueId As "FpUniqueId", fpsf.Ordine As "OrdineFisPers", ;
+		NVL(nc.CorDenum, fp.FuncAng) As "Functie", NVL(f.Umf, 0) As "Umf", ;
+		NVL(fsf.Ordine, 9999) As "OrdineFunc", ;
+		fsf.Denumire As "FunctieFS", NVL(fsf.UniqueId, "Diverse" + SPACE(100)) As "FuncUniqueId", ;
+		st.Text As "DenLocM", st.Text As "Sectie", stsf.UniqueId As "StructUniqueId", ;
+		NVL(stsf.Ordine, 9999) As "OrdineStruct", fp.Ordine As "OrdineAngajat", ;
+		1.0 As "NrPosturiNormat", IIF(fp.Sal_8_Ore, 1.0, 0.5) As "NrPosturiExistent", ;
+		sp.VenBr1_i As "TotalFS", sp.SalBaza, sp.Sp8a, sp.Sp8b + sp.ValNoapte As "Sp8b", sp.ValDuble As "SporZr", sp.ValGarzi, ;
+		sp.ValNoapte, sp.ValDuble, sp.ValCO, ;
+		000000000 As "AlteSp", sp.VenBr1_i, ROUND(IIF(sp.VenBr1_i # 0, sp.VenBr1 / sp.VenBr1_i, 0), 10) As "Procent" ;
+	FROM State_Plata sp ;
+		LEFT JOIN FisPers fp ON sp.Marca = fp.Marca ;
+		LEFT JOIN Functii f ON fp.FuncAng == f.Denumire ;
+		LEFT JOIN NomCor nc ON f.CorCod = nc.CorCod ;
+		LEFT JOIN Functii_StatFunctii fsf ON f.TipId = fsf.iId ;
+		LEFT JOIN Struct st ON fp.IdLocM = st.Id ;
+		LEFT JOIN Struct_StatFunctii stsf ON st.StatFuncId = stsf.iId ;
+		LEFT JOIN FisPers_StatFunctii fpsf ON fp.StatFuncId = fpsf.iId ;
+	WHERE fp.Activ ;
+	INTO CURSOR crsRaportTemp READWRITE 
+SELECT crsRaportTemp
+IF ThisForm.chkPostUmf.Value = 1
+	REPLACE NrPosturiExistent WITH 0.5 FOR Umf = 1
+ENDIF 
+REPLACE ALL AlteSp WITH TotalFS - SalBaza - Sp8a - Sp8b - SporZr - Valgarzi
+GO TOP 
+SCAN FOR ABS(AlteSp) = 1
+	SCATTER NAME loRecord 
+	DO CASE 
+		CASE loRecord.Sp8a # 0
+			loRecord.Sp8a = loRecord.Sp8a + loRecord.AlteSp
+		CASE loRecord.Sp8b # 0
+			loRecord.Sp8b = loRecord.Sp8b + loRecord.AlteSp
+		CASE loRecord.ValGarzi # 0
+			loRecord.ValGarzi = loRecord.ValGarzi + loRecord.AlteSp
+		OTHERWISE 
+			loRecord.SalBaza = loRecord.SalBaza + loRecord.AlteSp
+	ENDCASE 
+	loRecord.AlteSp = 0
+	GATHER FIELDS SalBaza, Sp8a, Sp8b, SporZr, ValGarzi, AlteSp NAME loRecord
+ENDSCAN 
+REPLACE ALL Functie WITH FunctieFS FOR NOT ALLTRIM(FuncUniqueId) == "Diverse"
+REPLACE ALL Functie WITH PROPER(Functie)
+REPLACE ALL Sectie WITH PROPER(RIGHT(ALLTRIM(Sectie), LEN(ALLTRIM(Sectie)) - 6))
+REPLACE ALL OrdineFunc WITH 9999 FOR OrdineFunc = 0
+REPLACE ALL OrdineStruct WITH 9999 FOR OrdineStruct = 0
+REPLACE ALL Functie WITH STRTRAN(STRTRAN(STRTRAN(STRTRAN(Functie, " Vi", " VI"), " Iv", " IV"), " Iii", " III"), " Ii", " II")
+REPLACE ALL Sectie WITH STRTRAN(STRTRAN(STRTRAN(STRTRAN(Sectie, " Vi", " VI"), " Iv", " IV"), " Iii", " III"), " Ii", " II")
+REPLACE ALL Functie WITH STRTRAN(STRTRAN(STRTRAN(Functie, ".iv", " IV"), ".iii", " III"), ".ii", " II")
+REPLACE ALL Sectie WITH STRTRAN(STRTRAN(STRTRAN(sectie, ".iv", " IV"), ".iii", " III"), ".ii", " II")
+SELECT MIN(Nrc) As "Nrc", FpUniqueId, OrdineFisPers, Functie, Umf, OrdineFunc, FunctieFs, FuncUniqueId, ;
+		DenLocM, sectie, StructUniqueId, OrdineStruct, MIN(OrdineAngajat) As "OrdineAngajat", ;
+		SUM(NrPosturiNormat) As "NrPosturiNormat", SUM(NrPosturiExistent) As "NrPosturiExistent", ;
+		SUM(TotalFS) As "TotalFS", SUM(SalBaza) As "SalBaza", SUM(Sp8a) As "Sp8a", ;
+		SUM(Sp8b) As "Sp8b", SUM(SporZr) As "SporZr", SUM(ValGarzi) As "ValGarzi", SUM(AlteSp) As "AlteSp" ;
+	FROM crsRaportTemp ;
+	GROUP BY FpUniqueId, OrdineFisPers, Functie, Umf, OrdineFunc, FunctieFs, FuncUniqueId, ;
+		DenLocM, sectie, StructUniqueId, OrdineStruct ;
+	ORDER BY OrdineFisPers, OrdineStruct, DenLocM, OrdineFunc, Umf ;
+	INTO CURSOR crsRaportTemp READWRITE 
+SELECT crsRaportTemp 
+REPLACE ALL Nrc WITH RECNO()
+SELECT Nrc, Sectie, Functie, NrposturiNormat, NrPosturiExistent, TotalFS, SalBaza, Sp8a, Sp8b, SporZr, ValGarzi, AlteSp, .t. As "lSuma" ;
+	FROM crsRaportTemp ;
+	WHERE .f. ;
+	INTO CURSOR crsRaport READWRITE 
+SELECT 0000 As "Nrc", FpUniqueId, StructUniqueId, Sectie, Functie, FuncUniqueId, ;
+		OrdineFisPers, OrdineStruct, DenLocM, OrdineFunc, MIN(OrdineAngajat) As "OrdineAngajat", ;
+		0000000000 As "NrPosturiNormat", 0000000000 As "NrPosturiExistent", ;
+		0000000000 As "TotalFS", 0000000000 As "SalBaza", 0000000000 As "Sp8a", ;
+		0000000000 As "Sp8b", 0000000000 As "SporZr", 0000000000 As "ValGarzi", 0000000000 As "AlteSp", .t. As "lSuma" ;
+	FROM crsRaportTemp ;
+	GROUP BY FpUniqueId, StructUniqueId, Sectie, Functie, FuncUniqueId, ;
+		OrdineFisPers, OrdineStruct, DenLocM, OrdineFunc ;
+	ORDER BY OrdineFisPers, OrdineStruct, DenLocM, OrdineFunc ;
+	INTO CURSOR crsRaportGrup
+SELECT * ;
+	FROM crsRaportGrup ;
+	ORDER BY OrdineFisPers, OrdineStruct, DenLocM, OrdineFunc, OrdineAngajat ;
+	INTO CURSOR crsRaportGrup
+lnNrc = 0
+lcsectie = ""
+
+***		Comitet director
+SELECT crsRaport 
+SCATTER NAME loRecord BLANK 
+loRecord.Functie = "Locul de munca"
+loRecord.lSuma = .f.
+INSERT INTO crsRaport FROM NAME loRecord
+SELECT crsRaportGrup
+lcConditie = "((ALLTRIM(FpUniqueId) == 'MedicoSanitar') AND (ALLTRIM(StructUniqueId) == 'ComitetDirector'))"
+GO TOP 
+SCAN FOR &lcConditie
+	IF NOT ALLTRIM(crsRaportGrup.Sectie) == lcSectie
+		lcSectie = ALLTRIM(crsRaportGrup.Sectie)
+		SCATTER NAME loRecord BLANK 
+		lnNrc = lnNrc + 1
+		loRecord.Nrc = lnNrc
+		loRecord.Functie = ALLTRIM(crsRaportGrup.Sectie)
+		loRecord.lSuma = .f.
+		INSERT INTO crsRaport FROM NAME loRecord
+	ENDIF 
+	SCATTER NAME loRecord
+	lcConditieB = lcConditie + " AND ((ALLTRIM(Sectie) == '" + ALLTRIM(loRecord.Sectie) + "') AND (ALLTRIM(Functie) == '" + ALLTRIM(loRecord.Functie) + "'))"
+	SELECT crsRaportTemp 
+	SUM NrPosturiNormat, NrPosturiExistent, TotalFS, SalBaza, Sp8a, Sp8b, SporZr, ValGarzi, AlteSp TO ;
+		loRecord.NrposturiNormat, loRecord.NrPosturiExistent, loRecord.TotalFS, loRecord.SalBaza, ;
+		loRecord.Sp8a, loRecord.Sp8b, loRecord.SporZr, loRecord.ValGarzi, loRecord.AlteSp ;
+		FOR &lcConditieB
+	INSERT INTO crsRaport FROM NAME loRecord
+	SELECT crsRaportGrup
+ENDSCAN 
+
+***		Sectii si compartimente &Diverse
+SELECT crsRaportGrup
+lcConditie = "((ALLTRIM(FpUniqueId) == 'MedicoSanitar') AND ((ALLTRIM(StructUniqueId) == 'Sectie') OR (ALLTRIM(StructUniqueId) == 'Compartiment') OR (ALLTRIM(StructUniqueId) == 'Diverse')))"
+GO TOP 
+SCAN FOR &lcConditie
+	IF NOT ALLTRIM(crsRaportGrup.Sectie) == lcSectie
+		lcSectie = ALLTRIM(crsRaportGrup.Sectie)
+		SCATTER NAME loRecord BLANK 
+		lnNrc = lnNrc + 1
+		loRecord.Nrc = lnNrc
+		loRecord.Functie = IIF(ALLTRIM(StructUniqueId) = "Sectie", "Sectia", ALLTRIM(StructUniqueId)) + ": " + ALLTRIM(crsRaportGrup.Sectie)
+		loRecord.lSuma = .f.
+		INSERT INTO crsRaport FROM NAME loRecord
+	ENDIF 
+	SCATTER NAME loRecord
+	lcConditieB = lcConditie + " AND ((ALLTRIM(Sectie) == '" + ALLTRIM(loRecord.Sectie) + "') AND (ALLTRIM(Functie) == '" + ALLTRIM(loRecord.Functie) + "'))"
+	SELECT crsRaportTemp 
+	SUM NrposturiNormat, NrPosturiExistent, TotalFS, SalBaza, Sp8a, Sp8b, SporZr, ValGarzi, AlteSp TO ;
+		loRecord.NrPosturiNormat, loRecord.NrPosturiExistent, loRecord.TotalFS, loRecord.SalBaza, ;
+		loRecord.Sp8a, loRecord.Sp8b, loRecord.SporZr, loRecord.ValGarzi, loRecord.AlteSp ;
+		FOR &lcConditieB
+	INSERT INTO crsRaport FROM NAME loRecord
+	IF ALLTRIM(crsRaportGrup.StructUniqueId) = "Sectie" AND ALLTRIM(crsRaportGrup.FuncUniqueId) == "Medic"
+		SELECT crsRaport 
+		REPLACE Functie WITH ALLTRIM(Functie) + ", din care:"
+		loRecord.lSuma = .f.
+		SELECT crsRaportTemp
+		lcConditieB = lcConditieB + " AND (Umf = 1)"
+		SUM NrposturiNormat, NrPosturiExistent, TotalFS, SalBaza, Sp8a, Sp8b, SporZr, ValGarzi, AlteSp TO ;
+			loRecord.NrPosturiNormat, loRecord.NrPosturiExistent, loRecord.TotalFS, loRecord.SalBaza, ;
+			loRecord.Sp8a, loRecord.Sp8b, loRecord.SporZr, loRecord.ValGarzi, loRecord.AlteSp ;
+			FOR &lcConditieB
+		loRecord.Functie = "cadre didactice"
+		INSERT INTO crsRaport FROM NAME loRecord
+	ENDIF 
+	SELECT crsRaportGrup
+ENDSCAN 
+
+***		Laborator analize Medicale
+SELECT crsRaportGrup
+SCATTER NAME loRecord BLANK 
+lnNrc = lnNrc + 1
+loRecord.Nrc = lnNrc
+loRecord.Functie = "Laborator analize medicale"
+loRecord.lSuma = .f.
+INSERT INTO crsRaport FROM NAME loRecord
+SELECT crsRaportGrup
+lcConditie = "(ALLTRIM(FpUniqueId) == 'MedicoSanitar') AND (ALLTRIM(StructUniqueId) == 'LaboratorAnalizeMedicale')"
+SELECT DISTINCT Functie FROM crsRaportTemp WHERE &lcConditie INTO CURSOR crsFunctii
+SELECT crsFunctii 
+GO TOP 
+SCAN 
+	SELECT crsRaportGrup
+	SCATTER NAME loRecord
+	loRecord.Functie = ALLTRIM(crsFunctii.Functie)
+	loRecord.lSuma = .t.
+	lcConditieB = lcConditie + " AND (ALLTRIM(Functie) == '" + ALLTRIM(loRecord.Functie) + "')"
+	SELECT crsRaportTemp 
+	SUM NrposturiNormat, NrPosturiExistent, TotalFS, SalBaza, Sp8a, Sp8b, SporZr, ValGarzi, AlteSp TO ;
+		loRecord.NrPosturiNormat, loRecord.NrPosturiExistent, loRecord.TotalFS, loRecord.SalBaza, ;
+		loRecord.Sp8a, loRecord.Sp8b, loRecord.SporZr, loRecord.ValGarzi, loRecord.AlteSp ;
+		FOR &lcConditieB
+	INSERT INTO crsRaport FROM NAME loRecord
+	SELECT crsFunctii
+ENDSCAN 
+USE IN SELECT("crsFunctii")
+
+***		Ambulatoriu integrat
+SELECT crsRaportGrup
+SCATTER NAME loRecord BLANK 
+lnNrc = lnNrc + 1
+loRecord.Nrc = lnNrc
+loRecord.Functie = "Ambulatoriul integrat"
+loRecord.lSuma = .f.
+INSERT INTO crsRaport FROM NAME loRecord
+SELECT crsRaportGrup
+lcConditie = "(ALLTRIM(FpUniqueId) == 'MedicoSanitar') AND (ALLTRIM(StructUniqueId) == 'AmbulatoriuIntegrat')"
+SELECT DISTINCT Functie FROM crsRaportTemp WHERE &lcConditie INTO CURSOR crsFunctii
+SELECT crsFunctii 
+GO TOP 
+SCAN 
+	SELECT crsRaportGrup
+	SCATTER NAME loRecord
+	loRecord.Functie = ALLTRIM(crsFunctii.Functie)
+	loRecord.lSuma = .t.
+	lcConditieB = lcConditie + " AND (ALLTRIM(Functie) == '" + ALLTRIM(loRecord.Functie) + "')"
+	SELECT crsRaportTemp 
+	SUM NrposturiNormat, NrPosturiExistent, TotalFS, SalBaza, Sp8a, Sp8b, SporZr, ValGarzi, AlteSp TO ;
+		loRecord.NrPosturiNormat, loRecord.NrPosturiExistent, loRecord.TotalFS, loRecord.SalBaza, ;
+		loRecord.Sp8a, loRecord.Sp8b, loRecord.SporZr, loRecord.ValGarzi, loRecord.AlteSp ;
+		FOR &lcConditieB
+	INSERT INTO crsRaport FROM NAME loRecord
+	SELECT crsFunctii
+ENDSCAN 
+USE IN SELECT("crsFunctii")
+
+***		TESA, Muncitori si personal deservire
+SELECT FisPers_StatFunctii
+SET ORDER TO Ordine
+GO TOP 
+SCAN FOR (NOT ALLTRIM(UniqueId) == 'MedicoSanitar')
+	lcPersonal = ALLTRIM(FisPers_StatFunctii.Denumire)
+	SELECT crsRaportGrup
+	SCATTER NAME loRecord BLANK 
+	lnNrc = lnNrc + 1
+	loRecord.Nrc = lnNrc
+	loRecord.Functie = lcPersonal
+	loRecord.lSuma = .f.
+	INSERT INTO crsRaport FROM NAME loRecord
+	lcPersonal = PROPER(lcPersonal)
+	lcConditie = "(ALLTRIM(FpUniqueId) == '" + ALLTRIM(FisPers_StatFunctii.UniqueId) + "')"
+	SELECT DISTINCT Functie FROM crsRaportTemp WHERE &lcConditie INTO CURSOR crsFunctii
+	SELECT crsFunctii 
+	GO TOP 
+	SCAN 
+		SELECT crsRaportGrup
+		SCATTER NAME loRecord
+		loRecord.Functie = ALLTRIM(crsFunctii.Functie)
+		loRecord.lSuma = .t.
+		lcConditieB = lcConditie + " AND (ALLTRIM(Functie) == '" + loRecord.Functie + "')"
+		SELECT crsRaportTemp 
+		SUM NrPosturiNormat, NrPosturiExistent, TotalFS, SalBaza, Sp8a, Sp8b, SporZr, ValGarzi, AlteSp TO ;
+			loRecord.NrposturiNormat, loRecord.NrPosturiExistent, loRecord.TotalFS, loRecord.SalBaza, ;
+			loRecord.Sp8a, loRecord.Sp8b, loRecord.SporZr, loRecord.ValGarzi, loRecord.AlteSp ;
+			FOR &lcConditieB
+		INSERT INTO crsRaport FROM NAME loRecord
+		SELECT crsRaportGrup
+	ENDSCAN 
+	SELECT FisPers_StatFunctii
+ENDSCAN 
+
+USE IN SELECT("crsFunctii")
+USE IN SELECT("crsRaportGrup")
+USE IN SELECT("crsRaportTemp")
+***		Total general
+SELECT crsRaport
+SCATTER NAME loRecord BLANK 
+SUM NrPosturiNormat, NrPosturiExistent, TotalFS, SalBaza, Sp8a, Sp8b, SporZr, ValGarzi, AlteSp TO ;
+	loRecord.NrposturiNormat, loRecord.NrPosturiExistent, loRecord.TotalFS, loRecord.SalBaza, ;
+	loRecord.Sp8a, loRecord.Sp8b, loRecord.SporZr, loRecord.ValGarzi, loRecord.AlteSp FOR lSuma
+loRecord.Functie = "TOTAL"
+INSERT INTO crsRaport FROM NAME loRecord
+GO TOP 
+*BROWSE LAST 
+
+ENDPROC
+PROCEDURE Unload
+USE IN SELECT("crsRaport")
+DODEFAULT()
+ENDPROC
+PROCEDURE Init
+PARAMETERS pPar1, pPar2, pPar3, pPar4, pPar5, pPar6, pPar7, pPar8, pPar9, pPar10
+DODEFAULT()
+ThisForm.GetData()
+ThisForm.grdTabel.FormatareGrid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmRap_StatFunctii_M2.cmdRaport  [buton]
+  props: Caption = "Raport" | Name = "cmdRaport"
+PROCEDURE Click
+SELECT crsRaport 
+REPORT FORM Stat_Functii_M2 TO PRINTER PROMPT PREVIEW 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== frmRap_StatFunctii_M2.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_StatFunctii_M2.grdTabel  [tabel]
+  props: ColumnCount = 11 | Name = "grdTabel"
+PROCEDURE formataregrid
+This.RecordSource = "crsRaport"
+This.Column1.ControlSource = "Nrc"
+This.Column2.ControlSource = "Functie"
+This.Column3.ControlSource = "NrPosturiNormat"
+This.Column4.ControlSource = "NrPosturiExistent"
+This.Column5.ControlSource = "TotalFS"
+This.Column6.ControlSource = "SalBaza"
+This.Column7.ControlSource = "Sp8a"
+This.Column8.ControlSource = "Sp8b"
+This.Column9.ControlSource = "SporZr"
+This.Column10.ControlSource = "ValGarzi"
+This.Column11.ControlSource = "AlteSp"
+FOR i = 3 TO 4
+*!*		lcComanda = "This.Column" + ALLTRIM(STR(i)) + ".Format = '999,999,999,999.9'"
+*!*		&lcComanda
+	lcComanda = "This.Column" + ALLTRIM(STR(i)) + ".InputMask = '999,999,999,999.9'"
+	&lcComanda
+ENDFOR 
+FOR i = 5 TO 11
+*!*		lcComanda = "This.Column" + ALLTRIM(STR(i)) + ".Format = '999,999,999,999'"
+*!*		&lcComanda
+	lcComanda = "This.Column" + ALLTRIM(STR(i)) + ".InputMask = '999,999,999,999'"
+	&lcComanda
+ENDFOR 
+ENDPROC
+
+=== frmRap_StatFunctii_M2.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nrc " | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column2.Header1  [header]
+  props: Caption = " Functia" | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column3.Header1  [header]
+  props: Caption = "Nr. angajati" | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column4.Header1  [header]
+  props: Caption = "Nr. posturi existent" | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column5.Header1  [header]
+  props: Caption = "TOTAL fond salarii" | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column6.Header1  [header]
+  props: Caption = "Sal Baza " | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column7.Header1  [header]
+  props: Caption = "Spor conditii munca" | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column8.Header1  [header]
+  props: Caption = "Spor ture / noapte" | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column9.Header1  [header]
+  props: Caption = "Spor zile repaos " | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column10.Header1  [header]
+  props: Caption = "Garzi " | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column10.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column11.Header1  [header]
+  props: Caption = "Alte " | Name = "Header1"
+
+=== frmRap_StatFunctii_M2.grdTabel.Column11.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_StatFunctii_M2.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+DODEFAULT()
+LOCAL i, NrSheets, llEroare
+LOCAL oExcel AS "excel.application"
+
+SELECT crsRaport 
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Centralizator stat functii"
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = UPPER(ALLTRIM(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = "Centralizator stat de functii, lunar, la data de 1 " + LunaCuv(dDataInceput) + " " + ;
+		ALLTRIM(STR(YEAR(dDataInceput))) + " - Macheta 2"
+*oExcel.Cells(1,1).Font.Bold = .t.
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Range("A4:K4").MergeCells = .t.
+SELECT crsRaport
+lnMax = RECCOUNT()
+lnCrt = 0
+lnCol = 6
+oExcel.Cells(lnCol, 1) = "Nr. crt."
+oExcel.Cells(lnCol, 2) = "Functia conform Legii cadru nr. 330 / 2009"
+oExcel.Cells(lnCol, 3) = "Nr. angajati"
+oExcel.Cells(lnCol, 4) = "Nr. posturi existent"
+oExcel.Cells(lnCol, 5) = "TOTAL fond salarii"
+oExcel.Cells(lnCol, 6) = "Salarii de baza"
+oExcel.Cells(lnCol, 7) = "Spor pt. conditii de munca conf. OMS nr. 547 / 2010"
+oExcel.Cells(lnCol, 8) = "Spor de ture / noapte"
+oExcel.Cells(lnCol, 9) = "Spor zile repaus saptamanal si sarbatori legale"
+oExcel.Cells(lnCol, 10) = "Garzi in afara programului normal de lucru"
+oExcel.Cells(lnCol, 11) = "Alte drepturi salariale"
+oExcel.Activesheet.RANGE("A6:K6").COLUMNS.Font.Bold = .t.
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	oExcel.Cells(lnCol, 1) = IIF(crsRaport.NrC # 0, ALLTRIM(STR(crsRaport.NrC)), "")
+	oExcel.Cells(lnCol, 2) = ALLTRIM(crsRaport.Functie)
+	oExcel.Cells(lnCol, 3) = ALLTRIM(STR(crsRaport.NrPosturiNormat, 10, 1))
+	oExcel.Cells(lnCol, 4) = ALLTRIM(STR(crsRaport.NrPosturiExistent, 10, 1))
+	oExcel.Cells(lnCol, 5) = ALLTRIM(STR(crsRaport.TotalFS))
+	oExcel.Cells(lnCol, 6) = ALLTRIM(STR(crsRaport.SalBaza))
+	oExcel.Cells(lnCol, 7) = ALLTRIM(STR(crsRaport.Sp8a))
+	oExcel.Cells(lnCol, 8) = ALLTRIM(STR(crsRaport.Sp8b))
+	oExcel.Cells(lnCol, 9) = ALLTRIM(STR(crsRaport.SporZr))
+	oExcel.Cells(lnCol, 10) = ALLTRIM(STR(crsRaport.ValGarzi))
+	oExcel.Cells(lnCol, 11) = ALLTRIM(STR(crsRaport.AlteSp))
+ENDSCAN 
+WAIT WINDOW "Formatez fisier rezultat..." NOWAIT 
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Cells(6,1).WrapText = .t.
+oExcel.Activesheet.Range("A6:K" + ALLTRIM(STR(lnCol))).WrapText = .t.
+oExcel.Columns(1).ColumnWidth = 3
+oExcel.Columns(2).ColumnWidth = 45
+oExcel.Rows.AutoFit()
+FOR i = 3 TO 11
+	IF BETWEEN(i, 3, 4)
+		oExcel.Columns(i).NumberFormat = "#,##0.0"
+		oExcel.Columns(i).ColumnWidth = 8
+	ELSE 
+		oExcel.Columns(i).NumberFormat = "#,##0"
+		oExcel.Columns(i).ColumnWidth = 10
+	ENDIF 
+	oExcel.Columns(i).HorizontalAlignment = -4152
+	oExcel.Cells(6,i).WrapText = .t.
+	oExcel.Columns(i).AutoFit()
+ENDFOR 
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Activesheet.RANGE("A6:K" + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+oExcel.ActiveSheet.PageSetup.Orientation = 2
+oExcel.ActiveSheet.PageSetup.LeftMargin = 30
+oExcel.ActiveSheet.PageSetup.RightMargin = 30
+WAIT CLEAR 
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== frmRap_StatFunctii_M2.chkPostUmf  [bife]
+  props: Caption = "Medicii UMF au post = 0,5" | Value = 1 | Name = "chkPostUmf"

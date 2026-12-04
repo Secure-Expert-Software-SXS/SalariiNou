@@ -1,0 +1,77 @@
+### forms/grgarzi_ore_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmGrgarzi_ore_edit  [forma]
+  props: Caption = "Ore garzi" | Name = "frmGrgarzi_ore_edit"
+PROCEDURE Load
+DODEFAULT()
+*!*	IF NOT USED('cGarzi')
+*!*		MESSAGEBOX('Eroare interna...', 16, "")
+*!*		RETURN 0
+*!*	ENDIF 
+*!*	SELECT cGarzi
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+LOCAL lnNr_Ore, lnValoare, lcOptiune
+STORE "" TO lcOptiune
+STORE 0 TO lnNr_Ore, lnValoare
+IF USED('cGarzi')
+	SELECT cGarzi
+	GO TOP
+	lnNr_Ore = cGarzi.Nr_Ore
+	lnValoare = cGarzi.Valoare
+	lcOptiune = ALLTRIM(cGarzi.Optiune)
+ENDIF 
+DO CASE 
+	CASE UPPER(ALLTRIM(lcOptiune)) = "A"
+		ThisForm.Caption = "Adaugare ora garda"
+	CASE UPPER(ALLTRIM(lcOptiune)) = "M"
+		ThisForm.Caption = "Modificare ora garda"
+		ThisForm.txtNr_Ore.Enabled = .f.
+	OTHERWISE 
+		ThisForm.Caption = ""
+ENDCASE 
+ThisForm.txtNr_Ore.Value = lnNr_Ore
+ThisForm.txtValoare.Value = lnValoare
+ENDPROC
+
+=== grila_garzi_edit.Container1  [container]
+  props: Name = "Container1"
+
+=== grila_garzi_edit.btnNou  [Buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+IF USED('cGarzi')
+	REPLACE Nr_Ore WITH ThisForm.txtNr_Ore.Value
+	REPLACE Valoare WITH ThisForm.txtValoare.Value 
+	REPLACE Optiune WITH "S"
+ENDIF 
+ThisForm.Release 
+ENDPROC
+
+=== grila_garzi_edit.btnIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+IF USED('cGarzi')
+	REPLACE Optiune WITH "R"
+ENDIF 
+ThisForm.Release 
+ENDPROC
+
+=== grila_garzi_edit.txtNr_Ore  [Text]
+  props: ControlSource = "" | InputMask = "99.9" | Name = "txtNr_Ore"
+
+=== grila_garzi_edit.Eticheta1  [Eticheta]
+  props: Caption = "Nr. ore zi" | Name = "Eticheta1"
+
+=== grila_garzi_edit.txtValoare  [Text]
+  props: ControlSource = "" | InputMask = "99,999.99" | Name = "txtValoare"
+
+=== grila_garzi_edit.Eticheta2  [Eticheta]
+  props: Caption = "Nr ore garda" | Name = "Eticheta2"

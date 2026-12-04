@@ -1,0 +1,43 @@
+# Date - niciodata in git
+*.dbf
+*.DBF
+*.fpt
+*.FPT
+*.cdx
+*.CDX
+*.dbc
+*.DBC
+*.dct
+*.DCT
+*.dcx
+*.DCX
+date_anonimizate/
+Data/
+*.csv
+*.xlsx
+*.xls
+
+# Configurare locala si secrete
+.env
+.env.local
+*.pfx
+*.key
+appsettings.Development.json
+appsettings.Local.json
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# Sistem
+.DS_Store
+Thumbs.db
+desktop.ini

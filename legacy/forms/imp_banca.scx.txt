@@ -1,0 +1,332 @@
+### forms/imp_banca.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmImp_banca  [forma]
+  props: Caption = "Import Conturi Banca" | Name = "frmImp_banca"
+PROCEDURE calcul_brd
+DODEFAULT()
+
+
+WAIT WINDOW NOWAIT "Pregatesc datele..."
+IF NOT DIRECTORY(ALLTRIM(ThisForm.txtDirLocal.Value))
+	MD ALLTRIM(ThisForm.txtDirLocal.Value)
+ENDIF 
+lcNume_Fisier = "0000396.DAT"
+txtFisier = ALLTRIM(ThisForm.txtFisBanca.Value)
+txtFis_New = ADDBS(ALLTRIM(ThisForm.txtDirLocal.Value)) + lcNume_Fisier
+llCopiez = .t.
+IF FILE(txtFis_New)
+	lcMesaj = "Fisierul " + txtFis_New + "exista deja." + CHR(13) + ;
+		"Suprascriu ?"
+	WAIT CLEAR 
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32, "")
+	IF lnRaspuns = 6
+		DELETE file &txtFis_New
+	ELSE 
+		llCopiez = .f.
+	ENDIF 
+ENDIF 
+IF llCopiez = .t.
+	WAIT WINDOW NOWAIT "Copiez fisierul cu conturile IBAN..."
+	COPY FILE (txtFisier) TO (txtFis_New)
+ENDIF 
+lcFisier = ThisForm.Dir_BRD + "Crip.exe"
+IF NOT FILE(lcFisier)
+	lcMesaj = "Nu gasesc executabilul pentru decriptarea fisierului cu conturile IBAN." + CHR(13) + ;
+		"Nu pot continua preluarea datelor."
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+lcComanda = ADDBS(ThisForm.Dir_BRD) + "Crip.exe " + txtFis_New
+RUN /N &lcComanda
+lcFisDate = LEFT(txtFis_New, LEN(txtFis_New) - 3) + "TMP"
+IF NOT FILE(lcFisDate)
+	lcMesaj = "Decriptarea fisierului a generat erori."
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+WAIT WINDOW NOWAIT "Preiau datele din fisierul bancii..."
+
+
+lnFisier = FOPEN(lcFisDate, 2)
+IF lnFisier < 0
+	lcMesaj = "Eroare la deschiderea fisierului decriptat."
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+SELECT cCont_IBAN
+DELETE ALL 
+SELECT * FROM cCont_IBAN WHERE (.f.) INTO CURSOR cCont_IBAN_Negasiti READWRITE 
+DO WHILE FEOF(lnFisier) = .f.
+	lcSir = ALLTRIM(FGETS(lnFisier))
+	m.IBAN = SUBSTR(lcSir, AT('|', lcSir, 1) + 1, (AT('|', lcSir, 2) - ;
+						AT('|', lcSir, 1) - 1))
+	m.CNP = VAL(SUBSTR(lcSir, AT('|', lcSir, 4) + 1, (AT('|', lcSir, 5) - ;
+						AT('|', lcSir, 4) - 1)))
+	SELECT FisPers
+	GO TOP 
+	LOCATE FOR ((CNP = m.CNP) AND (Activ = .t.)) AND (EMPTY(banca) OR "BRD"$banca)
+	IF FOUND()
+		SCATTER FIELDS Marca, Nume, Prenume MEMVAR 
+		SELECT cCont_IBAN
+	ELSE 
+		SCATTER FIELDS Marca, Nume, Prenume MEMVAR blan 
+		SELECT cCont_IBAN_Negasiti
+	ENDIF 
+	*SELECT cCont_IBAN
+	APPEND BLANK 
+	GATHER MEMVAR 
+ENDDO 
+FCLOSE(lnFisier)
+SELECT cCont_IBAN_Negasiti
+COUNT FOR NOT DELETED() TO Negasiti
+IF Negasiti > 0
+	PUBLIC pcTitlu, pcSubTitlu
+	STORE "" TO pcTitlu, pcSubTitlu
+	pcTitlu = "Lista Conturi IBAN inexistente in baza de date"
+	pcSubTitlu = "Banca BRD"
+	REPORT FORM Imp_Banca TO PRINTER PROMPT PREVIEW 
+	RELEASE pcTitlu, pcSubTitlu
+ENDIF 
+SELECT cCont_IBAN
+SET ORDER TO Nume
+GO TOP 
+WAIT CLEAR 
+ThisForm.Refresh 
+ThisForm.Grid1.Column1.SetFocus 
+ENDPROC
+PROCEDURE salvare_brd
+DODEFAULT()
+SELECT FisPers 
+SET FILTER TO 
+SELECT cCont_IBAN
+COUNT FOR NOT DELETED() TO lnNrInreg
+IF lnNrInreg < 1
+	lcMesaj = "Nu aveti nici o persoana cu cont IBAN." + CHR(13) + ;
+		"Continui ?"
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+	IF lnRaspuns # 6
+		RETURN 0
+	ENDIF 
+ENDIF 
+SELECT Marca, Nume, Prenume, CNP, NrCard as "IBAN", .t. as "Gasit" FROM FisPers ;
+	WHERE ((UPPER(ALLTRIM(Banca)) == "BRD") AND (Activ = .t.)) ;
+	INTO CURSOR cConturi_Baza
+SELECT FisPers 
+REPLACE ALL NrCard WITH "", Banca WITH "", Suc WITH "" ;
+	FOR ((UPPER(ALLTRIM(Banca)) == "BRD") AND (Activ = .t.))
+m.Banca = "BRD"
+m.Suc = ""
+SELECT cCont_IBAN
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	m.NrCard = ALLTRIM(m.IBAN)
+	SELECT FisPers 
+	GO TOP 
+	LOCATE FOR Marca = m.Marca
+	IF FOUND()
+		GATHER FIELDS NrCard, Banca, Suc MEMVAR 
+	ENDIF 
+	SELECT cCont_IBAN
+ENDSCAN 
+SELECT * FROM cConturi_Baza ;
+	WHERE NOT Marca in (SELECT Marca FROM cCont_IBAN) ;
+	ORDER BY Nume, Prenume ;
+	INTO CURSOR cExistenti_Negasiti
+SELECT cExistenti_Negasiti
+IF RECCOUNT() > 0
+	PUBLIC pcTitlu, pcSubTitlu
+	STORE "" TO pcTitlu, pcSubTitlu
+	pcTitlu = "Lista angajati care au avut si nu mai au conturi"
+	pcSubTitlu = "Banca BRD"
+	REPORT FORM Imp_Banca TO PRINTER PROMPT PREVIEW 
+	RELEASE pcTitlu, pcSubTitlu
+ENDIF 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED('cBanci')
+	USE IN cBanci
+ENDIF 
+IF USED('FisBanca')
+	USE IN FisBanca
+ENDIF 
+IF USED('cCont_IBAN')
+	USE IN cCont_IBAN
+ENDIF 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+LOCAL lcFisBRD
+lcFisBRD = ALLTRIM(Date_Soc.FisBRD)
+lnAparitii = OCCURS("\", lcFisBRD)
+lnPozitie = AT("\", lcFisBRD, lnAparitii)
+lcFisBRD = LEFT(lcFisBRD, lnPozitie)
+ThisForm.Dir_BRD = ADDBS(lcFisBrd)
+lcLuna = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0") + ;
+	PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0")
+lcFisBRD = ADDBS(ADDBS(lcFisBRD) + lcLuna)
+ThisForm.txtDirLocal.Value = lcFisBRD
+lcFisier = "A:\"
+LOCAL vFisiere
+DIMENSION vFisiere(1,1)
+a = 0
+lcDefault = SYS(5) + CURDIR()
+TRY 
+	CD A:\
+	ADIR(vFisiere, '*.DAT')
+CATCH 
+	a = 1
+ENDTRY 
+CD &lcDefault
+IF a = 0
+	lcFisier = "A:\" + ALLTRIM(vFisiere(1,1))
+ENDIF 
+ThisForm.txtFisBanca.Value = ALLTRIM(lcFisier)
+ThisForm.cboBanca.ListIndex = 1
+ThisForm.cboBanca.InteractiveChange 
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_soc')
+	USE Date_Soc IN 0 SHARED
+ENDIF 
+SELECT Date_Soc
+IF NOT USED('FisPers')
+	USE FisPers AGAIN IN 0 SHARED
+ENDIF 
+SELECT DISTINCT Banca FROM FisPers ;
+	INTO CURSOR cBanci ;
+	WHERE NOT EMPTY(ALLTRIM(Banca)) ;
+	ORDER BY Banca
+SELECT cBanci
+CREATE CURSOR cCont_IBAN (Marca N(10), Nume C(100), Prenume C(100), CNP N(13), IBAN C(50))
+INDEX on ALLTRIM(Nume) + ALLTRIM(Prenume) TAG Nume ADDITIVE 
+
+ENDPROC
+
+=== frmexport.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmexport.cmdExportBanca  [Buton]
+  props: Caption = "Salveaza conturile IBAN" | Name = "cmdExportBanca"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE UPPER(ALLTRIM(ThisForm.cboBanca.Value)) = "BRD"
+		ThisForm.Salvare_BRD()
+	OTHERWISE 
+		lcMesaj = "Neimplementat..."
+		MESSAGEBOX(lcMesaj, 16, "")
+ENDCASE 
+ENDPROC
+
+=== frmexport.cmdRenuntare  [Buton]
+  props: Caption = "Iesire" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+thisform.release()
+
+ENDPROC
+
+=== frmexport.Eticheta3  [Eticheta]
+  props: Caption = "Director Local" | Name = "Eticheta3"
+
+=== frmexport.txtDirLocal  [Text]
+  props: ControlSource = "" | Name = "txtDirLocal"
+
+=== frmexport.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmexport.lblTitlu  [Eticheta]
+  props: Caption = "Import conturi bancare de pe discheta de la banca" | Name = "lblTitlu"
+
+=== frmexport.Eticheta2  [Eticheta]
+  props: Caption = "Banca" | Name = "Eticheta2"
+
+=== frmexport.cboBanca  [Combo]
+  props: RowSourceType = 2 | RowSource = "cBanci.Banca" | ControlSource = "" | Name = "cboBanca"
+PROCEDURE InteractiveChange
+DODEFAULT()
+ThisForm.lblTitlu.Caption = 'Export Salarii Banca ' + ALLTRIM(This.Value)
+ThisForm.lblTitlu.Refresh 
+ENDPROC
+
+=== frmexport.cmdCalcul  [Buton]
+  props: Caption = "Calcul" | Name = "cmdCalcul"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE UPPER(ALLTRIM(ThisForm.cboBanca.Value)) = "BRD"
+		ThisForm.Calcul_BRD()
+	OTHERWISE 
+		lcMesaj = "Neimplementat..."
+		MESSAGEBOX(lcMesaj, 16, "")
+ENDCASE 
+
+ENDPROC
+
+=== frmexport.Grid1  [Tabel]
+  props: ColumnCount = 5 | RecordSource = "cCont_IBAN" | Name = "Grid1"
+
+=== frmexport.Grid1.Column1.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== frmexport.Grid1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmexport.Grid1.Column2.Header1  [header]
+  props: Caption = "Prenume" | Name = "Header1"
+
+=== frmexport.Grid1.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmexport.Grid1.Column3.Header1  [header]
+  props: Caption = "Cont - IBAN" | Name = "Header1"
+
+=== frmexport.Grid1.Column3.Text1  [Text]
+  props: ControlSource = "IBAN" | Name = "Text1"
+
+=== frmexport.Grid1.Column4.Header1  [header]
+  props: Caption = "CNP" | Name = "Header1"
+
+=== frmexport.Grid1.Column4.Text1  [Text]
+  props: ControlSource = "CNP" | InputMask = "" | Name = "Text1"
+
+=== frmexport.Grid1.Column5.Header1  [header]
+  props: Caption = "Marca" | Name = "Header1"
+
+=== frmexport.Grid1.Column5.Text1  [Text]
+  props: ControlSource = "Marca" | Name = "Text1"
+
+=== frmexport.Eticheta1  [Eticheta]
+  props: Caption = "Fisier Banca" | Name = "Eticheta1"
+
+=== frmexport.txtFisBanca  [Text]
+  props: ControlSource = "" | Name = "txtFisBanca"
+
+=== frmexport.Buton1  [Buton]
+  props: Caption = "..." | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+LOCAL txtFisier, txtMesaj, lcDefault
+txtMesaj = ''
+txtFisier = ALLTRIM(ThisForm.txtFisBanca.Value)
+lcDefault = SYS(5) + CURDIR()
+lcCale = txtFisier
+lnAparitii = OCCURS("\", lcCale)
+lnPozitie = AT("\", lcCale, lnAparitii)
+lcCale = LEFT(lcCale, lnPozitie)
+CD &lcCale
+txtFisier = ALLTRIM(GETFILE('DAT', 'Specificati fisierul bancii', 'Fisier Banca'))
+CD &lcDefault
+IF NOT EMPTY(ALLTRIM(txtFisier))
+	ThisForm.txtFisBanca.Value = txtFisier
+ENDIF 
+ThisForm.Refresh 
+
+ENDPROC

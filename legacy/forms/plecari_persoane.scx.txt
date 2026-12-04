@@ -1,0 +1,108 @@
+### forms/plecari_persoane.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmPlecari_persoane  [forma]
+  props: Caption = "Plecari" | Name = "frmPlecari_persoane"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+ENDPROC
+
+=== plecari.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== plecari.lblTitlu  [Eticheta]
+  props: Caption = "Persoane care pleaca " | Name = "lblTitlu"
+
+=== plecari.Buton1  [Buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+STORE 0 TO lnLuna,lnAnul
+
+lnLuna=thisform.combo1.ListIndex
+lnAnul=thisform.contoar1.Value 
+lcLuna=thisform.combo1.DisplayValue 
+
+SELECT nume,prenume,carnetmunc,dataincetare,denlocm;
+	FROM fp ;
+	WHERE MONTH(dataincetare)=lnLuna AND YEAR(dataincetare)=lnAnul;
+	INTO CURSOR plecari ORDER BY 5,1,2
+	
+IF _tally>0	
+	REPORT FORM persoane_plecari TO PRINTER PROMPT PREVIEW 
+ELSE 
+	WAIT WINDOW "In luna "+thisform.combo1.DisplayValue+" nu pleaca nici o persoana!"  NOWAIT 
+ENDIF 
+
+RELEASE lnLuna,LnAnul,lcLuna
+
+	
+ENDPROC
+
+=== plecari.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== plecari.Combo1  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+IF MONTH(DATE())=12
+	this.ListIndex=1
+	thisform.contoar1.Value = 1
+ELSE 
+	this.ListIndex=MONTH(DATE())+1
+ENDIF 
+ENDPROC
+
+=== plecari.Eticheta1  [Eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== plecari.Eticheta2  [Eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"
+
+=== plecari.Contoar1  [Contoar]
+  props: Name = "Contoar1"
+PROCEDURE Init
+DODEFAULT()
+this.Value=this.value+YEAR(DATE())
+ENDPROC

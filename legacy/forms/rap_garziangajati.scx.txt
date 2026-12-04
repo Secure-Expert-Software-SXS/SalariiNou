@@ -1,0 +1,446 @@
+### forms/rap_garziangajati.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Rap_GarziAngajati  [forma]
+  props: Caption = "Lista garzi angajati" | Name = "Rap_GarziAngajati"
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsOrdineDate")
+Use In Select("crsSectii")
+Use In Select("crsFaraSectii")
+Use In Select("crsRaport")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Select Text As Sectie, Ordine, Id ;
+		From Struct ;
+		Where Text In (Select Distinct DenLocM From FisPers Where Activ) ;
+		Order By Text ;
+		Into Cursor crsSectii
+	Select * From crsSectii Into Cursor crsFaraSectii
+	Select crsSectii
+	Create Cursor crsOrdineDate (cDenumire C(100), cOrdine C(100))
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Ordine state plata", "fp.Ordine, fp.Marca")
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Sectie, nume si prenume angajati", "fp.DenLocM, fp.Nume, fp.Prenume, fp.Marca")
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Sectie, marca", "fp.DenLocM, fp.Marca, fp.Nume, fp.Prenume")
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Sectie, functie, nume si prenume angajati", "fp.DenLocM, fp.FuncAng, fp.Nume, fp.Prenume, fp.Marca")
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Sectie, functie, marca", "fp.DenLocM, fp.FuncAng, fp.Marca")
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.txtDataS.Value = dDataInceput
+	Thisform.txtDataE.Value = dDataSfarsit
+	Thisform.cboOrdine.ListIndex = 1
+	Thisform.cboSectie.ListIndex = 1
+	Thisform.cboFaraSectie.ListIndex = 1
+	Thisform.cboNrOreNegativ.Value = 0
+	Thisform.grdTabel.RecordSource = ""
+	Select crsFaraSectii
+	Go Top
+	Locate For Left(Alltrim(Sectie), 5) == "A1800"
+	If Found()
+		Thisform.cboFaraSectie.ListIndex = Recno()
+	Endif
+	Thisform.cFiltru = ""
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcFiltru, lcSubTitlu, lcOrdine, lnNr_Ore, lnValoare, lnIndemnGarzi
+llSuccess = DoDefault()
+
+Store "" To lcFiltru, lcSubTitlu, lcOrdine
+If llSuccess
+	ldDataS = Thisform.txtDataS.Value
+	ldDataE = Thisform.txtDataE.Value
+	lcOrdine = Alltrim(Thisform.cboOrdine.Value)
+	If Empty(lcOrdine)
+		lcOrdine = "fp.Ordine"
+	Endif
+	lcFiltru = "Where ((Between(ga.Data, CToD('" + Dtoc(ldDataS) + "'), CToD('" + Dtoc(ldDataE) + "')))"
+	lcSubTitlu = "Perioada: " + Dtoc(ldDataS) + " - " + Dtoc(ldDataE)
+	If Thisform.cboNrOreNegativ.Value = 0
+		lcFiltru = lcFiltru + " And (ga.Nr_Ore >= 0)"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Fara nr. ore negativ"
+	Endif
+	If Thisform.chkSectie.Value = 1
+		lcFiltru = lcFiltru + " And (Alltrim(fp.DenLocM) == '" + Alltrim(Thisform.cboSectie.Value) + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Doar angajatii unei sectii: " + Alltrim(Thisform.cboSectie.DisplayValue)
+	Endif
+	If Thisform.chkFaraSectie.Value = 1
+		lcFiltru = lcFiltru + " And (Not Alltrim(fp.DenLocM) == '" + Alltrim(Thisform.cboFaraSectie.Value) + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Fara angajatii unei sectii: " + Alltrim(Thisform.cboFaraSectie.DisplayValue)
+	Endif
+	lcFiltru = lcFiltru + ")"
+
+	Use In Select("craRaport")
+	Select Space(10) As NrCrt, ga.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) + " (" + Alltrim(Str(fp.Marca)) + ")" As NumePrenume, Alltrim(Str(fp.CNP, 13)) As CNP, ;
+			fp.FuncAng As Functie, fp.DenLocM As Sectie, Dtoc(ga.Data) As Data, ga.Nr_Ore, ga.Valoare, 0000000000 As Indemnizatie_Garzi_Oug63, 0 As Totalizator ;
+		From Garzi_Ang ga ;
+			Left Join FisPers fp On ga.Marca = fp.Marca ;
+		&lcFiltru ;
+		Order By &lcOrdine ;
+		Into Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaportIndGd")
+	Select fp.Marca, fp.IndGd_O63 As Indemnizatie_Garzi_Oug63 ;
+		From FisPers fp ;
+		Where ((fp.Activ) And (fp.IndGd_O63 # 0)) ;
+		Order By fp.Marca ;
+		Into Cursor crsRaportIndGd Readwrite
+	If Not Used("crsRaportIndGd")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaportIndGd
+	Go Top
+	Scan
+		Scatter Name loRecno
+		Select crsRaport
+		Go Top
+		Locate For Marca = loRecno.Marca
+		If Found()
+			Replace Indemnizatie_Garzi_Oug63 With loRecno.Indemnizatie_Garzi_Oug63
+		Endif
+		Select crsRaportIndGd
+	Endscan
+Endif
+If llSuccess
+	Select crsRaport
+	Replace All NrCrt With Alltrim(Str(Recno()))
+	Sum Nr_Ore, Valoare, Indemnizatie_Garzi_Oug63 To lnNr_Ore, lnValoare, lnIndemnGarzi
+	Insert Into crsRaport (NumePrenume, Nr_Ore, Valoare, Indemnizatie_Garzi_Oug63, Totalizator) Values ("TOTAL GENERAL", lnNr_Ore, lnValoare, lnIndemnGarzi, 1)
+	Go Top
+Endif
+Thisform.cFiltru = lcSubTitlu
+Use In Select("crsRaportIndGd")
+
+Return llSuccess
+ENDPROC
+
+=== Rap_GarziAngajati.cmdListare  [buton]
+  props: Caption = "Listare" | Name = "cmdListare"
+
+=== Rap_GarziAngajati.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== Rap_GarziAngajati.cboSectie  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsSectii.Sectie)" | Name = "cboSectie"
+
+=== Rap_GarziAngajati.Eticheta2  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta2"
+
+=== Rap_GarziAngajati.txtDataS  [text]
+  props: Name = "txtDataS"
+
+=== Rap_GarziAngajati.txtDataE  [text]
+  props: Name = "txtDataE"
+
+=== Rap_GarziAngajati.cboOrdine  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsOrdineDate.cDenumire),cOrdine" | Name = "cboOrdine"
+
+=== Rap_GarziAngajati.Eticheta7  [eticheta]
+  props: Caption = "Ordine afisare" | Name = "Eticheta7"
+
+=== Rap_GarziAngajati.cboFaraSectie  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsSectii.Sectie)" | Name = "cboFaraSectie"
+
+=== Rap_GarziAngajati.chkSectie  [bife]
+  props: Caption = "DOAR o sectie" | Name = "chkSectie"
+PROCEDURE Click
+DODEFAULT()
+
+ThisForm.cboSectie.Enabled = This.Value
+ThisForm.cboSectie.Refresh()
+ENDPROC
+
+=== Rap_GarziAngajati.chkFaraSectie  [bife]
+  props: Caption = "Mai putin o sectie" | Name = "chkFaraSectie"
+PROCEDURE Click
+DODEFAULT()
+
+ThisForm.cboFaraSectie.Enabled = This.Value
+ThisForm.cboFaraSectie.Refresh()
+ENDPROC
+
+=== Rap_GarziAngajati.grdTabel  [tabel]
+  props: ColumnCount = 9 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "NrCrt"
+	This.Column2.ControlSource = "NumePrenume"
+	This.Column3.ControlSource = "Cnp"
+	This.Column4.ControlSource = "Functie"
+	This.Column5.ControlSource = "Sectie"
+	This.Column6.ControlSource = "Data"
+	This.Column7.ControlSource = "Nr_Ore"
+	This.Column8.ControlSource = "Valoare"
+	This.Column9.ControlSource = "Indemnizatie_Garzi_Oug63"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	This.Column7.InputMask = "999,999,999,999.99"
+	This.Column8.InputMask = "999,999,999,999,999"
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== Rap_GarziAngajati.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nr. crt." | Name = "Header1"
+
+=== Rap_GarziAngajati.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_GarziAngajati.grdTabel.Column2.Header1  [header]
+  props: Caption = "Nume si prenume" | Name = "Header1"
+
+=== Rap_GarziAngajati.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_GarziAngajati.grdTabel.Column3.Header1  [header]
+  props: Caption = "CNP" | Name = "Header1"
+
+=== Rap_GarziAngajati.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_GarziAngajati.grdTabel.Column4.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== Rap_GarziAngajati.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_GarziAngajati.grdTabel.Column5.Header1  [header]
+  props: Caption = "Sectie" | Name = "Header1"
+
+=== Rap_GarziAngajati.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_GarziAngajati.grdTabel.Column6.Header1  [header]
+  props: Caption = "Data" | Name = "Header1"
+
+=== Rap_GarziAngajati.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_GarziAngajati.grdTabel.Column7.Header1  [header]
+  props: Caption = "Nr. ore" | Name = "Header1"
+
+=== Rap_GarziAngajati.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_GarziAngajati.grdTabel.Column8.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== Rap_GarziAngajati.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_GarziAngajati.grdTabel.Column9.Header1  [header]
+  props: Caption = "Ind garzi" | Name = "Header1"
+
+=== Rap_GarziAngajati.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_GarziAngajati.cmdGetDta  [buton]
+  props: Caption = "Afisare date" | Name = "cmdGetDta"
+PROCEDURE Click
+Local llSuccess, lnMarca
+llSuccess = DoDefault()
+
+lnMarca = 0
+If llSuccess
+	If Used("crsRaport")
+		lnMarca = Nvl(crsRaport.Marca, 0)
+	Endif
+	Thisform.grdTabel.RecordSource = ""
+Endif
+llSuccess = llSuccess And Thisform.GetData()
+If llSuccess
+	Select crsRaport
+	Thisform.Refresh()
+	Thisform.grdTabel.FormatareGrid()
+	If lnMarca > 0
+		Locate For Marca = lnMarca
+		If Not Found()
+			Go Top
+		Endif
+	Endif
+	Thisform.Refresh()
+	Wait Window Nowait "Terminat generare informatii..."
+	Thisform.grdTabel.SetFocus()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Rap_GarziAngajati.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+Local lnI, NrSheets, llEroare, llSuccess
+Local oExcel As "excel.application"
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+	lcMesajErr = "Generati intai situatia prin <Afisare date>"
+Endif
+If llSuccess
+	Try
+		oExcel = Createobject("excel.application")
+	Catch
+		llSuccess = .T.
+		lcMesajErr = "Nu aveti excelul instalat."
+	Endtry
+Endif
+
+If llSuccess
+	Use In Select("crsRaport_Excel")
+	Select * From crsRaport Into Cursor crsRaport_Excel
+	If Not Used("crsRaport_Excel")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport_Excel
+	Go Top
+
+	NrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = NrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Garzi angajati"
+
+	oExcel.ActiveSheet.Range("A1:J1").MergeCells = .T.
+	oExcel.Cells(1,1).HorizontalAlignment = 2
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.ActiveSheet.Range("A2:J2").MergeCells = .T.
+	oExcel.Cells(2,1).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Range("A3:J3").MergeCells = .T.
+	oExcel.Cells(3,1).HorizontalAlignment = 3
+	oExcel.Cells(3,1).Value = "Lista personal ce efectueaza garzi"
+	oExcel.Cells(3,1).Font.Bold = .T.
+	oExcel.ActiveSheet.Range("A4:J4").MergeCells = .T.
+	oExcel.Cells(4,1).HorizontalAlignment = 2
+
+	lnCol = 4
+	lcSubTitlu = Alltrim(Transform(Nvl(Thisform.cFiltru, "")))
+	Dimension lvSubTitlu[1]
+	lnSubTitlu = Alines(lvSubTitlu, lcSubTitlu, 1, Chr(13))
+	For lnI = 1 To lnSubTitlu
+		lnCol = lnCol + 1
+		oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":I" + Alltrim(Str(lnCol))).MergeCells = .T.
+		oExcel.Cells(lnCol,1).HorizontalAlignment = 2
+		oExcel.Cells(lnCol,1).Value = Alltrim(Transform(lvSubTitlu[lnI]))
+	Endfor
+	lnCol = lnCol + 1
+	Select crsRaport_Excel
+	lnMax = Reccount()
+	lnCrt = 0
+	lcColStart = Alltrim(Str(lnCol))
+	oExcel.Cells(lnCol, 1) = "Nr. crt."
+	oExcel.Cells(lnCol, 2) = "Marca"
+	oExcel.Cells(lnCol, 3) = "Nume angajat"
+	oExcel.Cells(lnCol, 4) = "CNP"
+	oExcel.Cells(lnCol, 5) = "Functie"
+	oExcel.Cells(lnCol, 6) = "Sectie"
+	oExcel.Cells(lnCol, 7) = "Data"
+	oExcel.Cells(lnCol, 8) = "Nr. ore"
+	oExcel.Cells(lnCol, 9) = "Valoare"
+	oExcel.Cells(lnCol, 10) = "Ind. garzi"
+	oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":J" + Alltrim(Str(lnCol))).Columns.Font.Bold = .T.
+	Go Top
+	Scan
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		oExcel.Cells(lnCol, 1) = Alltrim(crsRaport_Excel.NrCrt)
+		oExcel.Cells(lnCol, 2) = Iif(crsRaport_Excel.Marca # 0, Alltrim(Str(crsRaport_Excel.Marca)), "")
+		oExcel.Cells(lnCol, 3) = Alltrim(crsRaport_Excel.NumePrenume)
+		oExcel.Cells(lnCol, 4) = Alltrim(crsRaport_Excel.CNP)
+		oExcel.Cells(lnCol, 5) = Alltrim(crsRaport_Excel.Functie)
+		oExcel.Cells(lnCol, 6) = Alltrim(crsRaport_Excel.Sectie)
+		oExcel.Cells(lnCol, 7) = crsRaport_Excel.Data
+		oExcel.Cells(lnCol, 8) = crsRaport_Excel.Nr_Ore
+		oExcel.Cells(lnCol, 9) = crsRaport_Excel.Valoare
+		oExcel.Cells(lnCol, 10) = crsRaport_Excel.Indemnizatie_Garzi_Oug63
+	Endscan
+	oExcel.ActiveSheet.Columns(4).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Columns(4).Columns.NumberFormat = "#0"
+	oExcel.ActiveSheet.Columns(8).Columns.NumberFormat = "#,##0.00"
+	oExcel.ActiveSheet.Columns(9).Columns.NumberFormat = "#,##0"
+	oExcel.ActiveSheet.Columns(10).Columns.NumberFormat = "#,##0"
+	oExcel.ActiveSheet.Range("A" + lcColStart + ":J" +  Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	oExcel.ActiveSheet.Range("A1:J" + Alltrim(Str(lnCol))).Columns.AutoFit()
+	oExcel.Cells(1,1).Activate()
+	oExcel.Visible=.T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+Use In Select("crsRaport_Excel")
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Rap_GarziAngajati.cboNrOreNegativ  [cbodanu]
+  props: Name = "cboNrOreNegativ"
+
+=== Rap_GarziAngajati.Eticheta1  [eticheta]
+  props: Caption = "Includ si penalizarile (nr. ore negativ)" | Name = "Eticheta1"

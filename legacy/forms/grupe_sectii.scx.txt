@@ -1,0 +1,168 @@
+### forms/grupe_sectii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmGrupe_sectii  [forma]
+  props: Caption = "Grupe sectii" | Name = "frmGrupe_sectii"
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsGrupe_Sectii"
+ThisForm.grdTabel.Column1.ControlSource = "Denumire"
+ENDPROC
+PROCEDURE get_data
+DODEFAULT()
+SELECT * FROM Grupe_Sectii INTO CURSOR crsGrupe_Sectii ORDER BY Denumire
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsGrupe_Sectii")
+ENDPROC
+
+=== frmGrupe_Sectii.grdTabel  [tabel]
+  props: ColumnCount = 1 | Name = "grdTabel"
+
+=== frmGrupe_Sectii.grdTabel.Column1.Header1  [header]
+  props: Caption = "  Denumire" | Name = "Header1"
+
+=== frmGrupe_Sectii.grdTabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrupe_Sectii.btnAdaug  [buton]
+  props: Name = "btnAdaug"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", 0)
+AddProperty(loPozitie, "Denumire", "")
+AddProperty(loPozitie, "lSalvat", .f.)
+DO FORM Grupe_Sectii_Edit WITH loPozitie TO loPozitie
+IF loPozitie.lSalvat = .t.
+	SELECT Grupe_Sectii
+	INSERT INTO Grupe_Sectii (Denumire) VALUES (loPozitie.Denumire)
+	lnId = Grupe_Sectii.iId
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	ThisForm.Formatare_Grid()
+	ThisForm.Refresh()
+	SELECT crsGrupe_Sectii
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus
+ENDPROC
+
+=== frmGrupe_Sectii.btnDelete  [buton]
+  props: Name = "btnDelete"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, lnId, lcDenumire, lnPozitie
+
+SELECT crsGrupe_Sectii
+lnPozitie = RECNO()
+lnId = NVL(crsGrupe_Sectii.iId, 0)
+IF lnId = 0
+	lcMesaj = "Nu aveti ce sterge."
+	MESSAGEBOX(lcMesaj, 64, "")
+	RETURN 0
+ENDIF 
+lcDenumire = ALLTRIM(crsGrupe_Sectii.Denumire)
+lcMesaj = 'Ati selectat pentru stergere pozitia' + CHR(13) + ;
+	lcDenumire + CHR(13) + CHR(13) + ;
+	"Confirmati ?"
+lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+IF lnRaspuns = 6
+	DELETE FROM Grupe_Sectii WHERE iId = lnId
+	DELETE FROM Grupe_Sectii_Config WHERE GrupaId = lnId
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	ThisForm.Formatare_Grid()
+	SELECT crsGrupe_Sectii
+	ThisForm.Refresh()
+	IF lnPozitie <= RECCOUNT()
+		GO RECORD lnPozitie
+	ELSE 
+		GO BOTTOM 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus
+ENDPROC
+
+=== frmGrupe_Sectii.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmGrupe_Sectii.btnModific  [buton]
+  props: Name = "btnModific"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, lnId, lnPozitie
+
+SELECT crsGrupe_Sectii
+lnPozitie = RECNO()
+lnId = NVL(crsGrupe_Sectii.iId, 0)
+IF lnId = 0
+	lcMesaj = "Nu aveti ce modifica."
+	MESSAGEBOX(lcMesaj, 64, "")
+	RETURN 0
+ENDIF 
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", crsGrupe_Sectii.iId)
+AddProperty(loPozitie, "Denumire", ALLTRIM(crsGrupe_Sectii.Denumire))
+AddProperty(loPozitie, "lSalvat", .f.)
+DO FORM Grupe_Sectii_Edit WITH loPozitie TO loPozitie
+IF loPozitie.lSalvat = .t.
+	UPDATE Grupe_Sectii SET Denumire = loPozitie.Denumire WHERE iId = lnId
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	ThisForm.Formatare_Grid()
+	SELECT crsGrupe_Sectii
+	ThisForm.Refresh()
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus
+ENDPROC
+
+=== frmGrupe_Sectii.btnConfigurare  [buton]
+  props: Caption = "Configurare" | Name = "btnConfigurare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, lnId, lnPozitie
+
+SELECT crsGrupe_Sectii
+lnId = NVL(crsGrupe_Sectii.iId, 0)
+IF lnId = 0
+	lcMesaj = "Nu aveti ce configura."
+	MESSAGEBOX(lcMesaj, 64, "")
+	RETURN 0
+ENDIF 
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", crsGrupe_Sectii.iId)
+AddProperty(loPozitie, "Denumire", ALLTRIM(crsGrupe_Sectii.Denumire))
+DO FORM Grupe_Sectii_Config WITH loPozitie
+ThisForm.grdTabel.SetFocus
+ENDPROC

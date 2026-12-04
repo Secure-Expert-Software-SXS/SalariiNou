@@ -1,0 +1,124 @@
+### forms/utilizatori_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Utilizatori_Grupe  [cursor]
+  props: Name = "Utilizatori_Grupe"
+
+=== Dataenvironment.Utilizatori  [cursor]
+  props: Name = "Utilizatori"
+
+=== frmUtilizatori_edit  [forma]
+  props: Caption = "Utilizatori" | Name = "frmUtilizatori_edit"
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsUser"
+ThisForm.grdTabel.Column1.ControlSource = "Username"
+ThisForm.grdTabel.Column2.ControlSource = "Nume"
+ThisForm.grdTabel.Column3.ControlSource = "Grupa"
+ENDPROC
+PROCEDURE get_data
+DODEFAULT()
+SELECT u.iId, u.UserName, u.Nume, u.Parola, u.GrupaId, ug.Denumire As "Grupa" ;
+	FROM Utilizatori u LEFT JOIN Utilizatori_Grupe ug ON u.GrupaId = ug.iId ;
+	ORDER BY Username ;
+	INTO CURSOR crsUser
+ENDPROC
+PROCEDURE validari
+LOCAL lcMesajEroare, lnGasiti, lcAlias
+DODEFAULT()
+
+lcMesajEroare = ""
+lcAlias = ALIAS()
+IF EMPTY(ALLTRIM(ThisForm.oRecord.Username))
+	lcMesajEroare = lcMesajEroare + " - Username-ul trebuie introdus" + CHR(13)
+ELSE 
+	SELECT COUNT(iId) As "Numar" FROM Utilizatori ;
+		WHERE ((iId # ThisForm.oRecord.iId) AND (UPPER(ALLTRIM(Username)) == UPPER(ALLTRIM(ThisForm.oRecord.UserName)))) ;
+		INTO CURSOR crsNumar
+	lnGasiti = NVL(crsNumar.Numar, 0)
+	USE IN SELECT("crsNumar")
+	IF lnGasiti > 0
+		lcMesajEroare = lcMesajEroare + " - Username-ul introdus exista deja in baza de date" + CHR(13)
+	ENDIF 
+ENDIF 
+IF EMPTY(ALLTRIM(ThisForm.oRecord.Nume))
+	lcMesajEroare = lcMesajEroare + " - Numele trebuie introdus" + CHR(13)
+ENDIF 
+IF ALLTRIM(NVL(ThisForm.oRecord.GrupaId, "0")) = "0"
+	lcMesajEroare = lcMesajEroare + " - Grupa trebuie specificata" + CHR(13)
+ENDIF 
+
+IF NOT EMPTY(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+
+IF NOT EMPTY(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la introducerea datelor" + CHR(13) + CHR(13) + lcMesajEroare
+ENDIF 
+
+RETURN lcMesajEroare
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oRecord
+ENDPROC
+PROCEDURE Init
+PARAMETERS poRecord
+DODEFAULT()
+ThisForm.oRecord = poRecord
+DO CASE 
+	CASE ThisForm.oRecord.Action = "New"
+		ThisForm.Caption = "Adaugare utilizator nou"
+	CASE ThisForm.oRecord.Action = "Edit"
+		ThisForm.Caption = "Modificare utilizator"
+	OTHERWISE 
+		ThisForm.Caption = "Vizualizare utilizator"
+ENDCASE 
+ThisForm.Refresh()
+ENDPROC
+
+=== frmUtilizatori_Edit.cmdAdaugare  [buton]
+  props: Caption = "Salvare" | Name = "cmdAdaugare"
+PROCEDURE Click
+LOCAL lcMesaj
+DODEFAULT()
+
+lcMesaj = ThisForm.Validari()
+IF EMPTY(lcMesaj)
+	ThisForm.oRecord.lSalvat = .t.
+	ThisForm.cmdIesire.Click()
+ELSE 
+	MESSAGEBOX(lcMesaj, 16, "")
+ENDIF 
+ENDPROC
+
+=== frmUtilizatori_Edit.cmdIesire  [buton]
+  props: Caption = "Renuntare" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmUtilizatori_Edit.Eticheta1  [eticheta]
+  props: Caption = "Username" | Name = "Eticheta1"
+
+=== frmUtilizatori_Edit.txtUsername  [text]
+  props: ControlSource = "ThisForm.oRecord.Username" | Name = "txtUsername"
+
+=== frmUtilizatori_Edit.cboGrupa  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(Utilizatori_Grupe.Denumire),iId" | Value = 0 | ControlSource = "ThisForm.oRecord.GrupaId" | Name = "cboGrupa"
+
+=== frmUtilizatori_Edit.Eticheta2  [eticheta]
+  props: Caption = "Nume si prenume" | Name = "Eticheta2"
+
+=== frmUtilizatori_Edit.txtNume  [text]
+  props: ControlSource = "ThisForm.oRecord.Nume" | Name = "txtNume"
+PROCEDURE Valid
+DODEFAULT()
+This.Value = PROPER(This.Value)
+ENDPROC
+
+=== frmUtilizatori_Edit.Eticheta3  [eticheta]
+  props: Caption = "Grupa" | Name = "Eticheta3"

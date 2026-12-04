@@ -1,0 +1,399 @@
+### forms/rap_listaangajati_sumecascassunitatecalculatesalminim.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim  [forma]
+  props: Caption = "Lista angajati pentru care unitatea plateste CAS si / sau CASS la nivelul salariului minim (salariul brut al angajatului este sub nivelul salariului minim)" | Name = "rap_listaangajati_sumecascassunitatecalculatesalminim"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+ThisForm.chkDoarAngajatiiFaraBifa.Value = 0
+ThisForm.cmdAfisareDate.Click()
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcFiltru, lnDoarAngajatiiFaraBifa, lnSalMinim, lnZileLucratoare, lnSalMinim
+llSuccess = DoDefault()
+
+lnZileLucratoare = ZileLuc1(dDataInceput)
+lnSalMinim = ParLun.SalMin
+lnDoarAngajatiiFaraBifa = 0
+lcFiltru = "Where ((fp.Activ)"
+If Thisform.chkDoarAngajatiiFaraBifa.Value = 1
+	lnDoarAngajatiiFaraBifa = 1
+	lcFiltru = lcFiltru + " And (fp.VBr_DepMin = 0)"
+Endif
+lcFiltru = lcFiltru + ")"
+If llSuccess
+	Use In Select("crsAngajati")
+	Select Min(fp.Marca) As Marca, Min(Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume)) As Nume_Prenume, Alltrim(Str(fp.Cnp, 13, 0)) As cCnp, ;
+			fp.Cnp, Max(fp.VBr_DepMin) As VBr_DepMinMax, Sum(sp.VenBr1) As VenitBrut1Sum, Sum(sp.VenBr1 + sp.CmSoc) As VenitBrut1CmSocSum, ;
+			Sum(sp.VenBr1 + sp.CmSoc + sp.Cmasig + sp.CmAcc) As VenitBrut2, Max(fp.CassSbSMin) As MaxCassSbSMin, Max(fp.CasSbSMin) As MaxCasSbSMin, ;
+			lnZileLucratoare As ZileLucratoare, Sum(fp.OreLucrate + fp.OreCo + fp.Ore_Ce + fp.OreCmSoc + fp.OreCmAsig + fp.ZileCmAcc) As ZileLucrateCas, ;
+			Sum(fp.OreLucrate + fp.OreCo + fp.Ore_Ce) As ZileLucrateCass, lnSalMinim As SalMinim, lnSalMinim As SalMinimAngajatCas, lnSalMinim As SalMinimAngajatCass, ;
+			Sum(fp.BazaCas + fp.BazaCasCm + fp.BazaCasUn) As BazaCasTotal, Sum(fp.BazaCas + fp.BazaCasCm) As BazaCas, Sum(fp.BazaCasUn) As BazaCasUn, ;
+			Sum(fp.Suma7 + fp.CasUnit) As CasTotal, Sum(fp.Suma7) As CasAngajat, Sum(fp.CasUnit) As CasUnitate, ;
+			Sum(fp.BazaCass + fp.BazaCassUn) As BazaCassTotal, Sum(fp.BazaCass) As BazaCass, Sum(fp.BazaCassUn) As BazaCassUn, ;
+			Sum(fp.Suma5 + fp.CassUnit) As CassTotal, Sum(fp.Suma5) As CassAngajat, Sum(fp.CassUnit) As CassUnitate ;
+		From FisPers fp ;
+			Left Join State_Plata sp On fp.Marca = sp.Marca ;
+		&lcFiltru ;
+		Group By fp.Cnp ;
+		Having ((MaxCassSbSMin # 0) Or (MaxCasSbSMin # 0)) ;
+		Into Cursor crsAngajati Readwrite
+	If Not Used("crsAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsAngajati
+	Update crsAngajati Set SalMinimAngajatCas = Iif(ZileLucratoare # 0, Round(SalMinim / ZileLucratoare * ZileLucrateCas, 0), 0) Where ZileLucrateCas < ZileLucratoare
+	Update crsAngajati Set SalMinimAngajatCass = Iif(ZileLucratoare # 0, Round(SalMinim / ZileLucratoare * ZileLucrateCass, 0), 0) Where ZileLucrateCass < ZileLucratoare
+	Update crsAngajati Set BazaCassTotal = Max(BazaCassTotal, SalMinimAngajatCass), BazaCasTotal = Max(BazaCasTotal, SalMinimAngajatCas)
+	Go Top
+	Use In Select("crsRaport")
+	Select fp.Marca, fp.Nume_Prenume, fp.Cnp, fp.cCnp, fp.VenitBrut1Sum, fp.VenitBrut1CmSocSum, fp.VenitBrut2 As VenitBrut2Sum, fp.VBr_DepMinMax, ;
+			Iif(fp.VBr_DepMinMax = 1, "X", " ") As cVBr_DepMinMax, ;
+			fp.BazaCass As BazaCassAngajat, fp.BazaCassTotal As BazaCassTotal, fp.BazaCassTotal - fp.BazaCass As BazaCassUnitate, fp.BazaCassUn As BazaCassUnitateCalculata, ;
+			fp.BazaCas As BazaCasAngajat, fp.BazaCasTotal As BazaCasTotal, fp.BazaCasTotal - fp.BazaCas As BazaCasUnitate, fp.BazaCasUn As BazaCasUnitateCalculata ;
+		From crsAngajati fp ;
+		Order By fp.Nume_Prenume, fp.Marca ;
+		Into Cursor crsRaport
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+Use In Select("crsAngajati")
+
+Return llSuccess
+
+*!*	Local llSuccess, lnDoarAngajatiiFaraBifa
+*!*	llSuccess = DoDefault()
+
+*!*	lnDoarAngajatiiFaraBifa = 0
+*!*	If Thisform.chkDoarAngajatiiFaraBifa.Value = 1
+*!*		lnDoarAngajatiiFaraBifa = 1
+*!*	Endif
+*!*	If llSuccess
+*!*		Use In Select("crsAngajati")
+*!*		Select Min(fp.Marca) As Marca, Min(Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume)) As Nume_Prenume, Alltrim(Str(fp.Cnp, 13, 0)) As cCnp, ;
+*!*				fp.Cnp, Max(fp.VBr_DepMin) As VBr_DepMinMax, Sum(sp.VenBr1) As VenitBrut1Sum, Sum(sp.VenBr1 + sp.CmSoc) As VenitBrut1CmSocSum ;
+*!*			From FisPers fp ;
+*!*				Left Join State_Plata sp On fp.Marca = sp.Marca ;
+*!*			Where ((fp.Activ)) ;
+*!*			Group By fp.Cnp ;
+*!*			Into Cursor crsAngajati
+*!*		If Not Used("crsAngajati")
+*!*			llSuccess = .F.
+*!*		Endif
+*!*	Endif
+*!*	If llSuccess
+*!*		Use In Select("crsListaAngajatiCassSumSalmin")
+*!*		Use In Select("crsListaAngajatiCasSumSalmin")
+*!*		llSuccess = llSuccess And ListaAngajatiCassUnitateSubSalMinim("crsAngajati", "crsListaAngajatiCassSumSalmin", "VenBr1_i", "VenBr2_i", "CmSoc", "CmAsig", lnDoarAngajatiiFaraBifa)
+*!*		llSuccess = llSuccess And ListaAngajatiCasUnitateSubSalMinim("crsAngajati", "crsListaAngajatiCasSumSalmin", "VenBr1_i", "VenBr2_i", "CmSoc", "CmAsig", lnDoarAngajatiiFaraBifa)
+*!*		If llSuccess And (Not Used("crsListaAngajatiCassSumSalmin") Or Not Used("crsListaAngajatiCasSumSalmin"))
+*!*			llSuccess = .F.
+*!*		Endif
+*!*	Endif
+*!*	If llSuccess
+*!*		Select fp.Marca, fp.Nume_Prenume, fp.Cnp, fp.cCnp, fp.VenitBrut1Sum, fp.VenitBrut1CmSocSum, fp.VBr_DepMinMax, Iif(fp.VBr_DepMinMax = 1, "X", " ") As cVBr_DepMinMax, ;
+*!*				Nvl(scass.CassUnit_BazaIniSum, 000000000) As CassUnit_Angajat, Nvl(scass.CassUnit_BazaSum, 0000000000) As CassUnit_CalcSum, ;
+*!*				Nvl(scass.CassUnit_BazaDiferenta, 0000000000) As CassUnit_DifSum, ;
+*!*				Nvl(scas.CasUnit_BazaIniSum, 000000000) As CasUnit_Angajat, Nvl(scas.CasUnit_BazaSum, 0000000000) As CasUnit_CalcSum, ;
+*!*				Nvl(scas.CasUnit_BazaDiferenta, 0000000000) As CasUnit_DifSum ;
+*!*			From crsAngajati fp ;
+*!*				Left Join crsListaAngajatiCassSumSalmin scass On fp.Cnp = scass.Cnp And CassUnit_BazaDiferenta # 0 ;
+*!*				Left Join crsListaAngajatiCasSumSalmin scas On fp.Cnp = scas.Cnp And CasUnit_BazaDiferenta # 0 ;
+*!*			Where ((Not Isnull(scass.Cnp)) Or (Not Isnull(scas.Cnp))) ;
+*!*			Order By fp.Nume_Prenume, fp.Marca ;
+*!*			Into Cursor crsRaport
+*!*	Endif
+*!*	Use In Select("crsListaAngajatiCassSumSalmin")
+*!*	Use In Select("crsListaAngajatiCasSumSalmin")
+*!*	Use In Select("crsAngajati")
+
+*!*	Return llSuccess
+
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("Zile")
+Use In Select("crsRaport")
+
+Return llSuccess
+
+ENDPROC
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel  [tabel]
+  props: ColumnCount = 11 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	This.RecordSource = "crsRaport"
+	Select crsRaport
+	This.Column1.ControlSource = "Nume_Prenume"
+	This.Column2.ControlSource = "cCnp"
+	This.Column3.ControlSource = "VenitBrut1Sum"
+	This.Column4.ControlSource = "VenitBrut2Sum"
+	This.Column5.ControlSource = "BazaCasAngajat"
+	This.Column6.ControlSource = "BazaCasTotal"
+	This.Column7.ControlSource = "BazaCasUnitate"
+	This.Column8.ControlSource = "BazaCassAngajat"
+	This.Column9.ControlSource = "BazaCassTotal"
+	This.Column10.ControlSource = "BazaCassUnitate"
+	This.Column11.ControlSource = "cVBr_DepMinMax"
+
+	This.Column3.InputMask = "999,999,999,999"
+	This.Column4.InputMask = "999,999,999,999"
+	This.Column5.InputMask = "999,999,999,999"
+	This.Column6.InputMask = "999,999,999,999"
+	This.Column7.InputMask = "999,999,999,999"
+	This.Column8.InputMask = "999,999,999,999"
+	This.Column9.InputMask = "999,999,999,999"
+	This.Column10.InputMask = "999,999,999,999"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nume si prenume" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column2.Header1  [header]
+  props: Caption = "CNP" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column3.Header1  [header]
+  props: Caption = "Venit brut" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column4.Header1  [header]
+  props: Caption = "Venit brut + CM total" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column5.Header1  [header]
+  props: Caption = "Baza calcul CAS - calculata" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column6.Header1  [header]
+  props: Caption = "Baza calcul CAS - sal. minim" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column7.Header1  [header]
+  props: Caption = "Baza calcul CAS - unitate" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column8.Header1  [header]
+  props: Caption = "Baza calcul CASS - calculata" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column9.Header1  [header]
+  props: Caption = "Baza calcul CASS - sal. minim" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column10.Header1  [header]
+  props: Caption = "Baza calcul CASS - unitate" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column10.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column11.Header1  [header]
+  props: Caption = "Bifa - Brut peste sal. min" | Name = "Header1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.grdTabel.Column11.Text1  [textbox]
+  props: Name = "Text1"
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+Local i, NrSheets, llEroare, ln4Height
+Local oExcel As "excel.application"
+DoDefault()
+
+If Not Used("crsRaport")
+	lcMesaj = "Eroare interna (nu este pregatita lista angajatilor)."
+	Messagebox(lcMesaj, 48, _Screen.Caption)
+	Return 0
+Endif
+Select crsRaport
+lnRecno = Recno()
+llEroare = .F.
+Try
+	oExcel = Createobject("excel.application")
+Catch
+	llEroare = .T.
+Endtry
+If llEroare = .T.
+	lcMesaj = "Nu aveti excelul instalat"
+	Messagebox(lcMesaj, 48, "")
+	Return 0
+Endif
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Personal_unitate"
+oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = Thisform.Caption
+oExcel.Range("A1:N1").MergeCells = .T.
+oExcel.Range("A2:N2").MergeCells = .T.
+oExcel.Cells(4,1).HorizontalAlignment = 2
+oExcel.Cells(4,1).HorizontalAlignment = 2
+oExcel.Cells(4,1).WrapText = .T.
+oExcel.Cells(4,1).Font.Bold = .T.
+oExcel.Range("A4:N4").MergeCells = .T.
+ln4Height = oExcel.Rows(4).RowHeight * 2
+oExcel.Cells(6, 1) = "Nrc"
+oExcel.Cells(6, 2) = "Nume si prenume"
+oExcel.Cells(6, 3) = "CNP"
+oExcel.Cells(6, 4) = Alltrim(Thisform.grdTabel.Column3.Header1.Caption)
+oExcel.Cells(6, 5) = Alltrim(Thisform.grdTabel.Column4.Header1.Caption)
+oExcel.Cells(6, 6) = Alltrim(Thisform.grdTabel.Column5.Header1.Caption)
+oExcel.Cells(6, 7) = Alltrim(Thisform.grdTabel.Column6.Header1.Caption)
+oExcel.Cells(6, 8) = Alltrim(Thisform.grdTabel.Column7.Header1.Caption)
+oExcel.Cells(6, 9) = Alltrim(Thisform.grdTabel.Column7.Header1.Caption) + " efectiv calculata"
+oExcel.Cells(6, 10) = Alltrim(Thisform.grdTabel.Column8.Header1.Caption)
+oExcel.Cells(6, 11) = Alltrim(Thisform.grdTabel.Column9.Header1.Caption)
+oExcel.Cells(6, 12) = Alltrim(Thisform.grdTabel.Column10.Header1.Caption)
+oExcel.Cells(6, 13) = Alltrim(Thisform.grdTabel.Column10.Header1.Caption) + " efectiv calculata"
+oExcel.Cells(6, 14) = Alltrim(Thisform.grdTabel.Column11.Header1.Caption)
+lnCol = 6
+lnColStart = lnCol
+lnCrt = 0
+Select crsRaport
+Count To lnMax
+Go Top
+Scan
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+	oExcel.Cells(lnCol, 1) = Alltrim(Str(Recno("crsRaport")))
+	oExcel.Cells(lnCol, 2) = Alltrim(crsRaport.Nume_Prenume)
+	oExcel.Cells(lnCol, 3).NumberFormat = "0000000000000"
+	oExcel.Cells(lnCol, 3) = Alltrim(crsRaport.cCnp)
+	oExcel.Cells(lnCol, 4) = crsRaport.VenitBrut1Sum
+	oExcel.Cells(lnCol, 5) = crsRaport.VenitBrut2Sum
+	oExcel.Cells(lnCol, 6) = crsRaport.BazaCasAngajat
+	oExcel.Cells(lnCol, 7) = crsRaport.BazaCasTotal
+	oExcel.Cells(lnCol, 8) = crsRaport.BazaCasUnitate
+	oExcel.Cells(lnCol, 9) = crsRaport.BazaCasUnitateCalculata
+	oExcel.Cells(lnCol, 10) = crsRaport.BazaCassAngajat
+	oExcel.Cells(lnCol, 11) = crsRaport.BazaCassTotal
+	oExcel.Cells(lnCol, 12) = crsRaport.BazaCassUnitate
+	oExcel.Cells(lnCol, 13) = crsRaport.BazaCassUnitateCalculata
+	oExcel.Cells(lnCol, 14) = crsRaport.cVbr_depMinMax
+	oExcel.Cells(lnCol, 14).HorizontalAlignment = 3
+Endscan
+Wait Window "Formatez fisier rezultat..." Nowait
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.Cells(6,1).WrapText = .T.
+oExcel.ActiveSheet.Range("A6:N6").WrapText = .T.
+For lnI = 4 To 13
+	lcComanda = "oExcel.Columns(" + Alltrim(Str(lnI)) + ").ColumnWidth = 15"
+	&lcComanda
+	lcComanda = "oExcel.Columns(" + Alltrim(Str(lnI)) + ").NumberFormat = '#,##0'"
+	&lcComanda
+	lcComanda = "oExcel.Columns(" + Alltrim(Str(lnI)) + ").HorizontalAlignment = -4152"
+	&lcComanda
+Endfor
+oExcel.Columns.AutoFit()
+oExcel.Rows.AutoFit()
+oExcel.Columns(1).ColumnWidth = 4
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.ActiveSheet.Range("A6:N6").Columns.Font.Bold = .T.
+oExcel.ActiveSheet.Range("A6:N6").Columns.HorizontalAlignment = 3
+oExcel.ActiveSheet.Range("A6:N6").Columns.VerticalAlignment = 2
+oExcel.ActiveSheet.Range("A6:N" + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+Wait Clear
+Select crsRaport
+If lnRecno <= Reccount()
+	Go Record lnRecno
+Else
+	Go Top
+Endif
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+Local llSuccess, lnCnp
+llSuccess = DoDefault()
+
+Store 0 To lnCnp
+If llSuccess And Used("crsRaport")
+	lnCnp = Nvl(crsRaport.Cnp, 0)
+Endif
+Thisform.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+Thisform.Refresh()
+If llSuccess AND lnCnp # 0
+	Select crsRaport
+	Go Top
+	Locate For Cnp = lnCnp
+	If Not Found()
+		Go Top
+	Endif
+	Thisform.grdTabel.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== rap_listaangajati_sumecascassunitatecalculatesalminim.chkDoarAngajatiiFaraBifa  [bife]
+  props: Caption = "DOAR angajatii ce nu au bifa - Venitul brut depaseste salariul minim pe economie" | Value = 0 | Name = "chkDoarAngajatiiFaraBifa"

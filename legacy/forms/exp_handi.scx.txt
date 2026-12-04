@@ -1,0 +1,336 @@
+### forms/exp_handi.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmExp_handi  [forma]
+  props: Caption = "Export somaj" | Name = "frmExp_handi"
+PROCEDURE export
+DODEFAULT()
+LOCAL ntLuna, ntAnul, ntCodFiscal, cCaleFisier
+LOCAL cImport, cExport, tmpMesaj, tmpdirector, tmplung
+tmpdirector = SYS(5) + CURDIR()
+tmplung = LEN(tmpdirector) - 1
+tmpdirector = LEFT(tmpdirector, tmplung)
+FOR i = tmplung TO 1 STEP -1
+	IF RIGHT(tmpdirector,1) = '\'
+		EXIT
+	ENDIF
+	tmpdirector = LEFT(tmpdirector, i)
+ENDFOR 
+cImport = ALLTRIM(Date_Soc.ImpSomaj)
+cExport = ALLTRIM(Date_Soc.ExpSomaj)
+tmpMesaj = ''
+IF NOT FILE(cImport + 'Cap1.dbf')
+	tmpMesaj = '  * CAP1.DBF' + CHR(13)
+ENDIF
+IF NOT FILE(cImport + 'Cap2.dbf')
+	tmpMesaj = '  * CAP2.DBF' + CHR(13)
+ENDIF
+IF NOT EMPTY(tmpMesaj)
+	tmpMesaj = 'Unul sau mai multe fisiere nu exista in directorul de import specificat:' + ;
+		CHR(13) + CHR(13) + tmpMesaj + 'Datele nu au fost exportate !!!'
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!')
+	RETURN 0
+ENDIF
+
+ntLuna = THISFORM.spnLuna.VALUE
+ntAnul = THISFORM.spnAnul.VALUE
+ntCodFiscal = VAL(Date_Soc.CodFiscal)
+IF ((ntAnul = YEAR(dDataInceput)) AND (ntLuna = MONTH(dDataInceput)))	&&	Lucrez cu perioada curenta
+	cCaleFisier = SYS(5) + CURDIR() + 'Data\Model\'
+ELSE
+	cCaleFisier = tmpdirector + 'Istoric\' + PADL(ALLTRIM(STR(ntLuna)),2,'0') + ;
+		ALLTRIM(STR(ntAnul)) + '\Data\Model\'
+ENDIF
+*WAIT WINDOW 'Calea catre fispers.dbf: ' + cCaleFisier
+IF ((NOT DIRECTORY(cCaleFisier)) OR (NOT FILE(cCaleFisier + 'FisPers.dbf')))
+	tmpMesaj = 'Nu au fost gasite datele din luna specificata !!!  (' + ;
+		PADL(ALLTRIM(STR(ntLuna)),2,'0') + '.' + ALLTRIM(STR(ntAnul)) + ')' + CHR(13) + ;
+		cCaleFisier + CHR(13) + CHR(13) + 'Datele nu au fost exportate !!!'
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+
+IF USED('Cap1')
+	SELECT Cap1
+	USE
+ENDIF
+IF USED('Cap2')
+	SELECT Cap2
+	USE
+ENDIF
+IF FILE(cExport + 'Cap1.dbf')
+	DELETE FILE (cExport + 'Cap1.dbf')
+ENDIF
+IF FILE(cExport + 'Cap2.dbf')
+	DELETE FILE (cExport + 'Cap2.dbf')
+ENDIF
+IF USED('fispers')
+	SELECT fispers
+	USE
+ENDIF
+LOCAL tmpEroare
+tmpEroare = .f.
+ON ERROR tmpEroare = .t.
+USE (cCaleFisier + 'FisPers.dbf') SHARED IN 0 ALIAS FisPers
+USE (cImport + 'Cap1.dbf') SHARED ALIAS cap1i IN 0
+USE (cImport + 'Cap2.dbf') SHARED ALIAS cap2i IN 0
+IF tmpEroare = .t.
+	tmpMesaj = 'Eroare la deschiderea a cel putin unui fisier !!!' + CHR(13) + ;
+		'Datele nu au fost exportate !!!'
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE')
+	ON ERROR
+	RETURN 0
+ENDIF
+ON error
+SELECT Cap1i
+COPY STRUCTURE TO (cExport + 'Cap1.dbf')
+USE (cExport + 'Cap1.dbf') SHARED ALIAS cap1e IN 0
+SELECT Cap2i
+COPY STRUCTURE TO (cExport + 'Cap2.dbf')
+USE (cExport + 'Cap2.dbf') SHARED ALIAS cap2e IN 0
+SELECT cap2e
+APPEND FROM (cImport + 'Cap2.dbf')
+*BROWSE 
+SELECT cap2i
+USE
+SELECT cap1i
+USE
+
+LOCAL ntIndex, ntSalariuBaza, ntSomaj, ntNrMax, ntFondSalarii, ntZileLuc
+STORE 0 TO ntIndex, ntFondSalarii
+ntNrMax = RECCOUNT('fispers')
+ntZileLuc = zileluc(dDataInceput)
+
+SELECT fispers
+GO TOP
+SCAN FOR Activ = .t.
+	ntIndex = ntIndex + 1
+	WAIT WINDOW NOWAIT ALLTRIM(STR(ntIndex * 100 / ntNrMax))
+	IF fispers.suma1 + fispers.suma11 = 0
+		LOOP
+	ENDIF
+	ntSalariuBaza = fispers.bazasom
+	ntFondSalarii = ntFondSalarii + ntSalariuBaza
+	ntSomaj = fispers.suma1 + fispers.suma11
+	SELECT cap1e
+	APPEND BLANK
+	REPLACE ;
+		ad		WITH ntAnul ;
+		ld		WITH ntLuna ;
+		cf		WITH ntCodFiscal ;
+		cnpa		WITH 0 ;
+		nume	WITH ALLTRIM(fispers.nume) + ' ' + ALLTRIM(fispers.prenume) ;
+		cnp		WITH fispers.cnp ;
+		tc		WITH '1' ;
+		non		WITH 8 ;
+		nzl		WITH fispers.orelucrate + fispers.oreco ;
+		nzs		WITH ntZileLuc - fispers.orelucrate - fispers.oreco ;
+		bc		WITH ntSalariuBaza ;
+		cid		WITH ntSomaj
+	SELECT fispers
+ENDSCAN
+SELECT cap2e
+LOCATE FOR ((ld = ntLuna) AND (ad = ntAnul) AND (cf = ntCodFiscal))
+IF FOUND()
+	replace fs WITH ntFondSalarii
+ENDIF 
+SELECT cap1e
+use
+SELECT cap2e
+use
+WAIT CLEAR 
+MESSAGEBOX('Exportul de date s-a efectuat cu succes.',64,'Terminat !!!')
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('Date_soc')
+	USE Date_Soc IN 0 SHARED
+endif
+SELECT Date_Soc
+ENDPROC
+
+=== EXP_HANDI.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== EXP_HANDI.lbAnul  [Eticheta]
+  props: Caption = "Anul:" | Name = "lbAnul"
+
+=== EXP_HANDI.spnAnul  [Contoar]
+  props: Value = (year( date() )) | Name = "spnAnul"
+
+=== EXP_HANDI.cmdExport  [Buton]
+  props: Caption = "Export" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL txtFisier, txtNumeF
+LOCAL Sir, Car, i, lEroare
+LOCAL lnLuna, lnAnul
+LOCAL NrCrt, NrMax, ntZileLuc, lnAnul, lnLuna
+LOCAL m.cnp, m.Numei, m.ZileLucr, m.ZileSusp, m.Val_Brut, m.Val_Som, m.Luna, m.Anul
+
+lnAnul = ThisForm.spnAnul.Value 
+lnLuna = ThisForm.spnLuna.Value
+ntZileLuc = 0
+LOCAL Durata
+Durata = GOMONTH(dDataInceput, 1) - 1 - dDataInceput
+FOR i = 0 TO Durata
+	IF ZiLucratoare1(dDataInceput + i)
+		ntZileLuc = ntZileLuc + 1
+	ENDIF 
+ENDFOR 
+
+*!*	IF lnAnul > YEAR(dDataInceput) OR ;
+*!*			((lnAnul = YEAR(dDataInceput)) AND (lnLuna > MONTH(dDataInceput)))
+*!*		txtMesaj = 'Perioada viitoare...' + CHR(13) + 'Verificati.'
+*!*		MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+*!*		RETURN 0
+*!*	ENDIF 
+IF ((lnLuna = MONTH(dDataInceput)) AND (lnAnul = YEAR(dDataInceput)))
+	SELECT * From FisPers INTO CURSOR cFisPers WHERE Activ = .t. ORDER BY Nume, Prenume
+ELSE 
+	IF NOT USED('Istoric')
+		USE Istoric IN 0 SHARED 
+	ENDIF 
+	SELECT * From Istoric INTO CURSOR cFisPers ;
+		WHERE (Luna = (ALLTRIM(STR(lnAnul)) + PADL(ALLTRIM(STR(lnluna)),2,'0'))) AND Activ = .t. ;
+		ORDER BY Nume, Prenume
+	SELECT cFisPers
+	GO TOP 
+	IF NOT EOF()
+		ntZileLuc = cFisPers.OreLucratoare
+	ENDIF 
+ENDIF 
+
+SELECT cfispers
+GO TOP 
+IF EOF()
+	txtMesaj = 'Nu sunt date conform selectiei pentru a fi exportate...'
+	MESSAGEBOX(txtMesaj, 48, 'ATENTIE !!!')
+	SELECT cFisPers
+	USE
+	RETURN 0
+ENDIF 
+
+txtFisier = ALLTRIM(ThisForm.txtDirSal_Som.Value)
+STORE '' TO Sir, Car
+FOR i = 1 TO LEN(txtFisier)
+	car = SUBSTR(txtFisier, i, 1)
+	IF car = '\'
+		Sir = ''
+	ELSE
+		Sir = Sir + Car
+	ENDIF 
+ENDFOR
+txtNumeF = UPPER(Sir)
+IF NOT FILE(txtFisier)
+	CREATE TABLE (txtFisier) (Cnp N(13), Numei C(100), ZileLucr N(2,0), ;
+		ZileSusp N(2,0), Val_Brut N(15,3), Val_Som N(15,3))
+ENDIF 
+IF USED('Fis_Exp')
+	SELECT Fis_Exp
+	USE
+ENDIF 
+lEroare = .f.
+TRY 
+	USE (txtFisier) IN 0 ALIAS Fis_Exp EXCLUSIVE 
+CATCH 
+	lEroare = .t.
+ENDTRY 
+IF lEroare = .t.
+	txtMesaj = 'NU a putut fi deschis fisierul de export...' + CHR(13) + ;
+		txtFisier + CHR(13) + CHR(13) + 'Exportul NU s-a efectuat !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	SELECT cFisPers
+	USE 
+	RETURN 0
+ENDIF 
+
+NrCrt = 0
+SELECT Fis_Exp
+DELETE ALL FOR ((Luna = lnLuna) AND (Anul = lnAnul))
+PACK 
+m.Luna = lnLuna
+m.Anul = lnAnul
+SELECT cFisPers
+COUNT FOR NOT DELETED() TO NrMax
+GO TOP 
+SCAN
+	NrCrt = NrCrt + 1
+	WAIT WINDOW 'Prelucrare Date - ' + ALLTRIM(STR(NrCrt / NrMax * 100)) + ;
+		'%' NOWAIT 
+*!*		IF cFisPers.Suma1 + cFisPers.Suma11 = 0
+*!*			LOOP
+*!*		ENDIF
+	m.Cnp = cFisPers.CNP
+	m.Numei = ALLTRIM(cFisPers.Nume) + ' ' + ALLTRIM(cFisPers.Prenume)
+	m.ZileLucr = cFisPers.OreLucrate + cFisPers.OreCO
+	m.ZileSusp = ntZileLuc - m.ZileLucr
+	m.Val_Brut = cFisPers.BazaSom
+	m.Val_Som = cFisPers.Suma1 + cFisPers.Suma11
+	SELECT Fis_Exp
+	APPEND BLANK 
+	GATHER MEMVAR 
+	SELECT cFisPers
+ENDSCAN 
+SELECT Fis_Exp
+*BROWSE 
+USE
+SELECT cFisPers
+USE 
+WAIT CLEAR 
+txtMesaj = 'Exportul datelor s-a terminat...'
+MESSAGEBOX(txtMesaj, 64, 'TERMINAT !!!')
+ThisForm.cmdRenuntare.SetFocus
+ENDPROC
+
+=== EXP_HANDI.cmdRenuntare  [Buton]
+  props: Caption = "Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+thisform.release()
+
+ENDPROC
+
+=== EXP_HANDI.Label1  [Eticheta]
+  props: Caption = "Luna:" | Name = "Label1"
+
+=== EXP_HANDI.spnLuna  [Contoar]
+  props: Value = (month( date() ) - 1) | Name = "spnLuna"
+
+=== EXP_HANDI.Eticheta3  [Eticheta]
+  props: Caption = "Director Declaratii Somaj:" | Name = "Eticheta3"
+
+=== EXP_HANDI.txtDirSal_Som  [Text]
+  props: ControlSource = "Date_Soc.ExpHandi" | Name = "txtDirSal_Som"
+
+=== EXP_HANDI.btnDirImport  [Buton]
+  props: Caption = "..." | Name = "btnDirImport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lFis
+lFis = ALLTRIM(ThisForm.txtDirSal_Som.Value)
+lFis = GETFILE('DBF', 'Fisierul de export...', 'Selectare Fisier Export...')
+IF NOT EMPTY(ALLTRIM(lFis))
+	SELECT Date_Soc
+	Replace ExpHandi WITH lFis
+ENDIF 
+thisform.txtDirSal_Som.Refresh
+
+ENDPROC
+
+=== EXP_HANDI.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== EXP_HANDI.lblTitlu  [Eticheta]
+  props: Caption = "Export Somaj" | Name = "lblTitlu"
+
+=== EXP_HANDI.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== EXP_HANDI.Eticheta2  [Eticheta]
+  props: Caption = "Export Date Somaj Pentru" | Name = "Eticheta2"

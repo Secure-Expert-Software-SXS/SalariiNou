@@ -1,0 +1,146 @@
+### forms/lista_premii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmLista_premii  [forma]
+  props: Caption = "Lista Prime" | Name = "frmLista_premii"
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Optiongroup1.Click 
+*ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC MarcaAngajat, OldListIndex
+STORE 0 TO MarcaAngajat
+STORE 1 TO OldListIndex
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED
+ENDIF 
+SELECT FisPers
+SELECT Marca, (ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume)) as 'Nume', ;
+	FuncAng, DenLocM, Prime ;
+	FROM FisPers INTO CURSOR cFisPers ORDER BY Nume, Prenume
+SELECT cFisPers
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cFisPers
+USE 
+ENDPROC
+
+=== LISTA_PREMII.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== LISTA_PREMII.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== LISTA_PREMII.lblTitlu  [Eticheta]
+  props: Caption = "Lista Prime" | Name = "lblTitlu"
+
+=== LISTA_PREMII.Command1  [Buton]
+  props: Caption = "Listare" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcFiltru, lcOrdine
+STORE '' TO lcFiltru, lcOrdine
+
+DO CASE 
+	CASE ThisForm.Optiongroup1.Value = 1		&&	Toti Angajatii
+		***		Fara Filtru
+	CASE ThisForm.Optiongroup1.Value = 2		&&	Doar Angajatii cu Prime
+		lcFiltru = ' Where Prime<> 0 '
+	CASE ThisForm.Optiongroup1.Value = 3		&&	Doar UN Angajat
+		lcFiltru = ' Where Marca = ' + ALLTRIM(STR(MarcaAngajat))
+ENDCASE 
+
+IF ThisForm.Optiongroup2.Value = 1				&&	Ordine Nume
+	lcOrdine = 'Nume'
+ELSE
+	lcOrdine = 'Marca'
+ENDIF 
+
+***		Selectia
+SELECT cFisPers
+IF ThisForm.Check1.Value = 0					&&	Fara grupare pe sectii
+	SELECT * from cFisPers INTO CURSOR Tmp &lcFiltru ORDER BY &lcOrdine
+ELSE											&&	Cu grupare pe sectii
+	SELECT * from cFisPers INTO CURSOR Tmp &lcFiltru ORDER BY DenLocM, &lcOrdine
+ENDIF 
+SELECT Tmp
+IF RECCOUNT() > 0
+	IF ThisForm.Check1.Value = 0					&&	Fara grupare pe sectii
+		REPORT FORM Lista_Premii NOCONSOLE TO PRINTER PROMPT PREVIEW
+	ELSE
+		REPORT FORM Lista_Premii_g NOCONSOLE TO PRINTER PROMPT PREVIEW
+	ENDIF 
+ELSE
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDIF 
+SELECT Tmp
+USE 
+ENDPROC
+
+=== LISTA_PREMII.Container1  [container]
+  props: Name = "Container1"
+
+=== LISTA_PREMII.Container2  [container]
+  props: Name = "Container2"
+
+=== LISTA_PREMII.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== LISTA_PREMII.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+PROCEDURE Click
+DODEFAULT()
+SELECT cFisPers 
+IF This.Value = 3		&&	Stat Avansuri
+	ThisForm.cboAngajat.Enabled = .t.
+	ThisForm.cboAngajat.ListIndex = OldListIndex
+ELSE
+	ThisForm.cboAngajat.Enabled = .f.
+	ThisForm.cboAngajat.ListIndex = 0
+ENDIF 
+MarcaAngajat = cFisPers.Marca
+ThisForm.Refresh 
+ENDPROC
+
+=== LISTA_PREMII.Eticheta1  [Eticheta]
+  props: Caption = "Angajat:" | Name = "Eticheta1"
+
+=== LISTA_PREMII.cboAngajat  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cFisPers.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = cFisPers.Marca
+ENDPROC
+
+=== LISTA_PREMII.Eticheta2  [Eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== LISTA_PREMII.Container3  [container]
+  props: Name = "Container3"
+
+=== LISTA_PREMII.Container4  [container]
+  props: Name = "Container4"
+
+=== LISTA_PREMII.Eticheta3  [Eticheta]
+  props: Caption = "Ordonare" | Name = "Eticheta3"
+
+=== LISTA_PREMII.Optiongroup2  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+
+=== LISTA_PREMII.Check1  [Bife]
+  props: Caption = "Grupare pe SECTII" | Name = "Check1"

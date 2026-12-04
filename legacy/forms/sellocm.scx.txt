@@ -1,0 +1,144 @@
+### forms/sellocm.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmSellocm  [forma]
+  props: Caption = "Selectie loc de munca" | Name = "frmSellocm"
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oParametru
+ENDPROC
+PROCEDURE Init
+PARAMETERS pcKey, poParametru
+DODEFAULT()
+
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+IF VARTYPE(poParametru) = "O"
+	ThisForm.ParametruObiect = .t.
+	ThisForm.oParametru = poParametru
+	ThisForm.oParametru.lSalvat = .f.
+ELSE 
+	ThisForm.ParametruObiect = .f.
+ENDIF 
+Thisform.olecontrol1.nodes.clear
+SCAN
+	lcText = ALLTRIM(Ordine) + " - " + ALLTRIM(Text)
+	IF ALLTRIM(PARENT) = '0_'
+		THISFORM.olecontrol1.nodes.ADD(,1,ALLTRIM(KEY),lcText,0)
+	ELSE
+		THISFORM.olecontrol1.nodes.ADD(ALLTRIM(PARENT),4,ALLTRIM(KEY), lcText,0)
+	ENDIF
+ENDSCAN
+
+For N=1 TO ThisForm.olecontrol1.nodes.COUNT
+	Thisform.olecontrol1.nodes(N).expanded=.T.
+	Thisform.olecontrol1.nodes(N).sorted=.F.
+Endfor
+Thisform.olecontrol1.sorted=.F.
+IF ((VARTYPE(pcKey) = "C") AND (NOT EMPTY(ALLTRIM(pcKey))))
+	pcKey = ALLTRIM(pcKey)
+	ThisForm.olecontrol1.Nodes(pcKey).SELECTED = .T.
+ELSE 
+	Thisform.olecontrol1.nodes(1).Selected = .t.
+ENDIF 
+ENDPROC
+
+=== frmSellocm.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmSellocm.Shape4  [shape]
+  props: Name = "Shape4"
+
+=== frmSellocm.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmSellocm.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== frmSellocm.Shape3  [shape]
+  props: Name = "Shape3"
+
+=== frmSellocm.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmSellocm.lblTitlu  [eticheta]
+  props: Caption = "Selectie loc de munca angajat" | Name = "lblTitlu"
+
+=== frmSellocm.Olecontrol1  [olecontrol]
+  props: Name = "Olecontrol1"
+PROCEDURE NodeClick
+*** ActiveX Control Event ***
+LPARAMETERS node
+ThisForm.Eticheta5.Caption=This.SelectedItem.FullPath
+cheia=This.SelectedItem.key
+select structura
+locate for key=cheia
+ThisForm.Eticheta4.Caption=alltrim(str(structura.id))
+ThisForm.Buton1.Enabled=.T.
+ENDPROC
+PROCEDURE MouseMove
+*** ActiveX Control Event ***
+LPARAMETERS button, shift, x, y
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmSellocm.Buton1  [buton]
+  props: Caption = "Accepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+IF ThisForm.ParametruObiect
+	ThisForm.oParametru.IdLocM = Structura.Id
+	ThisForm.oParametru.DenLocM = Structura.Text
+	ThisForm.oParametru.OrdLocM = Structura.Ordine
+	ThisForm.oParametru.Idlm_Par = Structura.Key
+	ThisForm.oParametru.bOrdine = Structura.Ordine
+	ThisForm.oParametru.lSalvat = .t.
+ELSE 
+	SELECT fp
+	REPLA idlocm WITH structura.ID
+	REPLA denlocm WITH structura.TEXT
+	REPLA ordlocm WITH structura.ordine
+	REPLACE idlm_par WITH structura.key
+	REPLACE BOrdine WITH ALLTRIM(Structura.Ordine)
+ENDIF 
+THISFORM.RELEASE
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmSellocm.Buton2  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmSellocm.Eticheta1  [eticheta]
+  props: Caption = "Datele locului de munca selectat" | Name = "Eticheta1"
+
+=== frmSellocm.Eticheta2  [eticheta]
+  props: Caption = "Cod:" | Name = "Eticheta2"
+
+=== frmSellocm.Eticheta3  [eticheta]
+  props: Caption = "Denumire:" | Name = "Eticheta3"
+
+=== frmSellocm.Eticheta4  [eticheta]
+  props: Name = "Eticheta4"
+
+=== frmSellocm.Eticheta5  [eticheta]
+  props: Name = "Eticheta5"

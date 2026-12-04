@@ -1,0 +1,118 @@
+### forms/prezenta_rezidenti.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmPrezenta_rezidenti  [forma]
+  props: Caption = "Prezenta rezidenti" | Name = "frmPrezenta_rezidenti"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+IF USED("pontaj")
+	USE IN pontaj
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+
+IF USED("fp")
+	USE IN fp
+ENDIF 
+
+IF USED("zile")
+	USE IN zile
+ENDIF 
+
+try_close("litere")
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+SET ENGINEBEHAVIOR 70
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+SELECT DISTINCT " " as cod,funcang FROM fp WHERE "REZIDE"$funcang ORDER BY funcang INTO CURSOR _funcang READWRITE 
+SELECT _funcang
+INDEX on funcang TAG denlocm
+
+APPEND BLANK 
+replace cod WITH "*"
+replace funcang WITH " Toti rezidentii"
+
+
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Prezenta rezidenti" | Name = "lblTitlu"
+
+=== PONTAJ.Buton1  [Buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+SELECT marca,nume,prenume,funcang ;
+	FROM fp ;
+	WHERE IIF(_funcang.cod="*","REZID"$funcang,fp.funcang=_funcang.funcang) AND ;
+	activ ;
+	ORDER BY funcang,nume,prenume ;
+	into cursor _rezidenti
+	
+	
+REPORT FORM prezenta_rezidenti TO PRINTER PROMPT PREVIEW 
+
+=try_close("_rezidenti")
+ENDPROC
+
+=== PONTAJ.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== PONTAJ.Combo2  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "_funcang.funcang" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== PONTAJ.Eticheta3  [Eticheta]
+  props: Caption = "Sectia" | Name = "Eticheta3"

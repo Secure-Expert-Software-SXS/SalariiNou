@@ -1,0 +1,683 @@
+### forms/notecontabile_valori_listare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== NOTECONTABILE_VALORI_LISTARE  [forma]
+  props: Caption = "Listare nota contabila" | Name = "NOTECONTABILE_VALORI_LISTARE"
+PROCEDURE exportexcel
+Local i, NrSheets, llEroare, lnColoane, vFields, lcColoanaEnd, lnSectieId, lnArticolId, lnValoareTotalArticol, lnRanduriTotalArticol, lnColoanaValoare, lcColoanaValoare
+Local oExcel As "excel.application"
+DoDefault()
+
+lcColoanaEnd = "H"
+lcColoanaValoare = "H"
+Create Cursor crsFields (iId i(4), CapTabel C(25), Coloana C(25), TipDate C(1))
+Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Nr. crt.", "NrCrt", "N")
+lnColoanaValoare = 8
+If plGrupareSectii = 1
+	Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Sectie", "sectie", "C")
+	lcColoanaEnd = "I"
+	lcColoanaValoare = "I"
+	lnColoanaValoare = lnColoanaValoare + 1
+Endif
+If plGrupareArticole = 1
+	Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Articol", "articol", "C")
+	lnColoanaValoare = lnColoanaValoare + 1
+	If plGrupareSectii = 1
+		lcColoanaEnd = "J"
+		lcColoanaValoare = "J"
+	Else
+		lcColoanaEnd = "I"
+		lcColoanaValoare = "I"
+	Endif
+Endif
+Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Cont DB", "Cont_Db", "C")
+Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Cont CR", "Cont_Cr", "C")
+Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Articol", "Articol", "C")
+Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Explicatii", "Explicatii", "C")
+Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Sursa finantare", "Sursa_Finantare", "C")
+Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Program", "Program", "C")
+Insert Into crsFields (CapTabel, Coloana, TipDate) Values ("Valoare", "Valoare", "N")
+Replace All iId With Recno()
+lnColoane = Reccount()
+
+Select crsRaport
+llEroare = .F.
+Try
+	oExcel = Createobject("excel.application")
+Catch
+	llEroare = .T.
+Endtry
+If llEroare = .T.
+	lcMesaj = "Nu aveti excelul instalat"
+	Messagebox(lcMesaj, 48, "")
+	Return 0
+Endif
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "NC salarii"
+oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = oApp.Raport.TitluRaport
+oExcel.Cells(4,1).Font.Bold = .T.
+oExcel.Range("A1:" + lcColoanaEnd + "1").MergeCells = .T.
+oExcel.Range("A2:" + lcColoanaEnd + "2").MergeCells = .T.
+oExcel.Range("A4:" + lcColoanaEnd + "4").MergeCells = .T.
+Select crsRaport
+lnMax = Reccount()
+lnNrCrt = 0
+lnCol = 6
+Dimension laSubTitlu[1]
+lnSubTitlu = Alines(laSubTitlu, Thisform.cSubTitlu, 1, Chr(13))
+For lnI = 1 To lnSubTitlu
+	oExcel.Range("A" + Alltrim(Transform(lnCol)) + ":" + lcColoanaEnd + Alltrim(Transform(lnCol))).MergeCells = .T.
+	oExcel.Cells(lnCol, 1) = "'" + Alltrim(Transform(laSubTitlu[lnI]))
+	lnCol = lnCol + 1
+Endfor
+
+lnPrimaLinieTabel = lnCol
+lnI = 0
+Select crsFields
+Go Top
+Scan
+	lnI = lnI + 1
+	oExcel.Cells(lnCol, lnI) = Alltrim(crsFields.CapTabel)
+Endscan
+oExcel.ActiveSheet.Range("A" + Alltrim(Transform(lnCol)) + ":" + lcColoanaEnd + Alltrim(Transform(lnCol))).Columns.Font.Bold = .T.
+lnPrimaLinieDate = lnCol + 1
+Select crsRaport
+lnSectieId = crsRaport.SectieId
+lnArticolId = crsRaport.ArticolId
+lnValoareTotalArticol = 0
+lnRanduriTotalArticol = 0
+lcListaCeluleScadValoare = ""
+Go Top
+Scan
+	If lnSectieId # crsRaport.SectieId
+		lnCol = lnCol + 1
+	Endif
+	If ((plGrupareArticole = 1) And (lnArticolId # crsRaport.ArticolId))
+		lnCol = lnCol + 1
+		If lnRanduriTotalArticol > 1
+			lcListaCeluleScadValoare = lcListaCeluleScadValoare + "-" + lcColoanaValoare + Alltrim(Str(lnCol))
+			oExcel.Cells(lnCol, lnColoanaValoare) = lnValoareTotalArticol
+			oExcel.Cells(lnCol, lnColoanaValoare).Font.Bold = .T.
+			lnCol = lnCol + 1
+		Endif
+		lnValoareTotalArticol = 0
+		lnRanduriTotalArticol = 0
+	Endif
+	lnNrCrt = lnNrCrt + 1
+	lnCol = lnCol + 1
+	Wait Window "Procesez... " + Alltrim(Str(lnNrCrt / lnMax * 100)) + "%" Nowait
+	lnI = 0
+	Select crsFields
+	Go Top
+	Scan
+		lnI = lnI + 1
+		lcColoana = "crsRaport." + Alltrim(crsFields.Coloana)
+		lcValoare = Alltrim(Transform(&lcColoana))
+		If Alltrim(crsFields.TipDate) == "C"
+			lcValoare = "'" + lcValoare
+		Endif
+		oExcel.Cells(lnCol, lnI) = lcValoare
+	Endscan
+	Select crsRaport
+	lnSectieId = crsRaport.SectieId
+	lnArticolId = crsRaport.ArticolId
+	lnValoareTotalArticol = lnValoareTotalArticol + crsRaport.Valoare
+	lnRanduriTotalArticol = lnRanduriTotalArticol + 1
+Endscan
+If ((plGrupareArticole = 1) And (lnRanduriTotalArticol > 1))
+	lnCol = lnCol + 1
+	lcListaCeluleScadValoare = lcListaCeluleScadValoare + "-" + lcColoanaValoare + Alltrim(Str(lnCol))
+	oExcel.Cells(lnCol, lnColoanaValoare) = lnValoareTotalArticol
+	oExcel.Cells(lnCol, lnColoanaValoare).Font.Bold = .t.
+	lnCol = lnCol + 1
+Endif
+
+lnCol = lnCol + 1
+lcColoanaSuma = Chr(63 + lnColoane)
+oExcel.Range("B" + Alltrim(Transform(lnCol)) + ":" + lcColoanaSuma + Alltrim(Transform(lnCol))).MergeCells = .T.
+lcColoanaSuma = Chr(64 + lnColoane)
+oExcel.Cells(lnCol, 2) = "'TOTAL GENERAL:"
+oExcel.Cells(lnCol, lnColoane).Formula = "=SUM(" + lcColoanaSuma + Alltrim(Transform(lnPrimaLinieDate)) + ":" + lcColoanaSuma + Alltrim(Transform(lnCol - 1)) + ")" + lcListaCeluleScadValoare
+oExcel.Cells(lnCol, 2).Font.Bold = .T.
+oExcel.Cells(lnCol, lnColoane).Font.Bold = .T.
+Wait Window "Formatez fisier rezultat..." Nowait
+oExcel.Columns.AutoFit()
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A1").HorizontalAlignment = 2
+oExcel.ActiveSheet.Range("A2:A2").HorizontalAlignment = 2
+oExcel.ActiveSheet.Range("A4:A4").HorizontalAlignment = 3
+oExcel.Columns(lnColoane).NumberFormat = '#,##0'
+oExcel.ActiveSheet.Range("A" + Alltrim(Transform(lnPrimaLinieTabel)) + ":" + lcColoanaEnd + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+Wait Clear
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+Use In Select("crsFields")
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+ThisForm.cFisierRaport = ""
+If llSuccess
+
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+
+Use In Select("Bugete")
+Use In Select("Programe")
+Use In Select("crsLuni")
+Use In Select("crsAni")
+Use In Select("crsFormatRaport")
+Use In Select("crsSectii")
+Use In Select("crsArticole")
+Use In Select("crsBugete")
+Use In Select("crsPrograme")
+
+ENDPROC
+PROCEDURE Init
+Parameters parLuna, parAnul, parSectieId
+Local llSuccess, lcCaleConta, lcMesaj, lcMesajCaleConta, llGetCaleConta
+llSuccess = DoDefault()
+
+lcMesaj = ""
+lcMesajCaleConta = ""
+llGetCaleConta = .F.
+lcCaleConta = Get_Setare_Id(96)
+Thisform.cmdToateLiterele.Click()
+Use In Select("crsSectii")
+Use In Select("crsLuni")
+Use In Select("crsAni")
+If Not ((Vartype(lcCaleConta) = "C") And Not Empty(Alltrim(lcCaleConta)))
+	lcMesajCaleConta = lcMesajCaleConta + Chr(13) + "Calea catre contabilitate nu este definita."
+	llSuccess = .F.
+	llGetCaleConta = .T.
+Endif
+If llSuccess And Not Directory(lcCaleConta)
+	lcMesajCaleConta = lcMesajCaleConta + Chr(13) + "Calea catre contabilitate este definita eronat."
+	llSuccess = .F.
+	llGetCaleConta = .T.
+Endif
+If Not llSuccess And llGetCaleConta
+	If Messagebox(lcMesajCaleConta + Chr(13) + Chr(13) + "Doriti sa specificati calea acum?", 4+32+256, _Screen.Caption) = 6
+		lcDirConta = Alltrim(Transform(lcCaleConta))
+		If Not Directory(lcDirConta)
+			lcDirConta = Addbs(Fullpath(Curdir()))
+		Endif
+		lcDirConta = Getdir(lcDirConta, "Selectie cale", "Specificati calea catre baza de date a contabilitatii")
+		If Not Empty(lcDirConta) And Directory(lcDirConta)
+			lcCaleConta = lcDirConta
+			llSuccess = .T.
+			Select Setari
+			Go Top
+			Locate For Id = 96
+			If Not Found()
+				Insert Into Setari (Id, Descriere) Values (96, "Calea catre baza de date din <PROCont>")
+			Endif
+			Update Setari Set Val_C = lcCaleConta Where Id = 96
+		Else
+			lcMesaj = lcMesaj + lcMesajCaleConta
+		Endif
+	Else
+		lcMesaj = lcMesaj + lcMesajCaleConta
+	Endif
+Endif
+If llSuccess
+	lcCaleConta = Alltrim(lcCaleConta)
+	Use In Select("Bugete")
+	Use In Select("Programe")
+	Try
+		Use (lcCaleConta + "Bugete.dbf") In 0 Shared
+		Use (lcCaleConta + "Programe.dbf") In 0 Shared
+	Catch
+	Endtry
+	If Not Used("Bugete") And Not Used("Programe")
+		lcMesaj = lcMesaj + Chr(13) + "Fisierele cu sursele de finantare si programele nu au putut fi deschise..."
+		llSuccess = .F.
+	Endif
+Endif
+llSuccess = llSuccess And Creaza_Cursor_Luni("crsLuni", Set("Datasession"))
+If llSuccess And Not Used("Struct") And Not Used("NoteContabile_Valori") And Not Used("NoteContabile_Definire") And Not Used("crsLuni") And Not Used("Articole")
+	lcMesaj = lcMesaj + Chr(13) + "Unul sau mai multe fisiere interne nu au putut fi deschise..."
+	llSuccess = .F.
+Endif
+If llSuccess
+	Create Cursor crsFormatRaport (cDenumire C(100), cId C(50))
+	Insert Into crsFormatRaport (cDenumire, cId) Values ("Nota detaliata pe fiecare sectie in parte", "NcDetaliatSectii")
+	Insert Into crsFormatRaport (cDenumire, cId) Values ("Nota centralizata pe sectii si articole bugetare", "NcSectiiArticole")
+	Insert Into crsFormatRaport (cDenumire, cId) Values ("Nota centralizata pe surse de finantare si programe", "NcBugetProgram")
+	Insert Into crsFormatRaport (cDenumire, cId) Values ("Nota centralizata pe conturi si articole bugetare", "NcContArticol")
+	Insert Into crsFormatRaport (cDenumire, cId) Values ("Nota detaliata pe articole bugetare, conturi si explicatii", "NcDetaliatArticol")
+	Insert Into crsFormatRaport (cDenumire, cId) Values ("Nota detaliata pe articole bugetare si conturi", "NcDetaliatArticolCont")
+	Insert Into crsFormatRaport (cDenumire, cId) Values ("Nota centralizata pe articole bugetare", "NcCentralizatArticol")
+	Insert Into crsFormatRaport (cDenumire, cId) Values ("Nota centralizata la nivelul unitatii", "NcCentralizat")
+	lnAnul = Year(dDataInceput)
+	Create Cursor crsAni (cAnul C(4))
+	For lnI = lnAnul - 25 To lnAnul + 25
+		Insert Into crsAni (cAnul) Values (Padl(Alltrim(Str(lnI)), 4, "0"))
+	Endfor
+	Select Id, Alltrim(Text) + " (" + Alltrim(Ordine) + ")" As Sectie, 1 As Ordine ;
+		From Struct ;
+		Order By Text ;
+		Into Cursor crsSectii Readwrite
+	Select crsSectii
+	Insert Into crsSectii (Id, Sectie, Ordine) Values (0, "Toate sectiile", 0)
+	Select * From crsSectii Order By Ordine, Sectie Into Cursor crsSectii
+
+	Select iId, Articol, Alltrim(Articol) + " - " + Alltrim(Denumire) As ArticolAll, 1 As Ordine ;
+		From Articol ;
+		Order By Articol, iId ;
+		Into Cursor crsArticole Readwrite
+	Select crsArticole
+	Insert Into crsArticole (iId, Articol, ArticolAll, Ordine) Values (0, "", "Toate articolele bugetare", 0)
+	Select * From crsArticole Order By Ordine, Articol Into Cursor crsArticole
+
+	Select Id_Buget, Alltrim(Nume_Buget) + " (" + Alltrim(Cod) + " - " + Alltrim(g_Gestiune) + ")" As Buget, 1 As Ordine ;
+		From Bugete ;
+		Order By Nume_Buget ;
+		Into Cursor crsBugete Readwrite
+	Select crsBugete
+	Insert Into crsBugete (Id_Buget, Buget, Ordine) Values (0, "Toate sursele de finantare", 0)
+	Select * From crsBugete Order By Ordine, Buget Into Cursor crsBugete
+	Select iId, Alltrim(Denumire) + " (" + Alltrim(g_Grupa) + ")" As Program, 1 As Ordine ;
+		From Programe ;
+		Order By Denumire ;
+		Into Cursor crsPrograme Readwrite
+	Select crsPrograme
+	Insert Into crsPrograme (iId, Program, Ordine) Values (0, "Toate programele", 0)
+	Select * From crsPrograme Order By Ordine, Program Into Cursor crsPrograme
+Endif
+If llSuccess
+	Thisform.cboLuna.Value = Iif(Vartype(parLuna) = "N" And Between(parLuna, 1, 12), parLuna, Month(dDataInceput))
+	Thisform.cboAnul.Value = Iif(Vartype(parAnul) = "N", parAnul, Year(dDataInceput))
+	Thisform.cboFormatRaport.Value = "NcBugetProgram"
+	Thisform.cboSectie.Value = Iif(Vartype(parSectieId) = "N", parSectieId, 0)
+	Thisform.cboArticol.Value = ""
+	Thisform.cboBuget.Value = 0
+	Thisform.cboProgram.Value = 0
+	Thisform.cboFaraValoare.Value = 0
+	ThisForm.cboDoarCheltuiala.Value = 0
+	ThisForm.cboIncludRetineriAngajat.Value = 1
+Endif
+
+If Not llSuccess And Not Empty(lcMesaj)
+	Messagebox(lcMesaj, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcFiltru, lcTitlu, lcSubTitlu, lcLuna, lcAnul, lConditie
+llSuccess = DoDefault()
+
+Store "" To lcFiltru, lcSubTitlu
+Store 0 To plGrupareSectii, plGrupareArticole
+Use In Select("crsRaport")
+If llSuccess
+	lcLuna = Alltrim(Transform(Nvl(Thisform.cboLuna.Value, Month(dDataInceput))))
+	lcAnul = Alltrim(Transform(Nvl(Thisform.cboAnul.Value, Year(dDataInceput))))
+	lcFiltru = "Where ((ncv.Luna = " + lcLuna + ") And (ncv.Anul = " + lcAnul + ")"
+	lcSubTitlu = "Luna " + Alltrim(Thisform.cboLuna.DisplayValue) + " " + Alltrim(Thisform.cboAnul.DisplayValue)
+	lConditie = Alltrim(Transform(Nvl(Thisform.txtLitere.Value, "")))
+	lcFiltru = lcFiltru + " And (Occurs(Left(Upper(Alltrim(s.Text)),1), '" + lConditie + "') > 0)"
+	lcSubTitlu = lcSubTitlu + Chr(13) + "Filele: " + Alltrim(lConditie)
+	lConditie = Int(Val(Alltrim(Transform(Nvl(Thisform.cboSectie.Value, 0)))))
+	If lConditie # 0
+		lcFiltru = lcFiltru + " And (ncv.SectieId = " + Alltrim(Transform(lConditie)) + ")"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "O sectie: " + Alltrim(Thisform.cboSectie.DisplayValue)
+	Endif
+	lConditie = Alltrim(Transform(Nvl(Thisform.cboArticol.Value, "")))
+	If Not Empty(lConditie)
+		lcFiltru = lcFiltru + " And (Left(ab.Articol, " + Alltrim(Transform(Len(lConditie))) + ") == '" + lConditie + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Un articol bugetar: " + Alltrim(Thisform.cboArticol.DisplayValue)
+	Endif
+	lConditie = Int(Val(Alltrim(Transform(Nvl(Thisform.cboBuget.Value, 0)))))
+	If lConditie # 0
+		lcFiltru = lcFiltru + " And (ncv.BugetId = " + Alltrim(Transform(lConditie)) + ")"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "O sursa de finantare: " + Alltrim(Thisform.cboBuget.DisplayValue)
+	Endif
+	lConditie = Int(Val(Alltrim(Transform(Nvl(Thisform.cboProgram.Value, 0)))))
+	If lConditie # 0
+		lcFiltru = lcFiltru + " And (ncv.ProgramId = " + Alltrim(Transform(lConditie)) + ")"
+		lcSubTitlu = lcSubTitlu + Chr(13) +"Un program: " + Alltrim(Thisform.cboProgram.DisplayValue)
+	Endif
+	lConditie = Int(Val(Alltrim(Transform(Nvl(Thisform.cboFaraValoare.Value, 0)))))
+	If lConditie # 1
+		lcFiltru = lcFiltru + " And (ncv.Valoare <> 0)"
+	Endif
+	lConditie = Int(Val(Alltrim(Transform(Nvl(Thisform.cboDoarCheltuiala.Value, 0)))))
+	If lConditie = 1
+		lcFiltru = lcFiltru + " And (Left(ncv.Cont_Db, 1) == '6')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Doar pozitiile tip <cheltuiala>"
+	Endif
+	lcFiltru = lcFiltru + ")"
+	Select ncv.NotaId, ncv.Cont_Db, ncv.Cont_Cr, ncv.ArticolId, Nvl(ab.Articol, Space(50)) As Articol, ncv.Explicatii, ncd.Ordine, ;
+			ncv.SectieId, Alltrim(s.Text) + " (" + Alltrim(s.Ordine) + ")" As Sectie, ;
+			ncv.BugetId, Nvl(Alltrim(b.Nume_Buget) + " (" + Alltrim(b.Cod) + " - " + Alltrim(b.g_Gestiune) + ")", Space(150)) As Sursa_Finantare, ;
+			ncv.ProgramId, Nvl(Alltrim(p.Denumire) + " (" + Alltrim(p.g_Grupa) + ")", Space(150)) As Program, ;
+			ncv.Valoare, Left(Nvl(ncd.Formula, Space(100)), 150) As Formula, Space(150) As TipSuma ;
+		From NoteContabile_Valori ncv ;
+			Left Join NoteContabile_Definire ncd On ncv.NotaId = ncd.iId ;
+			Left Join Articol ab On ncv.ArticolId = ab.iId ;
+			Left Join Struct s On ncv.SectieId = s.Id ;
+			Left Join Bugete b On ncv.BugetId = b.Id_Buget ;
+			Left Join Programe p On ncv.ProgramId = p.iId ;
+		&lcFiltru ;
+		Order By ncd.Ordine ;
+		Into Cursor crsRaport Readwrite
+Endif
+If llSuccess
+	Select crsRaport
+	Go Top
+	Scan For Occurs("+", Formula) > 0
+		Scatter Name loRecno
+		loRecno.Formula = Alltrim(loRecno.Formula)
+		lnEnd = At("+", loRecno.Formula) - 1
+		If lnEnd > 0
+			loRecno.Formula = Left(loRecno.Formula, lnEnd)
+		Endif
+		Gather Fields Formula Name loRecno
+	Endscan
+	Use In Select("crsRaport_Formula")
+	Select Distinct rp.Formula, Nvl(ncs.TipSuma, Space(100)) As TipSuma ;
+		From crsRaport rp ;
+			Left Join NoteContabile_Struct ncs On rp.Formula == ncs.UniqueId ;
+		Into Cursor crsRaport_Formula
+	If Used("crsRaport_Formula")
+		Select crsRaport_Formula
+		Go Top
+		Scan
+			Scatter Name loRecno
+			Update crsRaport Set TipSuma = Alltrim(loRecno.TipSuma) Where Alltrim(Formula) == Alltrim(loRecno.Formula)
+			Select crsRaport_Formula
+		Endscan
+	Endif
+	Use In Select("crsRaport_Formula")
+Endif
+If llSuccess And Thisform.cboIncludRetineriAngajat.Value = 0
+	lcSubTitlu = lcSubTitlu + Chr(13) +"Ignor retinerile angajatilor"
+	Select * From crsRaport Where Not Lower(Alltrim(TipSuma)) == "retineri" Into Cursor crsRaport Readwrite
+Endif
+If llSuccess
+	lcTitlu = "Nota contabila salarii"
+	Do Case
+		Case Alltrim(Thisform.cboFormatRaport.Value) == "NcCentralizat"
+			Select 0000 As NrCrt, NotaId, Min(Cont_Db) As Cont_Db, Min(Cont_Cr) As Cont_Cr, Min(ArticolId) As ArticolId, Min(Articol) As Articol, ;
+					Explicatii, Ordine, -1 As SectieId, "" As Sectie, 0 As BugetId, "" As Sursa_Finantare, 0 As ProgramId, "" As Program, ;
+					Sum(Valoare) As Valoare ;
+				From crsRaport ;
+				Group By NotaId, Explicatii, Ordine ;
+				Order By Ordine ;
+				Into Cursor crsRaport Readwrite
+			lcTitlu = lcTitlu + " - centralizat la nivelul unitatii"
+		Case Alltrim(Thisform.cboFormatRaport.Value) == "NcContArticol"
+			Select 0000 As NrCrt, NotaId, Cont_Db, Cont_Cr, ArticolId, Articol, ;
+					Explicatii, Ordine, -1 As SectieId, "" As Sectie, 0 As BugetId, "" As Sursa_Finantare, 0 As ProgramId, "" As Program, ;
+					Sum(Valoare) As Valoare ;
+				From crsRaport ;
+				Group By NotaId, Cont_Db, Cont_Cr, ArticolId, Articol, Explicatii, Ordine ;
+				Order By Ordine ;
+				Into Cursor crsRaport Readwrite
+			lcTitlu = lcTitlu + " - centralizat pe conturi si articole buegtare"
+		Case Alltrim(Thisform.cboFormatRaport.Value) == "NcBugetProgram"
+			Select 0000 As NrCrt, NotaId, Cont_Db, Cont_Cr, ArticolId, Articol, Explicatii, Ordine, ;
+					-1 As SectieId, "" As Sectie, BugetId, Sursa_Finantare, ProgramId, Program, Sum(Valoare) As Valoare ;
+				From crsRaport ;
+				Group By NotaId, Cont_Db, Cont_Cr, ArticolId, Articol, Explicatii, Ordine, BugetId, Sursa_Finantare, ProgramId, Program ;
+				Order By Ordine ;
+				Into Cursor crsRaport Readwrite
+			lcTitlu = lcTitlu + " - centralizat pe surse de finantare si programe"
+		Case Alltrim(Thisform.cboFormatRaport.Value) == "NcSectiiArticole"
+			Select 0000 As NrCrt, 0 As NotaId, "" As Cont_Db, "" As Cont_Cr, rp.ArticolId, rp.Articol, Nvl(ab.Denumire, Space(150)) As Explicatii, 0 As Ordine, ;
+					rp.SectieId, rp.Sectie, 0 As BugetId, "" As Sursa_Finantare, 0 As ProgramId, "" As Program, Sum(rp.Valoare) As Valoare ;
+				From crsRaport rp ;
+				Left Join Articol ab On rp.ArticolId = ab.iId ;
+				Group By rp.SectieId, rp.Sectie, rp.ArticolId, rp.Articol, ab.Denumire ;
+				Order By rp.Sectie, rp.SectieId, rp.Articol, rp.ArticolId ;
+				Into Cursor crsRaport Readwrite
+			plGrupareSectii = 1
+			lcTitlu = lcTitlu + " - centralizat pe sectii si articole bugetare"
+		Case Alltrim(Thisform.cboFormatRaport.Value) == "NcDetaliatArticol"
+			Select 0000 As NrCrt, rp.NotaId, rp.ArticolId, rp.Articol, rp.Explicatii, rp.Cont_Db, rp.Cont_Cr, rp.Ordine, ;
+					0 As SectieId, "" As Sectie, 0 As BugetId, "" As Sursa_Finantare, 0 As ProgramId, "" As Program, Sum(rp.Valoare) As Valoare ;
+				From crsRaport rp ;
+					Left Join Articol ab On rp.ArticolId = ab.iId ;
+				Group By rp.ArticolId, rp.Articol, rp.Ordine, rp.NotaId, rp.Explicatii, rp.Cont_Db, rp.Cont_Cr ;
+				Order By rp.Articol, rp.ArticolId, rp.Ordine, rp.Cont_Db, rp.Cont_Cr ;
+				Into Cursor crsRaport Readwrite
+			plGrupareArticole = 1
+			lcTitlu = lcTitlu + " - detaliat pe articole bugetare, conturi si explicatii"
+		Case Alltrim(Thisform.cboFormatRaport.Value) == "NcDetaliatArticolCont"
+			Select 0000 As NrCrt, 0 As NotaId, rp.ArticolId, rp.Articol, Nvl(ab.Denumire, Space(150)) As Explicatii, rp.Cont_Db, rp.Cont_Cr, 0 As Ordine, ;
+					0 As SectieId, "" As Sectie, 0 As BugetId, "" As Sursa_Finantare, 0 As ProgramId, "" As Program, Sum(rp.Valoare) As Valoare ;
+				From crsRaport rp ;
+					Left Join Articol ab On rp.ArticolId = ab.iId ;
+				Group By rp.ArticolId, rp.Articol, ab.Denumire, rp.Cont_Db, rp.Cont_Cr ;
+				Order By rp.Articol, rp.ArticolId, rp.Cont_Db, rp.Cont_Cr ;
+				Into Cursor crsRaport Readwrite
+			plGrupareArticole = 1
+			lcTitlu = lcTitlu + " - detaliat pe articole bugetare si conturi contabile"
+		Case Alltrim(Thisform.cboFormatRaport.Value) == "NcCentralizatArticol"
+			Select 0000 As NrCrt, 0 As NotaId, rp.ArticolId, rp.Articol, Nvl(ab.Denumire, Space(150)) As Explicatii, ;
+					"" As Cont_Db, "" As Cont_Cr, 0 As Ordine, ;
+					0 As SectieId, "" As Sectie, 0 As BugetId, "" As Sursa_Finantare, 0 As ProgramId, "" As Program, Sum(rp.Valoare) As Valoare ;
+				From crsRaport rp ;
+					Left Join Articol ab On rp.ArticolId = ab.iId ;
+				Group By rp.ArticolId, rp.Articol, ab.Denumire ;
+				Order By rp.Articol, rp.ArticolId ;
+				Into Cursor crsRaport Readwrite
+			lcTitlu = lcTitlu + " - centralizat pe articole bugetare"
+		Otherwise
+			Select 0000 As NrCrt, NotaId, Cont_Db, Cont_Cr, ArticolId, Articol, Explicatii, Ordine, ;
+					SectieId, Sectie, BugetId, Sursa_Finantare, ProgramId, Program, Valoare ;
+				From crsRaport ;
+				Order By Sectie, SectieId, Ordine ;
+				Into Cursor crsRaport Readwrite
+			plGrupareSectii = 1
+			lcTitlu = lcTitlu + " - detaliat pe sectii"
+	Endcase
+Endif
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	Replace All NrCrt With Recno()
+	If Reccount("crsRaport") < 1
+		Append Blank
+	Endif
+	Go Top
+Endif
+oApp.Raport.TitluRaport = lcTitlu
+oApp.Raport.SubTitluRaport = lcSubTitlu
+
+Return llSuccess
+ENDPROC
+
+=== NOTECONTABILE_VALORI_LISTARE.cmdListare  [buton]
+  props: Caption = "\<Listare" | Name = "cmdListare"
+PROCEDURE Click
+Local llSuccess
+Public plGrupareSectii, plGrupareArticole
+llSuccess = DoDefault()
+
+ThisForm.cFisierRaport = "NotaContabila_Valori"
+oApp.Raport.TitluRaport = ""
+oApp.Raport.SubTitluRaport = ""
+llSuccess = llSuccess And Thisform.GetData()
+
+If llSuccess
+	Select crsRaport
+	oApp.Raport.DataOraRaport = Dtoc(Date()) + " / " + Time()
+	Report Form (ThisForm.cFisierRaport) To Printer Prompt Preview
+Endif
+
+Use In Select("crsRaport")
+Release plGrupareSectii, plGrupareArticole
+
+Return llSuccess
+ENDPROC
+
+=== NOTECONTABILE_VALORI_LISTARE.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== NOTECONTABILE_VALORI_LISTARE.cboLuna  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsLuni.cDenumire),nNumar" | Name = "cboLuna"
+
+=== NOTECONTABILE_VALORI_LISTARE.cboAnul  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsAni.cAnul)" | Name = "cboAnul"
+
+=== NOTECONTABILE_VALORI_LISTARE.cboSectie  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsSectii.Sectie),Id" | Name = "cboSectie"
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta2  [eticheta]
+  props: Caption = "Sectie" | Name = "Eticheta2"
+
+=== NOTECONTABILE_VALORI_LISTARE.cboArticol  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsArticole.ArticolAll),Articol" | Name = "cboArticol"
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta3  [eticheta]
+  props: Caption = "Articol bugetar" | Name = "Eticheta3"
+
+=== NOTECONTABILE_VALORI_LISTARE.cboBuget  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsBugete.Buget),Id_Buget" | Name = "cboBuget"
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta4  [eticheta]
+  props: Caption = "Sursa de finantare" | Name = "Eticheta4"
+
+=== NOTECONTABILE_VALORI_LISTARE.cboProgram  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsPrograme.Program),iId" | Name = "cboProgram"
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta5  [eticheta]
+  props: Caption = "Program" | Name = "Eticheta5"
+
+=== NOTECONTABILE_VALORI_LISTARE.Buton1  [buton]
+  props: Caption = "\<Excel" | Name = "Buton1"
+PROCEDURE Click
+Local llSuccess
+Public plGrupareSectii, plGrupareArticole
+llSuccess = DoDefault()
+
+oApp.Raport.TitluRaport = ""
+oApp.Raport.SubTitluRaport = ""
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.ExportExcel()
+
+*!*	Use In Select("crsRaport")
+*!*	Release plGrupareSectii, plGrupareArticole
+
+Return llSuccess
+
+
+
+*!*	Local llSuccess
+*!*	Public plGrupareSectii, plGrupareArticole
+*!*	llSuccess = DoDefault()
+
+*!*	llSuccess = llSuccess And Thisform.GetData()
+*!*	pcSubTitlu = Thisform.cSubTitlu
+*!*	llSuccess = llSuccess And Thisform.ExportExcel()
+
+*!*	Use In Select("crsRaport")
+*!*	Release plGrupareSectii, plGrupareArticole
+
+*!*	Return llSuccess
+
+ENDPROC
+
+=== NOTECONTABILE_VALORI_LISTARE.cboFormatRaport  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsFormatRaport.cDenumire),cId" | Name = "cboFormatRaport"
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta6  [eticheta]
+  props: Caption = "Format raport" | Name = "Eticheta6"
+
+=== NOTECONTABILE_VALORI_LISTARE.cboFaraValoare  [cbodanu]
+  props: Name = "cboFaraValoare"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta7  [eticheta]
+  props: Caption = "Includ si pozitiile fara valoare" | Name = "Eticheta7"
+
+=== NOTECONTABILE_VALORI_LISTARE.txtLitere  [text]
+  props: Name = "txtLitere"
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta9  [eticheta]
+  props: Caption = "Filele" | Name = "Eticheta9"
+
+=== NOTECONTABILE_VALORI_LISTARE.cmdToateLiterele  [buton]
+  props: Caption = "Toate" | Name = "cmdToateLiterele"
+PROCEDURE Click
+LOCAL llSuccess, lcSir, lnI
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	lcSir = ""
+	FOR lnI = 65 TO 90
+		lcSir = lcSir + CHR(lnI)
+	ENDFOR 
+	ThisForm.txtLitere.Value = lcSir
+	ThisForm.txtLitere.Refresh()
+ENDIF 
+
+RETURN llSuccess 
+ENDPROC
+
+=== NOTECONTABILE_VALORI_LISTARE.cboIncludRetineriAngajat  [cbodanu]
+  props: Name = "cboIncludRetineriAngajat"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta8  [eticheta]
+  props: Caption = "Includ si pozitiile tip retineri angajat" | Name = "Eticheta8"
+
+=== NOTECONTABILE_VALORI_LISTARE.cboDoarCheltuiala  [cbodanu]
+  props: Name = "cboDoarCheltuiala"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== NOTECONTABILE_VALORI_LISTARE.Eticheta10  [eticheta]
+  props: Caption = "Generez DOAR pozitiile tip <Cheltuiala>" | Name = "Eticheta10"

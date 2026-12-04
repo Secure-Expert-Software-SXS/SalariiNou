@@ -1,0 +1,183 @@
+### forms/profesii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmProfesii  [forma]
+  props: Caption = "Nomenclator profesii" | Name = "frmProfesii"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+
+=== FUNCTII.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== FUNCTII.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== FUNCTII.lblTitlu  [Eticheta]
+  props: Caption = "Nomenclator profesii angajati" | Name = "lblTitlu"
+
+=== FUNCTII.Tabel  [Tabel]
+  props: ColumnCount = 2 | RecordSource = "Profesii" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== FUNCTII.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr" | Name = "Header1"
+
+=== FUNCTII.Tabel.Column1.Text1  [Text]
+  props: ControlSource = "Id" | Name = "Text1"
+
+=== FUNCTII.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== FUNCTII.Tabel.Column2.Text1  [Text]
+  props: ControlSource = "Denumire" | Name = "Text1"
+
+=== FUNCTII.Buton1  [Buton]
+  props: Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "Id", 0)
+AddProperty(loPozitie, "Denumire", "")
+DO FORM Profesii_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	SELECT Profesii
+	INSERT INTO Profesii (Denumire) VALUES (loPozitie.Denumire)
+ENDIF 
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== FUNCTII.Buton2  [Buton]
+  props: Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, llDeschis
+llDeschis = .t.
+SELECT Profesii
+IF EOF() OR BOF()
+	lcMesaj = "Nu aveti ce sterge..."
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+	llDeschis = .f.
+ENDIF 
+SELECT FisPers
+COUNT FOR ALLTRIM(Specialit) == ALLTRIM(Profesii.Denumire) TO lnGasit
+IF llDeschis = .f.
+	USE IN SELECT('FisPers')
+ENDIF 
+IF lnGasit > 0
+	lcMesaj = "Aveti angajati cu aceasta profesie. NU pot face stergerea."
+	MESSAGEBOX(lcMEsaj, 16, "")
+	RETURN 0
+ENDIF 
+lcMesaj = 'Ati selectat pentru stergere pozitia' + CHR(13) + ;
+	ALLTRIM(Profesii.Denumire) + CHR(13) + CHR(13) + ;
+	"Confirmati ?"
+lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+IF lnRaspuns = 6
+	SELECT Profesii
+	lnId_Sterg = Profesii.Id
+	SKIP 
+	IF NOT EOF()
+		lnId = Profesii.Id
+	ELSE 
+		lnId = 0
+	ENDIF 
+	DELETE FROM Profesii WHERE Id = lnId_Sterg
+	GO TOP 
+	LOCATE FOR Id = lnId
+	IF NOT FOUND()
+		GO BOTTOM 
+	ENDIF 
+ENDIF 
+ThisForm.Tabel.SetFocus
+ThisForm.Refresh
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== FUNCTII.Buton3  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton3"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== FUNCTII.Buton4  [Buton]
+  props: Name = "Buton4"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult, llDeschis, llMod_Denumire, lcOld_Denumire
+llDeschis = .t.
+llMod_Denumire = .f.
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "Id", Profesii.Id)
+AddProperty(loPozitie, "Denumire", ALLTRIM(Profesii.Denumire))
+DO FORM Profesii_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	IF NOT (ALLTRIM(loPozitie.Denumire) == ALLTRIM(Profesii.Denumire))
+		llMod_Denumire = .t.
+		lcOld_Denumire = ALLTRIM(Profesii.Denumire)
+	ENDIF 
+	SELECT Profesii
+	UPDATE Profesii SET Denumire = loPozitie.Denumire ;
+		WHERE Id = loPozitie.Id
+	IF NOT USED('FisPers')
+		USE FisPers IN 0 SHARED 
+		llDeschis = .f.
+	ENDIF 
+	UPDATE FisPers SET Specialit = loPozitie.Denumire WHERE ALLTRIM(Specialit) == lcOld_Denumire
+	IF llDeschis = .f.
+		USE IN SELECT('FisPers')
+	ENDIF 
+	SELECT Profesii
+ENDIF 
+ThisForm.Refresh 
+ThisForm.Tabel.SetFocus 
+ENDPROC

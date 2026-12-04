@@ -1,0 +1,150 @@
+Procedure SetOptiuniAplicatie
+	Local llSuccess, llSectieOpened, lnNumarSetare, llDateSocOpened, lcCale
+
+	llSuccess = .T.
+	llSectieOpened = .T.
+	llDateSocOpened = .T.
+	If llSuccess And Not Used("Setari")
+		llSectieOpened = .F.
+		Try
+			Use Setari In 0 Shared
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+	If llSuccess And Not Used("Date_Soc")
+		llDateSocOpened = .F.
+		Try
+			Use Date_Soc In 0 Shared
+		Catch
+		Endtry
+	Endif
+	If llSuccess And Not Used("Setari")
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		Select Setari
+		lnNumarSetare = 131
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Includ norma hrana in venit brut 1 - calcul CAS si CASS pentru ea (1 - Da, 0 - Nu)", 0, "")
+		Endif
+		lnNumarSetare = 132
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Includ norma de hrana in baza de calcul a CAS si CASS si la calcul deduceri personale (1 - Da, 0 - Nu)", 0, "")
+		Endif
+		lnNumarSetare = 133
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Includ norma de hrana in baza de calcul a CAM (1 - Da, 0 - Nu)", 0, "")
+		Endif
+		lnNumarSetare = 138
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Cale director luni istoric", 0, "\\192.168.0.250\Salarii\Istoric")
+		Endif
+		lnNumarSetare = 139
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Mod calcul fond handicap anterior 2018 - 1 - Asa cum era la momentul respectiv, 2 - Cum este acum", 1, "")
+		Endif
+		lnNumarSetare = 140
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			lcCale = ""
+			If Used("Date_Soc")
+				lcCale = Alltrim(Transform(Nvl(Date_Soc.Cale_D112, "")))
+			Endif
+			lcCale = Strtran(Upper(lcCale), "D112", "D100")
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Declaratie D100 - Cale export fisier xml", 0, lcCale)
+		Endif
+		lnNumarSetare = 141
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Declaratie D100 - Versiune fisier xml", 2, "")
+		Endif
+
+		lnNumarSetare = 150
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Coduri CM excluse din baza de calcul a CASS (din 2024), separate prin <,>", 0, "02,03,04,11")
+		Endif
+
+		lnNumarSetare = 152
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Calculez CASS angajat pentru tichete (vouchere vacanta) (1 - Da, 0 - Nu)", 0, "")
+		Endif
+
+		***		Plafonare spor doctorat
+		lnNumarSetare = 153
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values (lnNumarSetare, "Plafonare spor doctorat - Data inceput", 0, "")
+		Endif
+		lnNumarSetare = 154
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values (lnNumarSetare, "Plafonare spor doctorat - Data sfarsit", 0, "")
+		Endif
+		lnNumarSetare = 155
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values (lnNumarSetare, "Plafonare spor doctorat - Valoare", 0, "")
+		Endif
+
+
+		***		Conc med - neplata ziua 1
+		lnNumarSetare = 156
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values (lnNumarSetare, "Neplata zi 1 concediu medical - Data inceput", 0, "")
+		Endif
+		lnNumarSetare = 157
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values (lnNumarSetare, "Neplata zi 1 concediu medical - Data sfarsit", 0, "")
+		Endif
+		lnNumarSetare = 158
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values (lnNumarSetare, "Neplata zi 1 concediu medical - Cod CM excluse", 0, "")
+		Endif
+		lnNumarSetare = 159
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values (lnNumarSetare, "Neplata zi 1 concediu medical - Cod diagnostice excluse", 0, "")
+		Endif
+	Endif
+
+	If Not llSectieOpened
+		Use In Select("Setari")
+	Endif
+
+	Return llSuccess

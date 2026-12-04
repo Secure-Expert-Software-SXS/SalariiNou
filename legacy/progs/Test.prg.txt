@@ -1,0 +1,59 @@
+
+LOCAL lcCaleDb
+lcCaleDb = "D:\Proiecte\Salarii_Paulescu\Curent\Data\Model"
+
+lcCaleDb = ADDBS(lcCaleDb)
+CLOSE TABLES ALL 
+OPEN DATABASE (lcCaleDb + "Luna.dbc") SHARED 
+IF NOT USED("FisPers")
+	USE (lcCaleDb + "FisPers.dbf") IN 0 SHARED 
+ENDIF 
+SELECT FisPers 
+SET FILTER TO 
+IF NOT USED("Functii")
+	USE (lcCaleDb + "Functii.dbf") IN 0 SHARED 
+ENDIF 
+SELECT Functii 
+SET FILTER TO 
+IF NOT USED("NomenclatorL153_Functii")
+	USE (lcCaleDb + "NomenclatorL153_Functii.dbf") IN 0 SHARED 
+ENDIF 
+SELECT NomenclatorL153_Functii
+SET FILTER TO 
+IF NOT USED("Struct")
+	USE (lcCaleDb + "../../Struct.dbf") IN 0 SHARED 
+ENDIF 
+SELECT Struct 
+SET FILTER TO 
+SET ORDER TO Ordine
+IF NOT USED("Studii_Tip")
+	USE (lcCaleDb + "Studii_Tip.dbf") IN 0 SHARED 
+ENDIF 
+SELECT Studii_Tip
+SET FILTER TO 
+
+
+SELECT fp.NivelSId, ts.Id As TipStudiiId, NVL(ts.Presc, "   ") As "Studii", f.Umf, fp.Marca, fp.Nume, fp.Prenume, ;
+		ALLTRIM(STR(fp.CNP, 13, 0)) As "CNP", 00 As "Varsta", fp.Sex, ;
+		fp.FuncAng As "Functie", f.DenAnx284 As AnexaFc, NVL(fcl153.Denumire, SPACE(200)) As FunctieL153, ;
+		IIF(EMPTY(ALLTRIM(fp.Grad)), fp.Specialit, fp.Grad) As "Specialit", ;
+		IIF(fp.Sal_8_Ore, 0, 1) As "Norma_Partiala", fp.DenLocM, fp.Ordine ;
+	FROM FisPers fp ;
+		LEFT JOIN Functii f ON fp.FuncAng == f.Denumire ;
+		LEFT JOIN NomenclatorL153_Functii fcl153 ON f.FcId_L3 = fcl153.iId ;
+		LEFT JOIN Studii_Tip ts ON fp.NivelSId = ts.Id ;
+		LEFT JOIN Struct st ON fp.DenLocM == st.Text ;
+	WHERE ((fp.Activ)) ;
+	ORDER BY fp.FuncAng, fp.Specialit, fp.Grad ;
+	INTO CURSOR crsAngajati READWRITE 
+
+SET STEP ON 
+SELECT crsAngajati
+REPLACE ALL Sex WITH "M" FOR INLIST(ALLTRIM(Cnp), "1", "3", "5", "7")
+REPLACE ALL Sex WITH "F" FOR INLIST(ALLTRIM(Cnp), "2", "4", "6", "8")
+REPLACE ALL Varsta WITH GetVarstaFromCnp(Cnp)
+
+
+SELECT Marca, Nume, Prenume, Cnp, Varsta, Sex, Functie, Specialit As Specialitate, AnexaFc As Functie_L500, FunctieL153 As Functie_L153, Norma_Partiala, DenLocM As Sectie, Studii, Umf ;
+	FROM crsAngajati ;
+	ORDER BY Ordine, Functie, Nume, Prenume, Marca

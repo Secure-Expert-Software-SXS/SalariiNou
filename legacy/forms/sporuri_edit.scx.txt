@@ -1,0 +1,332 @@
+### forms/sporuri_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== SPORURI_EDIT  [forma]
+  props: Caption = "Editare spor" | Name = "SPORURI_EDIT"
+PROCEDURE validaredate
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If Empty(Alltrim(Nvl(Thisform.oRecord.Denumire, "")))
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - denumirea trebuie specificata"
+Endif
+If Empty(Alltrim(Nvl(Thisform.oRecord.ModCalcul, "")))
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - modul de calcul trebuie specificat"
+Endif
+If Empty(Alltrim(Nvl(Thisform.oRecord.Abreviere, "")))
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - abrevierea trebuie specificata"
+Endif
+If Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.TipVId_L3, 0))))) = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - tipul venitului pentru declaratia L153 trebuie specificat"
+Endif
+If Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.TipVId_M5, 0))))) = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - tipul venitului pentru declaratia M500 trebuie specificat"
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la validarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE salvaredate
+Local llSuccess, lcMesajErr, lnId, loRecord, lnTipVenitId_L153, lnTipVenitId_M500, lcSetDelete
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lnId = Thisform.oParametru.iId
+loRecord = Thisform.oRecord
+lnTipVenitId_L153 = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.TipVId_L3, 0)))))
+lnTipVenitId_M500 = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.TipVId_M5, 0)))))
+If llSuccess
+	Do Case
+		Case Thisform.oParametru.Action = "New"
+			lcSetDelete = Set("Deleted")
+			Set Deleted Off
+			Select Sporuri
+			Calculate Max(Id) To lnMaxId
+			Set Deleted &lcSetDelete
+			lnMaxId = Iif(Vartype(lnMaxId) = "N", lnMaxId, 0)
+			lnId = lnMaxId + 1
+			Insert Into Sporuri (Id, Denumire, ModCalcul, Procent, Procent_M5, Valoare, Tip, Abreviere, TipVId_M5, ExpAlt_M5, BazaLg_M5, NrClSp_M5, TipVId_L3, ExpAlt_L3, BazaLg_L3) ;
+				Values (lnId, loRecord.Denumire, loRecord.ModCalcul, loRecord.Procent, loRecord.Procent_M5, loRecord.Valoare, loRecord.Tip, ;
+				loRecord.Abreviere, lnTipVenitId_M500, loRecord.ExpAlt_M5, loRecord.BazaLg_M5, loRecord.NrClSp_M5, ;
+				lnTipVenitId_L153, loRecord.ExpAlt_L3, loRecord.BazaLg_L3)
+			Thisform.oParametru.iId = lnId
+		Case Thisform.oParametru.Action = "Edit"
+			Update Sporuri Set Denumire = loRecord.Denumire, ModCalcul = loRecord.ModCalcul, Procent = loRecord.Procent, Procent_M5 = loRecord.Procent_M5, ;
+				Valoare = loRecord.Valoare, Tip = loRecord.Tip, Abreviere = loRecord.Abreviere, TipVId_M5 = lnTipVenitId_M500, ;
+				ExpAlt_M5 = loRecord.ExpAlt_M5, BazaLg_M5 = loRecord.BazaLg_M5, NrClSp_M5 = loRecord.NrClSp_M5, ;
+				TipVId_L3 = lnTipVenitId_L153, ExpAlt_L3 = loRecord.ExpAlt_L3, BazaLg_L3 = loRecord.BazaLg_L3 ;
+				Where Id = lnId
+	Endcase
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Thisform.ErrMesaj = "Sunt erori la salvarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters oParametru
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Thisform.oParametru = oParametru
+If llSuccess And Vartype(Thisform.oParametru) # "O"
+	llSuccess = .F.
+	lcMesajErr = "Parametru primit incorect!!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei..."
+Endif
+llSuccess = llSuccess And Thisform.GetData()
+
+If llSuccess
+	Thisform.Refresh()
+	ThisForm.cboTipVenit_L153.LostFocus()
+	ThisForm.cboTipVenit_M500.LostFocus()
+Else
+	If Not Empty(Alltrim(lcMesajErr))
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And SporModCalcul("crsSporModCalculEditData")
+llSuccess = llSuccess And SporAbreviere("crsSporAbreviereEditData")
+If llSuccess
+	Use In Select("crsTipVenitL153")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll ;
+		From NomenclatorL153_Tip_venit ;
+		Order By Cod ;
+		Into Cursor crsTipVenitL153
+	If Not Used("crsTipVenitL153")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsTipVenitM500")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll ;
+		From NomenclatorM500_Tip_venit ;
+		Order By Cod ;
+		Into Cursor crsTipVenitM500
+	If Not Used("crsTipVenitM500")
+		llSuccess = .F.
+	Endif
+Endif
+ThisForm.ReturnValue = .f.
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsSporModCalculEditData")
+Use In Select("crsSporAbreviereEditData")
+Use In Select("crsTipVenitL153")
+Use In Select("crsTipVenitM500")
+
+Return Thisform.ReturnValue
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+lnId = Thisform.oParametru.iId
+If llSuccess
+	Use In Select("crsSporuriEditData")
+	Select Id, Denumire, Modcalcul, Procent, Procent_M5, Valoare, Tip, Abreviere, ;
+			TipVId_M5, ExpAlt_M5, BazaLg_M5, NrClSp_M5, TipVId_L3, ExpAlt_L3, BazaLg_L3 ;
+		From Sporuri ;
+		Where Id = lnId ;
+		Into Cursor crsSporuriEditData Readwrite
+	If Not Used("crsSporuriEditData")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSporuriEditData
+	If Reccount() < 1
+		Append Blank
+	Endif
+	Go Top
+	Scatter Name Thisform.oRecord
+	Thisform.oRecord.TipVId_L3 = Alltrim(Transform(Thisform.oRecord.TipVId_L3))
+	Thisform.oRecord.TipVId_M5 = Alltrim(Transform(Thisform.oRecord.TipVId_M5))
+Endif
+Use In Select("crsSporuriEditData")
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI_EDIT.Eticheta1  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta1"
+
+=== SPORURI_EDIT.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oRecord.Denumire" | Name = "txtDenumire"
+
+=== SPORURI_EDIT.txtId  [text_id]
+  props: ControlSource = "ThisForm.oRecord.Id" | Name = "txtId"
+
+=== SPORURI_EDIT.cboModCalcul  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsSporModCalculEditData.Denumire),cId" | ControlSource = "ThisForm.oRecord.ModCalcul" | Name = "cboModCalcul"
+
+=== SPORURI_EDIT.cmdSave  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSave"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.ValidareDate()
+llSuccess = llSuccess And Thisform.SalvareDate()
+If llSuccess
+	Thisform.ReturnValue = .T.
+	Thisform.Release()
+Else
+	If Not Empty(Alltrim(Nvl(Thisform.ErrMesaj, "")))
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI_EDIT.cmdExit  [buton]
+  props: Caption = "\<Renuntare" | Name = "cmdExit"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI_EDIT.Eticheta2  [eticheta]
+  props: Caption = "Mod calcul" | Name = "Eticheta2"
+
+=== SPORURI_EDIT.Eticheta3  [eticheta]
+  props: Caption = "Procent" | Name = "Eticheta3"
+
+=== SPORURI_EDIT.txtProcent  [text]
+  props: ControlSource = "ThisForm.oRecord.Procent" | InputMask = "999.99%" | Name = "txtProcent"
+
+=== SPORURI_EDIT.Eticheta4  [eticheta]
+  props: Caption = "Valoare" | Name = "Eticheta4"
+
+=== SPORURI_EDIT.txtValoare  [text]
+  props: ControlSource = "ThisForm.oRecord.Valoare" | InputMask = "999,999,999,999" | Name = "txtValoare"
+
+=== SPORURI_EDIT.Eticheta5  [eticheta]
+  props: Caption = "Tip (numeric)" | Name = "Eticheta5"
+
+=== SPORURI_EDIT.txtTip  [text]
+  props: ControlSource = "ThisForm.oRecord.Tip" | InputMask = "999999999" | Name = "txtTip"
+
+=== SPORURI_EDIT.Eticheta7  [eticheta]
+  props: Caption = "Explicatii alt tip venit" | Name = "Eticheta7"
+
+=== SPORURI_EDIT.txtExplicAltTipVenit_M500  [text]
+  props: ControlSource = "ThisForm.oRecord.Expalt_M5" | Name = "txtExplicAltTipVenit_M500"
+
+=== SPORURI_EDIT.Eticheta8  [eticheta]
+  props: Caption = "Baza legala venit" | Name = "Eticheta8"
+
+=== SPORURI_EDIT.txtBazaLegala_M500  [text]
+  props: ControlSource = "ThisForm.oRecord.BazaLg_M5" | Name = "txtBazaLegala_M500"
+
+=== SPORURI_EDIT.Eticheta9  [eticheta]
+  props: Caption = "Nr. clase suplimentare" | Name = "Eticheta9"
+
+=== SPORURI_EDIT.txtNrClaseSuplimentare  [text]
+  props: ControlSource = "ThisForm.oRecord.NrClSp_M5" | InputMask = "999" | Name = "txtNrClaseSuplimentare"
+
+=== SPORURI_EDIT.cboTipVenit_M500  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsTipVenitM500.DenumireAll),iId" | ControlSource = "ThisForm.oRecord.TipVId_M5" | Name = "cboTipVenit_M500"
+PROCEDURE LostFocus
+Local llSuccess, lnAlta
+llSuccess = DoDefault()
+
+lnAlta = Nvl(crsTipVenitM500.Alta, 0)
+lnAlta = Iif(Vartype(lnAlta) = "N", lnAlta, 0)
+If lnAlta = 1
+	Thisform.txtExplicAltTipVenit_M500.Enabled = .T.
+Else
+	Thisform.txtExplicAltTipVenit_M500.Enabled = .F.
+	Thisform.oRecord.ExpAlt_M5 = ""
+Endif
+Thisform.txtExplicAltTipVenit_M500.Refresh()
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI_EDIT.Eticheta10  [eticheta]
+  props: Caption = "Tip venit M500" | Name = "Eticheta10"
+
+=== SPORURI_EDIT.cboAbreviere  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsSporAbreviereEditData.Denumire),cId" | ControlSource = "ThisForm.oRecord.Abreviere" | Name = "cboAbreviere"
+
+=== SPORURI_EDIT.Eticheta6  [eticheta]
+  props: Caption = "Abreviere" | Name = "Eticheta6"
+
+=== SPORURI_EDIT.Eticheta11  [eticheta]
+  props: Caption = "Procent decl." | Name = "Eticheta11"
+
+=== SPORURI_EDIT.txtProcent_M5  [text]
+  props: ControlSource = "ThisForm.oRecord.Procent_M5" | InputMask = "999.99%" | Name = "txtProcent_M5"
+
+=== SPORURI_EDIT.Eticheta12  [eticheta]
+  props: Caption = "Explicatii alt tip venit" | Name = "Eticheta12"
+
+=== SPORURI_EDIT.txtExplicAltTipVenit_L153  [text]
+  props: ControlSource = "ThisForm.oRecord.Expalt_L3" | Name = "txtExplicAltTipVenit_L153"
+
+=== SPORURI_EDIT.Eticheta13  [eticheta]
+  props: Caption = "Baza legala venit" | Name = "Eticheta13"
+
+=== SPORURI_EDIT.txtBazaLegala_L153  [text]
+  props: ControlSource = "ThisForm.oRecord.BazaLg_L3" | Name = "txtBazaLegala_L153"
+
+=== SPORURI_EDIT.cboTipVenit_L153  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsTipVenitL153.DenumireAll),iId" | ControlSource = "ThisForm.oRecord.TipVId_L3" | Name = "cboTipVenit_L153"
+PROCEDURE LostFocus
+Local llSuccess, lnAlta
+llSuccess = DoDefault()
+
+lnAlta = Nvl(crsTipVenitL153.Alta, 0)
+lnAlta = Iif(Vartype(lnAlta) = "N", lnAlta, 0)
+If lnAlta = 1
+	Thisform.txtExplicAltTipVenit_L153.Enabled = .T.
+Else
+	Thisform.txtExplicAltTipVenit_L153.Enabled = .F.
+	Thisform.oRecord.ExpAlt_L3 = ""
+Endif
+Thisform.txtExplicAltTipVenit_L153.Refresh()
+
+Return llSuccess
+ENDPROC
+
+=== SPORURI_EDIT.Eticheta14  [eticheta]
+  props: Caption = "Tip venit L153" | Name = "Eticheta14"

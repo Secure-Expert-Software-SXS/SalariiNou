@@ -1,0 +1,70 @@
+### reports/prima_stabilitate_gomoiu_sf.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj9]  :: sursa_fin
+[obj9]  :: denlocm
+[obj8]  :: alltrim(nume)+" "+alltrim(prenume)
+[obj8]  :: funcang
+[obj8]  :: brut
+[obj8]  :: val_95
+[obj8]  :: val_65
+[obj8]  :: impozit
+[obj8]  :: net
+[obj8]  :: "Sectia "+ denlocm
+[obj8]  :: nrcrt
+[obj8]  :: marca
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Marca"
+[obj5]  :: "Numele si prenumele "
+[obj5]  :: "Prima (Val. brut)"
+[obj5]  :: "CAS"
+[obj5]  :: "CASS"
+[obj5]  :: "Impozit"
+[obj5]  :: "Functie"
+[obj5]  :: "Semnatura"
+[obj5]  :: "PRIMA DE STABILITATE"
+[obj8]  :: "Filtru " + lcsir
+[obj8]  :: plata_prin
+[obj8]  :: "Total general"
+[obj8]  :: upper("Sursa de finantare "+ sursa_fin)
+[obj8]  :: "Total "+sursa_fin
+[obj8]  :: Lunacuv(dDataInceput) + ' ' + alltrim(Str(year(dDataInceput)))
+[obj5]  :: "Somaj"
+[obj5]  :: "Prima (Val. neta)"
+[obj8]  :: Somaj
+[obj8]  :: "Total "+ ALLTRIM(denlocm)
+[obj8]  :: brut
+[obj8]  :: val_95
+[obj8]  :: val_65
+[obj8]  :: impozit
+[obj8]  :: net
+[obj8]  :: Somaj
+[obj8]  :: brut
+[obj8]  :: val_95
+[obj8]  :: val_65
+[obj8]  :: impozit
+[obj8]  :: net
+[obj8]  :: Somaj
+[obj8]  :: brut
+[obj8]  :: val_95
+[obj8]  :: val_65
+[obj8]  :: impozit
+[obj8]  :: net
+[obj8]  :: Somaj
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj18] nrcrt :: 0
+[obj25] dataenvironment :: Top = 220
+Left = 1
+Width = 520
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

@@ -1,0 +1,361 @@
+### forms/sumecompensatorii_import.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== SumeCompensatorii_Import  [forma]
+  props: Caption = "Import sume compensatorii angajati" | Name = "SumeCompensatorii_Import"
+PROCEDURE Init
+Local llSuccess, lcCaleDolderSimulare
+llSuccess = DoDefault()
+
+lcCaleDolderSimulare = ""
+ThisForm.nValoareSumaCompensatorie = 0
+If llSuccess
+	lcCaleDolderSimulare = Get_Setare_Id(129)
+	lcCaleDolderSimulare = Upper(Iif(Vartype(lcCaleDolderSimulare) = "C", Alltrim(lcCaleDolderSimulare), ""))
+	lcCaleDolderSimulare = Strtran(lcCaleDolderSimulare, "<AAAA>", Padl(Alltrim(Str(Year(dDataInceput))), 4, "0"))
+	lcCaleDolderSimulare = Strtran(lcCaleDolderSimulare, "<LL>", Padl(Alltrim(Str(Month(dDataInceput))), 2, "0"))
+	If Not Empty(lcCaleDolderSimulare) And Not Directory(lcCaleDolderSimulare)
+		lcCaleDolderSimulare = ""
+	Endif
+Endif
+Thisform.txtDirectorSimulare.Value = lcCaleDolderSimulare
+ThisForm.grdTabel.RecordSource = ""
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsFisPers_SumeCompensatorii")
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.cmdEdit  [buton]
+  props: Caption = "Salvare date" | Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcMesaj
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If llSuccess And Not Used("crsFisPers_SumeCompensatorii")
+	llSuccess = .F.
+	lcMesajErr = "Nu a fost generat fisierul cu sumele compensatorii pentru a fi preluate !!!"
+Endif
+If llSuccess And Reccount("crsFisPers_SumeCompensatorii") = 0
+	lcMesaj = "Nu aveti nicio persoana cu sume compensatorii !!!" + Chr(13) + Chr(13) + "Continuati totusi ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select FisPers
+	lnNumar = 0
+	Count For Activ And SumCmp1802 # 0 To lnNumar
+	If lnNumar # 0
+		lcMesaj = "Exista deja completate sume compensatorii pentru anumiti angajati !!!" + Chr(13) + Chr(13) + ;
+			"Aceste sume se vor pierde !!!" + Chr(13) + Chr(13) + "Continuati ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+			llSuccess = .F.
+		Endif
+	Endif
+Endif
+If llSuccess
+	lcMesaj = "Ati optat pentru generarea sumelor compensatorii pentru angajati !!!" + Chr(13) + Chr(13) + "Confirmati ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select FisPers
+	Update FisPers Set SumCmp1802 = 0
+	Go Top
+	Select crsFisPers_SumeCompensatorii
+	lnRecno = Recno()
+	Go Top
+	Scan
+		Scatter Name loRecno
+		Update FisPers Set SumCmp1802 = loRecno.SumaCompensatorie Where Marca = loRecno.Marca
+		Select crsFisPers_SumeCompensatorii
+	Endscan
+	Select crsFisPers_SumeCompensatorii
+	If lnRecno <= Reccount("crsFisPers_SumeCompensatorii")
+		Go Record lnRecno
+	Else
+		Go Bottom
+	Endif
+Endif
+ThisForm.Refresh()
+Thisform.grdTabel.SetFocus()
+If llSuccess
+	lcMesaj = "Generarea sumelor compensatorii la angajati s-a finalizat cu success."
+	Messagebox(lcMesaj, 64, _Screen.Caption)
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.Eticheta1  [eticheta]
+  props: Caption = "Cale director salarii (de unde preiau datele)" | Name = "Eticheta1"
+
+=== SumeCompensatorii_Import.txtDirectorSimulare  [text]
+  props: Name = "txtDirectorSimulare"
+
+=== SumeCompensatorii_Import.Buton1  [buton]
+  props: Caption = "..." | Name = "Buton1"
+PROCEDURE Click
+Local llSuccess, lcCale
+llSuccess = DoDefault()
+
+If llSuccess
+	lcCale = Alltrim(Thisform.txtDirectorSimulare.Value)
+	lcCale = Getdir(lcCale, "Selectie cale director salarii simulare date februarie 2018", "Cale director salarii simulare")
+	If Not Empty(lcCale)
+		lcCale = Alltrim(lcCale)
+		If Right(lcCale, 1) == "\"
+			lcCale = Left(lcCale, Len(lcCale) - 1)
+		Endif
+		Thisform.txtDirectorSimulare.Value = lcCale
+		Thisform.txtDirectorSimulare.Refresh()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.grdTabel  [tabel]
+  props: ColumnCount = 7 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsFisPers_SumeCompensatorii")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsFisPers_SumeCompensatorii
+	This.RecordSource = "crsFisPers_SumeCompensatorii"
+	This.Column1.ControlSource = "Marca"
+	This.Column2.ControlSource = "NumePrenume"
+	This.Column3.ControlSource = "Functie"
+	This.Column4.ControlSource = "Sectie"
+	This.Column5.ControlSource = "BrutCurent"
+	This.Column6.ControlSource = "BrutMinim"
+	This.Column7.ControlSource = "SumaCompensatorie"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lnI, lcComanda
+llSuccess = DoDefault()
+
+If llSuccess
+	This.Column5.Header1.Caption = "Venit brut" + Chr(13) + "luna curenta"
+	This.Column6.Header1.Caption = "Venit brut" + Chr(13) + "istoric"
+	This.Column7.Header1.Caption = "Suma" + Chr(13) + "compensatorie"
+	For lnI = 5 To 7
+		lcComanda = "This.Column" + Alltrim(Str(lnI)) + ".InputMask = '999,999,999,999,999'"
+		&lcComanda
+	Endfor
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.grdTabel.Column1.Header1  [header]
+  props: Caption = "Marca" | Name = "Header1"
+
+=== SumeCompensatorii_Import.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SumeCompensatorii_Import.grdTabel.Column2.Header1  [header]
+  props: Caption = "Nume si prenume" | Name = "Header1"
+
+=== SumeCompensatorii_Import.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SumeCompensatorii_Import.grdTabel.Column3.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== SumeCompensatorii_Import.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SumeCompensatorii_Import.grdTabel.Column4.Header1  [header]
+  props: Caption = "Sectie" | Name = "Header1"
+
+=== SumeCompensatorii_Import.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SumeCompensatorii_Import.grdTabel.Column5.Header1  [header]
+  props: Caption = "Venit brut luna curenta" | Name = "Header1"
+
+=== SumeCompensatorii_Import.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SumeCompensatorii_Import.grdTabel.Column6.Header1  [header]
+  props: Caption = "Venit brut istoric" | Name = "Header1"
+
+=== SumeCompensatorii_Import.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SumeCompensatorii_Import.grdTabel.Column7.Header1  [header]
+  props: Caption = "Suma compensatorie" | Name = "Header1"
+
+=== SumeCompensatorii_Import.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SumeCompensatorii_Import.cmdPerluareDate  [buton]
+  props: Caption = "Preluare date" | Name = "cmdPerluareDate"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcCaleSimulare, lcCaleSimulareDate
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcCaleSimulare = Alltrim(Thisform.txtDirectorSimulare.Value)
+lcCaleSimulareDate = Addbs(lcCaleSimulare) + "Data\Model"
+ThisForm.grdTabel.RecordSource = ""
+If llSuccess And Not Directory(lcCaleSimulare)
+	llSuccess = .F.
+	lcMesajErr = "Calea catre directorul de salarii (" + lcCaleSimulare + ") nu exista !!!"
+Endif
+If llSuccess And Not Directory(lcCaleSimulareDate)
+	llSuccess = .F.
+	lcMesajErr = "Calea catre baza de date a directorului de salarii (" + lcCaleSimulareDate + ") nu exista !!!"
+Endif
+If llSuccess And Not File(Addbs(lcCaleSimulareDate) + "Luna.dbc")
+	llSuccess = .F.
+	lcMesajErr = "Baza de date pentru preluarea datelor nu exista la calea specificata (" + lcCaleSimulareDate + ") !!!"
+Endif
+Set Database To
+If llSuccess
+	Try
+		Open Database (Addbs(lcCaleSimulareDate) + "Luna.dbc") Shared
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu am putut deschide baza de date !!!"
+	Endtry
+Endif
+If llSuccess
+	Try
+		Use FisPers In 0 Shared Alias FisPersIstoric
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu am putut deschide fisierul cu informatiile angajatilor !!!"
+	Endtry
+Endif
+If llSuccess
+	Use In Select("crsSumeMinimeAngajati")
+	Select fp.Marca, fp.Nume, fp.Prenume, fp.VenitBrut1, fp.CmSoc, fp.CmAsig, fp.CmAcc, fp.VenitBrut From FisPersIstoric fp Where fp.Activ Into Cursor crsSumeMinimeAngajati
+	If Not Used("crsSumeMinimeAngajati")
+		llSuccess = .F.
+	Endif
+	Use In Select("FisPersIstoric")
+	Close Databases
+Endif
+If llSuccess
+	Use In Select("crsFisPers_SumeCompensatorii_Ini")
+	Select fp.Marca, NVL(fpi.Marca, 000000000) As MarcaIst, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, fp.DenLocM As Sectie, fp.Funcang As Functie, ;
+			fp.VenitBrut As BrutCurent, Nvl(fpi.VenitBrut, 000000000) As Brutminim, 000000000 As SumaCompensatorie ;
+		From FisPers fp ;
+			Left Join crsSumeMinimeAngajati fpi On fp.Marca = fpi.Marca ;
+		Where (fp.Activ) ;
+		Order By fp.Nume, fp.Prenume, fp.Marca ;
+		Into Cursor crsFisPers_SumeCompensatorii_Ini Readwrite
+	If Not Used("crsFisPers_SumeCompensatorii_Ini")
+		llSuccess= .F.
+	Endif
+Endif
+If llSuccess
+	Select crsFisPers_SumeCompensatorii_Ini
+	Update crsFisPers_SumeCompensatorii_Ini Set SumaCompensatorie = Max(BrutMinim - BrutCurent, 0) Where MarcaIst # 0
+	Sum SumaCompensatorie To Thisform.nValoareSumaCompensatorie
+	Go Top
+	Use In Select("crsFisPers_SumeCompensatorii")
+	Select rp.Marca, rp.NumePrenume, rp.Sectie, rp.Functie, rp.BrutCurent, rp.BrutMinim, rp.SumaCompensatorie ;
+		From crsFisPers_SumeCompensatorii_Ini rp ;
+		Where (rp.SumaCompensatorie > 0) ;
+		Order By rp.NumePrenume, rp.Marca ;
+		Into Cursor crsFisPers_SumeCompensatorii Readwrite
+	If Not Used("crsFisPers_SumeCompensatorii")
+		llSuccess= .F.
+	Endif
+Endif
+llSuccess = llSuccess And ThisForm.grdTabel.FormatareGrid()
+Use In Select("crsSumeMinimeAngajati")
+Use In Select("crsFisPers_SumeCompensatorii_Ini")
+Set Database To Luna
+Thisform.grdTabel.SetFocus()
+ThisForm.Refresh()
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== SumeCompensatorii_Import.txtSumaCompensatorie  [text]
+  props: ControlSource = "ThisForm.nValoareSumaCompensatorie" | InputMask = "999,999,999,999,999,999" | Name = "txtSumaCompensatorie"
+
+=== SumeCompensatorii_Import.Buton2  [buton]
+  props: Caption = "Anulare sume compensatorii angajati" | Name = "Buton2"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcMesaj
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If llSuccess
+	lcMesaj = "Ati optat pentru anularea sumelor compensatorii existente in baza de date la angajati !!!" + Chr(13) + Chr(13) + "Confirmati ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select FisPers
+	Update FisPers Set SumCmp1802 = 0
+	Go Top
+Endif
+ThisForm.Refresh()
+Thisform.grdTabel.SetFocus()
+If llSuccess
+	lcMesaj = "Anularea sumelor compensatorii ale angajatilor s-a finalizat cu success."
+	Messagebox(lcMesaj, 64, _Screen.Caption)
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.Eticheta2  [eticheta]
+  props: Caption = "Total suma compensatorie" | Name = "Eticheta2"

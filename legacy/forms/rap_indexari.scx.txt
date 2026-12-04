@@ -1,0 +1,110 @@
+### forms/rap_indexari.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmRap_indexari  [forma]
+  props: Caption = "Listare Indexari Salarii Tarifare" | Name = "frmRap_indexari"
+PROCEDURE Unload
+DODEFAULT()
+SELECT cDate
+USE 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.cboData.ListIndex = 1
+ThisForm.Refresh
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('FisPers')
+	USE fispers AGAIN IN 0 SHARED
+ENDIF
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+IF NOT USED('Indexari')
+	USE Indexari AGAIN IN 0 SHARED
+ENDIF 
+SELECT DISTINCT Id_Index, Data FROM Indexari INTO CURSOR Tmp READWRITE 
+SELECT Tmp
+INDEX on Data TAG Data ADDITIVE 
+CREATE CURSOR cDate (Id_Index C(5), Data C(10))
+SELECT cDate
+APPEND BLANK 
+REPLACE Id_Index WITH 'Toate'
+REPLACE Data WITH 'Toate'
+SELECT Tmp
+SCAN
+	SCATTER FIELDS Id_Index, Data MEMVAR 
+	m.Data = DTOC(m.Data)
+	SELECT cDate
+	APPEND BLANK 
+	GATHER FIELDS Id_Index, Data MEMVAR 
+	SELECT Tmp
+ENDSCAN
+USE IN Tmp
+SELECT cDate
+ENDPROC
+
+=== RAP_INDEXARI.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== RAP_INDEXARI.cmdExport  [Buton]
+  props: Caption = "Listare" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC cPerioada
+LOCAL Filtru, lcRaport
+STORE '' TO Filtru, lcRaport
+IF ThisForm.cboData.ListIndex = 1		&&	Toate indexarile
+	Filtru = ''
+	cPerioada = 'Toate Indexarile'
+ELSE
+	Filtru = ' Where ALLTRIM(Id_Index) = "' + ALLTRIM(ThisForm.cboData.Value) + '"'
+	cPerioada = 'Data  ' + ThisForm.cboData.Value 
+	cPerioada = 'Indexare  ' + cDate.Id_Index + ' / ' + cDate.Data
+ENDIF
+SELECT i.Id_Index, i.Data, i.Procent, i.Marca, OldSalTarifar, NewSalTarifar, ;
+	ALLTRIM((fp.Nume)) + ' ' + ALLTRIM(fp.Prenume) as 'Nume' ;
+	From Indexari i LEFT JOIN FisPers fp ON i.Marca = fp.Marca ;
+	&Filtru INTO CURSOR cIndexari READWRITE 
+*BROWSE 
+SELECT cIndexari
+REPLACE Nume WITH IIF(ISNULL(Nume), 'NECUNOSCUT', Nume)
+*BROWSE 
+IF RECCOUNT() > 0
+	REPORT FORM Rap_Indexari TO PRINTER PROMPT PREVIEW 
+ELSE 
+	lcMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(lcMesaj, 48, '')
+ENDIF 
+SELECT cIndexari
+USE 
+ThisForm.cmdRenuntare.SetFocus
+ENDPROC
+
+=== RAP_INDEXARI.cmdRenuntare  [Buton]
+  props: Caption = "Iesire" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== RAP_INDEXARI.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== RAP_INDEXARI.lblTitlu  [Eticheta]
+  props: Caption = "Listare Indexari Salarii Tarifare" | Name = "lblTitlu"
+
+=== RAP_INDEXARI.Eticheta2  [Eticheta]
+  props: Caption = "Data Indexare" | Name = "Eticheta2"
+
+=== RAP_INDEXARI.cboData  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 6 | RowSource = "cDate.Id_Index,Data" | Name = "cboData"

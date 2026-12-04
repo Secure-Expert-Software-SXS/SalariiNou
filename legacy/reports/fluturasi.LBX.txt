@@ -1,0 +1,133 @@
+### reports/fluturasi.LBX
+ORIENTATION=1
+PAPERSIZE=9
+COLOR=2
+
+
+
+
+
+"Nume:"
+alltrim(nume)+' '+alltrim(prenume)
+"Sectia:"
+"Salariu de incadrare:"
+"Salariu realizat:"
+"Salariu de merit:"
+"Spor vechime:"
+"Indemnizatie CO:"
+"BRUT:"
+"CASS 6.5%:"
+"CAS 9.5%:"
+"Aj. somaj 0,5%:"
+"Impozit:"
+"OAMR:"
+"Avans CO:"
+"Rest plata:"
+denlocm
+
+Sal_Inc
+SalBaza
+SalMerit
+SpVec
+ValCO
+cmsoc+cmasig
+venbr2
+CASS
+CAS
+Somaj
+Impozit
+
+Oamr
+AvansCO
+RestPlata
+SalMeritp
+SpVecp
+oreco
+orecmsoc+orecmasig
+orelucrate
+
+"Indemnizatie CM:"
+"Ore suplimentare:"
+ValSupl
+oresupl
+"Nopti:"
+ValNoapte
+orenoapte
+"Indemn. de conducere:"
+IndCond
+IndCondp
+"Ore majorate:"
+ValDuble
+"CAR:"
+CAR
+"Chirii:"
+Chirii
+"Popriri:"
+Popriri
+
+"Luna:"
+"Anul:"
+lunacuv(ddatainceput)
+year(ddatainceput)
+"Nr."
+Nrc
+"Card:"
+SumaCard
+
+
+"Al 13-lea salariu, prime:"
+Prime
+cRaport_DenumireSpital
+cRaport_AdresaSpital
+"Spor ture:"
+
+"Diferente:"
+Dif
+
+"Numar persoane in intretinere:"
+Nrpers
+"Alte sporuri:"
+SpTitlu + Sp8a + Sp8b + SpAlte + ValDiverse
+"Diferente NET:"
+DifNet
+"Alte Retineri:"
+AlteRet + Avans + Rate + Imobil + CEC + PensM + PensC
+
+Val3Ture
+Sp3Turep
+oreduble
+"Garzi:"
+ValGarzi_S
+OreGarda_S
+Sindicat
+"Colegiul medicilor:"
+CotMedici
+"Colegiul dentistilor:"
+Dentisti
+"Colegiul biochimisti:"
+Bio
+sind_ccm(marca)
+ValGarzi_d
+OreGarda_D
+"S"
+"D"
+ValGarzi_smurd
+OreGarda_SMURD
+"SMURD"
+"Salariu net"
+Salnetreal
+"Avans CO:"
+AvansCO
+0
+
+
+
+
+
+
+Top = 123
+Left = 290
+Width = 377
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

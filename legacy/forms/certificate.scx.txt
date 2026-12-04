@@ -1,0 +1,422 @@
+### forms/certificate.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmCertificate  [forma]
+  props: Caption = "Nomenclator Certificate Medicale" | Name = "frmCertificate"
+PROCEDURE cursor_certificate
+DODEFAULT()
+SELECT c.Id_c, c.Nr_c, c.Data_Elib, c.Id_Bolnav, fp.Nume_b, fp.Prenume_b, ;
+	ALLTRIM(fp.Nume_b) + ' ' + ALLTRIM(fp.Prenume_b) as 'NumPren' ;
+	FROM Certificate c LEFT JOIN Bolnavi fp ON c.Id_Bolnav = fp.Id_Bolnav ;
+	ORDER BY c.Nr_c ;
+	INTO CURSOR cCertificate
+*!*	SELECT cCertificate
+*!*	BROWSE 
+ENDPROC
+PROCEDURE formatare
+PARAMETERS TF
+DODEFAULT(TF)
+
+LOCAL et, ef
+et = TF
+ef = NOT TF
+ThisForm.lstBolnavi.Enabled = et
+ThisForm.txtNr_c.Enabled = ef
+ThisForm.txtData_Elib.Enabled = ef
+ThisForm.txtDiagnostic.Enabled = ef
+ThisForm.txtCod.Enabled = ef
+ThisForm.Optiongroup1.Enabled = ef
+IF ThisForm.Optiongroup1.Value = 1
+	ThisForm.spnValab_c.Enabled = .f.
+ELSE 
+	ThisForm.spnValab_c.Enabled = ef
+ENDIF 
+ThisForm.txtData_Exp.Enabled = .f.
+ThisForm.txtData_pl.Enabled = ef
+*ThisForm.txtData_Sfpl.Enabled = ef
+ThisForm.txtData_Sfpl.Enabled = .f.
+ThisForm.txtId_Bolnav.Enabled = ef
+ThisForm.txtNume.Enabled = .f.
+ThisForm.txtPrenume.Enabled = .f.
+ThisForm.cmdSalvare.Enabled = ef
+ThisForm.cmdRenuntare.Enabled = ef
+ThisForm.cmdAdaugare.Enabled = et
+ThisForm.cmdModificare.Enabled = et
+ThisForm.cmdStergere.Enabled = et
+ThisForm.cmdListare.Enabled = et
+ThisForm.cmdIesire.Enabled = et
+
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Optiune_c = ''
+ThisForm.Cursor_Certificate
+ThisForm.lstBolnavi.Requery 
+tHISfORM.lstBolnavi.ListIndex = 1
+ThisForm.lstBolnavi.InteractiveChange 
+ThisForm.Formatare (.T.)
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC Id_c, m.Nr_c, m.Data_Elib, m.Diagnostic, m.Cod, m.Tip
+PUBLIC m.Valab_c, m.Data_Exp, m.Data_Pl, m.Data_SfPl, m.Data_Act
+PUBLIC m.Id_Bolnav, m.Nume_b, m.Prenume_b, m.NumPren
+PUBLIC Optiune_c
+
+IF NOT USED('Certificate')
+	USE Certificate IN 0 SHARED 
+ENDIF 
+SELECT Certificate
+SET ORDER TO Nr_c
+IF NOT USED('Bolnavi')
+	USE Bolnavi IN 0 SHARED 
+ENDIF 
+SELECT Bolnavi
+SET ORDER TO Nume
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+*!*	RELEASE Id_c, m.Nr_c, m.Data_Elib, m.Diagnostic, m.Cod, m.Tip
+*!*	RELEASE m.Valab_c, m.Data_Exp, m.Data_Pl, m.Data_SfPl, m.Data_Act
+*!*	RELEASE m.Id_Bolnav, m.Nume_b, m.Prenume_b, m.NumPren
+*!*	RELEASE Optiune_c
+SELECT cCertificate
+USE 
+ENDPROC
+
+=== CERTIFICATE.Container3  [container]
+  props: Name = "Container3"
+
+=== CERTIFICATE.Container4  [container]
+  props: Name = "Container4"
+
+=== CERTIFICATE.Container1  [container]
+  props: Name = "Container1"
+
+=== CERTIFICATE.Container2  [container]
+  props: Name = "Container2"
+
+=== CERTIFICATE.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== CERTIFICATE.cmdListare  [Buton]
+  props: Caption = "Listare" | Name = "cmdListare"
+PROCEDURE Click
+DODEFAULT()
+SELECT c.Nr_c as 'Nr_Certificat', c.Data_Elib as 'Data_Eliberare', c.Data_Exp as 'Data_Expirare', ;
+	c.Data_pl as 'Data_intrare_Plata', c.Data_sfPl as 'Data_Iesire_Plata', ;
+	c.Data_Act as 'Data_Actualizare', ;
+	c.Diagnostic as 'Diagnostic', ALLTRIM(b.Nume_b) + ' ' + ALLTRIM(b.Prenume_b) ;
+	as 'Nume_Prenume' ;
+	FROM Certificate c LEFT JOIN Bolnavi b ON c.Id_Bolnav = b.Id_Bolnav ;
+	INTO CURSOR cRaport ORDER BY b.Nume_b, b.Prenume_b
+SELECT cRaport
+DEFINE WINDOW wTemp FROM 0,0 TO 1,1 TITLE 'Vizualizare Certificate Medicale' SYSTEM 
+ACTIVATE WINDOW wTemp
+ZOOM WINDOW wTemp MAX 
+*SELECT Certificate
+BROWSE NOEDIT NOMENU 
+REPORT FORM Certificate TO PRINTER PROMPT PREVIEW WINDOW wTemp
+RELEASE WINDOWS wTemp 
+SELECT cRaport
+USE 
+ENDPROC
+
+=== CERTIFICATE.lstBolnavi  [Lista]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cCertificate.Nr_c,NumPren" | Name = "lstBolnavi"
+PROCEDURE InteractiveChange
+DODEFAULT()
+SELECT cCertificate
+SCATTER MEMVAR 
+ThisForm.Eticheta3.Caption = ALLTRIM(m.Nr_c) + ' / ' + DTOC(m.Data_elib) + ;
+	' ( Id ' + ALLTRIM(STR(m.Id_c)) + ' )'
+SELECT Certificate
+LOCATE FOR Id_c = m.Id_c
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+SCATTER MEMVAR 
+ThisForm.Refresh 
+ENDPROC
+
+=== CERTIFICATE.txtNr_c  [Text]
+  props: ControlSource = "m.Nr_c" | Name = "txtNr_c"
+
+=== CERTIFICATE.Eticheta1  [Eticheta]
+  props: Caption = "Numar" | Name = "Eticheta1"
+
+=== CERTIFICATE.Eticheta2  [Eticheta]
+  props: Caption = "Data Eliberarii" | Name = "Eticheta2"
+
+=== CERTIFICATE.Eticheta5  [Eticheta]
+  props: Caption = "Prenume" | Name = "Eticheta5"
+
+=== CERTIFICATE.Eticheta6  [Eticheta]
+  props: Caption = "Nume" | Name = "Eticheta6"
+
+=== CERTIFICATE.Eticheta7  [Eticheta]
+  props: Caption = "Id Bolnav" | Name = "Eticheta7"
+
+=== CERTIFICATE.Eticheta8  [Eticheta]
+  props: Caption = "Data Intrare la Plata" | Name = "Eticheta8"
+
+=== CERTIFICATE.Eticheta9  [Eticheta]
+  props: Caption = "Data Expirarii" | Name = "Eticheta9"
+
+=== CERTIFICATE.Eticheta10  [Eticheta]
+  props: Caption = "Valabilitate" | Name = "Eticheta10"
+
+=== CERTIFICATE.Eticheta11  [Eticheta]
+  props: Caption = "Tip" | Name = "Eticheta11"
+
+=== CERTIFICATE.Eticheta12  [Eticheta]
+  props: Caption = "Cod" | Name = "Eticheta12"
+
+=== CERTIFICATE.Eticheta13  [Eticheta]
+  props: Caption = "Diagnostic" | Name = "Eticheta13"
+
+=== CERTIFICATE.txtDiagnostic  [Text]
+  props: ControlSource = "m.Diagnostic" | InputMask = "" | Name = "txtDiagnostic"
+
+=== CERTIFICATE.txtData_elib  [Text]
+  props: ControlSource = "m.Data_Elib" | Name = "txtData_elib"
+PROCEDURE Valid
+DODEFAULT()
+IF EMPTY(m.Data_pl) OR (m.Data_Elib > m.Data_pl)
+	txtMesaj = 'Data intrarii la plata trebuie sa fie ulterioara celei a eliberarii certificatului medical !!!'
+	MESSAGEBOX(txtMesaj, 48, 'ATENTIE ...')
+	m.Data_pl = m.Data_Elib
+	ThisForm.Refresh 
+ENDIF 
+ENDPROC
+
+=== CERTIFICATE.txtCod  [Text]
+  props: ControlSource = "m.Cod" | Name = "txtCod"
+
+=== CERTIFICATE.txtData_Exp  [Text]
+  props: ControlSource = "m.Data_exp" | Name = "txtData_Exp"
+
+=== CERTIFICATE.txtData_pl  [Text]
+  props: ControlSource = "m.Data_pl" | Name = "txtData_pl"
+PROCEDURE Valid
+DODEFAULT()
+IF EMPTY(m.Data_pl) OR (m.Data_Elib > m.Data_pl)
+	txtMesaj = 'Data intrarii la plata trebuie sa fie ulterioara celei a eliberarii certificatului medical !!!' + ;
+		CHR(13) + 'Corectati !!!'
+	MESSAGEBOX(txtMesaj, 48, 'ATENTIE ...')
+	RETURN 0
+ENDIF 
+ENDPROC
+
+=== CERTIFICATE.txtId_Bolnav  [Text]
+  props: ControlSource = "m.Id_Bolnav" | InputMask = "999999" | Name = "txtId_Bolnav"
+PROCEDURE Valid
+DODEFAULT()
+IF (This.Value = 0) OR EMPTY(This.Value)
+	This.DblClick 
+ENDIF 
+SELECT Bolnavi
+GO TOP 
+LOCATE FOR Id_Bolnav = m.Id_Bolnav
+IF NOT FOUND()
+	txtMesaj = 'Id-ul selectat nu exista'
+	STORE 0 TO m.Id_Bolnav
+	STORE '' TO m.Nume_b, m.Prenume_b
+	This.DblClick 
+ENDIF 
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.Visible = .f.
+DO FORM Sel_Bolnav
+ThisForm.Visible = .t.
+ThisForm.Refresh 
+
+ENDPROC
+PROCEDURE RightClick
+DODEFAULT()
+This.DblClick 
+ENDPROC
+
+=== CERTIFICATE.txtNume  [Text]
+  props: ControlSource = "m.Nume_b" | Name = "txtNume"
+
+=== CERTIFICATE.cmdSalvare  [Buton]
+  props: Caption = "Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnListIndex
+SELECT Certificate
+IF Optiune_c = 'A'
+	APPEND BLANK 
+ENDIF 
+m.Data_Act = DATE()
+GATHER FIELDS Nr_c, Data_Elib, Diagnostic, Cod, Tip, Valab_c, ;
+	Data_exp, Data_pl, Data_SfPl, Data_act, Id_Bolnav MEMVAR 
+SCATTER FIELDS Id_c MEMVAR 
+ThisForm.Cursor_Certificate
+SELECT cCertificate
+LOCATE FOR Id_c = m.Id_c
+IF NOT FOUND()
+	GO TOP 
+	SCATTER FIELDS Id_c MEMVAR 
+ENDIF 
+lnListIndex = RECNO()
+ThisForm.lstBolnavi.Requery 
+ThisForm.lstBolnavi.ListIndex = lnListIndex
+ThisForm.lstBolnavi.InteractiveChange 
+ThisForm.Formatare (.T.)
+ThisForm.Refresh 
+ENDPROC
+
+=== CERTIFICATE.cmdRenuntare  [Buton]
+  props: Caption = "Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.lstBolnavi.InteractiveChange 
+ThisForm.Formatare (.T.)
+ThisForm.Refresh 
+ENDPROC
+
+=== CERTIFICATE.Eticheta3  [Eticheta]
+  props: Caption = "Informatii Certificate Medicale" | Name = "Eticheta3"
+
+=== CERTIFICATE.cmdAdaugare  [Buton]
+  props: Caption = "Adaugare" | Name = "cmdAdaugare"
+PROCEDURE Click
+DODEFAULT()
+m.Optiune_c = 'A'
+SELECT Certificate
+SCATTER MEMVAR BLANK 
+STORE '' TO m.Nume_b, m.Prenume_b
+m.Tip = 2
+m.Valab_c = 6
+STORE DATE() TO m.Data_Elib, m.Data_pl
+m.Data_exp = GOMONTH(m.Data_elib, m.Valab_c)
+ThisForm.Refresh 
+ThisForm.Formatare (.F.)
+*ThisForm.txtNr_c.SetFocus 
+ENDPROC
+
+=== CERTIFICATE.cmdModificare  [Buton]
+  props: Caption = "Modificare" | Name = "cmdModificare"
+PROCEDURE Click
+DODEFAULT()
+m.Optiune_c = 'M'
+SELECT Certificate
+SCATTER MEMVAR
+ThisForm.Refresh 
+ThisForm.Formatare (.F.)
+*ThisForm.txtNr_c.SetFocus 
+ENDPROC
+
+=== CERTIFICATE.cmdStergere  [Buton]
+  props: Caption = "Stergere" | Name = "cmdStergere"
+PROCEDURE Click
+DODEFAULT()
+LOCAL txtMesaj, Id_Sterg, Old_Index
+STORE 0 TO Id_Sterg
+Old_Index = ThisForm.lstBolnavi.ListIndex 
+
+IF NOT USED('Dosare')
+	USE Dosare IN 0 SHARED 
+ENDIF 
+SELECT Dosare
+GO TOP 
+SELECT * From Dosare WHERE Id_c = m.Id_c INTO CURSOR cTest
+SELECT cTest
+IF RECCOUNT() > 0
+	txtMesaj = 'Nu puteti efectua stergerea Certificatului ' + CHR(13) + ;
+	ALLTRIM(m.Nr_c) + ' / ' + DTOC(m.Data_Elib) + ' al lui ' + ;
+	ALLTRIM(m.Nume_b) + ' ' + ALLTRIM(m.Prenume_b) + '.' + CHR(13) + CHR(13) + ;
+	'Certificatul medical exista in cel putin un dosar !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+	SELECT cTest
+	USE 
+	RETURN 0
+ENDIF 
+
+txtMesaj = 'Ati optat pentru stergerea certificatului' + CHR(13) + ;
+	ALLTRIM(m.Nr_c) + ' / ' + DTOC(m.Data_Elib) + ;
+	' - ' + ALLTRIM(m.NumPren) + CHR(13) + CHR(13) + ;
+	'Confirmati ?'
+IF MESSAGEBOX(txtMesaj, 4+32+256, 'Confirmare Stergere...') # 6
+	RETURN 0
+ENDIF 
+Id_Sterg = cCertificate.Id_c
+SELECT Certificate
+DELETE ALL FOR Id_c = Id_Sterg
+ThisForm.Cursor_Certificate
+SELECT cCertificate
+IF RECCOUNT() < Old_Index
+	Old_Index = RECCOUNT()
+ENDIF 
+ThisForm.lstBolnavi.Requery 
+tHISfORM.LStBolnavi.ListIndex = Old_Index
+ThisForm.lstBolnavi.InteractiveChange 
+ThisForm.Refresh 
+ENDPROC
+
+=== CERTIFICATE.txtPrenume  [Text]
+  props: ControlSource = "m.Prenume_b" | Name = "txtPrenume"
+
+=== CERTIFICATE.spnValab_c  [Contoar]
+  props: ControlSource = "m.Valab_c" | Name = "spnValab_c"
+PROCEDURE Valid
+DODEFAULT()
+m.Data_Exp = GOMONTH(m.Data_Elib, m.Valab_c) - 1
+ThisForm.Refresh 
+ENDPROC
+
+=== CERTIFICATE.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | ControlSource = "m.Tip" | Name = "Optiongroup1"
+PROCEDURE Valid
+DODEFAULT()
+IF This.Value = 1
+	ThisForm.spnValab_c.Enabled = .f.
+	m.Valab_c = 9999
+ELSE 
+	ThisForm.spnValab_c.Enabled = .t.
+	IF m.Valab_c = 9999
+		m.Valab_c = 6
+	ENDIF 
+ENDIF 
+ThisForm.SpnValab_c.Valid 
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+This.Valid 
+ENDPROC
+
+=== CERTIFICATE.Eticheta4  [Eticheta]
+  props: Caption = "Data Iesire din Plata" | Name = "Eticheta4"
+
+=== CERTIFICATE.txtData_SfPl  [Text]
+  props: ControlSource = "m.Data_SfPl" | Name = "txtData_SfPl"
+PROCEDURE Valid
+DODEFAULT()
+IF NOT EMPTY(m.Data_SfPl)
+	IF m.Data_Exp < m.Data_SfPl
+		txtMesaj = 'Data iesirii din plata trebuie sa fie anterioara celei a expirarii certificatului medical !!!' + ;
+			CHR(13) + 'Corectati !!!'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+		RETURN 0
+	ENDIF 
+	IF m.Data_pl > m.Data_SfPl
+		txtMesaj = 'Data intrarii in plata trebuie sa fie anterioara celei a iesirii din plata !!!' + ;
+			CHR(13) + 'Corectati !!!'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+		RETURN 0
+	ENDIF 
+ENDIF 
+ENDPROC

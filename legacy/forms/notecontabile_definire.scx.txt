@@ -1,0 +1,288 @@
+### forms/notecontabile_definire.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== NOTECONTABILE_DEFINIRE  [forma]
+  props: Caption = "Definire note contabile (contabilitate)" | Name = "NOTECONTABILE_DEFINIRE"
+PROCEDURE Unload
+DoDefault()
+
+Use In Select("crsNote")
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsNote")
+If llSuccess
+	Thisform.grdTabel.RecordSource = ""
+	Select ncd.iId, ncd.Cont_Db, ncd.Cont_cr, ncd.ArticolId, Left(Alltrim(ab.Articol) + Space(100), 100) As Articol, ;
+				ncd.Explicatii, ncd.Formula, Left(ncd.Formula, 200) As FormulaSc, ncd.Ordine ;
+			From NoteContabile_Definire ncd ;
+		Left Join Articol ab On ncd.ArticolId = ab.iId ;
+		Order By ncd.Ordine ;
+		Into Cursor crsNote Readwrite
+	If llSuccess And Not Used("crsNote")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsNote
+	Update crsNote Set Articol = "Detaliere articole" Where ArticolId = -1
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE.cmdListare  [buton]
+  props: Caption = "\<Listare" | Name = "cmdListare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Select iId, Cont_Db, Cont_cr, ArticolId, Articol, Explicatii, FormulaSc ;
+		From crsNote ;
+		Order By Ordine ;
+		Into Cursor crsRaport
+	Select crsRaport
+	If Reccount() > 0
+		Select crsRaport
+		Report Form ListaNoteContabile To Printer Prompt Preview
+		Use In Select("crsRaport")
+	Else
+		Messagebox("Nu sunt date conform selectiei.", 64, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE.grdTabel  [tabel]
+  props: ColumnCount = 6 | Name = "grdTabel"
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	If Thisform.cmdEdit.Enabled And Thisform.cmdEdit.Visible
+		Thisform.cmdEdit.Click()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsNote")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsNote
+	This.RecordSource = "crsNote"
+	This.Column1.ControlSource = "Cont_Db"
+	This.Column2.ControlSource = "Cont_Cr"
+	This.Column3.ControlSource = "Articol"
+	This.Column4.ControlSource = "Explicatii"
+	This.Column5.ControlSource = "FormulaSc"
+	This.Column6.ControlSource = "Ordine"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column1.Header1  [header]
+  props: Caption = " Cont DB" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column2.Header1  [header]
+  props: Caption = " Cont CR" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column3.Header1  [header]
+  props: Caption = "Articol" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column4.Header1  [header]
+  props: Caption = " Explicatii" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column5.Header1  [header]
+  props: Caption = " Formula" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column6.Header1  [header]
+  props: Caption = "Ordine" | Name = "Header1"
+
+=== NOTECONTABILE_DEFINIRE.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_DEFINIRE.cmdNew  [buton]
+  props: Caption = "\<Adaugare" | Name = "cmdNew"
+PROCEDURE Click
+Local llSuccess, loRecord, lnId
+llSuccess = DoDefault()
+
+If llSuccess
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "iId", 0)
+	AddProperty(loRecord, "Action", "New")
+	AddProperty(loRecord, "lSalvat", .F.)
+
+	Do Form NoteContabile_Definire_Edit With loRecord To loRecord
+
+	If Vartype(loRecord) # "O"
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		If loRecord.lSalvat
+			lnId = loRecord.iId
+			Thisform.grdTabel.RecordSource = ""
+			llSuccess = llSuccess And Thisform.GetData()
+			llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+			If llSuccess
+				Thisform.Refresh()
+				Select crsNote
+				Go Top
+				Locate For iId = lnId
+				If Not Found()
+					Go Top
+				Endif
+			Endif
+		Endif
+	Endif
+Endif
+Thisform.Refresh()
+Thisform.grdTabel.SetFocus()
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE.cmdEdit  [buton]
+  props: Caption = "\<Modificare" | Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, loRecord, lnId
+llSuccess = DoDefault()
+
+If llSuccess
+	lnId = Nvl(crsNote.iId, 0)
+	If lnId = 0
+		lcMesaj = "Selectati mai intai o pozitie..."
+		Messagebox(lcMesaj, 48, _Screen.Caption)
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "iId", lnId)
+	AddProperty(loRecord, "Action", "Edit")
+	AddProperty(loRecord, "lSalvat", .F.)
+
+	Do Form NoteContabile_Definire_Edit With loRecord To loRecord
+
+	If Vartype(loRecord) # "O"
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		If loRecord.lSalvat
+			Thisform.grdTabel.RecordSource = ""
+			llSuccess = llSuccess And Thisform.GetData()
+			llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+			If llSuccess
+				Thisform.Refresh()
+				Select crsNote
+				Go Top
+				Locate For iId = lnId
+				If Not Found()
+					Go Top
+				Endif
+			Endif
+		Endif
+	Endif
+Endif
+Thisform.Refresh()
+Thisform.grdTabel.SetFocus()
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE.cmdDelete  [buton]
+  props: Caption = "\<Stergere" | Name = "cmdDelete"
+PROCEDURE Click
+Local llSuccess, lnId, lnRecno, lcMesaj
+llSuccess = DoDefault()
+
+If llSuccess
+	lnId = Nvl(crsNote.iId, 0)
+	lnRecno = Recno("crsNote")
+	If lnId = 0
+		lcMesaj = "Selectati mai intai o pozitie..."
+		Messagebox(lcMesaj, 48, _Screen.Caption)
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lcMesaj = "Confirmati stergerea pozitiei selectate ?"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) = 6
+		Delete From NoteContabile_Definire Where iId = lnId
+		Thisform.grdTabel.RecordSource = ""
+		llSuccess = llSuccess And Thisform.GetData()
+		llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+		Thisform.Refresh()
+		If llSuccess
+			Select crsNote
+			If lnRecno <= Reccount()
+				Go Record lnRecno
+			Else
+				Go Bottom
+			Endif
+		Endif
+	Endif
+	Thisform.Refresh()
+Endif
+Thisform.grdTabel.SetFocus()
+ENDPROC

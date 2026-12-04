@@ -1,0 +1,121 @@
+### forms/rap_posta.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_posta  [forma]
+  props: Caption = "Situatii Posta" | Name = "frmRap_posta"
+PROCEDURE check_posta
+DODEFAULT()
+LOCAL llOk, lcLuna
+llOk = .t.
+lcLuna = ALLTRIM(STR(YEAR(dDataInceput))) + PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0')
+SELECT Posta
+SELECT * From Posta WHERE Luna = lcLuna INTO CURSOR cPosta
+SELECT cPosta
+IF RECCOUNT() < 1
+	llOk = .f.
+ENDIF 
+SELECT cPosta
+USE 
+IF llOk = .f.
+	ThisForm.cmdOk.Enabled = .f.
+ELSE 
+	ThisForm.cmdOk.Enabled = .t.
+ENDIF 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Check_posta 
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('Posta')
+	USE Posta IN 0 SHARED
+ENDIF
+ENDPROC
+
+=== frmRap_Posta.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRap_Posta.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_Posta.lblTitlu  [Eticheta]
+  props: Caption = "Situatii Posta" | Name = "lblTitlu"
+
+=== frmRap_Posta.cmdOk  [Buton]
+  props: Caption = "Ok" | Name = "cmdOk"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcForma
+lcForma = ''
+DO CASE 
+	CASE ThisForm.Optiongroup1.Value = 1		&&	Borderou Posta
+		lcForma = 'Rap_Borderou_Posta'
+	CASE ThisForm.Optiongroup1.Value = 2		&&	Recapitulatie Posta
+		lcForma = 'Rap_Recap_Posta'
+	CASE ThisForm.Optiongroup1.Value = 3		&&	Mandate Postale
+		lcForma = 'Rap_Mandat_Posta'
+ENDCASE 
+ThisForm.Visible = .f.
+DO FORM &lcForma
+ThisForm.Visible = .t.
+ENDPROC
+
+=== frmRap_Posta.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+
+=== frmRap_Posta.cmdPrelucrare  [Buton]
+  props: Caption = "Prelucrare Date Posta" | Name = "cmdPrelucrare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL m.Luna, m.Nr_Man, m.Marca, lcFiltru, lcOrdine
+WAIT WINDOW 'Asteptati, Va rog ...' NOWAIT 
+m.Luna = ALLTRIM(STR(YEAR(dDataInceput))) + PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0')
+SELECT Posta
+DELETE ALL FOR ALLTRIM(Luna) == ALLTRIM(m.Luna)
+lcFiltru = 'Where Activ = .t.'
+lcOrdine = 'Order By OfPostal, CarnetMunc'
+SELECT m.Luna as 'Luna', Marca as 'Marca', ;
+	VAL(OfPostal) as 'OfPostal', VAL(CarnetMunc) as 'CarnetMunc' ;
+	FROM FisPers ;
+	&LcFiltru ;
+	INTO CURSOR cMandatePosta
+SELECT cMandatePosta
+SELECT Luna, Marca, ALLTRIM(STR(OfPostal)) as 'OfPostal', ;
+	ALLTRIM(STR(CarnetMunc)) as 'CarnetMunc' ;
+	FROM cMandatePosta ;
+	&lcOrdine ;
+	INTO CURSOR cMandate
+SELECT cMandatePosta
+USE 
+m.Nr_man = 0
+SELECT cMandate
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	m.Nr_Man = m.Nr_Man + 1
+	SELECT Posta
+	APPEND BLANK
+	GATHER MEMVAR 
+	SELECT cMandate
+ENDSCAN 
+SELECT cMandate
+USE 
+SELECT Posta
+*BROWSE 
+ThisForm.Check_posta 
+WAIT CLEAR 
+txtMesaj = 'Prelucrare date terminata cu succes.'
+MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDPROC

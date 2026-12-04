@@ -1,0 +1,34 @@
+### reports/lista_cass.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj9]  :: casaasigurari
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Lista cu salariatii pentru care s-a platit CASS"
+[obj8]  :: "Luna: " + lunacuv(dDAtainceput) + " " + alltrim(str(year(ddatainceput)))
+[obj8]  :: nrcrt
+[obj8]  :: alltrim(fispers.nume) + " " + alltrim(prenume)
+[obj8]  :: fispers.cnp
+[obj8]  :: iif(orecm = 0,"Salariat","Concediu medical")
+[obj5]  :: "Nr. crt."
+[obj5]  :: "Nume si prenume"
+[obj5]  :: "CNP"
+[obj5]  :: "Tip asigurat"
+[obj5]  :: "Casa de asigurari:"
+[obj8]  :: casaasigurari
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj18] nrcrt :: 0
+[obj25] dataenvironment :: Top = 220
+Left = 1
+Width = 520
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

@@ -1,0 +1,296 @@
+### forms/grconcedii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== frmGrConcedii  [forma]
+  props: Caption = "Grila concedii" | Name = "frmGrConcedii"
+PROCEDURE get_data
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Tabel.RecordSource = ""
+If llSuccess
+	Use In Select("crsConcedii")
+	Select c.Id, c.Denumire, c.Scade_Vech, Iif(c.Scade_Vech, "DA", "NU") As "cScade_Vech", ;
+			c.Scade_CO, Iif(c.Scade_CO, "DA", "NU") As "cScade_CO", ;
+			c.Zile_Total, c.Tip, tc.Denumire As "TipConcediu", ;
+			c.Zile_Luc, Iif(c.Zile_Luc, "DA", "NU") As "cZile_Luc", ;
+			c.Platit, Iif(c.Platit, "DA", "NU") As "cPlatit", c.TipRapM500, c.TipRapL153 ;
+		From Concedii c ;
+		Left Join Concedii_Tip tc On c.Tip = tc.iId ;
+		Order By c.Denumire ;
+		Into Cursor crsConcedii
+	If Not Used("crsConcedii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsConcedii
+	Go Top
+	Thisform.Formatare_Grid()
+Endif
+Thisform.Tabel.Refresh()
+
+Return llSuccess
+ENDPROC
+PROCEDURE formatare_grid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsConcedii")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Thisform.Tabel.RecordSource = "crsConcedii"
+	Thisform.Tabel.Column1.ControlSource = "Denumire"
+	Thisform.Tabel.Column2.ControlSource = "cScade_Vech"
+	Thisform.Tabel.Column3.ControlSource = "cScade_CO"
+	Thisform.Tabel.Column4.ControlSource = "Zile_Total"
+	Thisform.Tabel.Column5.ControlSource = "TipConcediu"
+	Thisform.Tabel.Column6.ControlSource = "cZile_Luc"
+	Thisform.Tabel.Column7.ControlSource = "cPlatit"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE validare_stergere
+PARAMETERS pnId
+LOCAL llSuccess
+
+DODEFAULT()
+llSuccess = .t.
+IF VARTYPE(pnId) # "N"
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	SELECT ConcAng 
+	COUNT FOR Id = pnId TO lnRecno
+	IF lnrecno > 0
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Get_Data()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmGrConcedii.Tabel  [tabel]
+  props: ColumnCount = 7 | RecordSource = "crsConcedii" | Name = "Tabel"
+PROCEDURE DblClick
+ThisForm.btnEdit.Click()
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+IF nKeyCode = 13
+	This.DblClick()
+ENDIF 
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmGrConcedii.Tabel.Column1.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== frmGrConcedii.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrConcedii.Tabel.Column2.Header1  [header]
+  props: Caption = "Scade vechime" | Name = "Header1"
+
+=== frmGrConcedii.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrConcedii.Tabel.Column3.Header1  [header]
+  props: Caption = "Scade CO" | Name = "Header1"
+
+=== frmGrConcedii.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrConcedii.Tabel.Column4.Header1  [header]
+  props: Caption = "Total zile" | Name = "Header1"
+
+=== frmGrConcedii.Tabel.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrConcedii.Tabel.Column5.Header1  [header]
+  props: Caption = "Tip concediu" | Name = "Header1"
+
+=== frmGrConcedii.Tabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmGrConcedii.Tabel.Column6.Header1  [header]
+  props: Caption = "Zile lucratoare" | Name = "Header1"
+
+=== frmGrConcedii.Tabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmGrConcedii.Tabel.Column7.Header1  [header]
+  props: Caption = "Platit" | Name = "Header1"
+
+=== frmGrConcedii.Tabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmGrConcedii.btnNou  [buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+Local loRecord, lnId
+
+DoDefault()
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", 0)
+AddProperty(loRecord, "Denumire", "")
+AddProperty(loRecord, "Scade_Vech", 0)
+AddProperty(loRecord, "Scade_CO", 0)
+AddProperty(loRecord, "Zile_Total", 0)
+AddProperty(loRecord, "Tip", "0")
+AddProperty(loRecord, "Zile_Luc", 0)
+AddProperty(loRecord, "Platit", 1)
+AddProperty(loRecord, "TipRapM500", 0)
+AddProperty(loRecord, "TipRapL153", 0)
+AddProperty(loRecord, "Action", "New")
+AddProperty(loRecord, "lSalvat", .F.)
+
+Do Form GrConcedii_Edit With loRecord To loRecord
+
+If loRecord.lSalvat
+	Select Concedii
+	Calculate Max(Id) To lnId
+	loRecord.Id = Nvl(lnId, 0) + 1
+	loRecord.Scade_Vech = Iif(loRecord.Scade_Vech = 1, .T., .F.)
+	loRecord.Scade_CO = Iif(loRecord.Scade_CO = 1, .T., .F.)
+	loRecord.Tip = Val(loRecord.Tip)
+	loRecord.Zile_Luc = Iif(loRecord.Zile_Luc = 1, .T., .F.)
+	loRecord.Platit = Iif(loRecord.Platit = 1, .T., .F.)
+	Insert Into Concedii (Id, Denumire, Scade_Vech, Scade_CO, Zile_Total, Tip, Zile_Luc, Platit, TipRapM500, TipRapL153) ;
+		Values (loRecord.Id, loRecord.Denumire, loRecord.Scade_Vech, loRecord.Scade_CO, ;
+			loRecord.Zile_Total, loRecord.Tip, loRecord.Zile_Luc, loRecord.Platit, loRecord.TipRapM500, loRecord.TipRapL153)
+	Go Top
+	Thisform.Get_Data()
+	Select crsConcedii
+	Locate For Id = loRecord.Id
+	If Not Found()
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+ENDPROC
+
+=== frmGrConcedii.btnSterg  [buton]
+  props: Name = "btnSterg"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnId, lnRecno
+
+lnId = NVL(crsConcedii.Id, 0)
+IF lnId = 0
+	lcMesaj = "Nu aveti ce sterge!!!"
+	MESSAGEBOX(lcMesaj, 48, "")
+ELSE 
+	IF ThisForm.Validare_Stergere(lnId)
+		lcMesaj = 'Ati selectat pentru stergere concediul "' + ;
+			ALLTRIM(crsConcedii.Denumire) + '".' + CHR(13) + CHR(13) + ;
+			"Confirmati ?"
+		IF MESSAGEBOX(lcMesaj, 4+32+256, "") = 6
+			SELECT crsConcedii 
+			lnRecno = RECNO()
+			DELETE from Concedii WHERE Id = lnId 
+			ThisForm.Get_Data()
+			SELECT crsConcedii 
+			IF lnRecno <= RECCOUNT()
+				GO RECORD lnRecno
+			ELSE 
+				GO BOTTOM 
+			ENDIF 
+			ThisForm.Refresh()
+			WAIT WINDOW NOWAIT "Steregere efectuata..."
+		ENDIF 
+	ELSE 
+		lcMesaj = "Exista angajati cu acest concediu!!!" + CHR(13) + "NU pot face stergerea."
+		MESSAGEBOX(lcMesaj, 16, "")
+	ENDIF 
+ENDIF 
+ENDPROC
+
+=== frmGrConcedii.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmGrConcedii.btnEdit  [buton]
+  props: Name = "btnEdit"
+PROCEDURE Click
+Local loRecord, lnId
+
+DoDefault()
+lnId = Nvl(crsConcedii.Id, 0)
+If lnId = 0
+	lcMesaj = "Nu aveti ce modifica!!!"
+	Messagebox(lcMesaj, 16, "")
+Else
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "Id", crsConcedii.Id)
+	AddProperty(loRecord, "Denumire", crsConcedii.Denumire)
+	AddProperty(loRecord, "Scade_Vech", Iif(crsConcedii.Scade_Vech, 1, 0))
+	AddProperty(loRecord, "Scade_CO", Iif(crsConcedii.Scade_CO, 1, 0))
+	AddProperty(loRecord, "Zile_Total", crsConcedii.Zile_Total)
+	AddProperty(loRecord, "Tip", Alltrim(Str(crsConcedii.Tip)))
+	AddProperty(loRecord, "Zile_Luc", Iif(crsConcedii.Zile_Luc, 1, 0))
+	AddProperty(loRecord, "Platit", Iif(crsConcedii.Platit, 1, 0))
+	AddProperty(loRecord, "TipRapM500", crsConcedii.TipRapM500)
+	AddProperty(loRecord, "TipRapL153", crsConcedii.TipRapL153)
+	AddProperty(loRecord, "Action", "Edit")
+	AddProperty(loRecord, "lSalvat", .F.)
+
+	Do Form GrConcedii_Edit With loRecord To loRecord
+
+	If loRecord.lSalvat
+		loRecord.Scade_Vech = Iif(loRecord.Scade_Vech = 1, .T., .F.)
+		loRecord.Scade_CO = Iif(loRecord.Scade_CO = 1, .T., .F.)
+		loRecord.Tip = Val(loRecord.Tip)
+		loRecord.Zile_Luc = Iif(loRecord.Zile_Luc = 1, .T., .F.)
+		loRecord.Platit = Iif(loRecord.Platit = 1, .T., .F.)
+		Select Concedii
+		Update Concedii Set Denumire = loRecord.Denumire, Scade_Vech = loRecord.Scade_Vech, ;
+			Scade_CO = loRecord.Scade_CO, Zile_Total = loRecord.Zile_Total, Tip = loRecord.Tip, ;
+			Zile_Luc = loRecord.Zile_Luc, Platit = loRecord.Platit, TipRapM500 = loRecord.TipRapM500, TipRapL153 = loRecord.TipRapL153 ;
+			Where Id = lnId
+		Go Top
+		Thisform.Get_Data()
+		Select crsConcedii
+		Locate For Id = loRecord.Id
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.Refresh()
+	Endif
+Endif
+ENDPROC

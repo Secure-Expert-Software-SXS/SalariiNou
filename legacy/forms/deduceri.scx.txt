@@ -1,0 +1,95 @@
+### forms/deduceri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmDeduceri  [forma]
+  props: Caption = "Configurare deduceri" | Name = "frmDeduceri"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+
+=== frmDeduceri.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmDeduceri.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmDeduceri.lblTitlu  [eticheta]
+  props: Caption = "Deduceri personale si suplimentare" | Name = "lblTitlu"
+
+=== frmDeduceri.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== frmDeduceri.lblNomenclatorDeduceri  [eticheta]
+  props: Caption = "Nomenclator deduceri" | Name = "lblNomenclatorDeduceri"
+
+=== frmDeduceri.Tabel  [tabel]
+  props: ColumnCount = 4 | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column4.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+
+=== frmDeduceri.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmDeduceri.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmDeduceri.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire deducere" | Name = "Header1"
+
+=== frmDeduceri.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmDeduceri.Tabel.Column3.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== frmDeduceri.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmDeduceri.Tabel.Column4.Header1  [header]
+  props: Caption = "Din suma" | Name = "Header1"
+
+=== frmDeduceri.Tabel.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmDeduceri.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Thisform.release
+ENDPROC

@@ -1,0 +1,120 @@
+### forms/catimp.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.ci  [cursor]
+  props: Name = "ci"
+
+=== frmCatimp  [forma]
+  props: Caption = "Categorii impozitare" | Name = "frmCatimp"
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+
+=== STUDII.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== STUDII.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== STUDII.lblTitlu  [Eticheta]
+  props: Caption = "Categorii impozitare" | Name = "lblTitlu"
+
+=== STUDII.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== STUDII.lblGrilaRetineri  [Eticheta]
+  props: Caption = "Grila categoriilor de impozitare" | Name = "lblGrilaRetineri"
+
+=== STUDII.Tabel  [Tabel]
+  props: ColumnCount = 3 | RecordSource = "ci" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== STUDII.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== STUDII.Tabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== STUDII.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== STUDII.Tabel.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== STUDII.Tabel.Column3.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== STUDII.Tabel.Column3.Text1  [Text]
+  props: InputMask = "9.99" | Name = "Text1"
+
+=== STUDII.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Select Max(id) as maxim from ci into cursor crmaxim
+Select ci
+Append Blank
+Repla id with crmaxim.maxim+1
+ThisForm.Tabel.SetFocus
+ENDPROC
+
+=== STUDII.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Delete
+ThisForm.Tabel.SetFocus
+ENDPROC
+
+=== STUDII.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC

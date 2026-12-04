@@ -1,0 +1,260 @@
+### forms/avansuri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.fp  [cursor]
+  props: Name = "fp"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== frmAvansuri  [forma]
+  props: Caption = "Avansuri angajati" | Name = "frmAvansuri"
+PROCEDURE QueryUnload
+DODEFAULT()
+SELECT fp
+inreg=RECNO()
+LOCATE FOR avans=0
+x=6
+IF FOUND()
+	x=MESSAGEBOX("Mai ave_i angaja_i cu avansul 0 (zero)."+CHR(13)+"Sunte_i sigur ca dori_i sa ieşi_i?",52,"Class")
+ENDIF
+IF x=6
+	THISFORM.RELEASE
+ELSE
+	NODEFAULT
+	GO RECORD inreg
+ENDIF
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.lstListaAngajati.ListIndex=1
+SELECT zile
+LOCATE FOR luna = MONTH(ddatainceput) AND anul = YEAR(ddatainceput)
+nrzilelucratoare = 0
+FOR lni = 1 TO 15
+	lcNumeCamp = "zi" + ALLTRIM(STR(lni))
+	IF &lcNumeCamp
+		nrzilelucratoare = nrzilelucratoare + 1
+	ENDIF
+ENDFOR
+
+THISFORM.nrzilelucratoare = nrzilelucratoare
+thisform.lstListaAngajati.InteractiveChange
+ENDPROC
+
+=== frmAvansuri.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmAvansuri.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== frmAvansuri.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmAvansuri.lblTitlu  [eticheta]
+  props: Caption = "Introducere avansuri" | Name = "lblTitlu"
+
+=== frmAvansuri.lblSelectieAngajat  [eticheta]
+  props: Caption = "\<Selectati angajatul:" | Name = "lblSelectieAngajat"
+
+=== frmAvansuri.lblInfoProcent  [eticheta]
+  props: Caption = "Procent implicit pentru calculul avansului:" | Name = "lblInfoProcent"
+
+=== frmAvansuri.txtInfoProcent  [text]
+  props: Value = 0 | ControlSource = "parlun.procavans" | InputMask = "99 %" | Name = "txtInfoProcent"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== frmAvansuri.lstListaAngajati  [lista]
+  props: RowSourceType = 6 | RowSource = "Alltrim(fp.Nume)+' '+alltrim(fp.prenume),Marca" | Name = "lstListaAngajati"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+
+ENDPROC
+PROCEDURE InteractiveChange
+DODEFAULT()
+*!*	THISFORM.text7.VALUE = ;
+*!*		THISFORM.nrzilelucratoare ;
+*!*		- fp.zcoavans ;
+*!*		- fp.zcmavans
+*!*	THISFORM.REFRESH
+*!*	IF fp.OreCO > 0
+*!*		ThisForm.Text2.Enabled = .t.
+*!*	ELSE
+	ThisForm.Text2.Enabled = .f.
+*!*	ENDIF
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.Refresh
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Refresh
+ENDPROC
+
+=== frmAvansuri.btnCalculAvansuri  [buton]
+  props: Caption = "Totaluri" | Name = "btnCalculAvansuri"
+PROCEDURE Click
+DODEFAULT()
+select fp
+x=recno()
+sum avans to s1
+sum avansco to s2
+go record x
+ThisForm.Text3.Value=s1
+ThisForm.Text4.Value=s2
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== frmAvansuri.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+*!*	SELECT fp
+*!*	inreg=RECNO()
+*!*	LOCATE FOR avans=0
+*!*	x=6
+*!*	IF FOUND()
+*!*		x=MESSAGEBOX("Mai ave_i angaja_i cu avansul 0 (zero)."+CHR(13)+"Sunte_i sigur ca dori_i sa ieşi_i?",52,"Class")
+*!*	ENDIF
+*!*	IF x=6
+*!*		THISFORM.RELEASE
+*!*	ELSE
+*!*		NODEFAULT
+*!*		GO RECORD inreg
+*!*	ENDIF
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== frmAvansuri.Text1  [text]
+  props: Value = 0 | ControlSource = "fp.avans" | InputMask = "9,999,999,999" | Name = "Text1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== frmAvansuri.Eticheta1  [eticheta]
+  props: Caption = "\<Avans:" | Name = "Eticheta1"
+
+=== frmAvansuri.Text2  [text]
+  props: Value = 0 | ControlSource = "fp.avansco" | InputMask = "9,999,999,999" | Name = "Text2"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== frmAvansuri.Eticheta2  [eticheta]
+  props: Caption = "\<Avans CO:" | Name = "Eticheta2"
+
+=== frmAvansuri.Text3  [text]
+  props: Value = 0 | ControlSource = "" | InputMask = "9,999,999,999" | Name = "Text3"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== frmAvansuri.Eticheta3  [eticheta]
+  props: Caption = "Total avans:" | Name = "Eticheta3"
+
+=== frmAvansuri.Text4  [text]
+  props: Value = 0 | ControlSource = "" | InputMask = "9,999,999,999" | Name = "Text4"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== frmAvansuri.Eticheta4  [eticheta]
+  props: Caption = "Total avans CO:" | Name = "Eticheta4"
+
+=== frmAvansuri.Eticheta5  [eticheta]
+  props: Caption = "Zile CM:" | Name = "Eticheta5"
+
+=== frmAvansuri.Text5  [text]
+  props: ControlSource = "fp.OreCM" | Name = "Text5"
+PROCEDURE LostFocus
+DODEFAULT()
+thisform.lstListaAngajati.InteractiveChange
+ENDPROC
+
+=== frmAvansuri.Eticheta6  [eticheta]
+  props: Caption = "Zile CO:" | Name = "Eticheta6"
+
+=== frmAvansuri.Text6  [text]
+  props: ControlSource = "fp.OreCO" | Name = "Text6"
+PROCEDURE LostFocus
+DODEFAULT()
+thisform.lstListaAngajati.InteractiveChange
+ENDPROC
+
+=== frmAvansuri.Buton1  [buton]
+  props: Caption = "Calcul" | Name = "Buton1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+SELECT parlun
+procent = procavans
+SELECT fp
+SCAN
+	nrzile = THISFORM.nrzilelucratoare - zcmavans - zcoavans
+	cuantum = nrzile / THISFORM.nrzilelucratoare
+	SELECT spang
+	LOCATE FOR marca = fp.marca AND ID = 8
+	IF FOUND()
+		SELECT fp
+		suma = (saltarifar * 1.15 * procent / 100) * cuantum
+		suma = INT(suma/100000)*100000
+		REPLACE avans WITH suma
+	ELSE
+		SELECT fp
+		suma = (saltarifar * procent / 100) * cuantum
+		suma = INT(suma/100000)*100000
+		REPLACE avans WITH suma
+	ENDIF
+ENDSCAN
+SELECT fp
+GO TOP
+THISFORM.lstListaAngajati.LISTINDEX = 1
+MESSAGEBOX("Avansurile au fost calculate.",0,"Salarii")
+thisform.refresh
+ENDPROC
+
+=== frmAvansuri.Eticheta7  [eticheta]
+  props: Caption = "Zile lucr:" | Name = "Eticheta7"
+
+=== frmAvansuri.Text7  [text]
+  props: ControlSource = "fp.OreLucrate" | Name = "Text7"

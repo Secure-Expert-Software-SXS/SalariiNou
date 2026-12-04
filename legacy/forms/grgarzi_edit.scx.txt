@@ -1,0 +1,146 @@
+### forms/grgarzi_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmGrgarzi_edit  [forma]
+  props: Caption = "Grila garzi" | Name = "frmGrgarzi_edit"
+PROCEDURE validaredate
+Local lcMesaj
+DoDefault()
+
+lcMesaj = ""
+
+If Empty(Alltrim(Nvl(Thisform.oRecord.Nume, "")))
+	lcMesaj = lcMesaj + Chr(13) + "   denumirea trebuie specificata"
+Endif
+If Nvl(Int(Val(Alltrim(Transform(Thisform.oRecord.TipId)))), 0) = 0
+	lcMesaj = lcMesaj + Chr(13) + "   tipul trebuie specificat"
+Endif
+If Empty(Alltrim(Transform(Nvl(Thisform.oRecord.OreBazauId, ""))))
+	lcMesaj = lcMesaj + Chr(13) + "   tipul de ore baza de calcul a garzii trebuie specificat"
+Endif
+If Empty(Alltrim(Transform(Nvl(Thisform.oRecord.TipOre, ""))))
+	lcMesaj = lcMesaj + Chr(13) + "   tip ore garda trebuie specificat"
+Endif
+
+If Not Empty(lcMesaj)
+	lcMesaj = "Sunt erori la validarea datelor introduse!!!" + Chr(13) + lcMesaj
+Endif
+
+Return lcMesaj
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+
+Use In Select("crsGarzi_Tip")
+Use In Select("crsTipOreGarzi_EditGarda")
+
+Return Thisform.oRecord
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsGarzi_Tip")
+	Select * From Garzi_Tip Where Activ Order By Denumire Into Cursor crsGarzi_Tip
+	If Not Used("crsGarzi_Tip")
+		llSuccess = .F.
+	Endif
+Endif
+llSuccess = llSuccess And GetTipOreGarzi_M500("crsTipOreGarzi_EditGarda")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters poRecord
+Local llSuccess, lnId
+DoDefault()
+
+llSuccess = .T.
+Thisform.oRecord = poRecord
+If llSuccess And Vartype(poRecord) # "O"
+	llSuccess = .F.
+Endif
+If llSuccess
+	If Thisform.oRecord.Action = "New"
+		Select Garzi_Tip
+		Go Top
+		Locate For Alltrim(UniqueId) = "Simpla"
+		If Found()
+			lnId = Garzi_Tip.iId
+		Endif
+		Thisform.oRecord.TipId = lnId
+	Endif
+	Thisform.oRecord.TipId = Alltrim(Str(Thisform.oRecord.TipId))
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmGrgarzi_edit.txtId  [text]
+  props: ControlSource = "ThisForm.oRecord.Id" | Name = "txtId"
+
+=== frmGrgarzi_edit.Eticheta1  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta1"
+
+=== frmGrgarzi_edit.cmdSave  [buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+LOCAL lcMesaj
+DODEFAULT()
+
+lcMesaj = ThisForm.ValidareDate()
+IF EMPTY(lcMesaj)
+	ThisForm.oRecord.TipId = INT(VAL(ThisForm.oRecord.TipId))
+	ThisForm.oRecord.lSalvat = .t.
+	ThisForm.Release()
+ELSE 
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+ENDIF 
+ENDPROC
+
+=== frmGrgarzi_edit.cmdCancel  [buton]
+  props: Caption = "Renuntare" | Name = "cmdCancel"
+PROCEDURE Click
+DODEFAULT()
+
+ThisForm.Release()
+ENDPROC
+
+=== frmGrgarzi_edit.txtNume  [text]
+  props: ControlSource = "ThisForm.oRecord.Nume" | Name = "txtNume"
+
+=== frmGrgarzi_edit.txtProcent  [text]
+  props: ControlSource = "ThisForm.oRecord.Procent" | InputMask = "999.99 %" | Name = "txtProcent"
+
+=== frmGrgarzi_edit.txtFormula  [text]
+  props: ControlSource = "ThisForm.oRecord.Formula" | Name = "txtFormula"
+
+=== frmGrgarzi_edit.cboTip  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsGarzi_Tip.Denumire),iId" | ControlSource = "ThisForm.oRecord.TipId" | Name = "cboTip"
+
+=== frmGrgarzi_edit.Eticheta2  [eticheta]
+  props: Caption = "Procent" | Name = "Eticheta2"
+
+=== frmGrgarzi_edit.Eticheta3  [eticheta]
+  props: Caption = "Formula" | Name = "Eticheta3"
+
+=== frmGrgarzi_edit.Eticheta4  [eticheta]
+  props: Caption = "Tip" | Name = "Eticheta4"
+
+=== frmGrgarzi_edit.cboOreBC  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsBazeCalcul.Denumire),cId" | ControlSource = "ThisForm.oRecord.OreBazauId" | Name = "cboOreBC"
+
+=== frmGrgarzi_edit.Eticheta5  [eticheta]
+  props: Caption = "Tip ore BC" | Name = "Eticheta5"
+
+=== frmGrgarzi_edit.cboTipOre  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsTipOreGarzi_EditGarda.Denumire),cId" | ControlSource = "ThisForm.oRecord.TipOre" | Name = "cboTipOre"
+
+=== frmGrgarzi_edit.Eticheta6  [eticheta]
+  props: Caption = "Tip ore garda" | Name = "Eticheta6"

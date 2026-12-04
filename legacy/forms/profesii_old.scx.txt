@@ -1,0 +1,109 @@
+### forms/profesii_old.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.pr  [cursor]
+  props: Name = "pr"
+
+=== frmProfesii_old  [forma]
+  props: Caption = "Profesii" | Name = "frmProfesii_old"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+
+=== PROFESII.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== PROFESII.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PROFESII.lblTitlu  [Eticheta]
+  props: Caption = "Nomenclator profesii" | Name = "lblTitlu"
+
+=== PROFESII.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== PROFESII.lblGrilaRetineri  [Eticheta]
+  props: Caption = "Grila profesiilor" | Name = "lblGrilaRetineri"
+
+=== PROFESII.Tabel  [Tabel]
+  props: ColumnCount = 2 | RecordSource = "pr" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== PROFESII.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== PROFESII.Tabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== PROFESII.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== PROFESII.Tabel.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== PROFESII.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Select Max(id) as maxim from pr into cursor crmaxim
+Select pr
+Append Blank
+Repla id with crmaxim.maxim+1
+ThisForm.Tabel.SetFocus
+ENDPROC
+
+=== PROFESII.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Delete
+ThisForm.Tabel.SetFocus
+ENDPROC
+
+=== PROFESII.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC

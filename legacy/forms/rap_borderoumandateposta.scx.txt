@@ -1,0 +1,236 @@
+### forms/rap_borderoumandateposta.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Rap_BorderouMandatePosta  [forma]
+  props: Caption = "Borderou mandate posta" | Name = "Rap_BorderouMandatePosta"
+PROCEDURE generareraport
+Local llSuccess, lcMesajErr, lcLuna, lnLuna, lnAnul, lcFiltru, lcOrdine, lcSubTitlu, ldDataLuna
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcSubTitlu = ""
+If llSuccess
+	lnLuna = Int(Val(Alltrim(Transform(Nvl(Thisform.cboLuna.Value, 0)))))
+	lnAnul = Int(Val(Alltrim(Transform(Nvl(Thisform.spnAnul.Value, 0)))))
+	If Not Between(lnLuna, 1, 12) Or lnAnul = 0
+		llSuccess = .F.
+		lcMesajErr = "Luna specificata este incorecta !!!"
+	Endif
+Endif
+If llSuccess
+	ldDataLuna = Date(lnAnul, lnLuna, 1)
+	lcLuna = Padl(Alltrim(Str(lnAnul)), 4, "0") + Padl(Alltrim(Str(lnLuna)), 2, "0")
+	lcFiltru = "WHERE (BETWEEN('" + lcLuna + "', LEFT(DTOS(De_La), 6), LEFT(DTOS(Pana_La), 6))"
+	lcSubTitlu = "Pentru luna " + Alltrim(Thisform.cboLuna.DisplayValue) + " " + Alltrim(Str(lnAnul))
+	*lcFiltru = lcFiltru + " And (Not EMPTY(ra.Destinatar)) And (Not EMPTY(ra.Destinatie))"
+	lcFiltru = lcFiltru + " And (ra.Mand_Posta = 1)"
+	lcFiltru = lcFiltru + " And (IIF(EMPTY(DataIncetare), dDataSfarsit, DataIncetare) > ldDataLuna)"
+	If Thisform.chkRetinere.Value = 1
+		lcConditie = Alltrim(Transform(Nvl(Thisform.cboRetineri.Value, 0)))
+		lcFiltru = lcFiltru + " And (ra.Id = " + lcConditie + ")"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "O retinere: " + Alltrim(Thisform.cboRetineri.DisplayValue)
+	Endif
+	If Thisform.chkAngajat.Value = 1
+		lcConditie = Alltrim(Transform(Nvl(Thisform.cboAngajati.Value, 0)))
+		lcFiltru = lcFiltru + " And (ra.Marca = " + lcConditie + ")"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Un angajat: " + Alltrim(Thisform.cboAngajati.DisplayValue)
+	Endif
+	lcFiltru = lcFiltru + ")"
+	lcOrdine = Alltrim(Transform(Nvl(Thisform.cboOrdine.Value, "")))
+	lcOrdine = "Order By " + Iif(Empty(lcOrdine), "r.Denumire, r.Id, ra.Destinatar", lcOrdine)
+	Use In Select("crsRaport")
+	Select 0000 As Nr_Crt, ra.Destinatar, ra.Destinatie, Lower(Nvl(r.Denumire, Space(100))) As Scop_Remitere, "" As Servicii_Suplimentare, ;
+		ra.Val1 As Valoare, ra.Comision1 + ra.Comision2 As Tarife_FaraTva, 0 As Tarife_CuTva, "" As Nr_Prezentare, "" As Observatii ;
+		FROM Retang ra ;
+		LEFT Join Retineri r On ra.Id = r.Id ;
+		LEFT Join FisPers fp On ra.Marca = fp.Marca ;
+		&lcFiltru ;
+		&lcOrdine ;
+		INTO Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	Replace All Nr_Crt With Recno()
+	Go Top
+Endif
+Thisform.cSubTitlu = lcSubTitlu
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Creaza_Cursor_Luni("crsLuni")
+Use In Select("crsOrdineDate")
+Use In Select("crsAngajati")
+Use In Select("crsRetineri")
+If llSuccess
+	Create Cursor crsOrdineDate (Denumire C(50), Ordine C(150))
+	If Not Used("crsOrdineDate")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Insert Into crsOrdineDate (Denumire, Ordine) Values ("Ordonare dupa retinere si nume angajat", "r.Denumire, r.Id, fp.Nume, fp.Prenume, fp.Marca")
+	Insert Into crsOrdineDate (Denumire, Ordine) Values ("Ordonare dupa nume angajat", "fp.Nume, fp.Prenume, fp.Marca")
+	Select fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) + " (" + Alltrim(Str(fp.Marca)) + Iif(fp.Activ, "", " - Inactiv") + ")" As Angajat ;
+		FROM FisPers fp ;
+		ORDER By fp.Nume, fp.Prenume, fp.Marca ;
+		INTO Cursor crsAngajati
+	If Not Used("crsAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select r.Id, r.Denumire From Retineri r Order By r.Denumire Into Cursor crsRetineri
+	If Not Used("crsRetineri")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lnPaId
+llSuccess = DoDefault()
+
+If llSuccess
+	lnPaId = 0
+	lnPaId = Get_Setare_Id(1)
+	lnPaId = Iif(Vartype(lnPaId) = "N", lnPaId, 0)
+	If lnPaId > 0
+		Select crsRetineri
+		Go Top
+		Locate For Id = lnPaId
+		If Not Found()
+			Go Top
+		Endif
+	Endif
+	Thisform.cboLuna.Value = Month(dDataInceput)
+	Thisform.spnAnul.Value = Year(dDataInceput)
+	Thisform.cboOrdine.ListIndex = 1
+	Thisform.cboRetineri.Value = Nvl(crsRetineri.Id, 0)
+	Thisform.cboAngajati.ListIndex = 1
+	Thisform.chkRetinere.Value = 0
+	Thisform.chkAngajat.Value = 0
+	Thisform.chkRetinere.Click()
+	Thisform.chkAngajat.Click()
+Endif
+Thisform.Refresh()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsLuni")
+Use In Select("crsOrdineDate")
+Use In Select("crsAngajati")
+Use In Select("crsRetineri")
+
+Return llSuccess
+ENDPROC
+
+=== Rap_BorderouMandatePosta.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== Rap_BorderouMandatePosta.cboLuna  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsLuni.cDenumire),nNumar" | Name = "cboLuna"
+
+=== Rap_BorderouMandatePosta.spnAnul  [contoar]
+  props: Name = "spnAnul"
+
+=== Rap_BorderouMandatePosta.cmdRaport  [buton]
+  props: Caption = "Raport" | Name = "cmdRaport"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ErrMesaj = ""
+Thisform.cSubTitlu = ""
+
+llSuccess = llSuccess And Thisform.GenerareRaport()
+
+If llSuccess
+	oApp.Raport.TitluRaport = "B O R D E R O U" + Chr(13) + "pentru trimiteri de mandate" + Chr(13) + "prezentate in serie"
+	oApp.Raport.SubTitluRaport = Thisform.cSubTitlu
+	oApp.Raport.OptiuneRaport1 = "Borderou nr ....................." + Chr(13) + "de trimitere de mandate" + Chr(13) + ;
+		"prezentate in serie la oficiul" + Chr(13) + "postal .................." + Chr(13) + "in ziua ......... luna ........ anul ......."
+	Select crsRaport
+	If Reccount("crsRaport") = 0
+		Append Blank
+	Endif
+	Report Form Borderou_Mandate_Posta To Printer Prompt Preview
+Else
+	If Not Empty(Thisform.ErrMesaj)
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+Use In Select("crsRaport")
+
+Return llSuccess
+ENDPROC
+
+=== Rap_BorderouMandatePosta.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== Rap_BorderouMandatePosta.cboOrdine  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsOrdineDate.Denumire),Ordine" | Name = "cboOrdine"
+
+=== Rap_BorderouMandatePosta.Eticheta2  [eticheta]
+  props: Caption = "Ordine afisare" | Name = "Eticheta2"
+
+=== Rap_BorderouMandatePosta.chkRetinere  [bife]
+  props: Caption = "O retinere" | Name = "chkRetinere"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.cboRetineri.Enabled = This.Value
+
+Return llSuccess
+ENDPROC
+
+=== Rap_BorderouMandatePosta.cboRetineri  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsRetineri.Denumire),Id" | Name = "cboRetineri"
+
+=== Rap_BorderouMandatePosta.chkAngajat  [bife]
+  props: Caption = "Un angajat" | Name = "chkAngajat"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.cboAngajati.Enabled = This.Value
+
+Return llSuccess
+ENDPROC
+
+=== Rap_BorderouMandatePosta.cboAngajati  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsAngajati.Angajat),Marca" | Name = "cboAngajati"

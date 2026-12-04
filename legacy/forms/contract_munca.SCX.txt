@@ -1,0 +1,74 @@
+### forms/contract_munca.SCX
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmContract_munca  [forma]
+  props: Caption = "Contract de munca " | Name = "frmContract_munca"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Contract de munca " | Name = "lblTitlu"
+
+=== PONTAJ.Buton1  [Buton]
+  props: Caption = "Spate " | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+xxmarca = fp.marca 
+REPORT FORM contract_m_fata_pag2 FOR marca = xxmarca TO PRINTER  PROMPT PREVIEW
+IF fp.marca <> xxmarca 
+	SELECT fp 
+	LOCATE FOR marca = xxmarca 
+ENDIF 
+ENDPROC
+
+=== PONTAJ.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== PONTAJ.Buton3  [Buton]
+  props: Caption = "Fata" | Name = "Buton3"
+PROCEDURE Click
+DODEFAULT()
+xxmarca = fp.marca 
+REPORT FORM contract_m_fata FOR marca = xxmarca TO PRINTER  PROMPT PREVIEW
+IF fp.marca <> xxmarca 
+	SELECT fp 
+	LOCATE FOR marca = xxmarca 
+ENDIF 
+ENDPROC
+
+=== PONTAJ.Label1  [Eticheta]
+  props: Caption = "Perioada de proba este de " | Name = "Label1"
+
+=== PONTAJ.Text1  [Text]
+  props: Name = "Text1"

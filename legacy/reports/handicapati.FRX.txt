@@ -1,0 +1,29 @@
+### reports/handicapati.FRX
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9 :: 
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj5]  :: "PERSONAL CU HANDICAP"
+[obj8]  :: nrcrt
+[obj8]  :: marca
+[obj8]  :: alltrim(nume)+" "+alltrim(prenume)
+[obj8]  :: cnp
+[obj8]  :: funcang
+[obj8]  :: denlocm
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Marca"
+[obj5]  :: "Numele si prenumele"
+[obj5]  :: "CNP"
+[obj5]  :: "Functia"
+[obj5]  :: "Sectia"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj5]  :: "Tip"
+[obj8]  :: alltrim(handicap)
+[obj18] nrcrt :: 0
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

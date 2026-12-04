@@ -1,0 +1,230 @@
+### forms/sindicate.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.CURSOR1  [cursor]
+  props: Name = "CURSOR1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== frmSindicate  [forma]
+  props: Caption = "Sindicate" | Name = "frmSindicate"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+Select Sindicate
+Go Top
+Thisform.grdTabel.RecordSource = ""
+Thisform.grdTabel.FormatareGrid()
+
+Return llSuccess
+ENDPROC
+
+=== frmSindicate.cmdExit  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmSindicate.grdTabel  [tabel]
+  props: ColumnCount = 4 | RecordSource = "Sindicate" | Name = "grdTabel"
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.cmdEdit.Click()
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("Sindicate")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select Sindicate
+	This.RecordSource = "Sindicate"
+	This.Column1.ControlSource = "Id_Sindicat"
+	This.Column2.ControlSource = "Denumire"
+	This.Column3.ControlSource = "Formula"
+	This.Column4.ControlSource = "SPlafonare"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmSindicate.grdTabel.Column1.Header1  [header]
+  props: Caption = "Id" | Name = "Header1"
+
+=== frmSindicate.grdTabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSindicate.grdTabel.Column2.Header1  [header]
+  props: Caption = "Descriere" | Name = "Header1"
+
+=== frmSindicate.grdTabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSindicate.grdTabel.Column3.Header1  [header]
+  props: Caption = "Formula de calcul" | Name = "Header1"
+
+=== frmSindicate.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSindicate.grdTabel.Column4.Header1  [header]
+  props: Caption = "Suma plafonare" | Name = "Header1"
+
+=== frmSindicate.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSindicate.cmdNew  [buton]
+  props: Name = "cmdNew"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, loRecord, lnMaxim, lcDelete
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If llSuccess And Not Used("Sindicate")
+	llSuccess = .F.
+	lcMesajErr = "Lista cu sindicatele nu poate fi accesata !!!"
+Endif
+If llSuccess
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "Action", "New")
+	AddProperty(loRecord, "Id_Sindicat", 0)
+	AddProperty(loRecord, "Denumire", "")
+	AddProperty(loRecord, "Formula", Alltrim(Nvl(get_setare_id(51), "")))
+	AddProperty(loRecord, "SPlafonare", 0)
+	AddProperty(loRecord, "lSalvat", .F.)
+
+	Do Form Sindicate_Edit With loRecord To loRecord
+
+	If loRecord.lSalvat
+		Select Sindicate
+		lcDelete = Set("Deleted")
+		Set Deleted Off
+		Calculate Max(Id_Sindicat) To lnMaxim
+		Set Deleted &lcDelete
+		lnMaxim = Max(lnMaxim, 0)
+		loRecord.Id_Sindicat = lnMaxim + 1
+		Insert Into Sindicate (Id_Sindicat, Denumire, Formula, SPlafonare) Values ;
+			(loRecord.Id_Sindicat, loRecord.Denumire, loRecord.Formula, loRecord.SPlafonare)
+		Go Top
+		Locate For Id_Sindicat = loRecord.Id_Sindicat
+		Thisform.Refresh()
+	Endif
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmSindicate.cmdDelete  [buton]
+  props: Name = "cmdDelete"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnSindicatId, lnNextSindicatId, loRecord, lnMaxim
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnSindicatId, lnNextSindicatId
+If llSuccess And Not Used("Sindicate")
+	llSuccess = .F.
+	lcMesajErr = "Listra ci sindicatele nu poate fi accesata !!!"
+Endif
+If llSuccess
+	Select Sindicate
+	lnSindicatId = Nvl(Sindicate.Id_Sindicat, -1)
+	If lnSindicatId = -1
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti selectat nici-un sindicat pentru a fi sters."
+	Endif
+Endif
+If llSuccess And lnSindicatId = 0
+	llSuccess = .F
+	lcMesajErr = "Sindicat predefinit." + Chr(13) + "NU pot face stergerea."
+Endif
+If llSuccess
+	Select FisPers
+	Count To lnMaxim For Id_Sindicat = lnSindicatId
+	If lnMaxim > 0
+		llSuccess = .F.
+		lcMesajErr = "Aveti angajati care apartin acestui sindicat." + Chr(13) + "NU pot face stergerea."
+	Endif
+Endif
+If llSuccess
+	lcMesaj = "Sunteti sigur ca doriti stergerea sindicatului " + Alltrim(Sindicate.Denumire) + " ?"
+	If Messagebox(lcMesaj, 4+32+256, "") # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select Sindicate
+	Skip
+	If Eof() Or Bof()
+		Go Bottom
+	Endif
+	lnNextSindicatId = Nvl(Sindicate.Id_Sindicat, -99)
+	Delete From Sindicate Where Id_Sindicat = lnSindicatId
+	Go Top
+	Locate For Id_Sindicat = lnNextSindicatId
+	If Not Found()
+		Go Bottom
+	Endif
+	Thisform.Refresh()
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmSindicate.cmdEdit  [buton]
+  props: Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnSindicatId, loRecord
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If llSuccess And Not Used("Sindicate")
+	llSuccess = .F.
+	lcMesajErr = "Lista cu sindicatele nu poate fi accesata !!!"
+Endif
+If llSuccess
+	lnSindicatId = Nvl(Sindicate.Id_Sindicat, 0)
+	If lnSindicatId = 0
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti selectat nici-un sindicat pentru a-l edita !!!"
+	Endif
+Endif
+If llSuccess
+	Select Sindicate
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "Action", "Edit")
+	AddProperty(loRecord, "Id_Sindicat", Sindicate.Id_Sindicat)
+	AddProperty(loRecord, "Denumire", Alltrim(Sindicate.Denumire))
+	AddProperty(loRecord, "Formula", Alltrim(Sindicate.Formula))
+	AddProperty(loRecord, "SPlafonare", Sindicate.SPlafonare)
+	AddProperty(loRecord, "lSalvat", .F.)
+
+	Do Form Sindicate_Edit With loRecord To loRecord
+
+	If loRecord.lSalvat
+		Select Sindicate
+		Update Sindicate Set Denumire = loRecord.Denumire, Formula = loRecord.Formula, SPlafonare = loRecord.SPlafonare ;
+			Where Id_Sindicat = loRecord.Id_Sindicat
+		Thisform.Refresh()
+	Endif
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC

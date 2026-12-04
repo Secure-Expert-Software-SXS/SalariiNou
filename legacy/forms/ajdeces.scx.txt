@@ -1,0 +1,126 @@
+### forms/ajdeces.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmAjdeces  [forma]
+  props: Caption = "Ajutoare Deces" | Name = "frmAjdeces"
+PROCEDURE Init
+PARAMETERS tuParametru
+DODEFAULT(tuParametru)
+SELECT FisPers
+SELECT Marca, ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'Nume' FROM FisPers ;
+	ORDER BY nume INTO CURSOR Salariati
+SELECT Salariati
+GO Top
+ThisForm.Combo1.ListIndex = 1
+ThisForm.Combo1.InteractiveChange 
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('FisPers')
+	USE FisPers Again IN 0 SHARED
+ENDIF 
+IF NOT USED('AjDeces')
+	USE AjDeces AGAIN IN 0 SHARED
+ENDIF
+SELECT AjDeces
+SET ORDER TO Tag Data
+ENDPROC
+
+=== frmAjdeces.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmAjdeces.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+SELECT AjDeces
+SET FILTER TO 
+ThisForm.Release()
+ENDPROC
+
+=== frmAjdeces.lblTitlu  [Eticheta]
+  props: Caption = "Ajutor Deces" | Name = "lblTitlu"
+
+=== frmAjdeces.Tabel1  [Tabel]
+  props: ColumnCount = 2 | RecordSource = "AjDeces" | RecordSourceType = 1 | Name = "Tabel1"
+
+=== frmAjdeces.Tabel1.Column1.Header1  [header]
+  props: Caption = "Data" | Name = "Header1"
+
+=== frmAjdeces.Tabel1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmAjdeces.Tabel1.Column2.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== frmAjdeces.Tabel1.Column2.Text1  [Text]
+  props: ControlSource = "Valoare" | InputMask = "999,999,999" | Name = "Text1"
+
+=== frmAjdeces.Combo1  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "Salariati.Nume,Marca" | ControlSource = "" | Name = "Combo1"
+PROCEDURE InteractiveChange
+DODEFAULT()
+SELECT Salariati
+ThisForm.lblTitlu.Caption = 'Ajutor deces ' + ALLTRIM(Salariati.Nume)
+SELECT AjDeces
+SET FILTER TO
+SET FILTER TO Marca = Salariati.Marca
+GO Top
+ThisForm.Refresh
+
+ENDPROC
+
+=== frmAjdeces.btnNou3  [Buton]
+  props: Name = "btnNou3"
+PROCEDURE Click
+DODEFAULT()
+LOCAL old_dele, tmpid
+Select ajdeces
+old_dele = SET('deleted')
+SET DELETED OFF
+SELECT MAX(id) as 'maxid' FROM AjDeces INTO CURSOR tmpdedang
+SELECT tmpdedang
+GO top
+IF NOT EOF()
+	tmpid = NVL(tmpdedang.maxid, 0) + 1
+ELSE
+	tmpid = 1
+ENDIF 
+SELECT tmpdedang
+USE
+SELECT ajdeces
+Append Blank
+Replace marca with salariati.marca
+Replace id WITH tmpid
+ThisForm.Tabel1.Column1.SetFocus 
+SET DELETED &old_dele
+ThisForm.Refresh
+ENDPROC
+
+=== frmAjdeces.btnStergere3  [Buton]
+  props: Name = "btnStergere3"
+PROCEDURE Click
+DODEFAULT()
+Select ajdeces
+DELETE
+GO BOTTOM 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmAjdeces.Command1  [Buton]
+  props: Caption = "Listare" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Visible = .f.
+SELECT FisPers
+LOCATE FOR Marca = Salariati.Marca
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+DO FORM AjDeces_R
+ThisForm.Visible = .t.
+ENDPROC

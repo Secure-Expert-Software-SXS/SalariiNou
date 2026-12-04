@@ -1,0 +1,258 @@
+### forms/situatie_concedii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmSituatie_concedii  [forma]
+  props: Caption = "Pontaj" | Name = "frmSituatie_concedii"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE co_vechime
+PARAMETERS x , y ,z
+DODEFAULT(x , y ,z)
+LOCAL a 
+DO CASE 
+	CASE BETWEEN(x ,0,4.99)
+		a=21
+	CASE BETWEEN(x ,5,9.99)
+		a=23
+	CASE BETWEEN(x ,10,14.99)
+		a=25	
+	CASE BETWEEN(x ,15,19.99)
+		a=28	
+	CASE BETWEEN(x ,20,999.99)
+		a=30	
+ENDCASE 
+
+IF YEAR(y)=YEAR(ddatainceput)
+	LOCAL a1
+	a1=ddatainceput 
+	DO WHILE YEAR(a1)=YEAR(ddatainceput)
+		a1=GOMONTH(a1,1)
+	ENDDO
+	DO WHILE YEAR(a1)<>YEAR(ddatainceput)
+		a1 = a1 - 1
+	ENDDO
+	a = ROUND(a/365*(a1-y),0)
+	RELEASE a1 
+ENDIF 
+
+IF !z
+	a=ROUND(a/2,0)
+ENDIF 
+
+RETURN a 
+ENDPROC
+PROCEDURE co_fidelitate
+PARAMETERS x,y
+DODEFAULT(x,y)
+ LOCAL _datastart,_nrzile,ani,a
+ 
+_datastart=x
+_nrzile=DATE()-_datastart
+ani=INT(_nrzile/365)
+
+IF !y
+	a=ROUND(INT(ani/5),0)
+ELSE 
+	a=INT(ani/5)
+ENDIF
+RETURN a 
+ENDPROC
+PROCEDURE co_sectie
+PARAMETERS x,y,z,w
+DODEFAULT(x,y,z,w)
+
+_alias=ALIAS()
+SELECT struct
+LOCATE FOR id=x
+IF FOUND()
+	IF !z
+		a = ROUND(struct.zile_conc/2,0)
+	ELSE 
+		a = struct.zile_conc
+	ENDIF 
+ENDIF 
+IF !EMPTY(w)
+	a = w.co_rezidenti
+ENDIF
+
+IF YEAR(y)=YEAR(ddatainceput)
+	LOCAL a1
+	a1=ddatainceput 
+	DO WHILE YEAR(a1)=YEAR(ddatainceput)
+		a1=GOMONTH(a1,1)
+	ENDDO
+	DO WHILE YEAR(a1)<>YEAR(ddatainceput)
+		a1 = a1 - 1
+	ENDDO
+	a = ROUND(a/365*(a1-y),0)
+	RELEASE a1 
+ENDIF 
+SELECT (_alias)
+RETURN a 
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+try_close("fp")
+try_close("struct")
+try_close("co")
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "co"
+lcOrder = ""
+lcCursorSource = "concang"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "struct"
+lcOrder = ""
+lcCursorSource = "struct"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+SELECT DISTINCT " " as cod,denlocm FROM fp ORDER BY denlocm INTO cursor sectii READWRITE 
+
+SELECT sectii
+INDEX on denlocm TAG denlocm
+
+APPEND BLANK 
+replace cod WITH "*"
+replace denlocm WITH " TOATE SECTIILE"
+
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lcCaleExport
+llSuccess = DoDefault()
+
+Store "" To lcCaleExport
+If llSuccess
+	lcCaleExport = Get_Setare_Id(135)
+	lcCaleExport = Iif(Vartype(lcCaleExport) = "C", Addbs(Fullpath(Addbs(Alltrim(lcCaleExport)))), "")
+	Thisform.txtDir_Export.Value = lcCaleExport
+	This.txtDir_Export.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmSituatie_concedii.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmSituatie_concedii.lblTitlu  [eticheta]
+  props: Caption = "Situatie concedii efectuate" | Name = "lblTitlu"
+
+=== frmSituatie_concedii.Buton1  [buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+_kkk=SET("EngineBehavior")
+SET ENGINEBEHAVIOR 70
+_xidconcediu = get_setare_id(6)
+IF _xidconcediu > 1
+SELECT ;
+	a.marca,a.nume,a.prenume,a.denlocm,;
+	thisform.co_vechime(a.vech_ani,a.datacontractm,a.sal_8_ore) as covechime,;
+	thisform.co_fidelitate(a.datacontractm,a.sal_8_ore) as cofidelitate,;
+	thisform.co_sectie(a.idlocm,a.datacontractm,a.sal_8_ore,a.co_rezidenti) as cosectie,;
+	NVL(SUM(IIF(b.anul_trecut,b.nrzileluc,0)),0) as anul_trecut,;
+	NVL(SUM(IIF(b.anul_trecut,0,b.nrzileluc)),0) as anul_curent;
+	FROM fp a LEFT JOIN co b ON a.marca=b.marca;
+	GROUP BY 1 ORDER BY 2,3;
+	WHERE  IIF(!ISNULL(b.id),b.id=_xidconcediu,1=1) AND a.denlocm=sectii.denlocm AND a.activ;
+	INTO CURSOR _concedii
+	
+	
+	REPORT FORM situatie_concedii TO PRINTER PROMPT PREVIEW 
+	IF !EMPTY(THISFORM.TXTDir_Export.Value)
+		COPY TO (THISFORM.TXTDir_Export.Value+"\EXPORT_CONCEDII.XLS") TYPE XLS 
+	ENDIF 
+endif 
+
+SET ENGINEBEHAVIOR &_kkk
+
+
+ 
+
+
+
+ENDPROC
+
+=== frmSituatie_concedii.Buton2  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== frmSituatie_concedii.Combo2  [combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "sectii.denlocm" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== frmSituatie_concedii.Eticheta3  [eticheta]
+  props: Caption = "Sectia" | Name = "Eticheta3"
+
+=== frmSituatie_concedii.txtDir_Export  [text]
+  props: ControlSource = "" | Name = "txtDir_Export"
+
+=== frmSituatie_concedii.btnDirImport  [buton]
+  props: Caption = "..." | Name = "btnDirImport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL ctFolder, tmpMesaj
+tmpMesaj = ''
+ctFolder = ThisForm.txtDir_Export.Value 
+IF LEN(ALLTRIM(ctfolder)) = 0
+	ctFolder = 'C:\'
+ENDIF 
+ctFolder = ALLTRIM(GETDIR(ctFolder))
+IF LEN(ALLTRIM(ctFolder)) = 0
+	RETURN 0
+ENDIF
+IF DIRECTORY(ctFolder) = .F.
+	MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+ctFolder = ADDBS(ctFolder)
+ThisForm.txtDir_Export.Value = ctFolder
+ThisForm.Refresh
+ENDPROC
+
+=== frmSituatie_concedii.Eticheta1  [eticheta]
+  props: Caption = "EXPORT" | Name = "Eticheta1"

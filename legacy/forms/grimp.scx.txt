@@ -1,0 +1,236 @@
+### forms/grimp.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmGrimp  [forma]
+  props: Caption = "Grila de impozitare" | Name = "frmGrimp"
+PROCEDURE get_data
+DODEFAULT()
+ThisForm.Tabel.RecordSource = ""
+USE IN SELECT("crsGrilaImp")
+SELECT Id, De_La, Pana_La, Suma_Fixa, Procent ;
+	FROM GrilaImp ;
+	ORDER BY De_La ;
+	INTO CURSOR crsGrilaImp
+SELECT crsGrilaImp
+ThisForm.Formatare_Grid()
+ENDPROC
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.Tabel.RecordSource = "crsGrilaImp"
+ThisForm.Tabel.Column1.ControlSource = "Id"
+ThisForm.Tabel.Column2.ControlSource = "De_La"
+ThisForm.Tabel.Column3.ControlSource = "Pana_La"
+ThisForm.Tabel.Column4.ControlSource = "Suma_Fixa"
+ThisForm.Tabel.Column5.ControlSource = "100 * Procent"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmGrimp.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmGrimp.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmGrimp.lblTitlu  [eticheta]
+  props: Caption = "Configurare grila de impozitare" | Name = "lblTitlu"
+
+=== frmGrimp.Tabel  [tabel]
+  props: ColumnCount = 5 | RecordSource = "ret" | Name = "Tabel"
+PROCEDURE DblClick
+DODEFAULT()
+IF ThisForm.btnEdit.Enabled
+	ThisForm.btnEdit.Click()
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column4.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column5.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmGrimp.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmGrimp.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrimp.Tabel.Column2.Header1  [header]
+  props: Caption = "De la" | Name = "Header1"
+
+=== frmGrimp.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrimp.Tabel.Column3.Header1  [header]
+  props: Caption = "Pana la" | Name = "Header1"
+
+=== frmGrimp.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrimp.Tabel.Column4.Header1  [header]
+  props: Caption = "Suma fixa" | Name = "Header1"
+
+=== frmGrimp.Tabel.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrimp.Tabel.Column5.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== frmGrimp.Tabel.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrimp.btnNou  [buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lnMaxim, lcDelete
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", 0)
+AddProperty(loRecord, "De_La", 0)
+AddProperty(loRecord, "Pana_La", 0)
+AddProperty(loRecord, "Suma_Fixa", 0)
+AddProperty(loRecord, "Procent", 0)
+AddProperty(loRecord, "Action", "New")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM GrImp_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT GrilaImp
+	CALCULATE MAX(Id) TO lnMaxim
+	loRecord.Id = NVL(lnMaxim, 0) + 1
+	loRecord.Procent = loRecord.Procent / 100
+	INSERT INTO GrilaImp (Id, De_La, Pana_La, Suma_Fixa, Procent) VALUES ;
+		(loRecord.Id, loRecord.De_La, loRecord.Pana_La, loRecord.Suma_Fixa, loRecord.Procent)
+	GO TOP 
+	ThisForm.Get_Data()
+	SELECT crsGrilaImp
+	LOCATE FOR Id = loRecord.Id
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmGrimp.btnStergere  [buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnId, lnRecno
+lnId = NVL(crsGrilaImp.Id, 0)
+IF lnId > 0
+	lcMesaj = "Confirmati stergerea pozitiei?"
+	IF MESSAGEBOX(lcMesaj, 36, "") = 6
+		SELECT crsGrilaImp 
+		lnRecno = RECNO()
+		SELECT GrilaImp
+		DELETE FROM GrilaImp WHERE Id = lnId
+		GO TOP 
+		ThisForm.Get_Data()
+		ThisForm.Refresh()
+		SELECT crsGrilaImp
+		IF lnRecno <= RECCOUNT()
+			GO RECORD lnRecno
+		ELSE 
+			GO BOTTOM 
+		ENDIF 
+		ThisForm.Tabel.Refresh()
+	ENDIF 
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmGrimp.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmGrimp.btnEdit  [buton]
+  props: Name = "btnEdit"
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lnId, lcDelete
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", crsGrilaImp.Id)
+AddProperty(loRecord, "De_La", crsGrilaImp.De_La)
+AddProperty(loRecord, "Pana_La", crsGrilaImp.Pana_La)
+AddProperty(loRecord, "Suma_Fixa", crsGrilaImp.Suma_Fixa)
+AddProperty(loRecord, "Procent", crsGrilaImp.Procent * 100)
+AddProperty(loRecord, "Action", "Edit")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM GrImp_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT GrilaImp
+	lnId = loRecord.Id
+	loRecord.Procent = loRecord.Procent / 100
+	UPDATE GrilaImp SET De_La = loRecord.De_La, Pana_La = loRecord.Pana_La, ;
+		Suma_Fixa = loRecord.Suma_Fixa, Procent = loRecord.Procent ;
+		WHERE Id = lnId
+	GO TOP 
+	ThisForm.Get_Data()
+	SELECT crsGrilaImp
+	ThisForm.Tabel.Refresh()
+	LOCATE FOR Id = loRecord.Id
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC

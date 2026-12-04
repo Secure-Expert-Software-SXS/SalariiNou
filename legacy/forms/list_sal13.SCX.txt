@@ -1,0 +1,134 @@
+### forms/list_sal13.SCX
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmList_sal13  [forma]
+  props: Caption = "Listare al 13-lea salariu" | Name = "frmList_sal13"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Listare al 13-lea salariu" | Name = "lblTitlu"
+
+=== PONTAJ.Buton1  [Buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+		CREATE CURSOR _PRIME (MARCA N(10), NUME C(50),PRENUME C(50),BRUT N(10),VAL_95 N(10,2),VAL_65 N(10,2),IMPOZIT N(10,2),NET N(10),FUNCANG C(100),DENLOCM C(100),studii c(50),banca c(50),sursa_fin c(10))
+		SELECT FP 
+		SCAN FOR AVANS<>0 
+			SCATTER MEMO MEMVAR 
+			M.BRUT = fp.prima2
+			m.studii = ""
+
+			M.NET = FP.AVANS 
+			M.VAL_65 = ROUND(M.BRUT * PARLUN.CASSSAL/100,2)
+			M.VAL_95 = ROUND(M.BRUT * PARLUN.PENSSAL/100,2)
+			M.IMPOZIT = ROUND((M.BRUT-M.VAL_95-M.VAL_65)*0.16,2)
+			SELECT _PRIME 
+			APPEND BLANK 
+			GATHER MEMVAR 
+			SELECT FP 
+		ENDSCAN	
+		SELECT _PRIME 
+		
+		COPY TO c:\xsal13
+		
+		IF get_setare_id(57)=1
+			INDEX on ALLTRIM(banca)+" "+ALLTRIM(LEFT(denlocm,4))+" " +ALLTRIM(nume)+" "+ prenume TAG ord 
+		ENDIF 	
+		
+		IF get_setare_id(57)=2
+			INDEX on sursa_fin + denlocm +nume + prenume TAG ord 
+		ENDIF 
+		
+		SET ORDER TO ord 
+		
+		SET FILTER TO LEFT(denlocm,1)$thisform.txtLitere.value 
+		lcsir = thisform.txtLitere.Value 
+
+		plata_prin = ""
+		IF thisform.check1.Value 
+			plata_prin = "Plata prin card bancar"
+			_filtru = " !EMPTY(banca)"
+			IF thisform.check2.Value 
+				plata_prin = "Plata prin card bancar sau casierie"
+				_filtru = "1=1"
+			ENDIF 
+		ELSE 
+			plata_prin = "Plata prin casierie"
+			_filtru = " EMPTY(banca)" 
+		ENDIF 
+		
+		IF get_setare_id(57)=1
+			_raport =" REPORT FORM prima_sal13 TO PRINTER PROMPT PREVIEW for "+_filtru
+			&_raport 
+		endif		
+		IF get_setare_id(57)=2
+			_raport =" REPORT FORM prima_sal13_gomoiu TO PRINTER PROMPT PREVIEW for "+_filtru
+			&_raport
+		ENDIF  
+				
+ENDPROC
+
+=== PONTAJ.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== PONTAJ.txtLitere  [Text]
+  props: ControlSource = "" | Name = "txtLitere"
+PROCEDURE Init
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ENDPROC
+
+=== PONTAJ.Buton3  [Buton]
+  props: Caption = "Toate" | Name = "Buton3"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== PONTAJ.Check1  [Bife]
+  props: Caption = "Plata pe card bancar " | Value = .T. | Name = "Check1"
+
+=== PONTAJ.Check2  [Bife]
+  props: Caption = "Plata prin casierie" | Value = .F. | Name = "Check2"

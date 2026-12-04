@@ -1,0 +1,133 @@
+### forms/restplata.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRestplata  [forma]
+  props: Caption = "Listare Rest Plata" | Name = "frmRestplata"
+PROCEDURE Init
+DODEFAULT()
+SELECT FisPers
+ThisForm.lblTitlu.Caption = 'Listare Rest Plata Toate Sectiile'
+ThisForm.combo1.ListIndex = 1
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+IF NOT USED('fispers')
+	USE fispers again IN 0 ALIAS fispers
+ENDIF
+SELECT fispers
+CREATE CURSOR cSectii (NumeS C(100))
+SELECT cSectii
+APPEND BLANK 
+REPLACE NumeS WITH 'TOATE SECTIILE'
+SELECT DISTINCT UPPER(DenLocM) as 'NumeS' FROM FisPers ;
+	WHERE NOT EMPTY(ALLTRIM(DenLocM)) INTO CURSOR cTmp READWRITE 
+SELECT cTmp
+INDEX on NumeS TAG NumeS ADDITIVE 
+GO top
+SCAN
+	SCATTER MEMVAR 
+	SELECT cSectii
+	APPEND BLANK
+	GATHER MEMVAR 
+	SELECT cTmp
+ENDSCAN
+USE IN cTmp
+SELECT cSectii
+GO TOP 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cSectii
+USE
+
+ENDPROC
+
+=== RESTPLATA.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== RESTPLATA.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== RESTPLATA.lblTitlu  [Eticheta]
+  props: Caption = "Rest Plata" | Name = "lblTitlu"
+
+=== RESTPLATA.Combo1  [Combo]
+  props: ColumnCount = 1 | RowSourceType = 2 | RowSource = "cSectii.NumeS" | ControlSource = "" | Name = "Combo1"
+PROCEDURE InteractiveChange
+DODEFAULT()
+SELECT cSectii
+SCATTER MEMVAR 
+ThisForm.lblTitlu.Caption = 'Listare Rest Plata ' + ALLTRIM(m.NumeS)
+ThisForm.Refresh
+
+ENDPROC
+
+=== RESTPLATA.Command1  [Buton]
+  props: Caption = "Listare" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC cMoneda
+cMoneda = ''
+LOCAL tmpFiltru, cRaport
+cRaport = ''
+tmpfiltru = 'Where ((Activ = .t.)'
+IF ThisForm.Combo1.ListIndex = 1		&&	Toate Sectiile
+	
+ELSE 									&&	O sectie
+	tmpFiltru = tmpfiltru + " AND (DenLocM = '" + ALLTRIM(ThisForm.Combo1.Value) + "')"
+ENDIF 
+IF ThisForm.chkRestPlata.Value = 1		&&	Doar angajatii cu rest plata # 0
+	tmpFiltru = tmpFiltru + " AND (RestPlata # 0)"
+ENDIF 
+tmpFiltru = tmpfiltru + ")"
+IF ThisForm.Optiongroup1.Value = 1		&&	Detaliat
+	SELECT Marca, Nume, Prenume, FuncAng, SumaCard, RestPlata, DenLocM ;
+		FROM FisPers ORDER BY DenLocM, Nume, Prenume &tmpFiltru ;
+		INTO CURSOR Tmp
+	SELECT Tmp
+	IF RECCOUNT() > 0
+		GO TOP 
+		REPO FORM RestPlataD NOCONSOLE TO PRINTER PROMPT PREVIEW
+	ELSE
+		txtMesaj = 'Nu sunt date conform cerintelor specificate...'
+		MESSAGEBOX(txtMesaj, 64, 'Terminat !!!')
+	ENDIF 
+ELSE 									&&	Centralizat
+	cMoneda = 'RON'
+	cRaport = 'RestPlataC'
+	SELECT DISTINCT DenLocM, sum(SumaCard) as 'SumaCard', ;
+		sum(RestPlata) as 'RestPlata' ;
+		FROM FisPers ORDER BY DenLocM &tmpFiltru ;
+		group by DenLocM ;
+		INTO CURSOR Tmp
+	SELECT Tmp
+	IF RECCOUNT() > 0
+		GO TOP 
+		REPO FORM &cRaport NOCONSOLE TO PRINTER PROMPT PREVIEW
+	ELSE
+		txtMesaj = 'Nu sunt date conform cerintelor specificate...'
+		MESSAGEBOX(txtMesaj, 64, 'Terminat !!!')
+	ENDIF 
+ENDIF 
+IF USED('Tmp')
+	USE IN Tmp
+ENDIF 
+RELEASE cMoneda 
+ENDPROC
+
+=== RESTPLATA.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+
+=== RESTPLATA.chkRestPlata  [Bife]
+  props: Caption = "Doar Angajatii cu Rest de Plata Diferit de Zero" | Value = 1 | Name = "chkRestPlata"

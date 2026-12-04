@@ -1,0 +1,104 @@
+### forms/login_20090924.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmLogin_20090924  [forma]
+  props: Caption = "Logare utilizator" | Name = "frmLogin_20090924"
+
+=== Legitimare_utilizator.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== Legitimare_utilizator.imgAtentie  [image]
+  props: Name = "imgAtentie"
+
+=== Legitimare_utilizator.lblNumeUser  [eticheta]
+  props: Caption = "\<Nume:" | Name = "lblNumeUser"
+
+=== Legitimare_utilizator.txtNumeUser  [text]
+  props: Name = "txtNumeUser"
+PROCEDURE MouseMove
+LPARAMETERS nbutton, nshift, nxcoord, nycoord
+DODEFAULT(nbutton, nshift, nxcoord, nycoord)
+THISFORM.efecte1.highlightme(THIS)
+
+
+ENDPROC
+PROCEDURE GotFocus
+DODEFAULT()
+THIS.VALUE=''
+THIS.STATUSBARTEXT='Introduce_i numele dvs.'
+ThisForm.btnAccepta.Enabled=.F.
+ENDPROC
+
+=== Legitimare_utilizator.lblParolaUser  [eticheta]
+  props: Caption = "\<Parola:" | Name = "lblParolaUser"
+
+=== Legitimare_utilizator.txtParolaUser  [text]
+  props: Name = "txtParolaUser"
+PROCEDURE MouseMove
+LPARAMETERS nbutton, nshift, nxcoord, nycoord
+DODEFAULT(nbutton, nshift, nxcoord, nycoord)
+THISFORM.efecte1.highlightme(THIS)
+ENDPROC
+PROCEDURE LostFocus
+DODEFAULT()
+SELECT users
+LOCATE FOR ALLTRIM(nume)==ALLTRIM(THISFORM.txtnumeuser.VALUE)
+IF FOUND() AND ALLTRIM(parola)==ALLTRIM(THIS.VALUE)
+	corect=.T.
+	THISFORM.btnaccepta.ENABLED=.T.
+ELSE
+	corect=.F.
+	THISFORM.btnaccepta.ENABLED=.F.
+ENDIF
+
+ENDPROC
+PROCEDURE GotFocus
+DODEFAULT()
+THIS.STATUSBARTEXT='Introduce_i parola de acces.'
+THIS.VALUE=''
+ThisForm.btnAccepta.Enabled=.F.
+ENDPROC
+
+=== Legitimare_utilizator.btnAccepta  [buton]
+  props: Caption = "A\<ccepta" | Name = "btnAccepta"
+PROCEDURE Click
+DODEFAULT()
+THISFORM.RELEASE
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nbutton, nshift, nxcoord, nycoord
+DODEFAULT(nbutton, nshift, nxcoord, nycoord)
+THISFORM.efecte1.highlightme(THIS)
+
+ENDPROC
+PROCEDURE GotFocus
+DODEFAULT()
+THIS.STATUSBARTEXT='Validare utilizator.'
+ENDPROC
+
+=== Legitimare_utilizator.btnAnulare  [buton]
+  props: Caption = "\<Iesire" | Name = "btnAnulare"
+PROCEDURE Click
+DODEFAULT()
+THISFORM.RELEASE
+corect=.F.
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nbutton, nshift, nxcoord, nycoord
+DODEFAULT(nbutton, nshift, nxcoord, nycoord)
+THISFORM.efecte1.highlightme(THIS)
+
+ENDPROC
+PROCEDURE GotFocus
+DODEFAULT()
+THIS.STATUSBARTEXT='Închiderea sesiunii de lucru.'
+
+ENDPROC
+
+=== Legitimare_utilizator.efecte1  [efecte]
+  props: Name = "efecte1"

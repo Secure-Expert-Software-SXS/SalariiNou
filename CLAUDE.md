@@ -1,0 +1,124 @@
+# SalariiNou – program de salarizare pentru spitale
+
+Acest fișier e citit de Claude Code la începutul fiecărei sesiuni. Ține-l la zi când se ia o decizie importantă.
+
+## Ce construim
+
+O aplicație web modernă de salarizare pentru spitalele publice din România, care înlocuiește programul vechi
+„Salarii” scris în Visual FoxPro 9 (aflat în `legacy/`). Noua aplicație trebuie să aibă **toate funcționalitățile**
+programului vechi, să fie mult mai ușor de folosit și să poată fi vândută și întreținută pentru mai multe spitale
+de acum înainte.
+
+- Proprietar: Andrei (firma familiei deține drepturile asupra programului vechi; putem folosi tot codul).
+- Utilizatori finali: personalul de la salarizare și contabilitate din spitale. Nu sunt tehnici.
+- Volum de referință: un spital cu ~1.100 de angajați, ~300 de luni de istoric.
+
+## Cum lucrezi cu Andrei
+
+- Andrei nu are pregătire IT. Explică-i în română, simplu, fără jargon; spune ce ai făcut și ce urmează.
+- Lucrează în pași mici, verificabili. Înainte de o decizie mare (arhitectură, bibliotecă nouă, schimbare de plan)
+  propune variantele pe scurt și așteaptă răspunsul.
+- Rulează testele înainte să spui că ceva e gata. Nu spune „funcționează” fără să fi verificat.
+- Fă commit-uri mici, cu mesaje clare în română (ex. „Motor calcul: spor de vechime + teste”).
+- Nu urca niciodată date reale sau anonimizate în git (vezi „Date” mai jos).
+
+## Stack tehnic (propus; Andrei îl poate schimba la început)
+
+| Strat | Alegere |
+| --- | --- |
+| Motor de calcul | C# / .NET (ultima versiune LTS), bibliotecă separată, fără acces la baza de date |
+| API | ASP.NET Core Web API |
+| Bază de date | PostgreSQL (rulat local cu Docker), EF Core |
+| Interfață | React + TypeScript + Vite + Tailwind, componente shadcn/ui |
+| Rapoarte | PDF (state de plată, fluturași), Excel (liste) |
+| Teste | xUnit pentru motor și API; teste „golden” pe datele din programul vechi |
+
+Structura țintă:
+
+```
+src/Salarii.Calcul/     motorul de calcul (intrări -> rezultate, funcții pure, testabile)
+src/Salarii.Domeniu/    entități: angajat, contract, spor, concediu, gardă, reținere, lună de calcul
+src/Salarii.Api/        API web, autentificare, roluri, audit
+src/Salarii.Import/     import din fișierele DBF ale programului vechi
+web/                    interfața React
+tests/                  teste unitare + teste golden
+tools/                  scripturi ajutătoare (anonimizare.py)
+docs/                   specificații
+legacy/                 codul programului vechi, extras ca text (doar citire)
+```
+
+## Reguli de domeniu care nu se negociază
+
+1. **Bani = `decimal`**, niciodată `double`/`float`.
+2. **Rotunjirea** se face ca în programul vechi: la leu întreg, cu `MidpointRounding.AwayFromZero`
+   (așa rotunjește `Round()` în FoxPro), în aceleași puncte din calcul. Diferențele de 1 leu contează.
+3. **Parametrii legali au perioadă de valabilitate** (de la / până la): salariu minim, salariu mediu, procente
+   CAS/CASS/șomaj/CAM, cota de impozit, grila de deducere personală, plafoane, sporuri. O lege nouă = date noi,
+   nu cod nou, ori de câte ori se poate.
+4. **Recalcularea unei luni vechi** trebuie să dea același rezultat ca atunci (folosește parametrii acelei luni).
+5. **Contribuțiile la cumul de funcții** se calculează la nivel de CNP, nu de contract (vezi `docs/02-calcul-salariu.md`).
+6. **Multi-spital**: fiecare spital are datele, setările și utilizatorii lui, complet separate.
+7. **Securitate**: parole hash-uite (ASP.NET Identity), roluri, jurnal de audit pentru orice modificare de date
+   salariale, CNP-uri criptate în baza de date. Firma deține certificare ISO 27001; aplicația trebuie să o respecte.
+
+## Date
+
+- Datele reale ale spitalului NU sunt în acest proiect și nu au voie să intre aici.
+- Pentru dezvoltare există o copie pseudonimizată (nume și CNP-uri false, sume reale), în afara proiectului.
+  Calea ei se citește din variabila `DATA_DIR` (fișier `.env.local`, ignorat de git; model în `.env.example`).
+  Copia se regenerează cu `python tools/anonimizare.py <program vechi>/Salarii/Salarii <DATA_DIR>`.
+- Fișierele DBF sunt în codarea Windows-1250. Baza de date principală e `Data/Model/luna.dbc`.
+- Luna curentă în copie: septembrie 2026 (`Inchlun.dbf`). `fispers.dbf` conține deja rezultatele calculului
+  pentru această lună: este primul set de teste golden.
+- Pentru lunile anterioare, programul vechi păstrează copii lunare într-un director de istoric (setarea 138).
+  Acel director nu e încă în copie; cere-l lui Andrei când motorul e gata pentru teste pe mai multe luni.
+
+## Unde găsești logica în programul vechi
+
+Tot codul e în `legacy/`, ca text UTF-8 (ferestrele `.scx`, rapoartele `.frx` și meniul au fost convertite).
+
+| Ce | Unde |
+| --- | --- |
+| Calculul complet al unui angajat | `legacy/forms/fispers.scx.txt`, `btnCalculPag.Click`, liniile ~8479–10381 |
+| Calculul pentru toți angajații | același fișier, `btnCalculTotal.Click` (~5282) și `btnCalcul.Click` (~5391) |
+| Sporuri | `fispers.scx.txt`, `sporuriangajat_calcul` (~3167) |
+| Deducere personală 2023+ | `fispers.scx.txt`, `setdeducerepersonala_2023` (~3725) |
+| Concedii medicale, baza de calcul | `fispers.scx.txt`, `bazacalculcm` (~521), `concediimedicale` (~606), `calcul_cm_cod_10` (~2009) |
+| Gărzi | `fispers.scx.txt`, `garzi_normal` (~1573) |
+| OUG 63/2023 | `fispers.scx.txt`, `calculsume_oug632023` (~3890) |
+| Contribuții angajat (CAS, CASS, șomaj, impozit) | `legacy/progs/proced.prg.txt`, `Calcul_Contributie_Angajat` (~2155) |
+| Contribuții unitate (CAM etc.) | `legacy/progs/proced.prg.txt`, `SumeUnitate` (~1367) |
+| Note contabile | `legacy/progs/notecontabile_*.prg.txt` |
+| Declarații | `legacy/forms/expd112.scx.txt`, `expd205`, `expd100`, `expl153`, `expm500` |
+| Structura tuturor tabelelor | `legacy/schema_tabele.txt` |
+| Meniu → ferestre | `docs/05-meniu-si-ecrane.md` |
+| Setări | `docs/04-setari.md` |
+
+Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o dată în nume
+(ex. `expbanca_20080603`), procedura `brutnet` (calcul în ROL) și ramurile cu condiții imposibile.
+
+## Greșeli cunoscute în programul vechi (nu le copia orbește)
+
+- Grila de deducere personală din `setdeducerepersonala_2023` are două valori greșite pentru o persoană în
+  întreținere: `0.12` în loc de `12.00` (venit brut între SM+1251 și SM+1300) și `0.07` în loc de `7.00`
+  (SM+1751 – SM+1800). Noul program folosește valorile corecte din lege; testele golden vor avea diferențe
+  explicabile la acești angajați.
+- Deducerea se calculează cu `Round` și imediat după cu `Int` (trunchiere); se păstrează trunchierea, dar
+  trebuie confirmat cu legea.
+- Setarea 79 e evaluată ca expresie FoxPro (`&`): în noul program devine un parametru numeric, nu cod.
+- Parolele sunt doar „codate” (`Str2Pass`), nu criptate: nu se migrează, utilizatorii primesc parole noi.
+
+## Ordinea de lucru (etape)
+
+Detalii în `docs/07-plan-si-decizii.md`.
+
+1. **Acum:** scheletul soluției + importul DBF + motorul de calcul pentru o lună, verificat cu testul golden pe
+   septembrie 2026 (rezultatele din `fispers.dbf`).
+2. Modelul de date complet și migrarea.
+3. Interfața: fișe personal, pontaj, concedii, gărzi, nomenclatoare, setări.
+4. Rapoarte și declarații (D112 primul).
+5. Rulare în paralel cu programul vechi 2–3 luni.
+
+## Comenzi utile
+
+Se completează pe măsură ce proiectul crește (build, teste, pornire locală, migrare).

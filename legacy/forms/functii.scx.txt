@@ -1,0 +1,685 @@
+### forms/functii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== frmFunctii  [forma]
+  props: Caption = "Nomenclator functii" | Name = "frmFunctii"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsFunctii")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Thisform.Tabel.RecordSource = "crsFunctii"
+	Thisform.Tabel.column1.ControlSource = "Id"
+	Thisform.Tabel.Column2.ControlSource = "Denumire"
+	Thisform.Tabel.Column3.ControlSource = "Bonuri_Masa"
+	Thisform.Tabel.Column4.ControlSource = "cUmf"
+	Thisform.Tabel.Column5.ControlSource = "cConducere"
+	Thisform.Tabel.Column6.ControlSource = "TipFunctie"
+	Thisform.Tabel.Column7.ControlSource = "ClaseSal"
+	Thisform.Tabel.Column8.ControlSource = "Coefg1"
+	Thisform.Tabel.Column9.ControlSource = "ClaseSalg2"
+	Thisform.Tabel.Column10.ControlSource = "Coefg2"
+	Thisform.Tabel.Column11.ControlSource = "ClaseSupl"
+	Thisform.Tabel.Column12.ControlSource = "Denumire_Anexa_20"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Parameters parId
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+lnId = 0
+lnId = Iif(Vartype(parId) = "N", parId, 0)
+Thisform.Tabel.RecordSource = ""
+If llSuccess
+	Use In Select("crsFunctii")
+	Select fc.Id, fc.Denumire, fc.Ordine, fc.Sal_Minim, fc.Sal_Maxim, fc.Bonuri_Masa, fc.UMF, Iif(fc.UMF = 1, "DA", "NU") As "cUMF", ;
+			fc.Conducere, Iif(fc.Conducere = 1, "DA", "NU") As "cConducere", fc.Anexa20Id, fc.CORCod As "CORCod_f", fc.AnexaId, ;
+			Nvl(nc.CORCod, "Nespecificat" + Space(200)) As "CORCod", ;
+			Nvl(nc.CORDenum, "Nespecificat" + Space(200)) As "CORDenum", ;
+			fc.Anexa_284, fc.DenAnx284, ;
+			Nvl(a.Anexa, "Nespecificat" + Space(200)) As "Anexa", ;
+			Nvl(a.Denumire, "Nespecificat" + Space(200)) As "DenumireAnexa", ;
+			fc.TipId, Nvl(ft.Denumire, Space(100)) As "TipFunctie", fc.ClaseSal, fc.Coefg1, fc.ClaseSalg2, fc.Coefg2, fc.ClaseSupl, ;
+			Left(Nvl(fa20.Denumire_Anexa, Space(200)), 150) As Denumire_Anexa_20, fa20.Denumire_Anexa, ;
+			fc.GradPId_L3, Left(Iif(Nvl(gr3.iId, 0) = 0, "Nespecificat ???", Alltrim(gr3.Denumire) + " (" + Alltrim(gr3.Cod) + ")"), 150) As Grad_L153, ;
+			fc.FcId_L3, Left(Iif(Nvl(fc3.iId, 0) = 0, "Nespecificat ???", Alltrim(fc3.Denumire) + " (" + Alltrim(fc3.Cod_L153) + ")"), 150) As Functie_L153, ;
+			Nvl(fc3.Cod_L153, Space(50)) As CodFunctie_L153, fc.AltFc_L3, fc.ExpFc_L3, ;
+			fc.GradPId_M5, Left(Iif(Nvl(gr5.iId, 0) = 0, "Nespecificat ???", Alltrim(gr5.Denumire) + " (" + Alltrim(gr5.Cod) + ")"), 150) As Grad_M500, ;
+			fc.FcId_M5, Left(Iif(Nvl(fc5.iId, 0) = 0, "Nespecificat ???", Alltrim(fc5.Denumire) + " (" + Alltrim(fc5.Cod) + ")"), 150) As Functie_M500, ;
+			fc.AltFc_M5, fc.ExpFc_M5, ;
+			fc.NivStId_M5, Left(Iif(Nvl(ns5.iId, 0) = 0, "Nespecificat ???", Alltrim(ns5.Denumire) + " (" + Alltrim(ns5.Cod) + ")"), 150) As NivelStudii_M500, ;
+			fc.TipAng_O63, Left(Nvl(tp63.Denumire, Space(200)), 200) As DenumireTipAngajatiOug63, ;
+			Nvl(fc.SalGr0, 0000000000) As SalGr0, Nvl(fc.SalGr1, 0000000000) As SalGr1, Nvl(fc.SalGr2, 0000000000) As SalGr2, ;
+			Nvl(fc.SalGr3, 0000000000) As SalGr3, Nvl(fc.SalGr4, 0000000000) As SalGr4, Nvl(fc.SalGr5, 0000000000) As SalGr5, ;
+			Nvl(fa20.Gradatie_0, 0000000000) As Gradatie_0, Nvl(fa20.Gradatie_1, 0000000000) As Gradatie_1, ;
+			Nvl(fa20.Gradatie_2, 0000000000) As Gradatie_2, Nvl(fa20.Gradatie_3, 0000000000) As Gradatie_3, ;
+			Nvl(fa20.Gradatie_4, 0000000000) As Gradatie_4, Nvl(fa20.Gradatie_5, 0000000000) As Gradatie_5, ;
+			fc.LinieGarda, fc.GradManual, Iif(fc.GradManual = 1, "Da", "Nu") As cGradManual ;
+		From Functii fc ;
+			Left Join NomCOR nc On fc.CORCod == nc.CORCod And Not Empty(fc.CORCod);
+			Left Join Anexe_Functii a On fc.AnexaId == a.Id ;
+			Left Join Functii_StatFunctii ft On fc.TipId = ft.iId ;
+			Left Join crsFunctiiAnexe_Oug20_2016 fa20 On fc.Anexa20Id = fa20.iId ;
+			Left Join NomenclatorL153_Grad gr3 On fc.GradPId_L3 = gr3.iId ;
+			Left Join NomenclatorL153_Functii fc3 On fc.FcId_L3 = fc3.iId ;
+			Left Join NomenclatorM500_Grad gr5 On fc.GradPId_M5 = gr5.iId ;
+			Left Join NomenclatorM500_Functii fc5 On fc.FcId_M5 = fc5.iId ;
+			Left Join NomenclatorM500_Studii ns5 On fc.NivStId_M5 = ns5.iId ;
+			Left Join crsTipuriPersoanaOug63_2023_ListaFunctii tp63 On fc.TipAng_O63 == tp63.UniqueId ;
+		Order By fc.Denumire ;
+		Into Cursor crsFunctii
+	If Not Used("crsFunctii")
+		llSuccess = .F.
+	Endif
+Endif
+llSuccess = llSuccess And Thisform.FormatareGrid()
+If llSuccess
+	Thisform.Refresh()
+	Select crsFunctii
+	Locate For Id = lnId
+	If Not Found()
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lcFiltru, lcTipUnitate, lcTipUnitate_Fc, lcTipUnitate_Fe
+llSuccess = DoDefault()
+
+lcTipUnitate_Fc = Alltrim(Transform(Nvl(Get_Setare_Id(115), "")))
+lcTipUnitate_Fe = Alltrim(Transform(Nvl(Get_Setare_Id(116), "")))
+lcTipUnitate = lcTipUnitate_Fc + Iif(Not Empty(lcTipUnitate_Fc) And Not Empty(lcTipUnitate_Fe), ", ", "") + lcTipUnitate_Fe
+llSuccess = llSuccess And Get_Functii_Anexe("crsFunctiiAnexe_Oug20_2016", "", "", lcTipUnitate, "", "", "Anexa, TipUnituId, IdAnexa", 1, 100)
+llSuccess = llSuccess And GetListaTipPersonal_Oug63_2023("crsTipuriPersoanaOug63_2023_ListaFunctii", 1, 1, 1, "")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.GetData()
+ThisForm.Tabel.AfterRowColChange()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsFunctii")
+Use In Select("crsFunctiiAnexe_Oug20_2016")
+Use In Select("Functii_Anexe")
+Use In Select("crsTipuriPersoanaOug63_2023_ListaFunctii")
+
+Return llSuccess
+ENDPROC
+
+=== frmFunctii.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmFunctii.Tabel  [tabel]
+  props: ColumnCount = 12 | Name = "Tabel"
+PROCEDURE DblClick
+ThisForm.cmdModificare.Click()
+ENDPROC
+PROCEDURE AfterRowColChange
+Lparameters nColIndex
+Local llSuccess, lnFunctieConducere
+llSuccess = DoDefault()
+
+If llSuccess
+	If Used("crsFunctii")
+		lnFunctieConducere = Nvl(crsFunctii.Conducere, 0)
+	Endif
+	lnFunctieConducere = Iif(Vartype(lnFunctieConducere) = "N" And Inlist(lnFunctieConducere, 0, 1), lnFunctieConducere, 0)
+	If lnFunctieConducere = 1
+		Thisform.lblGradatie_0.Visible = .F.
+		Thisform.lblGradatie_1.Caption = "Grad 1"
+		Thisform.lblGradatie_2.Caption = "Grad 2"
+		Thisform.lblGradatie_3.Visible = .F.
+		Thisform.lblGradatie_4.Visible = .F.
+		Thisform.lblGradatie_5.Visible = .F.
+		Thisform.lblGradatie_1.Left = 180
+		Thisform.lblGradatie_2.Left = 324
+		Thisform.txtGradatie_0.Visible = .F.
+		Thisform.txtGradatie_3.Visible = .F.
+		Thisform.txtGradatie_4.Visible = .F.
+		Thisform.txtGradatie_5.Visible = .F.
+	Else
+		Thisform.lblGradatie_0.Visible = .T.
+		Thisform.lblGradatie_1.Caption = "Gradatie 1"
+		Thisform.lblGradatie_2.Caption = "Gradatie 2"
+		Thisform.lblGradatie_3.Visible = .T.
+		Thisform.lblGradatie_4.Visible = .T.
+		Thisform.lblGradatie_5.Visible = .T.
+		Thisform.lblGradatie_1.Left = 162
+		Thisform.lblGradatie_2.Left = 306
+		Thisform.txtGradatie_0.Visible = .T.
+		Thisform.txtGradatie_3.Visible = .T.
+		Thisform.txtGradatie_4.Visible = .T.
+		Thisform.txtGradatie_5.Visible = .T.
+	Endif
+Endif
+Thisform.Refresh()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== frmFunctii.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire functie" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column3.Header1  [header]
+  props: Caption = "Bonuri masa" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column4.Header1  [header]
+  props: Caption = "UMF" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column5.Header1  [header]
+  props: Caption = "Functie conducere" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column6.Header1  [header]
+  props: Caption = " Tip" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column7.Header1  [header]
+  props: Caption = "Clase salarizare baza/grad 1" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column8.Header1  [header]
+  props: Caption = "Coeficient ierarhizare baza/grad 1" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column9.Header1  [header]
+  props: Caption = "Clase salarizare grad 2" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column10.Header1  [header]
+  props: Caption = "Coeficient ierarhizare grad 2" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column10.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column11.Header1  [header]
+  props: Caption = "Clase suplimentare functie" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column11.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFunctii.Tabel.Column12.Header1  [header]
+  props: Caption = "Functie conform OUG 20/2016" | Name = "Header1"
+
+=== frmFunctii.Tabel.Column12.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFunctii.cmdAdaugare  [buton]
+  props: Name = "cmdAdaugare"
+PROCEDURE Click
+Local loPozitie, llResult
+DoDefault()
+
+loPozitie = Createobject("Empty")
+AddProperty(loPozitie, "Id", 0)
+AddProperty(loPozitie, "Denumire", "")
+AddProperty(loPozitie, "Bonuri_Masa", 0)
+AddProperty(loPozitie, "Umf", 0)
+AddProperty(loPozitie, "LinieGarda", 0)
+AddProperty(loPozitie, "Conducere", 0)
+AddProperty(loPozitie, "GradManual", 0)
+AddProperty(loPozitie, "CORCod", "")
+AddProperty(loPozitie, "Anexa20Id", "0")
+AddProperty(loPozitie, "SalGr0", 0)
+AddProperty(loPozitie, "SalGr1", 0)
+AddProperty(loPozitie, "SalGr2", 0)
+AddProperty(loPozitie, "SalGr3", 0)
+AddProperty(loPozitie, "SalGr4", 0)
+AddProperty(loPozitie, "SalGr5", 0)
+AddProperty(loPozitie, "TipId", "0")
+AddProperty(loPozitie, "FcId_L3", 0)
+AddProperty(loPozitie, "Functie_L153", "")
+AddProperty(loPozitie, "CodFunctie_L153", "")
+AddProperty(loPozitie, "AltFc_L3", "")
+AddProperty(loPozitie, "ExpFc_L3", "")
+AddProperty(loPozitie, "GradPId_L3", 0)
+AddProperty(loPozitie, "FcId_M5", 0)
+AddProperty(loPozitie, "AltFc_M5", "")
+AddProperty(loPozitie, "ExpFc_M5", "")
+AddProperty(loPozitie, "GradPId_M5", 0)
+AddProperty(loPozitie, "NivStId_M5", 0)
+AddProperty(loPozitie, "TipAng_O63", "")
+AddProperty(loPozitie, "Sal_Minim", 0)
+AddProperty(loPozitie, "Sal_Maxim", 0)
+AddProperty(loPozitie, "Anexa", "")
+AddProperty(loPozitie, "AnexaId", "")
+AddProperty(loPozitie, "Anexa_284", "")
+AddProperty(loPozitie, "DenAnx284", "")
+AddProperty(loPozitie, "ClaseSal", 0)
+AddProperty(loPozitie, "CoefG1", 0.00)
+AddProperty(loPozitie, "ClaseSalg2", 0)
+AddProperty(loPozitie, "CoefG2", 0.00)
+AddProperty(loPozitie, "ClaseSupl", 0)
+AddProperty(loPozitie, "Ordine", 0)
+
+Do Form Functii_Edit With loPozitie To llResult
+
+If llResult = .T.
+	lcDeleted = Set("Deleted")
+	Set Deleted Off
+	Select Functii
+	Calculate Max(Id) To lnMaxim
+	Set Deleted &lcDeleted
+	lnMaxim = lnMaxim + 1
+	Insert Into Functii (Id, Denumire, Bonuri_Masa, Umf, LinieGarda, Conducere, GradManual, CORCod, Anexa20Id, ;
+			SalGr0, SalGr1, SalGr2, SalGr3, SalGr4, SalGr5, TipId, FcId_L3, AltFc_L3, ExpFc_L3, GradPId_L3, ;
+			FcId_M5, AltFc_M5, ExpFc_M5, GradPId_M5, NivStId_M5, TipAng_O63, ;
+			Sal_Minim, Sal_Maxim, AnexaId, Anexa_284, DenAnx284, ClaseSal, CoefG1, ClaseSalg2, CoefG2, ClaseSupl, Ordine) ;
+		Values (lnMaxim, loPozitie.Denumire, loPozitie.Bonuri_Masa, loPozitie.Umf, loPozitie.LinieGarda, loPozitie.Conducere, ;
+			loPozitie.GradManual, loPozitie.CORCod, loPozitie.Anexa20Id, loPozitie.SalGr0, loPozitie.SalGr1, loPozitie.SalGr2, ;
+			loPozitie.SalGr3, loPozitie.SalGr4, loPozitie.SalGr5, loPozitie.TipId, ;
+			loPozitie.FcId_L3, loPozitie.AltFc_L3, loPozitie.ExpFc_L3, loPozitie.GradPId_L3, ;
+			loPozitie.FcId_M5, loPozitie.AltFc_M5, loPozitie.ExpFc_M5, loPozitie.GradPId_M5, loPozitie.NivStId_M5, loPozitie.TipAng_O63, ;
+			loPozitie.Sal_Minim, loPozitie.Sal_Maxim, loPozitie.AnexaId, ;
+			loPozitie.Anexa_284, loPozitie.DenAnx284, loPozitie.ClaseSal, loPozitie.CoefG1, loPozitie.ClaseSalg2, ;
+			loPozitie.CoefG2, loPozitie.ClaseSupl, loPozitie.Ordine)
+	Select Functii
+	lnId = Functii.Id
+	Thisform.GetData(lnId)
+Endif
+Thisform.Refresh()
+ThisForm.Tabel.AfterRowColChange()
+Thisform.Tabel.SetFocus()
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmFunctii.cmdStergere  [buton]
+  props: Name = "cmdStergere"
+PROCEDURE Click
+DoDefault()
+Local llSuccess, lcId, lnRecno, lcMesaj, lnRaspuns
+
+lnId = Nvl(crsFunctii.Id, 0)
+llSuccess = .T.
+If lnId = 0
+	lcMesaj = "Nu aveti ce sterge..."
+	Messagebox(lcMesaj, 16, "")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select FisPers
+	Count For Alltrim(FuncAng) == Alltrim(crsFunctii.Denumire) To lnGasit
+	If lnGasit > 0
+		lcMesaj = "Aveti angajati cu aceasta functie. NU pot face stergerea."
+		Messagebox(lcMesaj, 16, "")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lcMesaj = 'Ati selectat pentru stergere functia' + Chr(13) + ;
+		ALLTRIM(crsFunctii.Denumire) + Chr(13) + Chr(13) + ;
+		"Confirmati ?"
+	lnRaspuns = Messagebox(lcMesaj, 4+32+256, "")
+	If lnRaspuns # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsFunctii
+	lnRecno = Recno()
+	Delete From Functii Where Id = lnId
+	Thisform.GetData()
+	Select crsFunctii
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Endif
+	Thisform.Refresh()
+Endif
+Thisform.Tabel.AfterRowColChange()
+Thisform.Tabel.SetFocus()
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmFunctii.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmFunctii.cmdModificare  [buton]
+  props: Name = "cmdModificare"
+PROCEDURE Click
+Local loPozitie, llResult, llSuccess, lnId
+DoDefault()
+
+lnId = Nvl(crsFunctii.Id, 0)
+llSuccess = .T.
+If lnId = 0
+	lcMesaj = "Nu aveti ce modifica..."
+	Messagebox(lcMesaj, 16, "")
+	llSuccess = .F.
+Endif
+If llSuccess
+	loPozitie = Createobject("Empty")
+	AddProperty(loPozitie, "Id", crsFunctii.Id)
+	AddProperty(loPozitie, "Denumire", Alltrim(crsFunctii.Denumire))
+	AddProperty(loPozitie, "Denumire_ini", Alltrim(crsFunctii.Denumire))
+	AddProperty(loPozitie, "Bonuri_Masa", crsFunctii.Bonuri_Masa)
+	AddProperty(loPozitie, "Umf", crsFunctii.Umf)
+	AddProperty(loPozitie, "LinieGarda", crsFunctii.LinieGarda)
+	AddProperty(loPozitie, "Conducere", crsFunctii.Conducere)
+	AddProperty(loPozitie, "GradManual", crsFunctii.GradManual)
+	AddProperty(loPozitie, "CORCod", crsFunctii.CORCod)
+	AddProperty(loPozitie, "Anexa20Id", Alltrim(Str(crsFunctii.Anexa20Id)))
+	AddProperty(loPozitie, "SalGr0", crsFunctii.SalGr0)
+	AddProperty(loPozitie, "SalGr1", crsFunctii.SalGr1)
+	AddProperty(loPozitie, "SalGr2", crsFunctii.SalGr2)
+	AddProperty(loPozitie, "SalGr3", crsFunctii.SalGr3)
+	AddProperty(loPozitie, "SalGr4", crsFunctii.SalGr4)
+	AddProperty(loPozitie, "SalGr5", crsFunctii.SalGr5)
+	AddProperty(loPozitie, "TipId", Alltrim(Str(crsFunctii.TipId)))
+	AddProperty(loPozitie, "FcId_L3", crsFunctii.FcId_L3)
+	AddProperty(loPozitie, "Functie_L153", Alltrim(crsFunctii.Functie_L153))
+	AddProperty(loPozitie, "CodFunctie_L153", Alltrim(crsFunctii.CodFunctie_L153))
+	AddProperty(loPozitie, "AltFc_L3", Alltrim(crsFunctii.AltFc_L3))
+	AddProperty(loPozitie, "ExpFc_L3", Alltrim(crsFunctii.ExpFc_L3))
+	AddProperty(loPozitie, "GradPId_L3", crsFunctii.GradPId_L3)
+	AddProperty(loPozitie, "FcId_M5", crsFunctii.FcId_M5)
+	AddProperty(loPozitie, "AltFc_M5", crsFunctii.AltFc_M5)
+	AddProperty(loPozitie, "ExpFc_M5", crsFunctii.ExpFc_M5)
+	AddProperty(loPozitie, "GradPId_M5", crsFunctii.GradPId_M5)
+	AddProperty(loPozitie, "NivStId_M5", crsFunctii.NivStId_M5)
+	AddProperty(loPozitie, "TipAng_O63", Alltrim(crsFunctii.TipAng_O63))
+	AddProperty(loPozitie, "Sal_Minim", crsFunctii.Sal_Minim)
+	AddProperty(loPozitie, "Sal_Maxim", crsFunctii.Sal_Maxim)
+	AddProperty(loPozitie, "Anexa", crsFunctii.Anexa)
+	AddProperty(loPozitie, "AnexaId", crsFunctii.AnexaId)
+	AddProperty(loPozitie, "Anexa_284", crsFunctii.Anexa_284)
+	AddProperty(loPozitie, "DenAnx284", crsFunctii.DenAnx284)
+	AddProperty(loPozitie, "ClaseSal", crsFunctii.ClaseSal)
+	AddProperty(loPozitie, "CoefG1", crsFunctii.CoefG1)
+	AddProperty(loPozitie, "ClaseSalg2", crsFunctii.ClaseSalg2)
+	AddProperty(loPozitie, "CoefG2", crsFunctii.CoefG2)
+	AddProperty(loPozitie, "ClaseSupl", crsFunctii.ClaseSupl)
+	AddProperty(loPozitie, "Ordine", crsFunctii.Ordine)
+	Do Form Functii_Edit With loPozitie To llResult
+	If llResult = .T.
+		loPozitie.TipId = Int(Val(Alltrim(Transform(Nvl(loPozitie.TipId, 0)))))
+		loPozitie.Anexa20Id = Int(Val(Alltrim(Transform(Nvl(loPozitie.Anexa20Id, 0)))))
+		Select Functii
+		Update Functii Set Denumire = loPozitie.Denumire, ;
+				Bonuri_Masa = loPozitie.Bonuri_Masa, ;
+				Umf = loPozitie.Umf, ;
+				LinieGarda = loPozitie.LinieGarda, ;
+				Conducere = loPozitie.Conducere, ;
+				GradManual = loPozitie.GradManual, ;
+				CORCod = loPozitie.CORCod, ;
+				Anexa20Id = loPozitie.Anexa20Id, ;
+				SalGr0 = loPozitie.SalGr0, ;
+				SalGr1 = loPozitie.SalGr1, ;
+				SalGr2 = loPozitie.SalGr2, ;
+				SalGr3 = loPozitie.SalGr3, ;
+				SalGr4 = loPozitie.SalGr4, ;
+				SalGr5 = loPozitie.SalGr5, ;
+				TipId = loPozitie.TipId, ;
+				FcId_L3 = loPozitie.FcId_L3, ;
+				AltFc_L3 = loPozitie.AltFc_L3, ;
+				ExpFc_L3 = loPozitie.ExpFc_L3, ;
+				GradPId_L3 = loPozitie.GradPId_L3, ;
+				FcId_M5 = loPozitie.FcId_M5, ;
+				AltFc_M5 = loPozitie.AltFc_M5, ;
+				ExpFc_M5 = loPozitie.ExpFc_M5, ;
+				GradPId_M5 = loPozitie.GradPId_M5, ;
+				NivStId_M5 = loPozitie.NivStId_M5, ;
+				TipAng_O63 = loPozitie.TipAng_O63, ;
+				Sal_Minim = loPozitie.Sal_Minim, ;
+				Sal_Maxim = loPozitie.Sal_Maxim, ;
+				AnexaId = loPozitie.AnexaId, ;
+				Anexa_284 = loPozitie.Anexa_284, ;
+				DenAnx284 = loPozitie.DenAnx284, ;
+				ClaseSal = loPozitie.ClaseSal, ;
+				CoefG1 = loPozitie.CoefG1, ;
+				ClaseSalg2 = loPozitie.ClaseSalg2, ;
+				CoefG2 = loPozitie.CoefG2, ;
+				ClaseSupl = loPozitie.ClaseSupl, ;
+				Ordine = loPozitie.Ordine ;
+			Where Id = loPozitie.Id
+		If Not (Upper(Alltrim(loPozitie.Denumire)) == Upper(Alltrim(loPozitie.Denumire_Ini)))
+			Select FisPers
+			Update FisPers Set FuncAng = loPozitie.Denumire Where Upper(Alltrim(FuncAng)) == Upper(Alltrim(loPozitie.Denumire_Ini))
+			Select Functii
+		Endif
+	Endif
+	Thisform.GetData(loPozitie.Id)
+Endif
+Thisform.Refresh()
+ThisForm.Tabel.AfterRowColChange()
+Thisform.Tabel.SetFocus()
+ENDPROC
+
+=== frmFunctii.txtCORCod  [text]
+  props: ControlSource = "crsFunctii.CORCod" | Name = "txtCORCod"
+
+=== frmFunctii.Eticheta1  [eticheta]
+  props: Caption = "Cod COR" | Name = "Eticheta1"
+
+=== frmFunctii.txtCORDenumire  [text]
+  props: ControlSource = "crsFunctii.CORDenum" | Name = "txtCORDenumire"
+
+=== frmFunctii.cmdAngajati  [buton]
+  props: Caption = "Angajati" | Name = "cmdAngajati"
+PROCEDURE Click
+LOCAL llSuccess, lnId
+DODEFAULT()
+
+lcFunctie = NVL(crsFunctii.Denumire, "")
+DO FORM Functii_Angajati WITH lcFunctie
+ThisForm.Tabel.SetFocus()
+ENDPROC
+
+=== frmFunctii.txtDenumire  [text]
+  props: ControlSource = "crsFunctii.Denumire" | Name = "txtDenumire"
+
+=== frmFunctii.Eticheta3  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta3"
+
+=== frmFunctii.Eticheta5  [eticheta]
+  props: Caption = "Anexa L 330" | Name = "Eticheta5"
+
+=== frmFunctii.txtFunctieOug202016  [text]
+  props: ControlSource = "crsFunctii.Denumire_Anexa_20" | Name = "txtFunctieOug202016"
+
+=== frmFunctii.lblGradatie_0  [eticheta]
+  props: Caption = "Gradatie 0" | Name = "lblGradatie_0"
+
+=== frmFunctii.txtGradatie_0  [text]
+  props: ControlSource = "crsFunctii.SalGr0" | InputMask = "999,999,999,999" | Name = "txtGradatie_0"
+
+=== frmFunctii.lblGradatie_1  [eticheta]
+  props: Caption = "Grad 1" | Name = "lblGradatie_1"
+
+=== frmFunctii.txtGradatie_1  [text]
+  props: ControlSource = "crsFunctii.SalGr1" | InputMask = "999,999,999,999" | Name = "txtGradatie_1"
+
+=== frmFunctii.lblGradatie_2  [eticheta]
+  props: Caption = "Grad 2" | Name = "lblGradatie_2"
+
+=== frmFunctii.txtGradatie_2  [text]
+  props: ControlSource = "crsFunctii.SalGr2" | InputMask = "999,999,999,999" | Name = "txtGradatie_2"
+
+=== frmFunctii.lblGradatie_3  [eticheta]
+  props: Caption = "Gradatie 3" | Name = "lblGradatie_3"
+
+=== frmFunctii.txtGradatie_3  [text]
+  props: ControlSource = "crsFunctii.SalGr3" | InputMask = "999,999,999,999" | Name = "txtGradatie_3"
+
+=== frmFunctii.lblGradatie_4  [eticheta]
+  props: Caption = "Gradatie 4" | Name = "lblGradatie_4"
+
+=== frmFunctii.txtGradatie_4  [text]
+  props: ControlSource = "crsFunctii.SalGr4" | InputMask = "999,999,999,999" | Name = "txtGradatie_4"
+
+=== frmFunctii.lblGradatie_5  [eticheta]
+  props: Caption = "Gradatie 5" | Name = "lblGradatie_5"
+
+=== frmFunctii.txtGradatie_5  [text]
+  props: ControlSource = "crsFunctii.SalGr5" | InputMask = "999,999,999,999" | Name = "txtGradatie_5"
+
+=== frmFunctii.lblFunctieM500  [eticheta]
+  props: Caption = "Functie M500" | Name = "lblFunctieM500"
+
+=== frmFunctii.txtFunctieM500  [text]
+  props: ControlSource = "crsFunctii.Functie_M500" | Name = "txtFunctieM500"
+
+=== frmFunctii.Eticheta7  [eticheta]
+  props: Caption = "Grad profesional" | Name = "Eticheta7"
+
+=== frmFunctii.txtGradProfesionalM500  [text]
+  props: ControlSource = "crsFunctii.Grad_M500" | Name = "txtGradProfesionalM500"
+
+=== frmFunctii.Eticheta8  [eticheta]
+  props: Caption = "Nivel studii M500" | Name = "Eticheta8"
+
+=== frmFunctii.txtNivelStudiiM500  [text]
+  props: ControlSource = "crsFunctii.NivelStudii_M500" | Name = "txtNivelStudiiM500"
+
+=== frmFunctii.Eticheta6  [eticheta]
+  props: Caption = "Alta functie" | Name = "Eticheta6"
+
+=== frmFunctii.txtAltFc_M5  [text]
+  props: ControlSource = "crsFunctii.AltFc_M5" | Name = "txtAltFc_M5"
+
+=== frmFunctii.Eticheta9  [eticheta]
+  props: Caption = "Explicatie alta functie" | Name = "Eticheta9"
+
+=== frmFunctii.txtExpFc_M5  [text]
+  props: ControlSource = "crsFunctii.ExpFc_M5" | Name = "txtExpFc_M5"
+
+=== frmFunctii.Eticheta10  [eticheta]
+  props: Caption = "Numar implicit linie garda" | Name = "Eticheta10"
+
+=== frmFunctii.txtLinieGarda  [text]
+  props: ControlSource = "crsFunctii.LinieGarda" | InputMask = "999,999,999,999" | Name = "txtLinieGarda"
+
+=== frmFunctii.Eticheta11  [eticheta]
+  props: Caption = "Nu calculez automat gradul" | Name = "Eticheta11"
+
+=== frmFunctii.txtGradManual  [text]
+  props: ControlSource = "crsFunctii.cGradManual" | Name = "txtGradManual"
+
+=== frmFunctii.Eticheta12  [eticheta]
+  props: Caption = "Functie L153" | Name = "Eticheta12"
+
+=== frmFunctii.txtFunctieL153  [text]
+  props: ControlSource = "crsFunctii.Functie_L153" | Name = "txtFunctieL153"
+
+=== frmFunctii.Eticheta13  [eticheta]
+  props: Caption = "Alta functie" | Name = "Eticheta13"
+
+=== frmFunctii.txtAltFc_L153  [text]
+  props: ControlSource = "crsFunctii.AltFc_L3" | Name = "txtAltFc_L153"
+
+=== frmFunctii.Eticheta14  [eticheta]
+  props: Caption = "Explicatie alta functie" | Name = "Eticheta14"
+
+=== frmFunctii.txtExpFc_L153  [text]
+  props: ControlSource = "crsFunctii.ExpFc_L3" | Name = "txtExpFc_L153"
+
+=== frmFunctii.Eticheta15  [eticheta]
+  props: Caption = "Tip personal cf. OG 42 / 2023" | Name = "Eticheta15"
+
+=== frmFunctii.txtTipPersonalOug63  [text]
+  props: ControlSource = "crsFunctii.DenumireTipAngajatiOug63" | Name = "txtTipPersonalOug63"

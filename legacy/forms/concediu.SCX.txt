@@ -1,0 +1,447 @@
+### forms/concediu.SCX
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmConcediu  [forma]
+  props: Caption = "Concediu" | Name = "frmConcediu"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE calc_zile
+DODEFAULT()
+LOCAL _filtru,_idconc
+_idconc=VAL(thisform.combo1.value)
+
+DO CASE 
+	CASE BETWEEN(fp.vech_ani ,0,4.99)
+		thisform.text6.Value=21
+	CASE BETWEEN(fp.vech_ani ,5,9.99)
+		thisform.text6.Value=23
+	CASE BETWEEN(fp.vech_ani ,10,14.99)
+		thisform.text6.Value=25	
+	CASE BETWEEN(fp.vech_ani ,15,19.99)
+		thisform.text6.Value=28	
+	CASE BETWEEN(fp.vech_ani ,20,999.99)
+		thisform.text6.Value=30	
+ENDCASE 
+
+SELECT struct
+LOCATE FOR id=fp.idlocm
+IF FOUND()
+	IF !fp.sal_8_ore
+		thisform.text7.Value = ROUND(struct.zile_conc/2,0)
+	ELSE 
+		thisform.text7.Value = struct.zile_conc
+	ENDIF 
+ENDIF 
+IF !EMPTY(fp.co_rezidenti)
+	thisform.text7.Value = fp.co_rezidenti
+ENDIF
+
+IF YEAR(fp.datacontractm)=YEAR(ddatainceput)
+	LOCAL a1
+	a1=ddatainceput 
+	DO WHILE YEAR(a1)=YEAR(ddatainceput)
+		a1=GOMONTH(a1,1)
+	ENDDO
+	DO WHILE YEAR(a1)<>YEAR(ddatainceput)
+		a1 = a1 - 1
+	ENDDO
+	thisform.text6.Value = ROUND(thisform.text6.value/365*(a1-fp.datacontractm),0)
+	thisform.text7.Value = ROUND(thisform.text7.value/365*(a1-fp.datacontractm),0)
+	RELEASE a1 
+ENDIF 
+
+IF !fp.sal_8_ore
+	thisform.text6.Value=ROUND(thisform.text6.Value/2,0)
+ENDIF 
+
+
+ 
+_datastart=fp.datacontractm
+_nrzile=DATE()-_datastart
+ani=INT(_nrzile/365)
+
+IF !fp.sal_8_ore
+	thisform.text5.value=ROUND(INT(ani/5),0)
+ELSE 
+	thisform.text5.value=INT(ani/5)
+ENDIF 
+
+SELECT concang 
+_filtru=FILTER()
+SET FILTER to
+SELECT NVL(SUM(nrzileluc),0) as efectuate,;
+		NVL(SUM(IIF(anul_trecut,nrzileluc,0)),0) as anul_trecut,;
+		NVL(SUM(IIF(!anul_trecut,nrzileluc,0)),0) as anul_curent;
+	 FROM concang WHERE marca=fp.marca AND id=_idconc AND YEAR(de_la)=YEAR(ddatainceput) INTO CURSOR _aaa
+
+SELECT de_la,pana_la,anul_trecut FROM concang WHERE marca=fp.marca AND id=_idconc AND YEAR(de_la)=YEAR(ddatainceput) INTO CURSOR _bbb
+SELECT _bbb
+
+intervale=""
+intervale1=""
+
+SCAN 
+	IF anul_trecut 
+		intervale1=intervale1+DTOC(de_la)+" - "+DTOC(pana_la)+CHR(13)
+	ELSE 
+		intervale=intervale+DTOC(de_la)+" - "+DTOC(pana_la)+CHR(13)
+	ENDIF 
+ENDSCAN
+IF EMPTY(intervale)
+	intervale="Nu exista concedii de acest tip!"
+ENDIF 
+thisform.text3.ToolTipText=intervale 
+thisform.text4.ToolTipText=intervale1 
+
+
+
+SELECT concang 
+IF !EMPTY(_filtru)
+	SET FILTER TO &_filtru
+ENDIF 
+
+thisform.text3.Value=_aaa.efectuate
+thisform.text4.value=_aaa.anul_trecut
+try_close("_Aaa")
+try_close("_bbb")
+this.Refresh 
+
+
+ENDPROC
+PROCEDURE zile_concediu
+PARAMETERS _data,_zile 
+DODEFAULT(_data,_zile)
+LOCAL i,a
+i=0
+a=_data
+DO WHILE i<>_zile 
+	IF zilucratoare1(a)
+		i=i+1
+		a=a+1
+	ELSE 
+		a=a+1
+	ENDIF 
+enddo
+RETURN a-1
+	
+	
+ENDPROC
+PROCEDURE validare
+DODEFAULT()
+
+thisform.buton1.Enabled= ;
+   (thisform.text5.value+thisform.text6.value+thisform.text7.value+thisform.text4.value-;
+   	thisform.text3.value-thisform.text11.value-thisform.text12.value-thisform.text13.value>=0)
+   	
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+
+
+IF NOT USED('Struct')
+	USE Struct IN 0 SHARED 
+ENDIF 
+
+_id=fp.idlocm
+
+SELECT marca,ALLTRIM(nume)+" "+ALLTRIM(prenume) as nume,funcang,denlocm FROM fp WHERE activ ORDER BY nume,prenume INTO CURSOR _inlocuitori READWRITE 
+SELECT _inlocuitori
+APPEND BLANK 
+INDEX on nume TAG nume 
+SET ORDER TO nume 
+
+
+
+
+Select concedii 
+Public fltConcedii 
+fltConcedii = Filter()
+Set Filter To tip = 1
+
+
+
+
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+thisform.combo2.RowSourceType = 2
+thisform.combo2.RowSource="_inlocuitori.nume,denlocm"
+thisform.combo2.ColumnWidths="200,350"
+thisform.combo2.ColumnCount=2
+
+
+ENDPROC
+PROCEDURE Deactivate
+DODEFAULT()
+
+
+
+Select concedii 
+If !Empty(fltConcedii)
+	a= "set filter to "+fltConcedii
+	&a
+Else 
+	Set Filter To 
+EndIf 
+ENDPROC
+
+=== CONCEDIU.Shape3  [shape]
+  props: Name = "Shape3"
+
+=== CONCEDIU.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== CONCEDIU.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== CONCEDIU.Label4  [Eticheta]
+  props: Caption = "din care             aferente anului trecut" | Name = "Label4"
+
+=== CONCEDIU.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== CONCEDIU.lblTitlu  [Eticheta]
+  props: Caption = "Concediu" | Name = "lblTitlu"
+
+=== CONCEDIU.Buton1  [Buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+IF EMPTY(thisform.text8.value) OR EMPTY(thisform.text9.value)
+	WAIT WINDOW "Completati perioada de concediu!" NOWAIT 
+	RETURN 
+ENDIF 
+
+_nrzile=thisform.text11.Value 
+_nrzile1=thisform.text12.value 
+_nrzile2=thisform.text13.value 
+
+	_data1=DTOC(thisform.text8.value)
+	aaa=space(8)+iif(left(alltrim(str(fp.cnp)),1)="1","Subsemnatul   ","Subsemnata  ")+;
+		alltrim(fp.nume)+" "+alltrim(fp.prenume)+" cu functia de ";
+		+alltrim(fp.funcang)+" la "+alltrim(fp.denlocm)+;
+		" va rog sa binevoiti a-mi aproba (din) concediul de odihna pe anul "+ALLTRIM(STR(YEAR(ddatainceput)))+" un numar de "+ALLTRIM(STR(_nrzile))+;
+		" zile lucratoare, precum si concediu sup. (fid.) de odihna in numar de "+ALLTRIM(STR(_nrzile1))+"+"+ALLTRIM(STR(_nrzile2))+;
+		" zile lucratoare, incepand cu data de "+_data1+".Sarcinile de serviciu vor fi preluate de d-l(na) "+ALLTRIM(_inlocuitori.nume)+;
+		" cu functia "+ALLTRIM(_inlocuitori.funcang)+" la "+ALLTRIM(_inlocuitori.denlocm)
+		
+	_marca=fp.marca
+	SELECT fp 
+
+	REPORT FORM concediu TO PRINTER PROMPT PREVIEW  FOR fp.marca=_marca
+
+
+ENDPROC
+
+=== CONCEDIU.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== CONCEDIU.Text1  [Text]
+  props: Name = "Text1"
+PROCEDURE Init
+DODEFAULT()
+this.Value=ALLTRIM(fp.nume)+" "+ALLTRIM(fp.initiala)+" "+ALLTRIM(fp.prenume)
+ENDPROC
+
+=== CONCEDIU.Text2  [Text]
+  props: Name = "Text2"
+PROCEDURE Init
+DODEFAULT()
+this.Value=ALLTRIM(fp.denlocm)
+ENDPROC
+
+=== CONCEDIU.Label1  [Eticheta]
+  props: Caption = "Sectia" | Name = "Label1"
+
+=== CONCEDIU.Combo1  [Combo]
+  props: RowSourceType = 2 | RowSource = "concedii.denumire,id" | Name = "Combo1"
+PROCEDURE InteractiveChange
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex = 2 
+ENDPROC
+
+=== CONCEDIU.Label2  [Eticheta]
+  props: Caption = "Tipul concediului" | Name = "Label2"
+
+=== CONCEDIU.Label3  [Eticheta]
+  props: Caption = "Zile efectuate pana in prezent pe anul curent" | Name = "Label3"
+
+=== CONCEDIU.Text3  [Text]
+  props: Name = "Text3"
+PROCEDURE Init
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+
+=== CONCEDIU.Text4  [Text]
+  props: Name = "Text4"
+PROCEDURE Init
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+
+=== CONCEDIU.Text5  [Text]
+  props: Name = "Text5"
+PROCEDURE Init
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+
+=== CONCEDIU.Label5  [Eticheta]
+  props: Caption = "Zile de fidelitate" | Name = "Label5"
+
+=== CONCEDIU.Text6  [Text]
+  props: Name = "Text6"
+PROCEDURE Init
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+
+=== CONCEDIU.Label6  [Eticheta]
+  props: Caption = "Zile concediu de odihna aferente vechimii" | Name = "Label6"
+
+=== CONCEDIU.Text7  [Text]
+  props: Name = "Text7"
+PROCEDURE Init
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+
+=== CONCEDIU.Label7  [Eticheta]
+  props: Caption = "Zile de concediu suplimentar(sectie)" | Name = "Label7"
+
+=== CONCEDIU.Combo2  [Combo]
+  props: Name = "Combo2"
+
+=== CONCEDIU.Label8  [Eticheta]
+  props: Caption = "Inlocuitor " | Name = "Label8"
+
+=== CONCEDIU.Text8  [Text]
+  props: Value = {} | Name = "Text8"
+PROCEDURE Valid
+DODEFAULT()
+IF EMPTY(thisform.text9.value)
+	LOCAL k
+	k=INPUTBOX("Nr zile ","Numar de zile de concediu","0")
+	IF VAL(k)>0
+		thisform.text9.value=thisform.zile_concediu(this.Value,VAL(k))
+	ENDIF 
+ENDIF 
+
+thisform.validare
+ENDPROC
+
+=== CONCEDIU.Text9  [Text]
+  props: Value = {} | Name = "Text9"
+PROCEDURE Valid
+DODEFAULT()
+_d1=thisform.text8.Value
+_d2=thisform.text9.Value 
+i=0
+
+
+DO WHILE _d1<=_d2	
+	IF zilucratoare1(_d1)
+		i=i+1
+	ENDIF 
+	_d1=_d1+1
+	
+ENDDO
+thisform.text11.Value=i
+thisform.text10.Value=_D2-_D1+1
+
+PUBLIC _nrzile1
+_nrzile1=i
+
+thisform.validare
+
+ENDPROC
+
+=== CONCEDIU.Label9  [Eticheta]
+  props: Caption = "Perioada" | Name = "Label9"
+
+=== CONCEDIU.Line1  [line]
+  props: Name = "Line1"
+
+=== CONCEDIU.Text10  [Text]
+  props: Name = "Text10"
+PROCEDURE Init
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+
+=== CONCEDIU.Label10  [Eticheta]
+  props: Caption = "zile calendaristice" | Name = "Label10"
+
+=== CONCEDIU.Text11  [Text]
+  props: Value = 0 | Name = "Text11"
+PROCEDURE Init
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+
+=== CONCEDIU.Label11  [Eticheta]
+  props: Caption = "zile lucratoare" | Name = "Label11"
+
+=== CONCEDIU.Text12  [Text]
+  props: Value = 0 | Name = "Text12"
+PROCEDURE Init
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+thisform.validare
+ENDPROC
+
+=== CONCEDIU.Text13  [Text]
+  props: Value = 0 | Name = "Text13"
+PROCEDURE Init
+DODEFAULT()
+thisform.calc_zile 
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+thisform.validare
+ENDPROC
+
+=== CONCEDIU.Label12  [Eticheta]
+  props: Caption = "suplimentar" | Name = "Label12"
+
+=== CONCEDIU.Label13  [Eticheta]
+  props: Caption = "fidelitate" | Name = "Label13"

@@ -1,0 +1,340 @@
+### forms/generare_state_plata.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== frmGenerare_state_plata  [forma]
+  props: Caption = "Generare state plata" | Name = "frmGenerare_state_plata"
+PROCEDURE data2nr
+Parameters pdData
+DoDefault()
+
+Local lnNumar
+If Empty(pdData)
+	pdData = dDataInceput
+Endif
+lnNumar = Val(Padl(Alltrim(Str(Year(pdData))), 4, "0") + Padl(Alltrim(Str(Month(pdData))), 2, "0"))
+
+Return lnNumar
+ENDPROC
+PROCEDURE Init
+Parameters pnMarca
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.lAfisezMesajTerminat = .T.
+Thisform.nMarca = Iif(Vartype(pnMarca) = "N", pnMarca, 0)
+Thisform.txtLuna.Value = LunaCuv(dDataInceput) + " " + Alltrim(Str(Year(dDataInceput), 4, 0))
+If llSuccess
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmGenerare_state_plata.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmGenerare_state_plata.cmdGenerareState  [buton]
+  props: Caption = "Generare State" | Name = "cmdGenerareState"
+PROCEDURE Click
+Local lcFiltru, lcFiltruSp, lcFiltruGa, lcFiltruActiv, lnIdr, lnCrt, lnMax, lnGarziNeplatiteOrePenalizare, lcGarziNeplatiteId, lnOreAbsenteGarzi
+Local lnSpCond75Id_Zl, lnSpCond75Id_Gd, lnSpCond75Val_Zl, lnSpCond75Val_Gd, lnSpCond75Proc_Zl, lnSpCond75Proc_Gd, llIndexStatePlata
+LOCAL lnTipIndClinic, lnValIndClin
+Local lnValoareNornaHranaAngajat, lnIncludNormaHranaVenitBrut1, lnAdaugNormaHrahaContributiiAngajat
+DoDefault()
+
+Store 0 To lnIdr, lnValIndClin
+Store "" To pcFiltru, lcFiltruActiv
+Wait Window Nowait "Operatii pregatitoare...."
+lnIncludNormaHranaVenitBrut1 = Get_Setare_Id(131)
+lnIncludNormaHranaVenitBrut1 = Iif(Vartype(lnIncludNormaHranaVenitBrut1) = "N" And Inlist(lnIncludNormaHranaVenitBrut1, 0, 1), lnIncludNormaHranaVenitBrut1, 0)
+lnAdaugNormaHrahaContributiiAngajat = Get_Setare_Id(132)
+lnAdaugNormaHrahaContributiiAngajat = Iif(Vartype(lnAdaugNormaHrahaContributiiAngajat) = "N" And Inlist(lnAdaugNormaHrahaContributiiAngajat, 0, 1), lnAdaugNormaHrahaContributiiAngajat, 0)
+lnAdaugNormaHrahaContributiiAngajat = Iif(lnIncludNormaHranaVenitBrut1 = 1, 0, lnAdaugNormaHrahaContributiiAngajat)
+
+llIndexStatePlata = .T.
+Select State_Plata
+Try
+	Set Order To Marca
+Catch
+	llIndexStatePlata = .F.
+Endtry
+lnGarziNeplatiteOrePenalizare = Get_Setare_Id(101)
+If Vartype(lnGarziNeplatiteOrePenalizare) # "N"
+	lnGarziNeplatiteOrePenalizare = 0
+Endif
+lnGarziNeplatiteOrePenalizare = Iif(lnGarziNeplatiteOrePenalizare = 1, 1, 0)
+lcGarziNeplatiteId = Get_Setare_Id(100)
+If Vartype(lcGarziNeplatiteId) # "C"
+	lcGarziNeplatiteId = ""
+Endif
+lcGarziNeplatiteId = Alltrim(lcGarziNeplatiteId)
+lcGarziNeplatiteId = Iif(Empty(lcGarziNeplatiteId), "0", lcGarziNeplatiteId)
+lcFiltruGa = ""
+If lnGarziNeplatiteOrePenalizare = 1
+	lcFiltruGa = " FOR (INLIST(Id_Garda, " + lcGarziNeplatiteId + "))"
+Endif
+
+lcFiltru = "WHERE (1=1) "
+If Thisform.nMarca # 0
+	lcFiltru = lcFiltru + " AND (Marca = " + Alltrim(Str(Thisform.nMarca)) + ")"
+	lcFiltruActiv = lcFiltruActiv + " FOR (Marca = " + Alltrim(Str(Thisform.nMarca)) + ")"
+Endif
+
+Select *, 0 As IndClinica From FisPers Into Cursor cFisPers &lcFiltru Order By DenLocM, Nume, Prenume
+
+Select sa.Marca, sa.Id, sa.De_La_Data, sa.Pana_La_Da, sa.Val_lc, sp.Tip, sp.Procent ;
+	From SpAng sa Left Join Sporuri sp On sa.Id = sp.Id ;
+	Where ((Between(Thisform.Data2Nr(dDataInceput), Thisform.Data2Nr(De_La_Data), ;
+		Thisform.Data2Nr(Pana_La_Da))) And (Marca In (Select Marca From cFisPers)) And (Not Isnull(sp.Tip))) ;
+	Into Cursor cSporuri
+Select ra.Id, ra.Marca, ra.De_La, ra.Pana_La, ra.Valoare ;
+	From RetAng ra ;
+	Where ((Between(Thisform.Data2Nr(dDataInceput), Thisform.Data2Nr(De_La), ;
+		Thisform.Data2Nr(Pana_La))) And (Marca In (Select Marca From cFisPers Where SalNetReal > 0))) ;
+	Into Cursor cRetineri
+Select ga.Id, ga.Id_Garda, ga.Marca, ga.Data, ga.Nr_Ore, ga.Valoare, gt.UniqueId, ga.Nr_Ore As OreAbsente ;
+	From Garzi_Ang ga ;
+		Left Join Garzi g On ga.Id_Garda = g.Id ;
+		Left Join Garzi_Tip gt On g.TipId = gt.iId ;
+	Where Between(Data, dDataInceput, dDataSfarsit) ;
+	Into Cursor cGarzi Readwrite
+Select cGarzi
+Replace All UniqueId With "Simpla" For Empty(Alltrim(Nvl(UniqueId, "")))
+Replace All OreAbsente With 0
+Go Top
+Scan &lcFiltruGa
+	Scatter Name loRecno
+	loRecno.OreAbsente = loRecno.Nr_Ore
+	loRecno.Nr_Ore = 0
+	Gather Fields Nr_Ore, OreAbsente Name loRecno
+Endscan
+Sum OreAbsente To lnOreAbsenteGarzi
+Go Top
+Select State_Plata
+Replace All Activ With .F. &lcFiltruActiv
+Store 0 To lnId_Titlu, lnId_8a, lnId_8b
+lnSpCond75Id_Zl = Get_Setare_Id(136)
+lnSpCond75Id_Gd = Get_Setare_Id(137)
+lnTipIndClinic = Get_Setare_Id(142)
+
+Select Setari
+Go Top
+Locate For Id = 56
+If Found()
+	lnId_Titlu = Val(Val_c)
+Endif
+Go Top
+Locate For Id = 54
+If Found()
+	lnId_8a = Val(Val_c)
+Endif
+Go Top
+Locate For Id = 55
+If Found()
+	lnId_8b = Val(Val_c)
+Endif
+lnId_SpHandicap = Get_Setare_Id(134)
+
+Store 0 To lnCrt, lnMax, m.Nrc
+Select cFisPers
+lnMax = Reccount()
+Go Top
+Scan
+	lnCrt = lnCrt + 1
+	Wait Window Nowait "Lucrez...   " + Alltrim(Str(lnCrt / lnMax * 100)) + "%"
+	Scatter Memvar
+	lnValoareNornaHranaAngajat = Nvl(m.NormaHrana, 0)
+	lnAvansId = Get_Setare_Id(81)
+	lnNeangajat = 0
+	If Iif(Empty(m.DataIncetare), dDataSfarsit, m.DataIncetare) < dDataInceput
+		lnNeangajat = 1
+	Endif
+	m.Nrc = m.Nrc + 1
+	m.Litera = Upper(Left(Alltrim(cFisPers.DenLocM), 1))
+	m.Sal_Inc = cFisPers.SalIncadrare
+	Select cSporuri
+	Sum Procent To m.IndCondP For ((Marca = m.Marca) And (Tip = 4))
+	Sum Procent To m.SalMeritP For ((Marca = m.Marca) And (Tip = 6))
+	m.SpVecp = cFisPers.SpVProc
+	Sum Procent To m.SpTitlup For ((Marca = m.Marca) And (Tip = lnId_Titlu))
+	Sum Procent To m.Sp8ap For ((Marca = m.Marca) And (Tip = lnId_8a))
+	Sum Procent To m.Sp8bp For ((Marca = m.Marca) And (Tip = lnId_8b))
+	Sum Procent To m.SpCondCovP For ((Marca = m.Marca) And (Inlist(Tip, lnSpCond75Id_Zl, lnSpCond75Id_Gd)))
+	Sum Procent To m.SpAltep For (Marca = m.Marca)
+	m.SpAltep = m.SpAltep - m.IndCondP - m.SalMeritP - m.SpTitlup - m.Sp8ap - m.Sp8bp - m.SpCondCovP
+	m.Sp3Turep = m.Sp_15_Proc
+	If m.SpAltep < 0
+		m.SpAltep = 0
+	Endif
+	Select cGarzi
+	Sum OreAbsente To lnOreAbsenteGarzi For Marca = m.Marca
+	m.OreAbsente = m.OreRegLuc * (m.Ore_cmfp + m.OreAbs) - lnOreAbsenteGarzi
+	m.OreSupl = m.OreS100
+	m.OreDuble = cFisPers.OreDuble
+	m.OreNoapte = cFisPers.OreNoapte
+	m.OreLucrate = m.OreRegLuc * m.OreLucrate
+	m.Diverse = 0
+	Select cGarzi
+	Sum Nr_Ore For Marca = m.Marca To m.OreGarda
+	Sum Nr_Ore For Marca = m.Marca And Alltrim(UniqueId) == "Simpla" To m.OreGarda_s
+	Sum Nr_Ore For Marca = m.Marca And Alltrim(UniqueId) == "Dubla" To m.OreGarda_d
+	Sum Nr_Ore For Marca = m.Marca And Alltrim(UniqueId) == "Smurd" To m.OreGarda_smurd
+	Sum Valoare For Marca = m.Marca And Alltrim(UniqueId) == "Simpla" To m.valgarzi_s
+	Sum Valoare For Marca = m.Marca And Alltrim(UniqueId) == "Dubla" To m.valgarzi_d
+	Sum Valoare For Marca = m.Marca And Alltrim(UniqueId) == "Smurd" To m.valgarzi_smurd
+	m.OreCO = m.OreRegLuc * (cFisPers.OreCO + cFisPers.Ore_CE + cFisPers.Ore_CoZLCS)
+	m.Ore_CoZLCS = m.OreRegLuc * Ore_CoZLCS
+	m.OreCMSoc = cFisPers.OreCMSoc
+	m.OreCMAsig = cFisPers.OreCMAsig
+	m.ZileCmAcc = cFisPers.ZileCmAcc
+	m.SalBaza = cFisPers.SalBaza
+	m.SalMerit = Round((Iif(cFisPers.ZileLucrat # 0, cFisPers.SalMerit / cFisPers.ZileLucrat * cFisPers.OreLucrate, 0)),0)
+	m.IndCond = Round((Iif(cFisPers.ZileLucrat # 0, cFisPers.IndCond / cFisPers.ZileLucrat * cFisPers.OreLucrate, 0)),0)
+	m.SalBaza = m.SalBaza - m.IndCond - m.SalMerit
+	m.SpVec = m.SporVec
+	Select cSporuri
+	Sum Val_lc For ((Tip = lnId_8a) And (Marca = m.Marca)) To m.Sp8a
+	Sum Val_lc For ((Tip = lnId_8b) And (Marca = m.Marca)) To m.Sp8b
+	Sum Val_lc For ((InList(Tip, lnSpCond75Id_Zl, lnSpCond75Id_Gd)) And (Marca = m.Marca)) To m.SpCondCov
+	Sum Val_lc For ((Tip = lnId_Titlu) And (Marca = m.Marca)) To m.SpTitlu
+	SUM Val_lc FOR ((Tip = lnId_SpHandicap) AND Marca = m.Marca) TO m.SpHandicap
+	SUM Val_Lc FOR ((Tip = lnTipIndClinic) AND (Marca = m.Marca)) TO m.IndClinica
+	Select cFisPers
+	lnSporuri = cFisPers.VenitBrut - m.SalBaza - cFisPers.IndCO  - cFisPers.Val_CE - cFisPers.Val_CoZLCS - ;
+		cFisPers.Prime - cFisPers.Diferente - cFisPers.CMSoc - cFisPers.CMAsig - cFisPers.CmAcc
+	m.ValSupl = m.SumOreSup
+	m.ValDuble = m.ValDuble
+	m.ValNoapte = m.SumaNoapte
+	m.ValGarzi = m.Garzi
+	m.Val3Ture = m.Sp_15_Val
+	m.SpAlte = lnSporuri - (m.SalMerit + m.ValGarzi + m.Sp8a + m.Sp8b + m.SpCondCov + m.Sphandicap + m.SpTitlu + m.SpVec + m.IndCond + ;
+		m.ValSupl + m.ValDuble + m.ValNoapte + m.Val3Ture + m.SumCmp1802 + m.IndClinica + m.IndGd_O63 + m.IndAs_O63 + m.IndZl_O63)
+	If lnIncludNormaHranaVenitBrut1 = 1
+		m.SpAlte = m.SpAlte - lnValoareNornaHranaAngajat
+	Endif
+	m.ValCO = m.IndCO + m.Val_CE + Val_CoZLCS
+	m.Dif = m.Diferente
+	m.VenBr1 = m.VenitBrut1
+	m.VenBr1_i = m.VenitBrut1
+	m.CmSoc_r = 0
+	m.CmAsig_r = 0
+	m.VenBr2 = m.VenitBrut
+	m.VenBr2_i = m.VenitBrut
+
+	***		Minusuri
+	m.Cas = m.Suma7
+	m.Cass = m.Suma5
+	m.Somaj = m.Suma1
+	m.NrPers = m.Pers_Intretinere
+	m.Deduceri = m.DedPers
+	m.SalNet = m.SalNetReal
+	m.Sindicat = m.r_Sindic
+	m.ImpBonuri = m.ImpBonuri + m.ImpBMSupl
+	m.ImpNormaHr = m.ImpNormaHr + m.ImpNhSupl
+	***
+	lcFiltru = ""
+	If lnNeangajat = 1
+		lcFiltru = lcFiltru + " AND (Id = " + Alltrim(Str(lnAvansId)) + ")"
+	Endif
+	Select cRetineri
+	Select ;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(10),Valoare,0)),0) + Nvl(Sum(Iif(Id = Get_Setare_Id(97),Valoare,0)),0) As oamr,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(4) ,Valoare,0)),0) As CotMedici,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(3) ,Valoare,0)),0) As Dentisti,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(12),Valoare,0)),0) As Fsmapr,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(5) ,Valoare,0)),0) As Bio,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(7) Or Id = 11 ,Valoare,0)),0) As Popriri,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(1) ,Valoare,0)),0) As PensM,;
+		Nvl(Sum(Iif(Id = 20               ,Valoare,0)),0) As PensC,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(2) ,Valoare,0)),0) + Nvl(Sum(Iif(Id = Get_Setare_Id(95) ,Valoare,0)),0) As CAR,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(9) ,Valoare,0)),0) As Chirii,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(65),Valoare,0)),0) As Rate,;
+		Nvl(Sum(Iif(Id = 18               ,Valoare,0)),0) As Imobil,;
+		Nvl(Sum(Iif(Id = 13               ,Valoare,0)),0) As Cec,;
+		Nvl(Sum(Iif(Id = Get_Setare_Id(94),Valoare,0)),0) As Pens_Fac;
+		from cRetineri Where ((Marca = m.Marca) &lcFiltru) Into Cursor aaa
+	Select aaa
+	Scatter Memo Memvar
+	Use In aaa
+	Select cFisPers
+	m.AlteRet = m.Retineri - m.Avans - m.AvansCO - m.Sindicat - m.ImpBonuri - m.ImpNormaHr
+	m.AlteRet = m.AlteRet - m.oamr - m.CotMedici - m.Dentisti - m.Fsmapr - m.Bio - m.Popriri - m.PensM - m.PensC - ;
+		m.CAR - m.Chirii - m.Rate - m.Imobil - m.Cec - m.Pens_Fac
+	m.DifNet = m.Spor21
+	m.Old_Suma = 0
+	m.SalNetReal = m.SumaCard + m.RestPlata
+	Select State_Plata
+	Go Top
+	If llIndexStatePlata
+		Seek m.Marca
+	Else
+		Locate For Marca = m.Marca
+	Endif
+	If Not Found()
+		Append Blank
+	Endif
+	Gather Memvar
+	Select cFisPers
+Endscan
+SetNumarZileCalendaristiceLucrate(ThisForm.nMarca, 0)
+Wait Clear
+Use In Select("cFisPers")
+Use In Select("cSporuri")
+Use In Select("cGarzi")
+Use In Select("cRetineri")
+If Thisform.lAfisezMesajTerminat
+	lcMesaj = "Statele de plata au fost generate."
+	Messagebox(lcMesaj, 64, _Screen.Caption)
+	ThisForm.Release()
+Endif
+
+ENDPROC
+
+=== frmGenerare_state_plata.Eticheta1  [eticheta]
+  props: Caption = "Pentru luna" | Name = "Eticheta1"
+
+=== frmGenerare_state_plata.txtLuna  [text]
+  props: Name = "txtLuna"

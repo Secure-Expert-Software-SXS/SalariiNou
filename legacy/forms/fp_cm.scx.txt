@@ -1,0 +1,1426 @@
+### forms/fp_cm.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmFp_cm  [forma]
+  props: Caption = "Adaugare / editare concedii medicale" | Name = "frmFp_cm"
+PROCEDURE calcule
+Local llSuccess, lnZile_Cal, lnZile_luc, lnCuant_Indemn, lnSuma_Ind_Ang, lnSuma_Ind_Bug, lnSuma_Ind_Fas
+llSuccess = DoDefault()
+
+Store 0 To lnZile_Cal, lnZile_luc, nCuant_Indemn, lnSuma_Ind_Ang, lnSuma_Ind_Bug, lnSuma_Ind_Fas
+If llSuccess
+	Thisform.Durata_CM()
+	lnZile_luc = Thisform.txtZile_Lucratoare.Value
+	lnZile_Cal = Thisform.txtZile_Calendaristice.Value
+	lnProcentIndemn = Thisform.GetProcentCm()
+	lnProcentIndemn = Iif(Vartype(lnProcentIndemn) = "N", lnProcentIndemn, 0)
+	lnCuant_Indemn = Round(cm.Med_zi_bc * lnProcentIndemn, Thisform.NrZecimaleCuantumIndemn)
+	Select cm
+	Replace Cuant_Indemn With lnCuant_Indemn
+	Thisform.nProcentIndemnizatie = lnProcentIndemn * 100
+	Thisform.txtProcentIndemnizatie.Refresh()
+	Thisform.txtCuant_Indemn.Refresh()
+	lnSuma_Ind_Ang = Round(cm.Zile_Ind_Ang * lnCuant_Indemn, 0)
+	lnSuma_Ind_Bug = Round(cm.Zile_Ind_Bug * lnCuant_Indemn, 0)
+	lnSuma_Ind_Fas = Round(cm.Zile_Ind_Fas * lnCuant_Indemn, 0)
+	Thisform.txtSuma_Ind_Ang.Value = lnSuma_Ind_Ang
+	Thisform.txtSuma_Ind_Bug.Value = lnSuma_Ind_Bug
+	Thisform.txtSuma_Ind_Fas.Value = lnSuma_Ind_Fas
+	Thisform.txtSuma_Ind_Ang.Refresh()
+	Thisform.txtSuma_Ind_Bug.Refresh()
+	Thisform.txtSuma_Ind_Fas.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE selectie
+Parameters pcFiltru, pcTabela
+Local llSuccess, lcOldEngineBehavior
+llSuccess = DoDefault()
+
+If llSuccess
+	lcOldEngineBehavior = Set("EngineBehavior")
+	Set ENGINEBEHAVIOR 70
+	pcFiltru = Alltrim(pcFiltru)
+	pcTabela = Alltrim(pcTabela)
+	If Not Empty(pcFiltru)
+		If Upper(Left(pcFiltru, 5)) # 'WHERE'
+			pcFiltru = 'WHERE ' + pcFiltru
+		Endif
+	Endif
+
+	Select cma.id_cma, cma.marca, cma.Id,  cme.Nume, cme.bass, cme.faambp, cma.de_la, cma.pana_la, cma.xde_la, cma.xpana_la, cma.nrcertif, cma.datacertif, cma.Cod_Diag, ;
+			cma.luna, cma.seria, cma.numar, cma.iNrZile, cma.Zile_lc, cma.Initial, cma.serie_ini, cma.numar_ini, cma.Zile_Ini, cma.cod_indemn, ;
+			ind.coeficient, ind.itm_dsp As 'itm_dspe', ind.urgenta As 'urgentae', cma.itm_dsp As 'Itm_Dsp', cma.urgenta As 'Urgenta', cma.Baza_Calcul, cma.Zile_Baza_Calc, cma.med_zi_bc, ;
+			cma.cuant_indemn, cma.zi_lucrat, cma.tot_zi_lucr, cma.zile_ind_ang, cma.suma_ind_ang, cma.zile_ind_bug, cma.suma_ind_bug, cma.zile_ind_fas, cma.suma_ind_fas, ;
+			cma.CNP_Copil, cma.Loc_Pres, cma.cod_Urg, cma.Cod_Contag, cma.Me_nr, Min(ConfCm.Tip_Zile) As Tip_Zile, ;
+			cma.CmPns, cma.CmAmb, cma.CmSpital, cma.SecSpital, cma.ActRetZi1, cma.MotNuRtZi1 ;
+		From ConcMAng cma ;
+			Left Join ConcMed cme On cma.Id = cme.Id ;
+			Left Join Indemnizatii ind On cme.IndemnId = ind.iId ;
+			Left Join ConfCm On cme.Id = ConfCm.Id ;
+		&pcFiltru ;
+		Group By cma.id_cma ;
+		Order By cma.datacertif Desc ;
+		Into Cursor (pcTabela) Readwrite 
+	Set ENGINEBEHAVIOR &lcOldEngineBehavior
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE durata_cm
+Local llSuccess, ldData_S, ldData_E, lnZile_Cal, lnZile_luc
+llSuccess = DoDefault()
+
+Store 0 To lnZile_Cal, lnZile_luc
+If llSuccess
+	Select cm
+	If cm.Zile_baza_calc # 0
+		Replace Med_zi_bc With Round((cm.Baza_Calcul / cm.Zile_baza_calc), Thisform.NrZecimaleMedieBC)
+	Else
+		Replace Med_zi_bc With 0
+	Endif
+	If ((Not Empty(cm.De_La)) And (Not Empty(cm.Pana_la)) And (cm.De_La <= cm.Pana_la))
+		ldData_S = Max(dDataInceput, cm.De_La)
+		ldData_E = Min(dDataSfarsit, cm.Pana_la)
+		lnZile_Cal = (ldData_E - ldData_S) + 1
+		For i = 0 To lnZile_Cal - 1
+			If ZiLucratoare1(ldData_S + i)
+				lnZile_luc = lnZile_luc + 1
+			Endif
+		Endfor
+	Endif
+	Thisform.txtZile_Lucratoare.Value = lnZile_luc
+	Thisform.txtZile_Calendaristice.Value = lnZile_Cal
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE verificare_date
+Local llSuccess, lcMesaj_Err
+llSuccess = DoDefault()
+
+Store "" To lcMesaj_Err
+If llSuccess
+	If Empty(Alltrim(cm.Seria))
+		lcMesaj_Err = lcMesaj_Err + '  Trebuie sa introduceti seria concediului medical' + Chr(13)
+	Endif
+	If Empty(Alltrim(cm.Numar))
+		lcMesaj_Err = lcMesaj_Err + '  Trebuie sa introduceti numarul concediului medical' + Chr(13)
+	Endif
+	If Empty(Alltrim(cm.Nume))
+		lcMesaj_Err = lcMesaj_Err + '  Trebuie sa introduceti un concediu medical' + Chr(13)
+	Endif
+
+	If cm.De_la > cm.Pana_La
+		lcMesaj_Err = lcMesaj_Err + '  Perioada concediu incorecta' + Chr(13)
+	Endif
+	lcMesajeroareCNP = ""
+	lcMesajeroareCNP = Check_CNP(Alltrim(cm.CNP_Copil))
+	If Alltrim(ConcMed.UniqueId) = "CopilBolnav" And Not Empty(Alltrim(lcMesajeroareCNP))
+		lcMesaj_Err = lcMesaj_Err + '  CNP copil INCORECT la concediu ingrijire copil: ' + lcMesajeroareCNP + Chr(13)
+	Endif
+	If Alltrim(ConcMed.UniqueId) = "Urgenta" And Empty(Alltrim(cm.Cod_Urg))
+		lcMesaj_Err = lcMesaj_Err + '  Trebuie sa introduceti codul de urgenta medico-chirurgicala' + Chr(13)
+	Endif
+	If Alltrim(ConcMed.UniqueId) = "BoalaInfectoContagioasa" And Empty(Alltrim(cm.Cod_Contag))
+		lcMesaj_Err = lcMesaj_Err + '  Trebuie sa introduceti codul de boala infectocontagioasa grupa A' + Chr(13)
+	Endif
+Endif
+
+Return lcMesaj_Err
+ENDPROC
+PROCEDURE adaugare_cm
+Parameters pnId_cma
+Local llSuccess, lcMesaj_Err, ldData_S, ldData_E, ldData_SL, ldData_EL, lnLuni, llok
+llSuccess = DoDefault()
+
+Store "" To lcMesaj_Err
+Store 0 To lnLuni
+Store {} To ldData_S, ldData_E, ldData_SL, ldData_EL
+Store .F. To llok
+If llSuccess
+	Select ConcMAng
+	If cm.Initial = .T.
+		Append Blank
+		Replace Id_CMA With pnId_cma
+		Replace Marca With pnMarca
+		Replace Id With cm.Id
+		Replace De_La With cm.De_La
+		Replace Pana_la With cm.Pana_la
+		Replace Nr_certif With cm.Numar
+		Replace Data_Certif With cm.Data_Certif
+		Replace Media_Brut With cm.baza_Calcul
+		Replace iNrZile With cm.iNrZile
+		Replace iNrTotalZile With cm.Zile_Baza_calc
+		Replace Zile_lc With cm.Zile_lc
+		Replace Val_lc With cm.Val_lc
+	Else
+	Endif
+	Select CMAng_Exp
+	For i = 1 To lnLuni
+		ldData_SL = Ctod('01.' + Padl(Alltrim(Str(Month(Gomonth(cm.xDe_La, i - 1)))),2,'0') + '.' + Padl(Alltrim(Str(Year(Gomonth(cm.xDe_La, i - 1)))),2,'0'))
+		lcLuna = Padl(Alltrim(Str(Year(ldData_SL))),4,'0') + Padl(Alltrim(Str(Month(ldData_SL))),2,'0')
+		Append Blank
+		Replace Id_CMA With pnId_cma
+		Replace Luna With lcLuna
+		Replace Seria With cm.Seria
+		Replace Numar With cm.Numar
+		Replace Itm_DSP With cm.Itm_DSP
+		Replace Urgenta With cm.Urgenta
+		Replace Initial With cm.Initial
+		Replace Serie_Ini With cm.Serie_Ini
+		Replace Numar_Ini With cm.Numar_Ini
+		Replace Cod_indemn With cm.Cod_indemn
+		Replace baza_Calcul With cm.baza_Calcul
+		Replace Zile_Baza_calc With cm.Zile_Baza_calc
+		Replace Med_zi_bc With cm.Med_zi_bc
+		Replace Cuant_Indemn With cm.Cuant_Indemn
+		Replace Zi_Lucrat With cm.Zi_Lucrat
+		Replace Tot_zi_lucr With cm.Tot_zi_lucr
+		Replace Zile_Ind_Ang With cm.Zile_Ind_Ang
+		Replace Suma_Ind_Ang With cm.Suma_Ind_Ang
+		Replace Zile_Ind_Bug With cm.Zile_Ind_Bug
+		Replace Suma_Ind_Bug With cm.Suma_Ind_Bug
+		Replace Zile_Ind_Fas With cm.Zile_Ind_Fas
+		Replace Suma_Ind_Fas With cm.Suma_Ind_Fas
+	Endfor
+Endif
+
+Return lcMesaj_Err
+ENDPROC
+PROCEDURE modificare_cm
+Parameters pnId_cma
+Local llSuccess, lcMesaj_Err
+llSuccess = DoDefault()
+
+Store "" To lcMesaj_Err
+If llSuccess
+	Select ConcMAng
+	If cm.Initial = .T.
+		Locate For ((Id_CMA = pnId_cma))
+		If Found()
+			Replace Id With cm.Id
+			Replace De_La With cm.De_La
+			Replace Pana_la With cm.Pana_la
+			Replace NrCertif With Val(cm.Numar)
+			Replace DataCertif With cm.DataCertif
+			Replace MediaBrut With cm.baza_Calcul
+			Replace iNrTotalZile With cm.Zile_Baza_calc
+		Else
+			lcMesaj_Err = lcMesaj_Err + '    Eroare Interna: Nu gasesc pozitia in CONCANG.DBF' + Chr(13)
+		Endif
+	Else
+		Select CMAng_Exp
+		Locate For ((Alltrim(Seria) == Alltrim(cm.Serie_Ini)) And ;
+			(Alltrim(Numar) == Alltrim(cm.Numar_Ini)))
+		If Found()
+			Select ConcMAng
+			Locate For Id_CMA = CMAng_Exp.Id_CMA
+			If Found()
+				If Pana_la + 1 = cm.De_La
+					Replace Pana_la With cm.Pana_la
+				Else
+					lcMesaj_Err = lcMesaj_Err + '    Concediul medical initial incorect' + Chr(13)
+				Endif
+			Else
+				lcMesaj_Err = lcMesaj_Err + '    Eroare Interna: Nu gasesc pozitia concediului medical initial in CONCMANG.DBF' + Chr(13)
+			Endif
+		Else
+			lcMesaj_Err = lcMesaj_Err + '    Nu gasesc concediul medical initial' + Chr(13)
+		Endif
+	Endif
+	Select CMAng_Exp
+	lcLuna = Padl(Alltrim(Str(Year(dDataInceput))),4,'0') + Padl(Alltrim(Str(Month(dDataInceput))),2,'0')
+	Locate For ((Id_CMA == pnId_cma) And (Alltrim(Luna) == lcLuna))
+	If Found()
+		Replace Seria With cm.Seria
+		Replace Numar With cm.Numar
+		Replace Itm_DSP With cm.Itm_DSP
+		Replace Urgenta With cm.Urgenta
+		Replace Initial With cm.Initial
+		Replace Serie_Ini With cm.Serie_Ini
+		Replace Numar_Ini With cm.Numar_Ini
+		Replace Cod_indemn With cm.Cod_indemn
+		Replace baza_Calcul With cm.baza_Calcul
+		Replace Zile_Baza_calc With cm.Zile_Baza_calc
+		Replace Med_zi_bc With cm.Med_zi_bc
+		Replace Cuant_Indemn With cm.Cuant_Indemn
+	Else
+		lcMesaj_Err = lcMesaj_Err + '    Eroare Interna: Nu gasesc pozitia in CMANG_EXP.DBF' + Chr(13)
+	Endif
+Endif
+
+Return lcMesaj_Err
+ENDPROC
+PROCEDURE check_initial
+Local llSuccess, lcAlias, lcOldEngineBehavior
+llSuccess = DoDefault()
+
+If llSuccess
+	lcAlias = Alias()
+	lcOldEngineBehavior = Set("EngineBehavior")
+	Set ENGINEBEHAVIOR 70
+	m.Serie_Ini = ""
+	m.Numar_Ini = ""
+	m.Initial = .T.
+	m.Zile_Ini = 0
+	Select cma.*, Min(ConfCm.Tip_Zile) As Tip_Zile ;
+		From ConcMAng cma ;
+		Left Join ConfCm On cma.Id = ConfCm.Id ;
+		Where ((cma.Marca = pnMarca) And (cma.Pana_La <= cm.De_La) And (Alltrim(cma.Cod_Diag) == Alltrim(cm.Cod_Diag)) And (Not cma.Id_Cma = cm.Id_Cma)) ;
+		Group By cma.Id_Cma ;
+		Order By cma.Pana_La Desc ;
+		Into Cursor cConcMed Readwrite
+	Select cConcMed
+	Replace All Zile_lc With iNrZile For Alltrim(Tip_Zile) == "Calendaristice"
+	Go Top
+	If Reccount() > 0
+		Go Top
+		If cConcMed.Pana_La = cm.De_La - 1
+			m.Initial = .F.
+			Scan
+				m.Serie_Ini = Alltrim(cConcMed.Seria)
+				m.Numar_Ini = Alltrim(cConcMed.Numar)
+				Thisform.dDataCmInitial = cConcMed.DataCertif
+				m.Zile_Ini = m.Zile_Ini + cConcMed.Zile_lc
+				If cConcMed.Initial = .T.
+					Exit
+				Endif
+			Endscan
+		Endif
+	Endif
+	Set ENGINEBEHAVIOR &lcOldEngineBehavior
+	Select cm
+	Gather Fields Serie_Ini, Numar_Ini, Initial, Zile_Ini Memvar
+	If Used('cConcMed')
+		Use In cConcMed
+	Endif
+
+	Try
+		Select (lcAlias)
+	Catch
+	Endtry
+	Thisform.Refresh
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE check_zile_ini
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Select cm
+	If cm.Initial = .T.
+		Replace Zile_Ini With 0
+		Thisform.txtZile_Ini.Enabled = .F.
+	Else
+		Thisform.txtZile_Ini.Enabled = .T.
+	Endif
+	Thisform.txtZile_Ini.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE enable_disable_baza_zile_calcul
+Local llSuccess
+llSuccess = DoDefault()
+
+If cm.Initial = .T.
+	Thisform.txtBaza_Calcul.Enabled = .T.
+	Thisform.txtZile_Baza_Calc.Enabled = .T.
+Else
+	Thisform.txtBaza_Calcul.Enabled = .F.
+	Thisform.txtZile_Baza_Calc.Enabled = .F.
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getprocentcm
+Local lnNrZileCm, lnNrZileCmIni, lcCodIndemnizatie, lnProcentIndemn, lcFiltru, llFiltru, llProcentIndemnStandard, ldDataCm, ldDataCmInitial, llCmInitial
+DoDefault()
+
+Store "" To lcCodIndemnizatie
+Store 0 To lnNrZileCm, lnNrZileCmIni, lnZile_luc, lnProcentIndemn
+Store .T. To llProcentIndemnStandard, llFiltru, llCmInitial
+Store {} To ldDataCm, ldDataCmInitial
+
+lnNrZileCm = Thisform.txtZile_Calendaristice.Value
+lcCodIndemnizatie = cm.Cod_Indemn
+lcCodIndemnizatie = Iif(Vartype(lcCodIndemnizatie) = "C", Alltrim(lcCodIndemnizatie), "")
+llCmInitial = cm.Initial
+llCmInitial = Iif(Vartype(llCmInitial) = "L", llCmInitial, .T.)
+If Not llCmInitial
+	Try
+		lnNrZileCmIni = cm.Zile_Ini
+	Catch
+		lnNrZileCmIni = 0
+	Endtry
+Endif
+lnNrZileCm = lnNrZileCm + lnNrZileCmIni
+ldDataCmInitial = Thisform.dDataCmInitial
+ldDataCmInitial = Iif(Vartype(ldDataCmInitial) = "D", ldDataCmInitial, {})
+If Not llCmInitial And Empty(ldDataCmInitial)
+	ldDataCmInitial = GetDataCmInitial(cm.Serie_Ini, cm.Numar_Ini)
+	Thisform.dDataCmInitial = Iif(Vartype(ldDataCmInitial) = "D" And Not Empty(ldDataCmInitial), ldDataCmInitial, Thisform.dDataCmInitial)
+Endif
+ldDataCm = Iif(llCmInitial, cm.DataCertif, Thisform.dDataCmInitial)
+ldDataCm = Iif(Vartype(ldDataCm) = "D", ldDataCm, {})
+ldDataCm = Iif(Empty(ldDataCm), dDataInceput, ldDataCm)
+If ((lcCodIndemnizatie == "01") And (Between(ldDataCm, Date(2025, 8, 1), Date(2099, 12, 31))))
+	llProcentIndemnStandard = .F.
+	lcFiltru = Alltrim(Transform(Nvl(cm.Cod_Diag, "")))
+	If Not Empty(lcFiltru) And Not Empty(Thisform.cCodDiagnosticSandard)
+		llFiltru = .F.
+		lcFiltru = "llFiltru = Inlist(lcFiltru, " + Thisform.cCodDiagnosticSandard + ")"
+		Try
+			&lcFiltru
+		Catch
+		Endtry
+		If Not llFiltru
+			llProcentIndemnStandard = .T.
+		Endif
+	Endif
+Endif
+If llProcentIndemnStandard
+	Select ConfCm
+	Locate For Id = cm.Id And Between(cm.Zile_Ini, De_La, Pana_La)
+	lnProcentIndemn = Nvl(ConfCm.Procent, 0)
+Else
+	Do Case
+		Case Between(lnNrZileCm, 1, 7)
+			lnProcentIndemn = 0.55
+		Case Between(lnNrZileCm, 8, 14)
+			lnProcentIndemn = 0.65
+		Otherwise
+			lnProcentIndemn = 0.75
+	Endcase
+Endif
+
+Return lnProcentIndemn
+ENDPROC
+PROCEDURE checkmotivscutireneplatazi_listacmexcluse
+Local llSuccess, lcMesajErr, lcMesaj, lcCodIndemn, lcMotivNeretinereZi1Cm, lnI, lnEsteInLista, lcListaCmExcluse, lnListaCmExcluse, laListaCmExcluse
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcMesaj, lcCodIndemn, lcMotivNeretinereZi1Cm, lcListaCmExcluse
+Store 0 To lnI, lnEsteInLista, lnListaCmExcluse
+Dimension laListaCmExcluse[1]
+
+If llSuccess And Not Used("Cm")
+	llSuccess = .F.
+Endif
+If llSuccess
+	lcCodIndemn = Alltrim(Transform(Nvl(cm.Cod_Indemn, "")))
+	lcMotivNeretinereZi1Cm = Alltrim(Transform(Nvl(cm.MotNuRtZi1, "")))
+	If Empty(lcCodIndemn)
+		llSuccess = .F.
+	Endif
+	If llSuccess And Not Empty(lcMotivNeretinereZi1Cm)
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	If llSuccess And Empty(lcMotivNeretinereZi1Cm)
+		lcListaCmExcluse = Get_Setare_Id(158)
+		lcListaCmExcluse = Iif(Vartype(lcListaCmExcluse) = "C", Alltrim(lcListaCmExcluse), "")
+		If Not Empty(lcListaCmExcluse)
+			lnListaCmExcluse = Alines(laListaCmExcluse, lcListaCmExcluse, 1, ",")
+		Endif
+		If lnListaCmExcluse > 0
+			For lnI = 1 To lnListaCmExcluse
+				If lcCodIndemn == Alltrim(Transform(Nvl(laListaCmExcluse[lnI], "")))
+					lnEsteInLista = 1
+				Endif
+			Endfor
+		Endif
+		If lnEsteInLista = 1
+			lcMesaj = "Concediul medical selectat este in lista celor excluse de la retinerea primei zile a CM." + Chr(13) + Chr(13) + "Confirmati ???"
+			If Messagebox(lcMesaj, 4+32+256, _Screen.Caption + " - Confirmare...") = 6
+				lcMotivNeretinereZi1Cm = "CmExcluse"
+			Endif
+		Endif
+	Endif
+	If llSuccess And Empty(lcMotivNeretinereZi1Cm) And Inlist(lcCodIndemn, "12", "14")
+		lcMesaj = "Concediul medical selectat este in lista celor excluse de la retinerea primei zile a CM (programele nationale de sanatate)." + Chr(13) + Chr(13) + "Confirmati ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption + " - Confirmare...") = 6
+			lcMotivNeretinereZi1Cm = "CmBoalaPns"
+		Endif
+	Endif
+
+	If llSuccess And Not Empty(lcMotivNeretinereZi1Cm)
+		Select cm
+		Replace MotNuRtZi1 With "CmExcluse"
+		Thisform.cboMotivScutireNeplataZi1Cm.Refresh()
+	Endif
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE verificare_date_atentionari
+Local llSuccess, lcMesajErr, lcMesajAfis
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcMesajAfis
+If llSuccess
+	If Int(Val(Alltrim(Transform(Nvl(cm.CmAmb, 0))))) = 1 And Int(Val(Alltrim(Transform(Nvl(cm.CmSpital, 0))))) = 1
+		llSuccess = .F.
+		lcMesajErr = lcMesajErr + Chr(13) + "  - CM este acordat in sistem Ambulatoriu DAR si pacientul are internmare in spital"
+	Endif
+	If Inlist(Int(Val(Alltrim(Transform(Nvl(cm.Loc_Pres, 0))))), 1, 3) And Int(Val(Alltrim(Transform(Nvl(cm.CmAmb, 0))))) = 0
+		llSuccess = .F.
+		lcMesajErr = lcMesajErr + Chr(13) + "  - Locul de prescreiere este " + Lower(Alltrim(Transform(Nvl(Thisform.cboLoc_Pres.DisplayValue, "")))) + " si nu este selectata optiunea <Ambulator>"
+	Endif
+	If Inlist(Int(Val(Alltrim(Transform(Nvl(cm.Loc_Pres, 0))))), 1, 3) And Int(Val(Alltrim(Transform(Nvl(cm.CmSpital, 0))))) = 1
+		llSuccess = .F.
+		lcMesajErr = lcMesajErr + Chr(13) + "  - Locul de prescreiere este " + Lower(Alltrim(Transform(Nvl(Thisform.cboLoc_Pres.DisplayValue, "")))) + " si este selectata optiunea de <Internare>"
+	Endif
+	If Int(Val(Alltrim(Transform(Nvl(cm.Loc_Pres, 0))))) = 2 And Int(Val(Alltrim(Transform(Nvl(cm.CmAmb, 0))))) = 1
+		llSuccess = .F.
+		lcMesajErr = lcMesajErr + Chr(13) + "  - Locul de prescreiere este " + Lower(Alltrim(Transform(Nvl(Thisform.cboLoc_Pres.DisplayValue, "")))) + " si este selectata optiunea <Ambulator>"
+	Endif
+
+	If Not llSuccess
+		lcMesajAfis = "Sunt atentionari la validarea datelor !!!" + Chr(13) + Chr(13) + lcMesajErr + Chr(13) + Chr(13) + "Continuati cu datele introduse ???"
+		If Messagebox(lcMesajAfis, 4+32+256, _Screen.Caption + " - Atentie...") = 6
+			llSuccess = .T.
+		Endif
+	Endif
+Endif
+
+If llSuccess
+	lcMesajErr = ""
+Endif
+
+Return lcMesajErr
+ENDPROC
+PROCEDURE Init
+Parameters Optiune, Baza_de_calcul, Zile_Baza_de_Calcul
+Public pcOptiune, pnZile_Lucratoare, pnZile_Lucrate, pnMarca
+Public pnBaza_de_Calcul, pnZile_Baza_de_Calcul, lcLuna
+Local llSuccess, lcFiltru, lnSumaMax, lnProcentCm
+llSuccess = DoDefault()
+
+Store "" To lcFiltru
+Store 0 To lnSumaMax, lnProcentCm
+If llSuccess
+	pnZile_Lucratoare = fp.ZileLucrat
+	pnZile_Lucrate = fp.Orelucrate
+	pnBaza_de_Calcul = Baza_de_calcul
+	pnZile_Baza_de_Calcul = Zile_Baza_de_Calcul
+	pnMarca = fp.Marca
+	pcOptiune = Optiune
+	Thisform.Baza_Calcul_Valoare_Cm_Curent = Baza_de_calcul
+	Thisform.Baza_Calcul_Zile_Cm_Curent = Zile_Baza_de_Calcul
+	Thisform.Baza_Calcul_Valoare_Cm_Initial = 0
+	Thisform.Baza_Calcul_Zile_Cm_Initial = 0
+
+	Thisform.LuniBazaCalculCM = oApp.LuniCalculBazaCM
+
+	lnSumaMax = ParLun.SalMin * 12 * 6
+	If pnBaza_de_Calcul > lnSumaMax
+		pnBaza_de_Calcul = lnSumaMax
+	Endif
+
+	If pcOptiune > 0
+		Thisform.Caption = 'Modificare Date Concediu Medical ...'
+	Else
+		Thisform.Caption = 'Adaugare Concediu Medical ...'
+	Endif
+	lcLuna = Padl(Alltrim(Str(Year(dDataInceput))),4,'0') + Padl(Alltrim(Str(Month(dDataInceput))),2,'0')
+	lcFiltru = '((cma.id_cma = ' + Alltrim(Str(pcOptiune)) + ') AND (cma.luna = "' + lcLuna + '"))'
+	Thisform.Selectie (lcFiltru, 'cm')
+	Select cm
+	Go Top
+	If pcOptiune = 0
+		Select Indemnizatii
+		Go Top
+		Select ConcMed
+		Go Top
+		Select cm
+		Delete All
+		Append Blank
+		Replace Initial With .T.
+		Replace Cod_Indemn With Indemnizatii.Cod_Indemn
+		Replace DataCertif With dDataInceput
+		Replace De_La With dDataInceput
+		Replace Pana_La With dDataInceput
+		Replace Zi_Lucrat With pnZile_Lucratoare
+		Replace Tot_zi_lucr With pnZile_Lucrate
+		Replace Baza_Calcul With pnBaza_de_Calcul
+		Replace Zile_baza_calc With pnZile_Baza_de_Calcul
+		Replace Loc_Pres With 1
+		Replace Nume With Alltrim(ConcMed.Nume)
+		Replace CmPns With 0, CmAmb With 0, CmSpital With 0, SecSpital With ""
+	Else
+		Select ConcMed
+		Locate For Id = cm.Id
+		If Not Found()
+			Go Top
+		Endif
+		Select Indemnizatii
+		Go Top
+		Locate For Alltrim(Cod_Indemn) = Alltrim(cm.Cod_Indemn)
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.Durata_CM ()
+	Endif
+	Thisform.Check_Zile_Ini()
+	If Empty(Thisform.text1.Value)
+		Thisform.text1.Value=dDataInceput
+	Endif
+	If Empty(Thisform.text2.Value)
+		Thisform.text2.Value=ddatasfarsit
+	Endif
+	Thisform.cmbNume.InteractiveChange()
+	Thisform.Enable_Disable_Baza_Zile_Calcul()
+	ThisForm.cboMotivScutireNeplataZi1Cm.RowSource = "Alltrim(" + ThisForm.cAlias_MotiveNeretinereZiCm + ".Denumire), UniqueId"
+	
+	ThisForm.cboCmSpital.LostFocus()
+	Thisform.Refresh()
+Endif
+If llSuccess
+	lnProcentCm = Thisform.GetProcentCm()
+	lnProcentCm = Iif(Vartype(lnProcentCm) = "N", lnProcentCm, 0)
+	Thisform.nProcentIndemnizatie = lnProcentCm * 100
+	Thisform.txtProcentIndemnizatie.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess, ldDataS_NeplataZi1, ldDataE_NeplataZi1
+llSuccess = DoDefault()
+
+Store {} To ldDataS_NeplataZi1, ldDataE_NeplataZi1
+
+Thisform.cAlias_MotiveNeretinereZiCm = "crsMotiveNeretinereZi1Cm"
+Thisform.nActivNeplataPrimaZiCm = 0
+
+If Not Used('Indemnizatii')
+	Use Indemnizatii In 0 Shared
+Endif
+If Not Used('ConcMed')
+	Use ConcMed In 0 Shared
+Endif
+Select ConcMed
+Set Order To Ordine
+If Not Used('ConcMAng')
+	Use ConcMAng In 0 Shared
+Endif
+If Not Used('ParLun')
+	Use ParLun In 0 Shared
+Endif
+If Not Used("ConfCm")
+	Use ConfCm In 0 Shared
+Endif
+If llSuccess
+	llSuccess = llSuccess And GetListaMotiveNeplataZi1ConcMed(Thisform.cAlias_MotiveNeretinereZiCm, 1, "Nu este cazul...")
+Endif
+
+Thisform.NrZecimaleMedieBC = 2
+Thisform.NrZecimaleCuantumIndemn = 2
+Thisform.dDataCmInitial = {}
+Thisform.cCodDiagnosticSandard = ""
+Thisform.nProcentIndemnizatie = 0
+
+ldDataS_NeplataZi1 = Get_Setare_Id(156)
+ldDataS_NeplataZi1 = Iif(Vartype(ldDataS_NeplataZi1) = "C", Alltrim(ldDataS_NeplataZi1), "")
+ldDataS_NeplataZi1 = ldDataS_NeplataZi1 + Iif(Empty(ldDataS_NeplataZi1), "", "T00:00:00")
+Try
+	ldDataS_NeplataZi1 = Ttod(Ctot(ldDataS_NeplataZi1))
+Catch
+Endtry
+ldDataS_NeplataZi1 = Iif(Vartype(ldDataS_NeplataZi1) = "D", ldDataS_NeplataZi1, {})
+ldDataE_NeplataZi1 = Get_Setare_Id(157)
+ldDataE_NeplataZi1 = Iif(Vartype(ldDataE_NeplataZi1) = "C", Alltrim(ldDataE_NeplataZi1), "")
+ldDataE_NeplataZi1 = ldDataE_NeplataZi1 + Iif(Empty(ldDataE_NeplataZi1), "", "T00:00:00")
+Try
+	ldDataE_NeplataZi1 = Ttod(Ctot(ldDataE_NeplataZi1))
+Catch
+Endtry
+ldDataE_NeplataZi1 = Iif(Vartype(ldDataE_NeplataZi1) = "D", ldDataE_NeplataZi1, {})
+If Not Empty(ldDataS_NeplataZi1) And Not Empty(ldDataE_NeplataZi1) And Between(Left(Dtos(dDataInceput), 6), Left(Dtos(ldDataS_NeplataZi1), 6), Left(Dtos(ldDataE_NeplataZi1), 6))
+	Thisform.nActivNeplataPrimaZiCm = 1
+Endif
+If llSuccess And Thisform.nActivNeplataPrimaZiCm = 0 And Used(Thisform.cAlias_MotiveNeretinereZiCm)
+	Select (Thisform.cAlias_MotiveNeretinereZiCm)
+	Delete From (Thisform.cAlias_MotiveNeretinereZiCm) Where Not Empty(Alltrim(UniqueId))
+	Go Top
+Endif
+
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("cm")
+Release pcOptiune, pnZile_Lucratoare, pnZile_Lucrate, pnMarca
+Release pnBaza_de_Calcul, pnZile_Baza_de_Calcul, lcLuna
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.txtNumar  [text]
+  props: ControlSource = "cm.Numar" | InputMask = "9999999999" | Name = "txtNumar"
+
+=== frmFp_cm.Eticheta1  [eticheta]
+  props: Caption = "Numar" | Name = "Eticheta1"
+
+=== frmFp_cm.Eticheta2  [eticheta]
+  props: Caption = "Data Eliberarii" | Name = "Eticheta2"
+
+=== frmFp_cm.Eticheta11  [eticheta]
+  props: Caption = "Tip Concediu" | Name = "Eticheta11"
+
+=== frmFp_cm.txtData_elib  [text]
+  props: ControlSource = "cm.DataCertif" | Name = "txtData_elib"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Calcule()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.cmdSalvare  [buton]
+  props: Caption = "Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnId_cma, lcLuna, lnNrLuni, ldData, lnPozitie, lcOldFiltru
+llSuccess = DoDefault()
+
+Store '' To lcMesajErr, lcLuna, lcOldFiltru
+Store 0 To lnId_cma, lnNrLuni, lnPozitie
+Store {} To ldData
+If llSuccess
+	lcMesajErr = Thisform.Verificare_Date()
+	If Not Empty(lcMesajErr)
+		llSuccess = .f.
+		lcMesajErr = "Sunt erori de definire a concediului medical !!!" + Chr(13) + lcMesajErr + Chr(13) + Chr(13) + "Corectati !!!"
+	Endif
+Endif
+If llSuccess
+	lcMesajErr = Thisform.Verificare_Date_Atentionari()
+	If Not Empty(lcMesajErr)
+		llSuccess = .f.
+		lcMesajErr = ""
+		*lcMesajErr = "Sunt erori de definire a concediului medical !!!" + Chr(13) + lcMesajErr + Chr(13) + Chr(13) + "Corectati !!!"
+	Endif
+Endif
+
+If llSuccess
+	lcLuna = Left(Dtos(cm.Pana_la), 6)
+	Select * From ConcMAng Where ((Id_cma = cm.Id_cma) And Alltrim(Luna) > Alltrim(cm.Luna)) Into Cursor cStergere
+	Select ConcMAng
+	lcOldFiltru = Filter()
+	Set Filter To
+	lnPozitie = Recno()
+	Select cStergere
+	If Reccount() > 0
+		Select cStergere
+		Go Top
+		Scan
+			Select ConcMAng
+			Go Top
+			Locate For ((Id_cma = cStergere.Id_cma) And (Alltrim(Luna) == Alltrim(cStergere.Luna)))
+			If Found()
+				Delete
+			Endif
+			Select cStergere
+		Endscan
+	Endif
+	If Used('cStergere')
+		Use In cStergere
+	Endif
+	Select ConcMAng
+	If lnPozitie <= Reccount()
+		Go lnPozitie
+	Else
+		Go Bottom
+	Endif
+	Set Filter To &lcOldFiltru
+	lnId_cma = 0
+	Use In Select("cTemp")
+	Select Max(Id_cma) As Max_Id From ConcMAng Into Cursor cTemp
+	If Used("cTemp")
+		lnId_cma = Int(Val(Alltrim(Transform(Nvl(cTemp.Max_Id, 0)))))
+	Endif
+	Use In Select("cTemp")
+	lnId_cma = lnId_cma + 1
+	Select cm
+	Scatter Memvar
+	m.De_La = Date(Year(m.De_La), Month(m.De_La), 1)
+	m.Pana_la = Gomonth(Date(Year(m.Pana_la), Month(m.Pana_la), 1), 1) - 1
+
+	lnNrLuni = 0
+	Do While Gomonth(m.De_La, lnNrLuni) <= m.Pana_la
+		lnNrLuni = lnNrLuni + 1
+	Enddo
+	If pcOptiune > 0			&&	Modificare
+		Select ConcMAng
+		lnId_cma = ConcMAng.Id_cma
+		Delete All For ((Id_cma = cm.Id_cma) And (Val(Luna) >= Val(lcLuna)))
+	Endif
+	Select cm
+	Scatter Memvar
+	m.Marca = fp.Marca
+	m.Id_cma = lnId_cma
+	m.ProcIndemn = ThisForm.nProcentIndemnizatie
+	m.SecSpital = Alltrim(Iif(m.CmSpital = 0, "", m.SecSpital))
+	Select ConcMAng
+	For i = 0 To lnNrLuni - 1
+		ldData = Gomonth(m.xDe_La, i)
+		m.Luna = Padl(Alltrim(Str(Year(ldData))),4,'0') + Padl(Alltrim(Str(Month(ldData))),2,'0')
+		m.Nume_CM = Alltrim(cm.Nume)
+		m.NrCertif = Alltrim(cm.Seria) + ' ' + Alltrim(cm.Numar)
+		m.iNrTotalZile = cm.Zile_Baza_Calc
+		m.MediaBrut = cm.Baza_Calcul
+		m.iNrZile = Thisform.txtZile_Calendaristice.Value
+		m.Zile_lc = Thisform.txtZile_Lucratoare.Value
+		llAdaug = .T.
+		If pcOptiune > 0
+			If ldData >= dDataInceput
+				llAdaug = .T.
+			Else
+				llAdaug = .F.
+			Endif
+		Else
+			llAdaug = .T.
+		Endif
+		If llAdaug = .T.
+			lnId_cma = 0
+			Use In Select("cTemp")
+			Select Max(Id_cma) As Max_Id From ConcMAng Into Cursor cTemp
+			If Used("cTemp")
+				lnId_cma = Int(Val(Alltrim(Transform(Nvl(cTemp.Max_Id, 0)))))
+			Endif
+			Use In Select("cTemp")
+			m.Id_cma = lnId_cma + 1
+			Select ConcMAng
+			Append Blank
+			Gather Memvar
+		Endif
+	Endfor
+	Thisform.Release()
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 16, 'ATENTIE ...')
+Endif
+
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.cmdRenuntare  [buton]
+  props: Caption = "Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.txtSeria  [text]
+  props: ControlSource = "cm.Seria" | Name = "txtSeria"
+
+=== frmFp_cm.Eticheta3  [eticheta]
+  props: Caption = "Serie" | Name = "Eticheta3"
+
+=== frmFp_cm.cmbCod_Indemn  [combo]
+  props: RowSourceType = 2 | RowSource = "indemnizatii.cod_indemn,coeficient" | ControlSource = "cm.cod_indemn" | Name = "cmbCod_Indemn"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Select Indemnizatii
+	Thisform.chkItm_Dsp.Enabled = Indemnizatii.Itm_Dsp
+	Thisform.chkUrgenta.Enabled = Indemnizatii.Urgenta
+	Select cm
+	Replace Coeficient With Indemnizatii.Coeficient
+	Thisform.Calcule()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.chkItm_Dsp  [bife]
+  props: Caption = "ITM / DSP" | ControlSource = "cm.itm_dsp" | Name = "chkItm_Dsp"
+
+=== frmFp_cm.chkUrgenta  [bife]
+  props: Caption = "Urgenta" | ControlSource = "cm.Urgenta" | Name = "chkUrgenta"
+
+=== frmFp_cm.chkInitial  [bife]
+  props: Caption = "Initial" | ControlSource = "cm.Initial" | Name = "chkInitial"
+PROCEDURE Valid
+Local llSuccess, lcFiltru, lcAlias, lnNumar
+llSuccess = DoDefault()
+
+STORE "" TO lcFiltru, lcAlias
+STORE 0 TO lnNumar
+If llSuccess
+	If This.Value = .F.		&&	CM in continuare
+		lcAlias = Alias()
+		Select ConcMAng
+		lcFiltru = Filter()
+		Set Filter To
+		Set Filter To ((Marca = pnMarca) And (Pana_la = cm.De_la - 1))
+		Count To lnNumar
+		If lnNumar > 0
+			Go Top
+			If Not Eof()
+				If Empty(Alltrim(Seria))
+					lcSeriaIni = Upper(Alltrim(Inputbox('Serie', 'Seria Initiala')))
+					Replace Seria With lcSeriaIni
+				Endif
+				If Empty(Alltrim(Numar))
+					lcNumarIni = Inputbox('Numar', 'Numar Initial')
+					Replace Numar With lcNumarIni
+				Endif
+			Endif
+		Endif
+		Set Filter To &lcFiltru
+		If Not Empty(lcAlias)
+			Select &lcAlias
+		Endif
+		lcFiltru = '((cma.Marca = ' + Alltrim(Str(pnMarca)) + ') AND (cma.Pana_La = CTOD("' + Dtoc(cm.De_la - 1) + '")))'
+		Thisform.Selectie (lcFiltru, 'cTempCM')
+		Select cTempCM
+		Replace All Zile_Lc With iNrZile For Alltrim(Tip_Zile) == "Calendaristice"
+		Go Top
+		Thisform.Baza_calcul_valoare_cm_initial = Nvl(cTempCM.Baza_Calcul, 0)
+		Thisform.Baza_calcul_zile_cm_initial = Nvl(cTempCM.Zile_Baza_Calc, 0)
+		lnNrInreg = Reccount()
+		If ((lnNrInreg = 0) And Not ((Month(dDataInceput) = 1) And (Year(dDataInceput) = 2008)))
+			txtMesaj = 'Nu a fost gasit nici un concediu medical care sa aibe data de sfarsit ' + DTOC(cm.De_la - 1)
+			Messagebox(txtMesaj, 16, 'ATENTIE ...')
+			Select cm
+			Replace Serie_Ini With ''
+			Replace Numar_Ini With ''
+			This.Value = .T.
+		Else
+			Select cm
+			If Not Eof()
+				Replace Serie_Ini With cTempCM.Seria
+				Replace Numar_Ini With cTempCM.Numar
+				Thisform.txtZile_Calendaristice.Value = cTempCM.Zile_Lc
+			Else
+				Replace Serie_Ini With ""
+				Replace Numar_Ini With ""
+				Thisform.txtZile_Calendaristice.Value = 0
+			Endif
+		Endif
+		If Used('cTempCM')
+			Use In cTempCM
+		Endif
+	Else
+		Select cm
+		Replace Serie_Ini With ''
+		Replace Numar_Ini With ''
+		Thisform.Baza_calcul_valoare_cm_initial = 0
+		Thisform.Baza_calcul_zile_cm_initial = 0
+	Endif
+	If This.Value = .F.
+		Thisform.Check_Initial()
+	Endif
+	Thisform.Check_Zile_Ini()
+	If cm.Initial = .T.
+		Replace Zile_Ini With 0, Baza_Calcul With Thisform.Baza_calcul_valoare_cm_curent, Zile_Baza_Calc With Thisform.Baza_calcul_zile_cm_curent
+	Else
+		Replace Baza_Calcul With Thisform.Baza_calcul_valoare_cm_initial, Zile_Baza_Calc With Thisform.Baza_calcul_zile_cm_initial
+	Endif
+	Thisform.Refresh()
+	Thisform.Enable_Disable_Baza_Zile_Calcul()
+	Thisform.Calcule()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.txtNumar_Ini  [text]
+  props: ControlSource = "cm.Numar_Ini" | Name = "txtNumar_Ini"
+
+=== frmFp_cm.Eticheta12  [eticheta]
+  props: Caption = "Numar" | Name = "Eticheta12"
+
+=== frmFp_cm.txtSerie_Ini  [text]
+  props: ControlSource = "cm.Serie_Ini" | Name = "txtSerie_Ini"
+
+=== frmFp_cm.Eticheta13  [eticheta]
+  props: Caption = "Serie" | Name = "Eticheta13"
+
+=== frmFp_cm.txtbaza_Calcul  [text]
+  props: ControlSource = "cm.Baza_Calcul" | InputMask = "999,999,999,999" | Name = "txtbaza_Calcul"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Calcule()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== frmFp_cm.Eticheta14  [eticheta]
+  props: Caption = "Baza de Calcul" | Name = "Eticheta14"
+
+=== frmFp_cm.txtZile_Baza_Calc  [text]
+  props: ControlSource = "cm.Zile_Baza_Calc" | InputMask = "999" | Name = "txtZile_Baza_Calc"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Calcule()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.Eticheta4  [eticheta]
+  props: Caption = "Nr. Zile Baza Calcul" | Name = "Eticheta4"
+
+=== frmFp_cm.txtMed_Zi_Bc  [text]
+  props: ControlSource = "cm.Med_Zi_bc" | InputMask = "999,999,999.9999" | Name = "txtMed_Zi_Bc"
+
+=== frmFp_cm.Eticheta5  [eticheta]
+  props: Caption = "Media Zilnica" | Name = "Eticheta5"
+
+=== frmFp_cm.txtCoeficient  [text]
+  props: ControlSource = "cm.Coeficient" | InputMask = "99.99" | Name = "txtCoeficient"
+
+=== frmFp_cm.Eticheta6  [eticheta]
+  props: Caption = "Coeficient Calcul" | Name = "Eticheta6"
+
+=== frmFp_cm.txtCuant_Indemn  [text]
+  props: ControlSource = "cm.Cuant_Indemn" | InputMask = "999,999,999.9999" | Name = "txtCuant_Indemn"
+
+=== frmFp_cm.Eticheta7  [eticheta]
+  props: Caption = "Cuantum indemnizatie" | Name = "Eticheta7"
+
+=== frmFp_cm.txtZile_Lucrat  [text]
+  props: ControlSource = "cm.Zi_Lucrat" | InputMask = "99" | Name = "txtZile_Lucrat"
+
+=== frmFp_cm.Eticheta9  [eticheta]
+  props: Caption = "Lucratoare" | Name = "Eticheta9"
+
+=== frmFp_cm.txtTot_zi_lucr  [text]
+  props: ControlSource = "cm.Tot_zi_lucr" | InputMask = "99" | Name = "txtTot_zi_lucr"
+
+=== frmFp_cm.Eticheta15  [eticheta]
+  props: Caption = "Lucrate" | Name = "Eticheta15"
+
+=== frmFp_cm.Eticheta8  [eticheta]
+  props: Caption = "Cod Indemnizatie" | Name = "Eticheta8"
+
+=== frmFp_cm.Eticheta10  [eticheta]
+  props: Caption = "Indemnizatie Angajator" | Name = "Eticheta10"
+
+=== frmFp_cm.txtZile_Ind_Ang  [text]
+  props: ControlSource = "cm.Zile_Ind_Ang" | InputMask = "99" | Name = "txtZile_Ind_Ang"
+
+=== frmFp_cm.Eticheta16  [eticheta]
+  props: Caption = "Nr. Zile" | Name = "Eticheta16"
+
+=== frmFp_cm.Eticheta17  [eticheta]
+  props: Caption = "Suma" | Name = "Eticheta17"
+
+=== frmFp_cm.txtSuma_Ind_Ang  [text]
+  props: ControlSource = "cm.Suma_Ind_Ang" | InputMask = "999,999,999,999" | Name = "txtSuma_Ind_Ang"
+
+=== frmFp_cm.Eticheta18  [eticheta]
+  props: Caption = "Indemnizatie BASS" | Name = "Eticheta18"
+
+=== frmFp_cm.txtZile_Ind_Bug  [text]
+  props: ControlSource = "cm.Zile_Ind_Bug" | InputMask = "99" | Name = "txtZile_Ind_Bug"
+
+=== frmFp_cm.txtSuma_Ind_Bug  [text]
+  props: ControlSource = "cm.Suma_Ind_Bug" | InputMask = "999,999,999,999" | Name = "txtSuma_Ind_Bug"
+
+=== frmFp_cm.Eticheta19  [eticheta]
+  props: Caption = "Indemnizatie FAAMBP" | Name = "Eticheta19"
+
+=== frmFp_cm.txtZile_Ind_Fas  [text]
+  props: ControlSource = "cm.Zile_Ind_Fas" | InputMask = "99" | Name = "txtZile_Ind_Fas"
+
+=== frmFp_cm.txtSuma_Ind_Fas  [text]
+  props: ControlSource = "cm.Suma_Ind_Fas" | InputMask = "999,999,999,999" | Name = "txtSuma_Ind_Fas"
+
+=== frmFp_cm.cmbNume  [combo]
+  props: ColumnCount = 3 | RowSourceType = 2 | RowSource = "ConcMed.Nume,Cod_Indemn,Id" | ControlSource = "cm.Nume" | Name = "cmbNume"
+PROCEDURE InteractiveChange
+Local llSuccess, lnIndemnizatieId
+llSuccess = DoDefault()
+
+Store 0 To lnIndemnizatieId
+If llSuccess
+	Select ConcMed
+	If Eof() Or Bof()
+		Go Top
+	Endif
+	lcUniqueId = Alltrim(ConcMed.UniqueId)
+	lnIndemnizatieId = Nvl(ConcMed.IndemnId, 0)
+	Select Indemnizatii
+	*Locate For Alltrim(Cod_Indemn) == Alltrim(ConcMed.Cod_Indemn)
+	Locate For iId = lnIndemnizatieId
+	Thisform.cmbCod_Indemn.Value = ConcMed.Cod_Indemn
+	Select cm
+	Replace Id With ConcMed.Id
+	Replace Nume With ConcMed.Nume
+	Replace Bass With ConcMed.Bass
+	Replace Faambp With ConcMed.Faambp
+	Thisform.cmbCod_Indemn.Valid
+	Thisform.txtCodDiagnosticUrgenta.Enabled = .F.
+	Thisform.txtCodDiagnosticContagioase.Enabled = .F.
+	Thisform.txtCNP_Copil.Enabled = .F.
+	Do Case
+		Case Occurs("CopilBolnav", lcUniqueId) > 0
+			Thisform.txtCNP_Copil.Enabled = .T.
+			Thisform.txtCodDiagnosticUrgenta.Value = ""
+			Thisform.txtCodDiagnosticContagioase.Value = ""
+		Case Occurs("Urgenta", lcUniqueId) > 0
+			Thisform.txtCNP_Copil.Value = ""
+			Thisform.txtCodDiagnosticUrgenta.Enabled = .T.
+			Thisform.txtCodDiagnosticContagioase.Value = ""
+		Case Occurs("BoalaInfectoContagioasa", lcUniqueId) > 0
+			Thisform.txtCNP_Copil.Value = ""
+			Thisform.txtCodDiagnosticContagioase.Enabled = .T.
+			Thisform.txtCodDiagnosticUrgenta.Value = ""
+		Otherwise
+			Thisform.txtCNP_Copil.Value = ""
+			Thisform.txtCodDiagnosticUrgenta.Value = ""
+			Thisform.txtCodDiagnosticContagioase.Value = ""
+	Endcase
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	If ConcMed.Luni_BC # Thisform.LuniBazaCalculCM
+		lcRezultat = FisPers.BazaCalculCM (fp.Marca, dDataInceput, ConcMed.Luni_BC)
+		lnVirgula = At(',', lcRezultat)
+		lnBazaCalcul = Val(Left(lcRezultat, lnVirgula - 1))
+		lnZileCalcul = Val(Right(lcRezultat, Len(lcRezultat) - lnVirgula))
+		Thisform.LuniBazaCalculCM = ConcMed.Luni_BC
+		Select cm
+		Replace Baza_Calcul With lnBazaCalcul, Zile_Baza_Calc With lnZileCalcul
+		Thisform.Calcule()
+		Thisform.Refresh()
+	Endif
+	ThisForm.CheckMotivScutireNeplataZi_ListaCmExcluse()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.Eticheta20  [eticheta]
+  props: Caption = "Concediu Medical" | Name = "Eticheta20"
+
+=== frmFp_cm.Eticheta21  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta21"
+
+=== frmFp_cm.txtDe_La  [text]
+  props: ControlSource = "cm.De_La" | Name = "txtDe_La"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Calcule()
+	Thisform.chkInitial.Valid()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.txtPana_La  [text]
+  props: ControlSource = "cm.Pana_La" | Name = "txtPana_La"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Calcule()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== frmFp_cm.Eticheta22  [eticheta]
+  props: Caption = "Nr. Zile CM (luna curenta)" | Name = "Eticheta22"
+
+=== frmFp_cm.Eticheta23  [eticheta]
+  props: Caption = "Calendaristice" | Name = "Eticheta23"
+
+=== frmFp_cm.Eticheta24  [eticheta]
+  props: Caption = "Lucratoare" | Name = "Eticheta24"
+
+=== frmFp_cm.txtZile_calendaristice  [text]
+  props: ControlSource = "" | InputMask = "99" | Name = "txtZile_calendaristice"
+
+=== frmFp_cm.txtZile_Lucratoare  [text]
+  props: ControlSource = "" | InputMask = "99" | Name = "txtZile_Lucratoare"
+
+=== frmFp_cm.txtCod_Diag  [text]
+  props: ControlSource = "cm.Cod_Diag" | Name = "txtCod_Diag"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Check_Initial()
+	Thisform.Check_Zile_Ini()
+	Thisform.Refresh()
+	Thisform.chkInitial.Valid()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.Eticheta25  [eticheta]
+  props: Caption = "Cod Diagnostic" | Name = "Eticheta25"
+
+=== frmFp_cm.Eticheta26  [eticheta]
+  props: Caption = "CM Initial" | Name = "Eticheta26"
+
+=== frmFp_cm.txtZile_Ini  [text]
+  props: ControlSource = "cm.Zile_Ini" | Name = "txtZile_Ini"
+PROCEDURE KeyPress
+Lparameters nKeyCode, nShiftAltCtrl
+Local llSuccess
+llSuccess = DoDefault(nKeyCode, nShiftAltCtrl)
+
+If llSuccess
+	If nKeyCode = -3
+		This.RightClick()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE RightClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	lnZile = Alltrim(Str(This.Value))
+	lnZile = Inputbox("Numarul de zile anterioare concediului medical", "Zile anterioare concediului medical", lnZile)
+	This.Value = Val(lnZile)
+	This.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.Eticheta27  [eticheta]
+  props: Caption = "Nr. Zile" | Name = "Eticheta27"
+
+=== frmFp_cm.Text1  [text]
+  props: ControlSource = "cm.xDe_La" | Name = "Text1"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Calcule()
+	Thisform.chkInitial.Valid()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== frmFp_cm.Text2  [text]
+  props: ControlSource = "cm.xPana_La" | Name = "Text2"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Calcule()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.Eticheta28  [eticheta]
+  props: Caption = "Luna calcul" | Name = "Eticheta28"
+
+=== frmFp_cm.txtCodDiagnosticUrgenta  [text]
+  props: ControlSource = "cm.Cod_Urg" | Name = "txtCodDiagnosticUrgenta"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Check_Initial
+	Thisform.Check_Zile_Ini()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.Eticheta29  [eticheta]
+  props: Caption = "Cod Diagnostic Urgenta" | Name = "Eticheta29"
+
+=== frmFp_cm.txtCodDiagnosticContagioase  [text]
+  props: ControlSource = "cm.Cod_Contag" | Name = "txtCodDiagnosticContagioase"
+PROCEDURE Valid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Check_Initial
+	Thisform.Check_Zile_Ini()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.Eticheta30  [eticheta]
+  props: Caption = "Cod Diagnostic Contagioase" | Name = "Eticheta30"
+
+=== frmFp_cm.cboLoc_Pres  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(Concmed_LocPrescriere.Descriere),iId" | Value = 0 | ControlSource = "cm.Loc_Pres" | Name = "cboLoc_Pres"
+
+=== frmFp_cm.Eticheta31  [eticheta]
+  props: Caption = "Loc prescriere" | Name = "Eticheta31"
+
+=== frmFp_cm.txtCNP_Copil  [text]
+  props: ControlSource = "cm.CNP_Copil" | Name = "txtCNP_Copil"
+
+=== frmFp_cm.Eticheta32  [eticheta]
+  props: Caption = "CNP Copil" | Name = "Eticheta32"
+
+=== frmFp_cm.txtMe_Nr  [text]
+  props: ControlSource = "cm.Me_Nr" | Name = "txtMe_Nr"
+
+=== frmFp_cm.Eticheta33  [eticheta]
+  props: Caption = "Numar aviz medic expert" | Name = "Eticheta33"
+
+=== frmFp_cm.Eticheta34  [eticheta]
+  props: Caption = "Nr. Zile - luna curenta" | Name = "Eticheta34"
+
+=== frmFp_cm.txtProcentIndemnizatie  [text]
+  props: ControlSource = "ThisForm.nProcentIndemnizatie" | InputMask = "999%" | Name = "txtProcentIndemnizatie"
+
+=== frmFp_cm.Eticheta35  [eticheta]
+  props: Caption = "Procent indemnizatie" | Name = "Eticheta35"
+
+=== frmFp_cm.cmdRecalculIndemnizatie  [buton]
+  props: Caption = "Recalcul sume indemnizatie" | Name = "cmdRecalculIndemnizatie"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Calcule()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.cboMotivScutireNeplataZi1Cm  [combo]
+  props: RowSourceType = 6 | ControlSource = "cm.MotNuRtZi1" | Name = "cboMotivScutireNeplataZi1Cm"
+
+=== frmFp_cm.Eticheta36  [eticheta]
+  props: Caption = "Motiv scutire neplata prima zi CM" | Name = "Eticheta36"
+
+=== frmFp_cm.cboCmPns  [combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "DA,1,NU,0" | ControlSource = "cm.CmPns" | Name = "cboCmPns"
+PROCEDURE LostFocus
+Local llSuccess, lnCmPns
+llSuccess = DoDefault()
+
+Store 0 To lnCmPns
+If llSuccess
+	lnCmPns = Int(Val(Alltrim(Transform(Nvl(cm.CmPns, 0)))))
+	If lnCmPns = 1 And Empty(Alltrim(Transform(Nvl(cm.MotNuRtZi1, ""))))
+		lcMesaj = "Concediul medical selectat este in lista celor excluse de la retinerea primei zile a CM (programele nationale de sanatate)." + Chr(13) + Chr(13) + "Confirmati ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption + " - Confirmare...") = 6
+			Select cm
+			Replace MotNuRtZi1 With "CmBoalaPns"
+			Thisform.cboMotivScutireNeplataZi1Cm.Refresh()
+		Endif
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.Eticheta37  [eticheta]
+  props: Caption = "Program national de sanatate" | Name = "Eticheta37"
+
+=== frmFp_cm.cboCmAmbulator  [combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "DA,1,NU,0" | ControlSource = "cm.CmAmb" | Name = "cboCmAmbulator"
+
+=== frmFp_cm.Eticheta38  [eticheta]
+  props: Caption = "Ambulator" | Name = "Eticheta38"
+
+=== frmFp_cm.cboCmSpital  [combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "DA,1,NU,0" | ControlSource = "cm.CmSpital" | Name = "cboCmSpital"
+PROCEDURE LostFocus
+Local llSuccess, lnCmSpitalizare
+llSuccess = DoDefault()
+
+Store 0 To lnCmSpitalizare
+If llSuccess
+	lnCmSpitalizare = Int(Val(Alltrim(Transform(Nvl(cm.CmSpital, 0)))))
+	Thisform.txtSectieSpital.Enabled = Iif(lnCmSpitalizare = 1, .T., .F.)
+	If lnCmSpitalizare = 1 And Empty(Alltrim(Transform(Nvl(cm.MotNuRtZi1, ""))))
+		lcMesaj = "Concediul medical selectat este in lista celor excluse de la retinerea primei zile a CM (regim de spitalizare)." + Chr(13) + Chr(13) + "Confirmati ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption + " - Confirmare...") = 6
+			Select cm
+			Replace MotNuRtZi1 With "CmSpitalizare"
+			Thisform.cboMotivScutireNeplataZi1Cm.Refresh()
+		Endif
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFp_cm.Eticheta40  [eticheta]
+  props: Caption = "Internat in spital / sectia" | Name = "Eticheta40"
+
+=== frmFp_cm.txtSectieSpital  [text]
+  props: ControlSource = "cm.SecSpital" | Name = "txtSectieSpital"

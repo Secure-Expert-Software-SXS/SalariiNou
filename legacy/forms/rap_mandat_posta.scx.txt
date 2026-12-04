@@ -1,0 +1,216 @@
+### forms/rap_mandat_posta.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_mandat_posta  [forma]
+  props: Caption = "Mandate Postale" | Name = "frmRap_mandat_posta"
+PROCEDURE Init
+DODEFAULT()
+LOCAL lnLuna, lnAnul
+SELECT FisPers
+SELECT DISTINCT VAL(OfPostal) as 'OfPostal' ;
+	FROM FisPers INTO CURSOR cOficii
+SELECT ALLTRIM(STR(OfPostal)) as 'OfPostal' ;
+	FROM cOficii ;
+	ORDER BY OfPostal ;
+	INTO CURSOR cOf_Postale
+SELECT cOficii
+USE 
+SELECT cOf_Postale
+OldListIndexs = 1
+OldListIndex = 1
+pcMarca = 0
+lnLuna = MONTH(dDataInceput)
+lnAnul = YEAR(dDataInceput)
+IF lnLuna = 12
+	lnLuna = 1
+	lnAnul = lnAnul + 1
+ELSE 
+	lnLuna = lnLuna + 1
+ENDIF 
+ThisForm.cboLuna.ListIndex = lnLuna
+ThisForm.spnAnul.Value = lnAnul
+ThisForm.Optiongroup1.Click 
+ThisForm.Refresh
+WAIT CLEAR 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC OldListIndexs, OldListIndex, pcMarca
+LOCAL lcLuna
+WAIT WINDOW 'Asteptati, va rog. Pregatesc Datele ...' NOWAIT 
+lcLuna = ALLTRIM(STR(YEAR(dDataInceput))) + PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0')
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('Posta')
+	USE Posta IN 0 SHARED
+ENDIF
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+SELECT p.Nr_Man, p.Marca, ALLTRIM(fp.Nume) + ' ' + ALLTRIM(fp.Prenume) as 'Nume' ;
+	FROM Posta p LEFT JOIN FisPers fp ON p.Marca = fp.Marca ;
+	WHERE ALLTRIM(p.Luna) = lcLuna ;
+	INTO CURSOR cMandate ;
+	ORDER BY fp.Nume, fp.Prenume
+SELECT cMandate
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RELEASE OldListIndexs, OldListIndex, pcMarca
+SELECT cOf_Postale
+USE 
+SELECT cMandate
+USE 
+ENDPROC
+
+=== frmRap_Mandat_Posta.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRap_Mandat_Posta.lblTitlu  [Eticheta]
+  props: Caption = "Mandate Postale" | Name = "lblTitlu"
+
+=== frmRap_Mandat_Posta.Command1  [Buton]
+  props: Caption = "Iesire" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_Mandat_Posta.Command2  [Buton]
+  props: Caption = "Listare" | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcFiltru, lcOfPostal, lcLuna
+LOCAL m.Luna_Sal, m.Luna_Plata, m.Nr_Decizie, lcNrDecizie, m.Cod_Judet
+LOCAL m.Explicatii
+m.Luna_Sal = PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0') + '.' + ;
+	ALLTRIM(STR(YEAR(dDataInceput)))
+lcNr_Decizie = '5'
+m.Cod_Judet = '44'
+m.Luna_Plata = PADL(ALLTRIM(STR(ThisForm.cboLuna.ListIndex)),2,'0') + '.' + ;
+	ALLTRIM(STR(ThisForm.spnAnul.Value))
+lcFiltru = ''
+lcOfPostal = ''
+lcLuna = ALLTRIM(STR(YEAR(dDataInceput))) + PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0')
+m.Explicatii = 'SALARIU DE INSOTITOR'
+lcFiltru = "((p.Luna = '" + ALLTRIM(lcLuna) + "')"
+IF ThisForm.Optiongroup1.Value = 2		&&	Un Oficiu Postal
+	lcOfPostal = ThisForm.cboOf_Postal.Value 
+	lcFiltru = lcFiltru + " AND (ALLTRIM(fp.OfPostal) == '" + ALLTRIM(lcOfPostal) + "')"
+ENDIF 
+IF ThisForm.Optiongroup1.Value = 3		&&	Un Mandat Postal
+	lcFiltru = lcFiltru + " AND (p.Marca == " + ALLTRIM(STR(pcMarca)) + ")"
+ENDIF 
+lcFiltru = lcFiltru + ")"
+SELECT p.Nr_Man, p.Marca, ALLTRIM(fp.Nume) + ' ' + ALLTRIM(fp.Prenume) as 'Nume', ;
+	fp.VenitBrut as 'Brut2', Retineri, SumaCard + RestPlata as 'TotalPlata', ;
+	fp.Strada, fp.Nr, fp.Bloc, fp.Scara, fp.Etaj, fp.Ap, fp.Judet, ;
+	'XXXXXXX' as 'Luna_Sal', 'XXXXXXX' as 'Luna_Plata', 'XXX' as 'Cod_Judet', ;
+	SPACE(30) as 'Explicatii', CarnetMunc as 'Nr_Dosar', SPACE(25) as 'Nr_Decizie',  ;
+	SPACE(25) as 'Nr_Sigiliu', fp.OfPostal ;
+	FROM Posta p LEFT JOIN FisPers fp ON p.Marca = fp.Marca ;
+	WHERE &lcFiltru ;
+	INTO CURSOR cTemp READWRITE 
+SELECT cTemp 
+REPLACE ALL Luna_Sal WITH m.Luna_Sal
+REPLACE ALL Nr_Decizie WITH lcNr_Decizie + '/' + ALLTRIM(cTemp.Nr_Dosar)
+REPLACE ALL Cod_Judet WITH m.Cod_Judet
+REPLACE ALL Explicatii WITH m.Explicatii
+REPLACE ALL Nr_Sigiliu WITH m.Cod_Judet + ' - ' + ALLTRIM(cTemp.OfPostal)
+REPLACE ALL Luna_Plata WITH m.Luna_Plata
+REPLACE ALL Retineri WITH cTemp.Brut2 - cTemp.TotalPlata
+IF RECCOUNT() > 0
+	GO TOP 
+	IF FILE(Cale_Rap + 'Mandat_Posta.frx')
+		REPORT FORM (Cale_Rap + 'Mandat_Posta.frx') TO PRINTER PROMPT PREVIEW 
+	ELSE 
+		txtMesaj = 'Fisierul "' + UPPER(Cale_Rap) + 'MANDAT_POSTA.FRX" nu exista !!!' + CHR(13) + ;
+			'Contactati Administratorul.'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+	ENDIF 
+ELSE
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDIF 
+SELECT cTemp
+USE 
+ENDPROC
+
+=== frmRap_Mandat_Posta.Container1  [container]
+  props: Name = "Container1"
+
+=== frmRap_Mandat_Posta.Container2  [container]
+  props: Name = "Container2"
+
+=== frmRap_Mandat_Posta.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toate
+		ThisForm.cboOf_Postal.Enabled = .f.
+		ThisForm.cboOf_Postal.ListIndex = 0
+		ThisForm.cboMandate.Enabled = .f.
+		ThisForm.cboMandate.ListIndex = 0
+	CASE This.Value = 2		&&	Un Oficiu Postal
+		ThisForm.cboOf_Postal.Enabled = .t.
+		ThisForm.cboOf_Postal.ListIndex = OldListIndexs
+		ThisForm.cboMandate.Enabled = .f.
+		ThisForm.cboMandate.ListIndex = 0
+	CASE This.Value = 3		&&	Un Mandat
+		ThisForm.cboOf_Postal.Enabled = .f.
+		ThisForm.cboOf_Postal.ListIndex = 0
+		ThisForm.cboMandate.Enabled = .t.
+		ThisForm.cboMandate.ListIndex = OldListIndex
+		ThisForm.cboMandate.Valid 
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_Mandat_Posta.Eticheta2  [Eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== frmRap_Mandat_Posta.cboOf_Postal  [Combo]
+  props: ColumnCount = 1 | RowSourceType = 2 | RowSource = "cOf_Postale.OfPostal" | Name = "cboOf_Postal"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndexs = This.ListIndex
+*Sectia = cSectii.DenLocM
+ENDPROC
+
+=== frmRap_Mandat_Posta.cboMandate  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cMandate.Nume,Nr_Man" | Name = "cboMandate"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+pcMarca = cMandate.Marca
+ENDPROC
+
+=== frmRap_Mandat_Posta.cboLuna  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "Ianuarie,01,Februarie,02,Martie,03,Aprilie,04,Mai,05,Iunie,06,Iulie,07,August,08,Septembrie,09,Octombrie,10,Noiembrie,11,Decembrie,12" | Name = "cboLuna"
+
+=== frmRap_Mandat_Posta.spnAnul  [Contoar]
+  props: Name = "spnAnul"
+
+=== frmRap_Mandat_Posta.Eticheta1  [Eticheta]
+  props: Caption = "Luna platii" | Name = "Eticheta1"
+
+=== frmRap_Mandat_Posta.Eticheta3  [Eticheta]
+  props: Caption = "Anul" | Name = "Eticheta3"
+
+=== frmRap_Mandat_Posta.Command3  [Buton]
+  props: Caption = "Editare Raport" | Name = "Command3"
+PROCEDURE Click
+DODEFAULT()
+IF FILE(Cale_Rap + 'Mandat_Posta.frx')
+	MODIFY REPORT (Cale_Rap + 'Mandat_Posta.frx')
+ELSE 
+	txtMesaj = 'Fisierul "' + UPPER(Cale_Rap) + 'MANDAT_POSTA.FRX" nu exista !!!' + CHR(13) + ;
+		'Contactati Administratorul.'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+ENDIF 
+
+ENDPROC

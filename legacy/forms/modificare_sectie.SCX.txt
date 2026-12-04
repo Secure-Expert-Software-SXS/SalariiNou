@@ -1,0 +1,95 @@
+### forms/modificare_sectie.SCX
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmModificare_sectie  [forma]
+  props: Caption = "Modificare " | Name = "frmModificare_sectie"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+
+
+ENDPROC
+PROCEDURE Init
+PARAMETERS k
+DODEFAULT(k)
+thisform.x=k
+
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Modificare  sectie" | Name = "lblTitlu"
+
+=== PONTAJ.Buton1  [Buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+thisform.x.salvare=.t.
+thisform.Release 
+ENDPROC
+
+=== PONTAJ.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+thisform.x.salvare=.f.
+ThisForm.release
+ENDPROC
+
+=== PONTAJ.Eticheta1  [Eticheta]
+  props: Caption = "Norma " | Name = "Eticheta1"
+
+=== PONTAJ.Combo2  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 3 | RowSource = 'sele denumire,id from sporuri order by 1 into cursor "_sporuri"' | ControlSource = "thisform.x.id_spor" | Name = "Combo2"
+
+=== PONTAJ.Eticheta3  [Eticheta]
+  props: Caption = "Spor" | Name = "Eticheta3"
+
+=== PONTAJ.Text1  [Text]
+  props: ControlSource = "thisform.x.ore_norma" | Name = "Text1"
+
+=== PONTAJ.Eticheta2  [Eticheta]
+  props: Caption = "Posturi" | Name = "Eticheta2"
+
+=== PONTAJ.Text2  [Text]
+  props: ControlSource = "thisform.x.posturi" | Name = "Text2"
+
+=== PONTAJ.Eticheta4  [Eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta4"
+
+=== PONTAJ.Text3  [Text]
+  props: ControlSource = "thisform.x.denumire" | Name = "Text3"
+
+=== PONTAJ.Eticheta5  [Eticheta]
+  props: Caption = "CO Suplimentar" | Name = "Eticheta5"
+
+=== PONTAJ.Text4  [Text]
+  props: ControlSource = "thisform.x.concediu" | Name = "Text4"
+
+=== PONTAJ.Combo1  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 3 | RowSource = 'sele denumire,id_sursa from surse_finantare order by 1 into cursor "_surse"' | ControlSource = "thisform.x.id_sursa" | Name = "Combo1"
+
+=== PONTAJ.Eticheta6  [Eticheta]
+  props: Caption = "Sursa finantare" | Name = "Eticheta6"

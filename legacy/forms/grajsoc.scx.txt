@@ -1,0 +1,152 @@
+### forms/grajsoc.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.as  [cursor]
+  props: Name = "as"
+
+=== frmGrajsoc  [forma]
+  props: Caption = "Grila ajutoare sociale" | Name = "frmGrajsoc"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+
+=== AJUTOARE_SOCIALE.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== AJUTOARE_SOCIALE.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== AJUTOARE_SOCIALE.lblTitlu  [Eticheta]
+  props: Caption = "Configurare grila de ajutoare sociale" | Name = "lblTitlu"
+
+=== AJUTOARE_SOCIALE.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== AJUTOARE_SOCIALE.lblGrilaRetineri  [Eticheta]
+  props: Caption = "Grila de ajutoare sociale" | Name = "lblGrilaRetineri"
+
+=== AJUTOARE_SOCIALE.Tabel  [Tabel]
+  props: ColumnCount = 5 | RecordSource = "as" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column4.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column5.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== AJUTOARE_SOCIALE.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column3.Header1  [header]
+  props: Caption = "Suma bruta" | Name = "Header1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column3.Bife1  [Bife]
+  props: Name = "Bife1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column4.Header1  [header]
+  props: Caption = "Impozabil" | Name = "Header1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column4.Text1  [Text]
+  props: Name = "Text1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column4.Bife1  [Bife]
+  props: Name = "Bife1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column5.Header1  [header]
+  props: Caption = "Fond salarii" | Name = "Header1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column5.Text1  [Text]
+  props: Name = "Text1"
+
+=== AJUTOARE_SOCIALE.Tabel.Column5.Bife1  [Bife]
+  props: Name = "Bife1"
+
+=== AJUTOARE_SOCIALE.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+set deleted off
+Select Max(id) as maxim from as into cursor crmaxim
+set deleted on
+Select as
+Append Blank
+Repla id with crmaxim.maxim+1
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== AJUTOARE_SOCIALE.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+Delete
+ThisForm.Tabel.SetFocus
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== AJUTOARE_SOCIALE.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC

@@ -1,0 +1,191 @@
+### forms/grgarzi_ore.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmGrgarzi_ore  [forma]
+  props: Caption = "Ore garzi" | Name = "frmGrgarzi_ore"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+SELECT Garzi_Ore
+GO TOP 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+If USED("Garzi_Ore")
+	USE IN Garzi_Ore
+ENDIF 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Garzi_Ore')
+	USE Garzi_Ore IN 0 SHARED 
+ENDIF 
+SELECT Garzi_Ore
+SET ORDER TO NR_ORE 
+ENDPROC
+
+=== grila_garzi.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== grila_garzi.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== grila_garzi.lblTitlu  [Eticheta]
+  props: Caption = "Configurare ore garzi" | Name = "lblTitlu"
+
+=== grila_garzi.Tabel  [Tabel]
+  props: ColumnCount = 3 | RecordSource = "Garzi_Ore" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== grila_garzi.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== grila_garzi.Tabel.Column1.Text1  [Text]
+  props: ControlSource = "Garzi_Ore.Id" | Name = "Text1"
+
+=== grila_garzi.Tabel.Column2.Header1  [header]
+  props: Caption = "Ore zi" | Name = "Header1"
+
+=== grila_garzi.Tabel.Column2.Text1  [Text]
+  props: ControlSource = "Garzi_Ore.Nr_Ore" | Name = "Text1"
+
+=== grila_garzi.Tabel.Column3.Header1  [header]
+  props: Caption = "Ore Garda" | Name = "Header1"
+
+=== grila_garzi.Tabel.Column3.Text1  [Text]
+  props: ControlSource = "Garzi_Ore.Valoare" | InputMask = "9,999.99" | Name = "Text1"
+
+=== grila_garzi.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+SELECT *, SPACE(1) as "Optiune" FROM Garzi_Ore ;
+	WHERE Id = -9898989898 INTO CURSOR cGarzi READWRITE 
+SELECT cGarzi 
+APPEND BLANK 
+REPLACE Id WITH 1
+REPLACE Optiune WITH "A"
+*ThisForm.Visible = .f.
+DO FORM grGarzi_Ore_Edit 
+ThisForm.Visible = .t.
+IF UPPER(ALLTRIM(cGarzi.Optiune)) = "S"
+	SELECT Garzi_Ore
+	lcolddele = SET("DELETED")
+	SET DELETED OFF 
+	SELECT MAX(Id) as 'MaxId' FROM Garzi_Ore INTO CURSOR cMaximId
+	lcolddele = "SET DELETED " + lcolddele
+	&lcolddele
+	SELECT cMaximId
+	IF RECCOUNT() < 1
+		lnMax = 0
+	ELSE 
+		GO TOP 
+		IF ISNULL(MaxId)
+			lnMax = 0
+		ELSE
+			lnMax = cMaximId.MaxId
+		ENDIF 
+	ENDIF 
+	IF USED('cMaximId')
+		USE IN cMaximId
+	ENDIF 
+	SELECT Garzi_Ore 
+	lnMax = lnMax + 1
+	APPEND BLANK 
+	REPLACE Id WITH lnMax
+	REPLACE Nr_Ore WITH cGarzi.Nr_Ore
+	REPLACE Valoare WITH cGarzi.Valoare
+ENDIF 
+IF USED('cGarzi')
+	USE IN cGarzi
+ENDIF 
+ThisForm.Tabel.SetFocus
+Thisform.Refresh
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== grila_garzi.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns
+lcMesaj = 'Ati selectat pentru stergere ora "' + ;
+	ALLTRIM(STR(Garzi_Ore.Nr_ore)) + '".' + CHR(13) + CHR(13) + ;
+	"Confirmati ?"
+lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+IF lnRaspuns = 6
+	DELETE NEXT 1
+ENDIF 
+ThisForm.Tabel.SetFocus
+ThisForm.Refresh
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== grila_garzi.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== grila_garzi.Buton4  [Buton]
+  props: Name = "Buton4"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId
+lnId = Garzi_Ore.Id
+SELECT *, SPACE(1) as "Optiune" FROM Garzi_Ore ;
+	WHERE Id = lnId INTO CURSOR cGarzi READWRITE 
+SELECT cGarzi 
+REPLACE Optiune WITH "M"
+*ThisForm.Visible = .f.
+DO FORM grGarzi_Ore_Edit 
+*SET STEP ON 
+ThisForm.Visible = .t.
+IF UPPER(ALLTRIM(cGarzi.Optiune)) = "S"
+	SELECT Garzi_Ore 
+	REPLACE Valoare WITH cGarzi.Valoare
+ENDIF 
+IF USED('cGarzi')
+	USE IN cGarzi
+ENDIF 
+ThisForm.Tabel.SetFocus
+Thisform.Refresh
+
+ENDPROC

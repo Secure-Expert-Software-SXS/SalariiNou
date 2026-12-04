@@ -1,0 +1,461 @@
+### forms/notecontabile_valori.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== notecontabile_valori  [forma]
+  props: Caption = "Configurare sursa finantare & program sectii unitate" | Name = "notecontabile_valori"
+PROCEDURE ordonare
+PARAMETERS parOrdine
+LOCAL llSuccess, lcOrdine, lcOrdineDefault, lcAlias, lnId
+llSuccess = DODEFAULT()
+
+lcAlias = ALIAS()
+lcOrdine = parOrdine
+lcOrdineDefault = "Ordine"
+IF VARTYPE(lcOrdine) # "C"
+	lcOrdine = ThisForm.cOrdine
+ENDIF 
+IF VARTYPE(lcOrdine) # "C"
+	lcOrdine = lcOrdineDefault
+ENDIF 
+IF NOT INLIST(lcOrdine, "Ordine", "Sectie")
+	lcOrdine = lcOrdineDefault
+ENDIF 
+SELECT crsSectii
+lnId = NVL(crsSectii.Id, 0)
+SET ORDER TO &lcOrdine
+GO TOP 
+ThisForm.Refresh()
+LOCATE FOR Id = lnId
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ThisForm.Refresh()
+
+IF NOT EMPTY(lcAlias) AND USED(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+
+RETURN llSuccess 
+ENDPROC
+PROCEDURE getsuportdata
+LOCAL llSuccess, lnAnul
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	USE IN SELECT("crsSectii")
+	USE IN SELECT("crsLuni")
+	USE IN SELECT("crsAni")
+	SELECT Id, ALLTRIM(Text) + " (" + ALLTRIM(Ordine) + ")" As Sectie, 1 As Ordine ;
+		FROM Struct ;
+		ORDER BY Text ;
+		INTO CURSOR crsSectii READWRITE 
+	SELECT crsSectii 
+	INSERT INTO crsSectii (Id, Sectie, Ordine) VALUES (0, "Toate sectiile", 0)
+	SELECT * FROM crsSectii ORDER BY Ordine, Sectie INTO CURSOR crsSectii
+	lnAnul = YEAR(dDataInceput)
+	CREATE CURSOR crsAni (cAnul C(4))
+	FOR lnI = lnAnul - 25 TO lnAnul + 25
+		INSERT INTO crsAni (cAnul) VALUES (PADL(ALLTRIM(STR(lnI)), 4, "0"))
+	ENDFOR 
+	Creaza_Cursor_Luni("crsLuni", SET("Datasession"))
+ENDIF 
+IF llSuccess AND NOT USED("crsSectii") AND NOT USED("crsLuni") AND NOT USED("crsAni")
+	llSuccess = .f.
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcFiltru, lcLuna, lcAnul
+llSuccess = DoDefault()
+
+Use In Select("crsNote")
+If llSuccess
+	lcLuna = Alltrim(Transform(Thisform.nLuna))
+	lcAnul = Alltrim(Transform(Thisform.nAnul))
+	lcFiltru = "Where ((ncv.Luna = " + lcLuna + ") And (ncv.Anul = " + lcAnul + ")"
+	If Thisform.nSectieId # 0
+		lcFiltru = lcFiltru + " And (ncv.SectieId = " + Alltrim(Transform(Thisform.nSectieId)) + ")"
+	Endif
+	If Int(Val(Alltrim(Transform(Nvl(Thisform.cboFaraValoare.Value, 0))))) # 1
+		lcFiltru = lcFiltru + " And (ncv.Valoare <> 0)"
+	Endif
+	lcFiltru = lcFiltru + ")"
+	Thisform.grdTabel.RecordSource = ""
+	Select ncv.iId, ncv.Luna, ncv.Anul, ;
+			ncv.NotaId, ncv.Cont_Db, ncv.Cont_Cr, ncv.ArticolId, Nvl(ab.Articol, Space(50)) As Articol, ncv.Explicatii, ;
+			ncv.SectieId, Alltrim(s.Text) + " (" + Alltrim(s.Ordine) + ")" As Sectie, ;
+			ncv.BugetId, Nvl(Alltrim(b.Nume_Buget) + " (" + Alltrim(b.Cod) + " - " + Alltrim(b.g_Gestiune) + ")", Space(100)) As Buget, ;
+			ncv.ProgramId, Nvl(Alltrim(p.Denumire) + " (" + Alltrim(p.g_Grupa) + ")", Space(100)) As Program, ;
+			ncv.Valoare ;
+		From NoteContabile_Valori ncv ;
+			Left Join NoteContabile_Definire ncd On ncv.NotaId = ncd.iId ;
+			Left Join Articol ab On ncv.ArticolId = ab.iId ;
+			Left Join Struct s On ncv.SectieId = s.Id ;
+			Left Join Bugete b On ncv.BugetId = b.Id_Buget ;
+			Left Join Programe p On ncv.ProgramId = p.iId ;
+		&lcFiltru ;
+		Order By s.Ordine, ncd.Ordine, ab.Articol ;
+		Into Cursor crsNote Readwrite
+Endif
+If llSuccess And Not Used("crsNote")
+	llSuccess = .F.
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+LOCAL llSuccess, lcCaleConta, lcMesaj, lcMesajCaleConta, llGetCaleConta
+llSuccess = DODEFAULT()
+
+lcMesaj = ""
+lcMesajCaleConta = ""
+llGetCaleConta = .f.
+lcCaleConta = Get_Setare_Id(96)
+ThisForm.cboFaraValoare.Value = 0
+ThisForm.cOrdine = "Ordine"
+IF NOT ((VARTYPE(lcCaleConta) = "C") And not EMPTY(ALLTRIM(lcCaleConta)))
+	lcMesajCaleConta = lcMesajCaleConta + CHR(13) + "Calea catre contabilitate nu este definita."
+	llSuccess = .f.
+	llGetCaleConta = .t.
+ENDIF 
+IF llSuccess AND NOT DIRECTORY(lcCaleConta)
+	lcMesajCaleConta = lcMesajCaleConta + CHR(13) + "Calea catre contabilitate este definita eronat."
+	llSuccess = .f.
+	llGetCaleConta = .t.
+ENDIF 
+IF NOT llSuccess AND llGetCaleConta
+	IF MESSAGEBOX(lcMesajcaleConta + CHR(13) + CHR(13) + "Doriti sa specificati calea acum?", 4+32+256, _Screen.Caption) = 6
+		lcDirConta = ALLTRIM(TRANSFORM(lcCaleConta))
+		IF NOT DIRECTORY(lcDirConta)
+			lcDirConta = ADDBS(FULLPATH(CURDIR()))
+		ENDIF 
+		lcDirConta = GETDIR(lcDirConta, "Selectie cale", "Specificati calea catre baza de date a contabilitatii")
+		IF NOT EMPTY(lcDirConta) AND DIRECTORY(lcDirConta)
+			lcCaleConta = lcDirConta
+			llSuccess = .t.
+			SELECT Setari 
+			GO TOP 
+			LOCATE FOR id = 96
+			IF NOT FOUND()
+				INSERT INTO Setari (Id, Descriere) VALUES (96, "Calea catre baza de date din <PROCont>")
+			ENDIF 
+			UPDATE Setari SET Val_C = lcCaleConta WHERE Id = 96
+		ELSE 
+			lcMesaj = lcMesaj + lcMesajCaleConta
+		ENDIF 
+	ELSE 
+		lcMesaj = lcMesaj + lcMesajCaleConta
+	ENDIF 
+ENDIF 
+IF llSuccess 
+	lcCaleConta = ALLTRIM(lcCaleConta)
+	USE IN SELECT("Bugete")
+	USE IN SELECT("Programe")
+	TRY 
+		USE (lcCaleConta + "Bugete.dbf") IN 0 SHARED 
+		USE (lcCaleConta + "Programe.dbf") IN 0 SHARED 
+	CATCH 
+	ENDTRY 
+	IF NOT USED("Bugete") AND NOT USED("Programe")
+		lcMesaj = lcMesaj + CHR(13) + "Fisierele cu sursele de finantare si programele nu au putut fi deschise..."
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess AND NOT USED("Struct") AND NOT USED("NoteContabile_Definire") AND NOT USED("NoteContabile_Valori")
+	lcMesaj = lcMesaj + CHR(13) + "Fisierele cu sectiile unitatii si/sau note contabile nu au putut fi deschise..."
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	SELECT Id, ALLTRIM(Text) + " (" + ALLTRIM(Ordine) + ")" As Sectie FROM Struct ORDER BY Text INTO CURSOR crsSectii
+ENDIF 
+llSuccess = llSuccess And ThisForm.GetSuportData()
+IF llSuccess
+	ThisForm.cboLuna.Value = MONTH(dDataInceput)
+	ThisForm.cboAnul.Value = YEAR(dDataInceput)
+	ThisForm.cboSectie.Value = 0
+ENDIF 
+llSuccess = llSuccess And ThisForm.cmdAfisareDate.Click()
+
+IF NOT llSuccess AND NOT EMPTY(lcMesaj)
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+USE IN SELECT("crsNote")
+ENDPROC
+PROCEDURE Load
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== notecontabile_valori.cmdListare  [buton]
+  props: Caption = "\<Listare" | Name = "cmdListare"
+PROCEDURE Click
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	DO FORM NoteContabile_Valori_Listare WITH ThisForm.nLuna, ThisForm.nAnul, ThisForm.nSectieId
+ENDIF 
+
+RETURN llSuccess 
+ENDPROC
+
+=== notecontabile_valori.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== notecontabile_valori.grdTabel  [tabel]
+  props: ColumnCount = 8 | Name = "grdTabel"
+PROCEDURE formataregrid
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess AND NOT USED("crsNote")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess 
+	SELECT crsNote
+	This.RecordSource = "crsNote"
+	This.Column1.ControlSource = "Sectie"
+	This.Column2.ControlSource = "Cont_Db"
+	This.Column3.ControlSource = "Cont_Cr"
+	This.Column4.ControlSource = "Articol"
+	This.Column5.ControlSource = "Explicatii"
+	This.Column6.ControlSource = "Buget"
+	This.Column7.ControlSource = "Program"
+	This.Column8.ControlSource = "Valoare"
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== notecontabile_valori.grdTabel.Column1.Header1  [header]
+  props: Caption = " Sectie" | Name = "Header1"
+
+=== notecontabile_valori.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== notecontabile_valori.grdTabel.Column2.Header1  [header]
+  props: Caption = " Cont DB" | Name = "Header1"
+
+=== notecontabile_valori.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== notecontabile_valori.grdTabel.Column3.Header1  [header]
+  props: Caption = " Cont CR" | Name = "Header1"
+
+=== notecontabile_valori.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== notecontabile_valori.grdTabel.Column4.Header1  [header]
+  props: Caption = " Articol" | Name = "Header1"
+
+=== notecontabile_valori.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== notecontabile_valori.grdTabel.Column5.Header1  [header]
+  props: Caption = " Explicatii" | Name = "Header1"
+
+=== notecontabile_valori.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== notecontabile_valori.grdTabel.Column6.Header1  [header]
+  props: Caption = " Buget" | Name = "Header1"
+
+=== notecontabile_valori.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== notecontabile_valori.grdTabel.Column7.Header1  [header]
+  props: Caption = " Program" | Name = "Header1"
+
+=== notecontabile_valori.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== notecontabile_valori.grdTabel.Column8.Header1  [header]
+  props: Caption = "Valoare " | Name = "Header1"
+
+=== notecontabile_valori.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== notecontabile_valori.cmdEdit  [buton]
+  props: Caption = "\<Generare nota contabila" | Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, lcMesaj
+llSuccess = DoDefault()
+
+lcMesaj = ""
+If llSuccess
+	If Not (Thisform.nLuna = Month(dDataInceput) And Thisform.nAnul = Year(dDataInceput))
+		lcMesaj = "Nota contabila nu poate fi generata decat pentru luna curenta de lucru (" + LunaCuv(dDataInceput) + " " + Alltrim(Transform(Year(dDataInceput))) + ")!!!"
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	llSuccess = NoteContabile_GenerareNC()
+Endif
+llSuccess = llSuccess And Thisform.cmdAfisareDate.Click()
+If llSuccess
+	lcMesaj = "Nota contabila a fost generata cu success"
+	Messagebox(lcMesaj, 64, _Screen.Caption)
+Else
+	If Not Empty(Alltrim(Transform(lcMesaj)))
+		Messagebox(Alltrim(Transform(lcMesaj)), 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== notecontabile_valori.cboLuna  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsLuni.cDenumire),nNumar" | Name = "cboLuna"
+
+=== notecontabile_valori.cboAnul  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsAni.cAnul)" | Name = "cboAnul"
+
+=== notecontabile_valori.cboSectie  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsSectii.Sectie),Id" | Name = "cboSectie"
+
+=== notecontabile_valori.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== notecontabile_valori.cmdAfisareDate  [buton]
+  props: Caption = "\<Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+LOCAL llSuccess, lnId
+llSuccess = DODEFAULT()
+
+lnId = 0
+ThisForm.nLuna = INT(VAL(ALLTRIM(TRANSFORM(NVL(ThisForm.cboLuna.Value, MONTH(dDataInceput))))))
+ThisForm.nAnul = INT(VAL(ALLTRIM(TRANSFORM(NVL(ThisForm.cboAnul.Value, YEAR(dDataInceput))))))
+ThisForm.nSectieId = INT(VAL(ALLTRIM(TRANSFORM(NVL(ThisForm.cboSectie.Value, 0)))))
+IF USED("crsNote")
+	SELECT crsNote
+	lnId = NVL(crsNote.iId, 0)
+ENDIF 
+ThisForm.grdTabel.RecordSource = ""
+llSuccess = llSuccess And ThisForm.GetData()
+IF llSuccess 
+	SELECT crsNote
+	GO TOP 
+ENDIF 
+llSuccess = llSuccess And ThisForm.grdTabel.FormatareGrid()
+IF llSuccess
+	SELECT crsNote
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== notecontabile_valori.Eticheta2  [eticheta]
+  props: Caption = "Sectie" | Name = "Eticheta2"
+
+=== notecontabile_valori.cboFaraValoare  [cbodanu]
+  props: Name = "cboFaraValoare"
+
+=== notecontabile_valori.Eticheta7  [eticheta]
+  props: Caption = "Includ si pozitiile fara valoare" | Name = "Eticheta7"
+
+=== notecontabile_valori.cmdStergeNotaContabila  [buton]
+  props: Caption = "\<Stergere nota contabila" | Name = "cmdStergeNotaContabila"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcMesaj, lnLuna, lnAnul
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcMesaj = ""
+If llSuccess
+	If Not (Thisform.nLuna = Month(dDataInceput) And Thisform.nAnul = Year(dDataInceput))
+		llSuccess = .F.
+		lcMesajErr = "Nota contabila nu poate fi stearsa decat pentru luna curenta de lucru (" + LunaCuv(dDataInceput) + " " + Alltrim(Transform(Year(dDataInceput))) + ")!!!"
+	Endif
+Endif
+If llSuccess And Reccount("crsNote") < 1
+	llSuccess = .F.
+	lcMesajErr = "Nu aveti generata nota contabila pentru a o sterge !!!!"
+Endif
+If llSuccess
+	lcMesaj = "Ati optat pentru stergerea notei contabile aferente lunii curente !!!" + Chr(13) + Chr(13) + "Confirmati ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lnLuna = Thisform.nLuna
+	lnAnul = Thisform.nAnul
+	Thisform.grdTabel.RecordSource = ""
+	Delete From NoteContabile_Valori Where ((Luna = lnLuna) And (Anul = lnAnul))
+Endif
+llSuccess = llSuccess And Thisform.cmdAfisareDate.Click()
+If llSuccess
+	lcMesaj = "Nota contabila a fost stearsa cu success"
+	Messagebox(lcMesaj, 64, _Screen.Caption)
+Else
+	If Not Empty(Alltrim(Transform(lcMesajErr)))
+		Messagebox(Alltrim(Transform(lcMesajErr)), 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== notecontabile_valori.Buton1  [buton]
+  props: Caption = "\<Recapitulatie salarii - contabilitate" | Name = "Buton1"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Do Form NoteContabile_Recapitulatie
+Endif
+
+Return llSuccess
+ENDPROC

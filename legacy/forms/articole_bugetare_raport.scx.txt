@@ -1,0 +1,74 @@
+### forms/articole_bugetare_raport.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmArticole_bugetare_raport  [forma]
+  props: Caption = "Raport - Articole bugetare" | Name = "frmArticole_bugetare_raport"
+PROCEDURE Init
+PARAMETERS poPozitie 
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.oPozitie = poPozitie
+ThisForm.spnNivel.Value = ThisForm.oPozitie.Nivel
+ThisForm.spnNivel.SpinnerLowValue = 1
+ThisForm.spnNivel.SpinnerHighValue = ThisForm.oPozitie.NivelMax
+ThisForm.spnNivel.KeyboardLowValue = 1
+ThisForm.spnNivel.KeyboardHighValue = ThisForm.oPozitie.NivelMax
+ThisForm.lSalvat = .f.
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+*!*	RETURN ThisForm.lSalvat 
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+
+Return ThisForm.lSalvat
+ENDPROC
+
+=== frmArticole_bugetare_raport.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.oPozitie.Detaliere = ThisForm.optRaport.Value 
+ThisForm.oPozitie.Nivel = ThisForm.spnNivel.Value
+ThisForm.lSalvat = .t.
+ThisForm.Release()
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmArticole_bugetare_raport.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmArticole_bugetare_raport.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmArticole_bugetare_raport.optRaport  [butoaneradio]
+  props: Value = 1 | Name = "optRaport"
+
+=== frmArticole_bugetare_raport.spnNivel  [contoar]
+  props: Name = "spnNivel"
+
+=== frmArticole_bugetare_raport.Eticheta1  [eticheta]
+  props: Caption = "Nivel detaliere" | Name = "Eticheta1"

@@ -1,0 +1,1731 @@
+### forms/rap_sumeangajatiog63_2023.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== Dataenvironment.Cursor13  [cursor]
+  props: Name = "Cursor13"
+
+=== Dataenvironment.Cursor14  [cursor]
+  props: Name = "Cursor14"
+
+=== Dataenvironment.Cursor15  [cursor]
+  props: Name = "Cursor15"
+
+=== rap_sumeangajatiog63_2023  [forma]
+  props: Caption = "Lista indemnizatii cf. OG 42 / 2023" | Name = "rap_sumeangajatiog63_2023"
+PROCEDURE getfiltrudate
+Local llSuccess, lcMesajErr, lcFiltru, lcSubTitlu, lcConditie, lnConditie, lcFormatRaport
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcFiltru, lcSubTitlu, lcConditie, lnConditie
+If llSuccess
+	lcFormatRaport = Alltrim(Transform(Nvl(Thisform.cboFormatRaport.Value, "")))
+	If Not Inlist(lcFormatRaport, "DetaliereSumeAngajati", "DetaliereSumeGrupare", "AnexaGarzi_Casmb", "MachetaAnexaGarzi_Casmb")
+		llSuccess = .F.
+		lcMesajErr = "Nu ati specificat un format de raportare !!!"
+	Endif
+Endif
+If llSuccess
+	lcFiltru = "Where ((Not Empty(Alltrim(iIf(fp.TipAng_O63 == 'ConformFunctie', fc.TipAng_O63, fp.TipAng_O63))))"
+	lcFiltru = lcFiltru + " And (fp.IndGd_O63 # 0 Or fp.IndAs_O63 # 0 Or fp.IndZl_O63 # 0)"
+	lcConditie = Alltrim(Transform(Nvl(Thisform.cboTipPersoana.Value, "Toate")))
+	lcSubTitlu = "Pentru luna " + Alltrim(Thisform.txtLuna.Value)
+	If Not (Empty(lcConditie) Or lcConditie == "Toate")
+		lcFiltru = lcFiltru + " And (Alltrim(Iif(Alltrim(fp.TipAng_O63) == 'ConformFunctie', fc.TipAng_O63, fp.TipAng_O63)) == '" + lcConditie + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Un tip de angajati: " + Alltrim(Transform(Nvl(Thisform.cboTipPersoana.DisplayValue, "")))
+	Endif
+	Do Case
+		Case Thisform.optSectii.Value = 2	&&	O sectie
+			lcConditie = Alltrim(Transform(Nvl(Thisform.cboSectii.Value, "")))
+			If Not Empty(lcConditie)
+				lcFiltru = lcFiltru + " And (Alltrim(fp.DenLocM) == '" + lcConditie + "')"
+				lcSubTitlu = lcSubTitlu + Chr(13) + "O sectie: " + Alltrim(Transform(Nvl(Thisform.cboSectii.DisplayValue, "")))
+			Endif
+		Case Thisform.optSectii.Value = 3	&&	O grupa de sectii
+			lnConditie = Int(Val(Alltrim(Transform(Nvl(Thisform.cboGrupeSectii.Value, "")))))
+			If lnConditie # 0
+				lcFiltru = lcFiltru + " And (sc.SectieId In (Select gsc.SectieId From Grupe_Sectii_Config gsc Where ((gsc.GrupaId = " + Alltrim(Str(lnConditie)) + ") And (gsc.lAcces = .T.))))"
+				lcSubTitlu = lcSubTitlu + Chr(13) + "O grupa de sectii: " + Alltrim(Transform(Nvl(Thisform.cboGrupeSectii.DisplayValue, "")))
+			Endif
+	Endcase
+	Do Case
+		Case Thisform.optFunctii.Value = 2	&&	O functie
+			lcConditie = Alltrim(Transform(Nvl(Thisform.cboFunctii.Value, "")))
+			If Not Empty(lcConditie)
+				lcFiltru = lcFiltru + " And (Alltrim(fp.FuncAng) == '" + lcConditie + "')"
+				lcSubTitlu = lcSubTitlu + Chr(13) + "O functie: " + Alltrim(Transform(Nvl(Thisform.cboFunctii.DisplayValue, "")))
+			Endif
+		Case Thisform.optFunctii.Value = 3	&&	O grupa de functii
+			lnConditie = Int(Val(Alltrim(Transform(Nvl(Thisform.cboGrupeFunctii.Value, "")))))
+			If lnConditie # 0
+				lcFiltru = lcFiltru + " And (fc.FunctieId In (Select gfc.FunctieId From Grupe_Functii_Config gfc Where ((gfc.GrupaId = " + Alltrim(Str(lnConditie)) + ") And (gfc.lAcces = .T.))))"
+				lcSubTitlu = lcSubTitlu + Chr(13) + "O grupa de functii: " + Alltrim(Transform(Nvl(Thisform.cboGrupeFunctii.DisplayValue, "")))
+			Endif
+	Endcase
+	lcConditie = Alltrim(Transform(Nvl(Thisform.cboSursaFinantare.Value, "")))
+	If Not Empty(lcConditie)
+		lcFiltru = lcFiltru + " And (Alltrim(fp.Sursa_Fin) == '" + lcConditie + "')"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "O sursa de finantare: " + Alltrim(Transform(Nvl(Thisform.cboSursaFinantare.DisplayValue, "")))
+	Endif
+	lcConditie = Upper(Alltrim(Thisform.txtLiterele.Value))
+	If Not Empty(lcConditie)
+		lcFiltru = lcFiltru + " AND (Occurs(Left(Upper(Alltrim(fp.DenLocM)), 1), '" + lcConditie + "') > 0)"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Filele: " + Alltrim(lcConditie)
+	Endif
+	lnConditie = Int(Val(Alltrim(Transform(Nvl(Thisform.cboDoarAngajatiiActivi.Value, 1)))))
+	If lnConditie = 1
+		lcFiltru = lcFiltru + " And (fp.Activ)"
+	Else
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Includ si angatii plecati din unitate..."
+	Endif
+	lcFiltru = lcFiltru + ")"
+Endif
+Thisform.cFiltruDate = lcFiltru
+Thisform.cSubtitlu = lcSubTitlu
+ThisForm.cFormatRaport = lcFormatRaport
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE exportxls
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess And Reccount("crsRaport") < 1
+	llSuccess = .F.
+	lcMesajErr = "Nu sunt date conform specificatii !!!"
+Endif
+If llSuccess
+	Do Case
+		Case Thisform.cFormatRaport == "DetaliereSumeAngajati"
+			If llSuccess
+				llSuccess = Thisform.ExportXls_DetaliereSumeAngajati()
+				If Not llSuccess
+					lcMesajErr = Thisform.ErrMesaj
+				Endif
+			Endif
+		Case Thisform.cFormatRaport == "DetaliereSumeGrupare"
+			If llSuccess
+				llSuccess = Thisform.ExportXls_DetaliereSumeGrupare()
+				If Not llSuccess
+					lcMesajErr = Thisform.ErrMesaj
+				Endif
+			Endif
+		Case Thisform.cFormatRaport == "AnexaGarzi_Casmb"
+			If llSuccess
+				llSuccess = Thisform.ExportXls_AnexaGarzi_Casmb()
+				If Not llSuccess
+					lcMesajErr = Thisform.ErrMesaj
+				Endif
+			Endif
+		Case Thisform.cFormatRaport == "MachetaAnexaGarzi_Casmb"
+			If llSuccess
+				llSuccess = Thisform.ExportXls_MachetaAnexaGarzi_Casmb()
+				If Not llSuccess
+					lcMesajErr = Thisform.ErrMesaj
+				Endif
+			Endif
+		Otherwise
+			llSuccess = .F.
+			lcMesajErr = "Nu ati specificat un format de raport !!!"
+	Endcase
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE runreport
+Local llSuccess, lcMesajErr, lcComandaRaport, loReport, loReportListener
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcComandaRaport
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess And Reccount("crsRaport") < 1
+	llSuccess = .F.
+	lcMesajErr = "Nu sunt date conform specificatii !!!"
+Endif
+If llSuccess
+	loReport = .Null.
+	_ReportPreview = Addbs(Fullpath(Curdir())) + "ReportPreview.app"
+	Try
+		Do (_ReportPreview) With loReport
+	Catch
+	Endtry
+	lcComandaRaport = "Report Form '" + Thisform.cReportName + "' " + " To Printer Prompt Preview"
+	If Not Isnull(loReport)
+		loReport.TopForm = .F.
+		loReport.Top = 0
+		loReport.Left = 0
+		loReport.Height = _Screen.Height
+		loReport.Width = _Screen.Width
+		loReport.CanvasCount = 1
+		loReport.ZoomLevel = 5
+		loReport.AllowPrintFromPreview = .T.
+		loReport.Caption = _Screen.Caption + " - Lista indemnizatii cf. OG 42 / 2023"
+		loReportListener = Newobject("ReportListener")
+		loReportListener.ListenerType = 1
+		loReportListener.PreviewContainer = loReport
+		lcComandaRaport = lcComandaRaport + " Object loReportListener"
+	Endif
+	Try
+		&lcComandaRaport
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Datele aferente raportului au fost generate, dar a aparut o eroare la afisarea raportului !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+	Release loReport, loReportListener
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata_anexagarzicasmb
+Local llSuccess, lcMesajErr, loSume, lnNrCrt, lcUniqueId, lcDenumire
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcUniqueId, lcDenumire
+Store 0 To lnNrCrt
+loSume = Newobject("Empty")
+AddProperty(loSume, "IndemnizatieGarda1_Medici", 0)
+AddProperty(loSume, "IndemnizatieGarda2_Medici", 0)
+AddProperty(loSume, "IndemnizatieGarda1_Rezidenti", 0)
+AddProperty(loSume, "IndemnizatieGarda2_Rezidenti", 0)
+AddProperty(loSume, "IndemnizatieGarda_Biologi", 0)
+AddProperty(loSume, "IndemnizatieAsistente", 0)
+AddProperty(loSume, "IndemnizatieZileLibere", 0)
+
+If llSuccess And Not Used("crsRaportIni")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsRaport_NrLiniiGarda")
+	Select ga.Marca, Sum(NrLiniiO63) As NrLiniiGarda ;
+		From Garzi_Ang ga ;
+		Where (Left(Dtos(ga.Data), 6) == Left(Dtos(dDataInceput), 6)) ;
+		Group By ga.Marca ;
+		Into Cursor crsRaport_NrLiniiGarda
+	If Not Used("crsRaport_NrLiniiGarda")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaportIni2")
+	Select rp.TipAngO63_UniqueId As TipAngajatUniqueId, ;
+			Sum(Iif(ga.NrLiniiGarda >= 2, 0000000000, rp.IndGd_O63)) As IndemnizatieGarda1, Sum(Iif(ga.NrLiniiGarda >= 2, rp.IndGd_O63, 0000000000)) As IndemnizatieGarda2, ;
+			Sum(rp.IndAs_O63) As IndemnizatieAsistente, Sum(rp.IndZl_O63) As IndemnizatieZileRepaos ;
+		From crsRaportIni rp ;
+			Left Join crsRaport_NrLiniiGarda ga On rp.Marca == ga.Marca ;
+		Group By rp.TipAngO63_UniqueId ;
+		Order By rp.TipAngO63_UniqueId ;
+		Into Cursor crsRaportIni2 Readwrite
+	If Not Used("crsRaportIni2")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaportIni2
+	Sum IndemnizatieGarda1, IndemnizatieGarda2 To loSume.IndemnizatieGarda1_Medici, loSume.IndemnizatieGarda2_Medici ;
+		For Alltrim(TipAngajatUniqueId) == "PersonalSpecialitateMedical_MediciPrimariSpecialisti"
+	Sum IndemnizatieGarda1, IndemnizatieGarda2 To loSume.IndemnizatieGarda1_Rezidenti, loSume.IndemnizatieGarda2_Rezidenti ;
+		For Alltrim(TipAngajatUniqueId) == "PersonalSpecialitateMedical_MediciRezidenti"
+	Sum IndemnizatieGarda1 + IndemnizatieGarda2 To loSume.IndemnizatieGarda_Biologi For Alltrim(TipAngajatUniqueId) == "PersonalSpecialitateMedical_BiologiChimistiBiochimisti"
+	Sum IndemnizatieAsistente To loSume.IndemnizatieAsistente For Alltrim(TipAngajatUniqueId) == "PersonalSpecialitateMedical_AsistentiTehnicieni"
+	Sum IndemnizatieZileRepaos To loSume.IndemnizatieZileLibere For Inlist(Alltrim(TipAngajatUniqueId), "PersonalSpecialitateMedical_AsistentiTehnicieni", "PersonalSpecialitateMedical_Altul")
+Endif
+If llSuccess
+	Use In Select("crsRaport")
+	Create Cursor crsRaport (NrCrt I(4) Null, UniqueId C(75), Denumire C(200), Valoare N(13, 2), RandTotal I(4))
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	lnNrCrt = 1
+	lcUniqueId = "IndemnizatieGarda1_Medici"
+	lcDenumire = "Indemnizatie lunara conform art. 3^1 alin. 1, lit. a) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieGarda1_Medici, 0)
+	lnNrCrt = 2
+	lcUniqueId = "IndemnizatieGarda2_Medici"
+	lcDenumire = "Indemnizatie lunara conform art. 3^1 alin. 1, lit. b) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieGarda2_Medici, 0)
+	lnNrCrt = 0
+	lcUniqueId = "IndemnizatieGarda_Medici"
+	lcDenumire = "     Total Indemnizatie lunara conform art. 3^1 alin. 1, lit. a), b) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieGarda1_Medici + loSume.IndemnizatieGarda2_Medici, 1)
+	lnNrCrt = 3
+	lcUniqueId = "IndemnizatieGarda1_Rezidenti"
+	lcDenumire = "Indemnizatie lunara conform art. 3^1 alin. 1, lit. c) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieGarda1_Rezidenti, 0)
+	lnNrCrt = 4
+	lcUniqueId = "IndemnizatieGarda2_Rezidenti"
+	lcDenumire = "Indemnizatie lunara conform art. 3^1 alin. 1, lit. d) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieGarda2_Rezidenti, 0)
+	lnNrCrt = 0
+	lcUniqueId = "IndemnizatieGarda_Rezidenti"
+	lcDenumire = "     Total Indemnizatie lunara conform art. 3^1 alin. 1, lit. c), d) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieGarda1_Rezidenti + loSume.IndemnizatieGarda2_Rezidenti, 1)
+	lnNrCrt = 5
+	lcUniqueId = "IndemnizatieGarda_Biologi"
+	lcDenumire = "Indemnizatie lunara conform art. 3^1 alin. 1, lit. e) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieGarda_Biologi, 0)
+	lnNrCrt = 0
+	lcUniqueId = "IndemnizatieGarda"
+	lcDenumire = "     Total Indemnizatie lunara conform art. 3^1 alin. 1, lit. a), b), c), d), e) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieGarda1_Medici + loSume.IndemnizatieGarda2_Medici + loSume.IndemnizatieGarda1_Rezidenti + loSume.IndemnizatieGarda2_Rezidenti + loSume.IndemnizatieGarda_Biologi, 1)
+	lnNrCrt = 6
+	lcUniqueId = "IndemnizatieAsistente"
+	lcDenumire = "Indemnizatie lunara conform art. 3^1 alin. 1, lit. f) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieAsistente, 0)
+	lnNrCrt = 7
+	lcUniqueId = "IndemnizatieZileLibere"
+	lcDenumire = "Indemnizatie lunara conform art. 3^1 alin. 1, lit. g) din Legea-cadru nr. 153/2017, cu modificarile si completarile ulterioare"
+	Insert Into crsRaport (NrCrt, UniqueId, Denumire, Valoare, RandTotal) Values (lnNrCrt, lcUniqueId, lcDenumire, loSume.IndemnizatieZileLibere, 0)
+	
+	*Update crsRaport Set NrCrt = Recno()
+	Go Top
+Endif
+Use In Select("crsRaport_NrLiniiGarda")
+Use In Select("crsRaportIni2")
+
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE exportxls_detalieresumeangajati
+Local llSuccess, lcMesajErr, loRecno, lnTotal, lnSubTotal, lcSubtitlu, lcDenumireSubtitlu, lnI, lnNrSheets, lcGrupare1UniqueId, lcGrupare1Denumire
+Local oExcel As "excel.application"
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcSubtitlu, lcGrupare1UniqueId, lcGrupare1Denumire
+Store 0 To lnTotal, lnSubTotal
+lcSubtitlu = oApp.Raport.SubTitluRaport
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsRaportExport")
+	Select * From crsRaport Into Cursor crsRaportExport
+	If Not Used("crsRaportExport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaportExport_SubTitlu")
+	GetListaFromString("crsRaportExport_SubTitlu", oApp.Raport.SubTitluRaport, Chr(13))
+Endif
+If llSuccess
+	Try
+		oExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti Excelul instalat."
+	Endtry
+Endif
+If llSuccess
+	lnNrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = lnNrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Lista indemnizatii"
+	oExcel.ActiveSheet.Range("A1:J1").MergeCells = .T.
+	oExcel.Cells(1,1).HorizontalAlignment = 2
+	oExcel.Cells(1,1).Font.Bold = .T.
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.ActiveSheet.Range("A3:J3").MergeCells = .T.
+	oExcel.Cells(3,1).HorizontalAlignment = 3
+	oExcel.Cells(3,1).Font.Bold = .T.
+	oExcel.Cells(3,1).Value = oApp.Raport.TitluRaport + " - " + Alltrim(Transform(Nvl(Thisform.cboFormatRaport.DisplayValue, "")))
+	lnCol = 4
+	If Used("crsRaportExport_SubTitlu")
+		Select crsRaportExport_SubTitlu
+		Go Top
+		Scan
+			lcDenumireSubtitlu = Alltrim(Transform(Nvl(crsRaportExport_SubTitlu.Denumire, "")))
+			If Not Empty(lcDenumireSubtitlu)
+				lnCol = lnCol + 1
+				oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":J" + Alltrim(Str(lnCol))).MergeCells = .T.
+				oExcel.Cells(lnCol,1).HorizontalAlignment = 2
+				oExcel.Cells(lnCol,1).Font.Bold = .T.
+				oExcel.Cells(lnCol,1).Value = lcDenumireSubtitlu
+			Endif
+			Select crsRaportExport_SubTitlu
+		Endscan
+	Endif
+	Select crsRaportExport
+	lnMax = Reccount()
+	lnCrt = 0
+	lnCol = lnCol + 2
+	lcColStart = Alltrim(Str(lnCol))
+	oExcel.Cells(lnCol, 1) = "Nr. crt"
+	oExcel.Cells(lnCol, 2) = oApp.Raport.OptiuneRaport3
+	oExcel.Cells(lnCol, 3) = oApp.Raport.OptiuneRaport4
+	oExcel.Cells(lnCol, 4) = "Marca"
+	oExcel.Cells(lnCol, 5) = "Nume si prenume"
+	oExcel.Cells(lnCol, 6) = "Valoare"
+	oExcel.Cells(lnCol, 7) = "Tip suma"
+	oExcel.Cells(lnCol, 8) = "Tip angajat"
+	oExcel.Cells(lnCol, 9) = "Sectie"
+	oExcel.Cells(lnCol, 10) = "Functie"
+	oExcel.ActiveSheet.Range("A5:J5").Columns.Font.Bold = .T.
+	lnTotal = 0
+	lnSubTotal = 0
+	Select crsRaportExport
+	lcGrupare1UniqueId = ""
+	lcGrupare1Denumire = ""
+	Go Top
+	Scan
+		lnCrt = lnCrt + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		Scatter Name loRecno
+		lnCol = lnCol + 1
+		oExcel.Cells(lnCol, 1) = Iif(loRecno.NrCrt # 0, Alltrim(Str(loRecno.NrCrt, 10, 0)), "")
+		oExcel.Cells(lnCol, 2) = Rtrim(loRecno.Grupare1)
+		oExcel.Cells(lnCol, 3) = Rtrim(loRecno.Grupare2)
+		oExcel.Cells(lnCol, 4) = Alltrim(loRecno.MarcaAfis)
+		oExcel.Cells(lnCol, 5) = Alltrim(loRecno.NumePrenumeAfis)
+		oExcel.Cells(lnCol, 6) = Alltrim(Str(loRecno.Valoare, 10, 0))
+		oExcel.Cells(lnCol, 7) = Alltrim(loRecno.TipSumaAngajat)
+		oExcel.Cells(lnCol, 8) = Alltrim(loRecno.TipAngO63_Denumire)
+		oExcel.Cells(lnCol, 9) = Alltrim(loRecno.Sectie)
+		oExcel.Cells(lnCol, 10) = Alltrim(loRecno.Functie)
+		lnTotal = lnTotal + loRecno.Valoare
+		lnSubTotal = lnSubTotal + loRecno.Valoare
+		oExcel.ActiveSheet.Rows(lnCol).VerticalAlignment = 2
+	Endscan
+	lnCol = lnCol + 1
+	oExcel.Cells(lnCol, 1) = ""
+	oExcel.Cells(lnCol, 2) = "TOTAL GENERAL"
+	oExcel.ActiveSheet.Range("B" + Alltrim(Str(lnCol)) + ":E" +  Alltrim(Str(lnCol))).MergeCells = .T.
+	oExcel.Cells(lnCol, 6) = Alltrim(Str(lnTotal, 10, 0))
+	oExcel.ActiveSheet.Rows(lnCol).Font.Bold = .T.
+
+	oExcel.ActiveSheet.Columns(4).HorizontalAlignment = 4
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).WrapText = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).Font.Bold = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).VerticalAlignment = 2
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).HorizontalAlignment = 3
+	oExcel.ActiveSheet.Range("A" + lcColStart + ":J" +  Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	oExcel.ActiveSheet.Range("A1:J" + Alltrim(Str(lnCol))).Columns.AutoFit()
+	oExcel.ActiveSheet.Columns(4).NumberFormat = "#,##0"
+	oExcel.ActiveSheet.Columns(6).NumberFormat = "#,##0"
+	oExcel.ActiveSheet.Columns(7).WrapText = .T.
+	oExcel.ActiveSheet.Columns(8).WrapText = .T.
+	oExcel.ActiveSheet.Columns(9).WrapText = .T.
+	oExcel.ActiveSheet.Columns(10).WrapText = .T.
+	oExcel.ActiveSheet.Columns(7).ColumnWidth = Min(oExcel.ActiveSheet.Columns(7).ColumnWidth, 50)
+	oExcel.ActiveSheet.Columns(8).ColumnWidth = Min(oExcel.ActiveSheet.Columns(8).ColumnWidth, 50)
+	oExcel.ActiveSheet.Columns(9).ColumnWidth = Min(oExcel.ActiveSheet.Columns(9).ColumnWidth, 50)
+	oExcel.ActiveSheet.Columns(10).ColumnWidth = Min(oExcel.ActiveSheet.Columns(10).ColumnWidth, 50)
+
+	If Empty(oApp.Raport.OptiuneRaport4)
+		oExcel.ActiveSheet.Columns(3).Delete()
+	Endif
+	If Empty(oApp.Raport.OptiuneRaport3)
+		oExcel.ActiveSheet.Columns(2).Delete()
+		oExcel.Cells(lnCol, 2) = "TOTAL GENERAL"
+	Endif
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).AutoFit()
+	oExcel.Cells(2,1).Activate()
+	oExcel.Cells(1,1).Activate()
+	oExcel.Visible=.T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+Use In Select("crsRaportExport")
+Use In Select("crsRaportExport_SubTitlu")
+
+Return llSuccess
+ENDPROC
+PROCEDURE exportxls_detalieresumegrupare
+Local llSuccess, lcMesajErr, loRecno, lnTotal, lnSubTotal, lcSubtitlu, lcDenumireSubtitlu, lnI, lnNrSheets, lcGrupare1UniqueId, lcGrupare1Denumire
+Local oExcel As "excel.application"
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcSubtitlu, lcGrupare1UniqueId, lcGrupare1Denumire
+Store 0 To lnTotal, lnSubTotal
+lcSubtitlu = oApp.Raport.SubTitluRaport
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsRaportExport")
+	Select * From crsRaport Into Cursor crsRaportExport
+	If Not Used("crsRaportExport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaportExport_SubTitlu")
+	GetListaFromString("crsRaportExport_SubTitlu", oApp.Raport.SubTitluRaport, Chr(13))
+Endif
+If llSuccess
+	Try
+		oExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti Excelul instalat."
+	Endtry
+Endif
+If llSuccess
+	lnNrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = lnNrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Lista indemnizatii"
+	oExcel.ActiveSheet.Range("A1:D1").MergeCells = .T.
+	oExcel.Cells(1,1).HorizontalAlignment = 2
+	oExcel.Cells(1,1).Font.Bold = .T.
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.ActiveSheet.Range("A3:D3").MergeCells = .T.
+	oExcel.Cells(3,1).HorizontalAlignment = 3
+	oExcel.Cells(3,1).Font.Bold = .T.
+	oExcel.Cells(3,1).Value = oApp.Raport.TitluRaport + " - " + Alltrim(Transform(Nvl(Thisform.cboFormatRaport.DisplayValue, "")))
+	lnCol = 4
+	If Used("crsRaportExport_SubTitlu")
+		Select crsRaportExport_SubTitlu
+		Go Top
+		Scan
+			lcDenumireSubtitlu = Alltrim(Transform(Nvl(crsRaportExport_SubTitlu.Denumire, "")))
+			If Not Empty(lcDenumireSubtitlu)
+				lnCol = lnCol + 1
+				oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":D" + Alltrim(Str(lnCol))).MergeCells = .T.
+				oExcel.Cells(lnCol,1).HorizontalAlignment = 2
+				oExcel.Cells(lnCol,1).Font.Bold = .T.
+				oExcel.Cells(lnCol,1).Value = lcDenumireSubtitlu
+			Endif
+			Select crsRaportExport_SubTitlu
+		Endscan
+	Endif
+	Select crsRaportExport
+	lnMax = Reccount()
+	lnCrt = 0
+	lnCol = lnCol + 2
+	lcColStart = Alltrim(Str(lnCol))
+	oExcel.Cells(lnCol, 1) = "Nr. crt"
+	oExcel.Cells(lnCol, 2) = oApp.Raport.OptiuneRaport3
+	oExcel.Cells(lnCol, 3) = oApp.Raport.OptiuneRaport4
+	oExcel.Cells(lnCol, 4) = "Valoare"
+	oExcel.ActiveSheet.Range("A5:D5").Columns.Font.Bold = .T.
+	lnTotal = 0
+	lnSubTotal = 0
+	Select crsRaportExport
+	lcGrupare1UniqueId = ""
+	lcGrupare1Denumire = ""
+	Go Top
+	Scan
+		lnCrt = lnCrt + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		Scatter Name loRecno
+		If Not Empty(oApp.Raport.OptiuneRaport4) And Not lcGrupare1UniqueId == Alltrim(Transform(Nvl(loRecno.Grupare1_UniqueId, "")))
+			If lnCrt > 1
+				lnCol = lnCol + 1
+				oExcel.Cells(lnCol, 1) = ""
+				oExcel.Cells(lnCol, 2) = "TOTAL " + lcGrupare1Denumire
+				oExcel.ActiveSheet.Range("B" + Alltrim(Str(lnCol)) + ":C" +  Alltrim(Str(lnCol))).MergeCells = .T.
+				oExcel.Cells(lnCol, 4) = Alltrim(Str(lnSubTotal, 10, 0))
+				oExcel.ActiveSheet.Rows(lnCol).Font.Bold = .T.
+			Endif
+			lcGrupare1UniqueId = Alltrim(Transform(Nvl(loRecno.Grupare1_UniqueId, "")))
+			lcGrupare1Denumire = Alltrim(Transform(Nvl(loRecno.Grupare1, "")))
+			lnSubTotal = 0
+		Endif
+		lnCol = lnCol + 1
+		oExcel.Cells(lnCol, 1) = Iif(loRecno.NrCrt # 0, Alltrim(Str(loRecno.NrCrt, 10, 0)), "")
+		oExcel.Cells(lnCol, 2) = Rtrim(loRecno.Grupare1)
+		oExcel.Cells(lnCol, 3) = Rtrim(loRecno.Grupare2)
+		oExcel.Cells(lnCol, 4) = Alltrim(Str(loRecno.Valoare, 10, 0))
+		lnTotal = lnTotal + loRecno.Valoare
+		lnSubTotal = lnSubTotal + loRecno.Valoare
+		oExcel.ActiveSheet.Rows(lnCol).VerticalAlignment = 2
+	Endscan
+	lnCol = lnCol + 1
+	oExcel.Cells(lnCol, 1) = ""
+	oExcel.Cells(lnCol, 2) = "TOTAL GENERAL"
+	oExcel.ActiveSheet.Range("B" + Alltrim(Str(lnCol)) + ":C" +  Alltrim(Str(lnCol))).MergeCells = .T.
+	oExcel.Cells(lnCol, 4) = Alltrim(Str(lnTotal, 10, 0))
+	oExcel.ActiveSheet.Rows(lnCol).Font.Bold = .T.
+
+	oExcel.ActiveSheet.Columns(4).HorizontalAlignment = 4
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).WrapText = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).Font.Bold = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).VerticalAlignment = 2
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).HorizontalAlignment = 3
+	oExcel.ActiveSheet.Range("A" + lcColStart + ":D" +  Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	oExcel.ActiveSheet.Range("A1:D" + Alltrim(Str(lnCol))).Columns.AutoFit()
+	oExcel.ActiveSheet.Columns(4).NumberFormat = "#,##0"
+	If Empty(oApp.Raport.OptiuneRaport4)
+		oExcel.ActiveSheet.Columns(3).Delete()
+	Endif
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).AutoFit()
+	oExcel.Cells(2,1).Activate()
+	oExcel.Cells(1,1).Activate()
+	oExcel.Visible=.T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+Use In Select("crsRaportExport")
+Use In Select("crsRaportExport_SubTitlu")
+
+Return llSuccess
+ENDPROC
+PROCEDURE exportxls_anexagarzi_casmb
+Local llSuccess, lcMesajErr, loRecno, lnTotal, lcSubtitlu, lcDenumireSubtitlu, lnI, lnNrSheets
+Local oExcel As "excel.application"
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcSubtitlu
+Store 0 To lnTotal
+lcSubtitlu = oApp.Raport.SubTitluRaport
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsRaportExport")
+	Select * From crsRaport Into Cursor crsRaportExport
+	If Not Used("crsRaportExport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaportExport_SubTitlu")
+	GetListaFromString("crsRaportExport_SubTitlu", oApp.Raport.SubTitluRaport, Chr(13))
+Endif
+If llSuccess
+	Try
+		oExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti Excelul instalat."
+	Endtry
+Endif
+If llSuccess
+	lnNrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = lnNrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Lista indemnizatii"
+	oExcel.ActiveSheet.Range("A1:C1").MergeCells = .T.
+	oExcel.Cells(1,1).HorizontalAlignment = 2
+	oExcel.Cells(1,1).Font.Bold = .T.
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.ActiveSheet.Range("A3:C3").MergeCells = .T.
+	oExcel.Cells(3,1).HorizontalAlignment = 3
+	oExcel.Cells(3,1).Font.Bold = .T.
+	oExcel.Cells(3,1).Value = oApp.Raport.TitluRaport + " - " + Alltrim(Transform(Nvl(Thisform.cboFormatRaport.DisplayValue, "")))
+	lnCol = 4
+	If Used("crsRaportExport_SubTitlu")
+		Select crsRaportExport_SubTitlu
+		Go Top
+		Scan
+			lcDenumireSubtitlu = Alltrim(Transform(Nvl(crsRaportExport_SubTitlu.Denumire, "")))
+			If Not Empty(lcDenumireSubtitlu)
+				lnCol = lnCol + 1
+				oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":C" + Alltrim(Str(lnCol))).MergeCells = .T.
+				oExcel.Cells(lnCol,1).HorizontalAlignment = 2
+				oExcel.Cells(lnCol,1).Font.Bold = .T.
+				oExcel.Cells(lnCol,1).Value = lcDenumireSubtitlu
+			Endif
+			Select crsRaportExport_SubTitlu
+		Endscan
+	Endif
+	Select crsRaportExport
+	lnMax = Reccount()
+	lnCrt = 0
+	lnCol = lnCol + 2
+	lcColStart = Alltrim(Str(lnCol))
+	oExcel.Cells(lnCol, 1) = "Nr. crt"
+	oExcel.Cells(lnCol, 2) = "Tip indemnizatie lunara"
+	oExcel.Cells(lnCol, 3) = "Valoare"
+	oExcel.ActiveSheet.Range("A5:C5").Columns.Font.Bold = .T.
+	lnTotal = 0
+	Go Top
+	Scan
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		Scatter Name loRecno
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		oExcel.Cells(lnCol, 1) = Iif(loRecno.NrCrt # 0, Alltrim(Str(loRecno.NrCrt, 10, 0)), "")
+		oExcel.Cells(lnCol, 2) = rTrim(loRecno.Denumire)
+		oExcel.Cells(lnCol, 3) = Alltrim(Str(loRecno.Valoare, 10, 0))
+		If loRecno.RandTotal = 1
+			oExcel.ActiveSheet.Rows(lnCol).Font.Bold = .T.
+		Else
+			lnTotal = lnTotal + loRecno.Valoare
+		Endif
+		oExcel.ActiveSheet.Rows(lnCol).VerticalAlignment = 2
+	Endscan
+	lnCol = lnCol + 1
+	oExcel.Cells(lnCol, 1) = ""
+	oExcel.Cells(lnCol, 2) = "TOTAL GENERAL"
+	oExcel.Cells(lnCol, 3) = Alltrim(Str(lnTotal, 10, 0))
+	oExcel.ActiveSheet.Rows(lnCol).Font.Bold = .T.
+
+	oExcel.ActiveSheet.Columns(3).HorizontalAlignment = 4
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).WrapText = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).Font.Bold = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).VerticalAlignment = 2
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).HorizontalAlignment = 3
+	oExcel.ActiveSheet.Range("A" + lcColStart + ":C" +  Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	oExcel.ActiveSheet.Range("A1:C" + Alltrim(Str(lnCol))).Columns.AutoFit()
+	oExcel.ActiveSheet.Columns(3).NumberFormat = "#,##0"
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).AutoFit()
+	oExcel.Cells(1,1).Activate()
+	oExcel.Visible=.T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+Use In Select("crsRaportExport")
+Use In Select("crsRaportExport_SubTitlu")
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata_machetaanexagarzicasmb
+Local llSuccess, lcMesajErr, loSume, lnNrCrt, lcUniqueId, lcDenumire, lnNrZecimaleV
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcUniqueId, lcDenumire
+Store 0 To lnNrCrt
+lnNrZecimaleV = ThisForm.nNrZecimaleValori
+loSume = Newobject("Empty")
+AddProperty(loSume, "IndemnizatieGarda1_Medici", 0)
+AddProperty(loSume, "IndemnizatieGarda2_Medici", 0)
+AddProperty(loSume, "IndemnizatieGarda1_Rezidenti", 0)
+AddProperty(loSume, "IndemnizatieGarda2_Rezidenti", 0)
+AddProperty(loSume, "IndemnizatieGarda_Biologi", 0)
+AddProperty(loSume, "IndemnizatieAsistente", 0)
+AddProperty(loSume, "IndemnizatieZileLibere", 0)
+
+If llSuccess And Not Used("crsRaportIni")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsRaport_NrLiniiGarda")
+	Select ga.Marca, Min(Data) As DataMinGarzi, Sum(NrLiniiO63) As NrLiniiGarda ;
+		From Garzi_Ang ga ;
+		Where (Left(Dtos(ga.Data), 6) == Left(Dtos(dDataInceput), 6)) ;
+		Group By ga.Marca ;
+		Having NrLiniiGarda > 0 ;
+		Into Cursor crsRaport_NrLiniiGarda
+	If Not Used("crsRaport_NrLiniiGarda")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaport_NrOreSuplimentare")
+	Select osa.Marca, Sum(ZileRepaos) As NrZileRepaos ;
+		From OreSpeciale osa ;
+		Where Between(Left(Dtos(dDataInceput), 6), Left(Dtos(osa.De_La), 6), Left(Dtos(osa.Pana_La), 6)) ;
+		Group By osa.Marca ;
+		Having NrZileRepaos > 0 ;
+		Into Cursor crsRaport_NrOreSuplimentare
+	If Not Used("crsRaport_NrOreSuplimentare")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaportIni2")
+	Select 00000 As Nr_Crt, rp.Marca, rp.NumePrenume, Nvl(Alltrim(Str(Nvl(fp.Cnp, Space(13)), 13, 0)), "") As Cnp, rp.Sectie, rp.Functie, ;
+			Nvl(gp.Denumire, "-Nespecificat-" + Space(100)) As GradProfesional, Round(0000000000.00, lnNrZecimaleV) As IndemnizatieTotal, ;
+			Iif(Alltrim(rp.TipAngO63_UniqueId) == "PersonalSpecialitateMedical_MediciPrimariSpecialisti", Nvl(ga.DataMinGarzi, {}), {}) As DataGarda_Ms, ;
+			Iif(Alltrim(rp.TipAngO63_UniqueId) == "PersonalSpecialitateMedical_MediciPrimariSpecialisti", Nvl(ga.NrLiniiGarda, 00000), 00000) As NrLiniiGarda_Ms, ;
+			Round(Iif(Alltrim(rp.TipAngO63_UniqueId) == "PersonalSpecialitateMedical_MediciPrimariSpecialisti", Nvl(rp.IndGd_O63, 0000000000.00), 0000000000.00), lnNrZecimaleV) As IndemnizatieGarda_Ms, ;
+			Iif(Alltrim(rp.TipAngO63_UniqueId) == "PersonalSpecialitateMedical_MediciRezidenti", Nvl(ga.DataMinGarzi, {}), {}) As DataGarda_Mr, ;
+			Iif(Alltrim(rp.TipAngO63_UniqueId) == "PersonalSpecialitateMedical_MediciRezidenti", Nvl(ga.NrLiniiGarda, 00000), 00000) As NrLiniiGarda_Mr, ;
+			Round(Iif(Alltrim(rp.TipAngO63_UniqueId) == "PersonalSpecialitateMedical_MediciRezidenti", Nvl(rp.IndGd_O63, 0000000000.00), 0000000000.00), lnNrZecimaleV) As IndemnizatieGarda_Mr, ;
+			Iif(Alltrim(rp.TipAngO63_UniqueId) == "PersonalSpecialitateMedical_BiologiChimistiBiochimisti", Nvl(ga.DataMinGarzi, {}), {}) As DataGarda_Mb, ;
+			Iif(Alltrim(rp.TipAngO63_UniqueId) == "PersonalSpecialitateMedical_BiologiChimistiBiochimisti", Nvl(ga.NrLiniiGarda, 00000), 00000) As NrLiniiGarda_Mb, ;
+			Round(Iif(Alltrim(rp.TipAngO63_UniqueId) == "PersonalSpecialitateMedical_BiologiChimistiBiochimisti", Nvl(rp.IndGd_O63, 0000000000.00), 0000000000.00), lnNrZecimaleV) As IndemnizatieGarda_Mb, ;
+			rp.IndAs_O63 As IndemnizatieAsistente, Nvl(osa.NrZileRepaos, 00000) As NrZileRepaos, rp.IndZl_O63 As IndemnizatieZileRepaos ;
+		From crsRaportIni rp ;
+			Left Join FisPers fp On rp.Marca = fp.Marca ;
+			Left Join crsRaport_NrLiniiGarda ga On rp.Marca = ga.Marca ;
+			Left Join crsRaport_NrOreSuplimentare osa On rp.Marca = osa.Marca ;
+			Left Join NomenclatorL153_Grad gp On fp.GradPId_L3 = gp.iId ;
+		Order By rp.NumePrenume, rp.Marca ;
+		Into Cursor crsRaportIni2 Readwrite
+	If Not Used("crsRaportIni2")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaportIni2
+	Update crsRaportIni2 Set Nr_Crt = Recno(), IndemnizatieTotal = IndemnizatieGarda_Ms + IndemnizatieGarda_Mr + IndemnizatieGarda_Mb + IndemnizatieAsistente + IndemnizatieZileRepaos
+	Go Top
+Endif
+If llSuccess
+	Use In Select("crsRaport")
+	Select rp.Nr_Crt, rp.Marca, rp.NumePrenume, rp.Cnp, rp.Sectie, rp.Functie, rp.GradProfesional, rp.IndemnizatieTotal, ;
+		IIF(EMPTY(rp.DataGarda_Ms), SPACE(15), STRTRAN(DTOC(rp.DataGarda_Ms), "/", ".")) As DataGarda_Ms, rp.NrLiniiGarda_Ms, rp.IndemnizatieGarda_Ms, ;
+		IIF(EMPTY(rp.DataGarda_Mr), SPACE(15), STRTRAN(DTOC(rp.DataGarda_Mr), "/", ".")) As DataGarda_Mr, rp.NrLiniiGarda_Mr, rp.IndemnizatieGarda_Mr, ;
+		IIF(EMPTY(rp.DataGarda_Mb), SPACE(15), STRTRAN(DTOC(rp.DataGarda_Mb), "/", ".")) As DataGarda_Mb, rp.NrLiniiGarda_Mb, rp.IndemnizatieGarda_Mb, ;
+		rp.IndemnizatieAsistente, rp.NrZileRepaos, rp.IndemnizatieZileRepaos ;
+		FROM crsRaportIni2 rp ;
+		INTO Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+Use In Select("crsRaport_NrLiniiGarda")
+Use In Select("crsRaport_NrOreSuplimentare")
+Use In Select("crsRaportIni2")
+
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE exportxls_machetaanexagarzi_casmb
+Local llSuccess, lcMesajErr, loRecno, lnTotal, lcSubtitlu, lcDenumireSubtitlu, lnI, lnNrSheets
+Local oExcel As "excel.application"
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcSubtitlu
+Store 0 To lnTotal
+lcSubtitlu = oApp.Raport.SubTitluRaport
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsRaportExport")
+	Select * From crsRaport Into Cursor crsRaportExport
+	If Not Used("crsRaportExport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaportExport_SubTitlu")
+	GetListaFromString("crsRaportExport_SubTitlu", oApp.Raport.SubTitluRaport, Chr(13))
+Endif
+If llSuccess
+	Try
+		oExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti Excelul instalat."
+	Endtry
+Endif
+If llSuccess
+	lnNrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = lnNrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Lista indemnizatii"
+	oExcel.ActiveSheet.Range("A1:T1").MergeCells = .T.
+	oExcel.Cells(1,1).HorizontalAlignment = 2
+	oExcel.Cells(1,1).Font.Bold = .T.
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.ActiveSheet.Range("A3:T3").MergeCells = .T.
+	oExcel.Cells(3,1).HorizontalAlignment = 3
+	oExcel.Cells(3,1).Font.Bold = .T.
+	oExcel.Cells(3,1).Value = oApp.Raport.TitluRaport + " - " + Alltrim(Transform(Nvl(Thisform.cboFormatRaport.DisplayValue, "")))
+	lnCol = 4
+	If Used("crsRaportExport_SubTitlu")
+		Select crsRaportExport_SubTitlu
+		Go Top
+		Scan
+			lcDenumireSubtitlu = Alltrim(Transform(Nvl(crsRaportExport_SubTitlu.Denumire, "")))
+			If Not Empty(lcDenumireSubtitlu)
+				lnCol = lnCol + 1
+				oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":T" + Alltrim(Str(lnCol))).MergeCells = .T.
+				oExcel.Cells(lnCol,1).HorizontalAlignment = 2
+				oExcel.Cells(lnCol,1).Font.Bold = .T.
+				oExcel.Cells(lnCol,1).Value = lcDenumireSubtitlu
+			Endif
+			Select crsRaportExport_SubTitlu
+		Endscan
+	Endif
+	Select crsRaportExport
+	lnCol = lnCol + 2
+	lcColStart = Alltrim(Str(lnCol))
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).VerticalAlignment = 2
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).HorizontalAlignment = 3
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart)) + 1).VerticalAlignment = 2
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart)) + 1).HorizontalAlignment = 3
+	oExcel.Cells(lnCol, 1) = "Nr. crt"
+	oExcel.Range("A" + Alltrim(Str(lnCol)) + ":A" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	oExcel.Cells(lnCol, 2) = "Nume si prenume"
+	oExcel.Range("B" + Alltrim(Str(lnCol)) + ":B" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	oExcel.Cells(lnCol, 3) = "CNP"
+	oExcel.Range("C" + Alltrim(Str(lnCol)) + ":C" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	oExcel.Cells(lnCol, 4) = "Sectie"
+	oExcel.Range("D" + Alltrim(Str(lnCol)) + ":D" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	oExcel.Cells(lnCol, 5) = "Functie"
+	oExcel.Range("E" + Alltrim(Str(lnCol)) + ":E" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	oExcel.Cells(lnCol, 6) = "Grad profesional"
+	oExcel.Range("F" + Alltrim(Str(lnCol)) + ":F" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	oExcel.Cells(lnCol, 7) = "Total indemnizatie"
+	oExcel.Range("G" + Alltrim(Str(lnCol)) + ":G" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	oExcel.Range("H" + Alltrim(Str(lnCol)) + ":J" + Alltrim(Str(lnCol))).MergeCells = .T.
+	oExcel.Cells(lnCol, 8) = "Indemnizatie medici specialisti si primari"
+	oExcel.Cells(lnCol + 1, 8) = "Data"
+	oExcel.Cells(lnCol + 1, 9) = "Numar"
+	oExcel.Cells(lnCol + 1, 10) = "Suma"
+	oExcel.Range("K" + Alltrim(Str(lnCol)) + ":M" + Alltrim(Str(lnCol))).MergeCells = .T.
+	oExcel.Cells(lnCol, 11) = "Indemnizatie medici rezidenti"
+	oExcel.Cells(lnCol + 1, 11) = "Data"
+	oExcel.Cells(lnCol + 1, 12) = "Numar"
+	oExcel.Cells(lnCol + 1, 13) = "Suma"
+	oExcel.Range("N" + Alltrim(Str(lnCol)) + ":P" + Alltrim(Str(lnCol))).MergeCells = .T.
+	oExcel.Cells(lnCol, 14) = "Indemnizatie biologi, chimisti si biochimisti"
+	oExcel.Cells(lnCol + 1, 14) = "Data"
+	oExcel.Cells(lnCol + 1, 15) = "Numar"
+	oExcel.Cells(lnCol + 1, 16) = "Suma"
+	oExcel.Cells(lnCol, 17) = "Indemnizatie asistenti"
+	oExcel.Range("R" + Alltrim(Str(lnCol)) + ":S" + Alltrim(Str(lnCol))).MergeCells = .T.
+	oExcel.Cells(lnCol, 18) = "Indemnizatie zile libere"
+	oExcel.Cells(lnCol + 1, 18) = "Nr. zile"
+	oExcel.Cells(lnCol + 1, 19) = "Suma"
+	oExcel.Cells(lnCol, 20) = "Marca"
+	oExcel.Range("T" + Alltrim(Str(lnCol)) + ":T" + Alltrim(Str(lnCol + 1))).MergeCells = .T.
+	oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":T" + Alltrim(Str(lnCol))).Columns.Font.Bold = .T.
+	lnCol = lnCol + 1
+	Select crsRaportExport
+	lnMax = Reccount()
+	lnCrt = 0
+	Go Top
+	Scan
+		lnCol = lnCol + 1
+		lnCrt = lnCrt + 1
+		Scatter Name loRecno
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		oExcel.Cells(lnCol, 1) = Alltrim(Str(loRecno.Nr_Crt, 10, 0))
+		oExcel.Cells(lnCol, 2) = Alltrim(loRecno.NumePrenume)
+		oExcel.Cells(lnCol, 3) = "'" + Alltrim(loRecno.Cnp)
+		oExcel.Cells(lnCol, 4) = Alltrim(loRecno.Sectie)
+		oExcel.Cells(lnCol, 5) = Alltrim(loRecno.Functie)
+		oExcel.Cells(lnCol, 6) = Alltrim(loRecno.GradProfesional)
+		oExcel.Cells(lnCol, 7) = Alltrim(Str(loRecno.IndemnizatieTotal, 10, 0))
+		If loRecno.IndemnizatieGarda_Ms # 0
+			oExcel.Cells(lnCol, 8) = Alltrim(loRecno.DataGarda_Ms)
+			oExcel.Cells(lnCol, 9) = Alltrim(Str(loRecno.NrLiniiGarda_Ms, 10, 0))
+			oExcel.Cells(lnCol, 10) = Alltrim(Str(loRecno.IndemnizatieGarda_Ms, 10, 0))
+		Endif
+		If loRecno.IndemnizatieGarda_Mr # 0
+			oExcel.Cells(lnCol, 11) = Alltrim(loRecno.DataGarda_Mr)
+			oExcel.Cells(lnCol, 12) = Alltrim(Str(loRecno.NrLiniiGarda_Mr, 10, 0))
+			oExcel.Cells(lnCol, 13) = Alltrim(Str(loRecno.IndemnizatieGarda_Mr, 10, 0))
+		Endif
+		If loRecno.IndemnizatieGarda_Mb # 0
+			oExcel.Cells(lnCol, 14) = Alltrim(loRecno.DataGarda_Mb)
+			oExcel.Cells(lnCol, 15) = Alltrim(Str(loRecno.NrLiniiGarda_Mb, 10, 0))
+			oExcel.Cells(lnCol, 16) = Alltrim(Str(loRecno.IndemnizatieGarda_Mb, 10, 0))
+		Endif
+		If loRecno.IndemnizatieAsistente # 0
+			oExcel.Cells(lnCol, 17) = Alltrim(Str(loRecno.IndemnizatieAsistente, 10, 0))
+		Endif
+		If loRecno.IndemnizatieZileRepaos # 0
+			oExcel.Cells(lnCol, 18) = Alltrim(Str(loRecno.NrZileRepaos, 10, 0))
+			oExcel.Cells(lnCol, 19) = Alltrim(Str(loRecno.IndemnizatieZileRepaos, 10, 0))
+		Endif
+		oExcel.Cells(lnCol, 20) = Alltrim(Str(loRecno.Marca, 10, 0))
+	Endscan
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).WrapText = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart)) + 1).WrapText = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).Font.Bold = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart)) + 1).Font.Bold = .T.
+	oExcel.ActiveSheet.Range("A" + lcColStart + ":T" +  Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	oExcel.ActiveSheet.Range("A1:T" + Alltrim(Str(lnCol))).Columns.AutoFit()
+	For lnI = 7 To 19
+		If Not Inlist(lnI, 8, 11, 14)
+			oExcel.ActiveSheet.Columns(lnI).NumberFormat = "#,##0"
+			oExcel.ActiveSheet.Columns(lnI).ColumnWidth = Min(oExcel.ActiveSheet.Columns(lnI).ColumnWidth, 50)
+		Endif
+	Endfor
+*!*		oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).AutoFit()
+*!*		oExcel.ActiveSheet.Rows(Int(Val(lcColStart)) + 1).AutoFit()
+	oExcel.Cells(1,1).Activate()
+	oExcel.Visible=.T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+Use In Select("crsRaportExport")
+Use In Select("crsRaportExport_SubTitlu")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsFormatRaport_RapIndemnOug63")
+Use In Select("crsGrupareDate_RapIndemnOug63")
+Use In Select("crsOrdineDate_RapIndemnOug63")
+Use In Select("crsTipPersoane_RapIndemnOug63")
+Use In Select("crsSectii_RapIndemnOug63")
+Use In Select("crsGrupeSectii_RapIndemnOug63")
+Use In Select("crsFunctii_RapIndemnOug63")
+Use In Select("crsGrupeFunctii_RapIndemnOug63")
+Use In Select("crsSurseFinantare_RapIndemnOug63")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lcMesajErr, lnLungime
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnLungime
+If llSuccess
+	Thisform.cboFormatRaport.RowSource = "Alltrim(crsFormatRaport_RapIndemnOug63.Denumire), UniqueId"
+	Thisform.cboGrupareDate.RowSource = "Alltrim(crsGrupareDate_RapIndemnOug63.Denumire), UniqueId"
+	Thisform.cboOrdineDate.RowSource = "Alltrim(crsOrdineDate_RapIndemnOug63.Denumire), UniqueId"
+	Thisform.cboTipPersoana.RowSource = "Alltrim(crsTipPersoane_RapIndemnOug63.Denumire), UniqueId"
+	Thisform.cboSectii.RowSource = "Alltrim(crsSectii_RapIndemnOug63.Denumire), UniqueId"
+	Thisform.cboGrupeSectii.RowSource = "Alltrim(crsGrupeSectii_RapIndemnOug63.Denumire), UniqueId"
+	Thisform.cboFunctii.RowSource = "Alltrim(crsFunctii_RapIndemnOug63.Denumire), UniqueId"
+	Thisform.cboGrupeFunctii.RowSource = "Alltrim(crsGrupeFunctii_RapIndemnOug63.Denumire), UniqueId"
+	Thisform.cboSursaFinantare.RowSource = "Alltrim(crsSurseFinantare_RapIndemnOug63.Denumire), UniqueId"
+
+	Thisform.txtLuna.Value = LunaCuv(dDataInceput) + " " + Alltrim(Str(Year(dDataInceput)))
+	Thisform.cboFormatRaport.Value = "DetaliereSumeAngajati"
+	Thisform.cboGrupareDate.Value = "Fara"
+	Thisform.cboOrdineDate.Value = "OrdineStatePlata"
+	Thisform.cboTipPersoana.Value = "Toate"
+	Thisform.cboSectii.Value = ""
+	Thisform.cboGrupeSectii.Value = 0
+	Thisform.cboFunctii.Value = ""
+	Thisform.cboGrupeFunctii.Value = 0
+	Thisform.cboSursaFinantare.Value = ""
+	ThisForm.txtLiterele.Value = ThisForm.cLitereComplet
+	ThisForm.cboDoarAngajatiiActivi.Value = 1
+	ThisForm.cboAfisezTotalAngajat.Value = 0
+	
+	ThisForm.optSectii.Value = 1
+	ThisForm.optSectii.Click()
+	ThisForm.optFunctii.Value = 1
+	ThisForm.optFunctii.Click()
+Endif
+
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lcMesajErr, lnLungime, lcSirLitere
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcSirLitere
+Store 0 To lnLungime
+ThisForm.nNrZecimaleValori = 0
+If llSuccess
+	For lnI = 65 To 90
+		lcSirLitere = lcSirLitere + Chr(lnI)
+	Endfor
+Endif
+ThisForm.cLitereComplet = lcSirLitere
+If llSuccess
+	Use In Select("crsFormatRaport_RapIndemnOug63")
+	Create Cursor crsFormatRaport_RapIndemnOug63(UniqueId C(75), Denumire C(200))
+	If Used("crsFormatRaport_RapIndemnOug63")
+		Insert Into crsFormatRaport_RapIndemnOug63 (UniqueId, Denumire) Values ("DetaliereSumeAngajati", "Detaliere sume pe angajati")
+		Insert Into crsFormatRaport_RapIndemnOug63 (UniqueId, Denumire) Values ("DetaliereSumeGrupare", "Centralizare sume, cu detaliere in functie de grupare date")
+		Insert Into crsFormatRaport_RapIndemnOug63 (UniqueId, Denumire) Values ("MachetaAnexaGarzi_Casmb", "Anexa garzi CASMB - cf. macheta")
+		Insert Into crsFormatRaport_RapIndemnOug63 (UniqueId, Denumire) Values ("AnexaGarzi_Casmb", "Anexa garzi CASMB")
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsGrupareDate_RapIndemnOug63")
+	Create Cursor crsGrupareDate_RapIndemnOug63 (UniqueId C(75), Denumire C(200))
+	If Used("crsGrupareDate_RapIndemnOug63")
+		Insert Into crsGrupareDate_RapIndemnOug63 (UniqueId, Denumire) Values ("Fara", "Fara grupare date")
+		Insert Into crsGrupareDate_RapIndemnOug63 (UniqueId, Denumire) Values ("TipSuma", "Grupare dupa tip sume, cg. OG 42 / 2023")
+		Insert Into crsGrupareDate_RapIndemnOug63 (UniqueId, Denumire) Values ("TipPersoana", "Grupare dupa tip persoana, cg. OG 42 / 2023")
+		Insert Into crsGrupareDate_RapIndemnOug63 (UniqueId, Denumire) Values ("Sectie", "Grupare pe sectii")
+		Insert Into crsGrupareDate_RapIndemnOug63 (UniqueId, Denumire) Values ("Functie", "Grupare pe functii")
+		Insert Into crsGrupareDate_RapIndemnOug63 (UniqueId, Denumire) Values ("SectieFunctie", "Grupare pe sectii si functii")
+		Insert Into crsGrupareDate_RapIndemnOug63 (UniqueId, Denumire) Values ("FunctieSectie", "Grupare pe functii si sectii")
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsOrdineDate_RapIndemnOug63")
+	Create Cursor crsOrdineDate_RapIndemnOug63 (UniqueId C(75), Denumire C(200))
+	If Used("crsOrdineDate_RapIndemnOug63")
+		Insert Into crsOrdineDate_RapIndemnOug63 (UniqueId, Denumire) Values ("OrdineStatePlata", "Ordine state plata")
+		Insert Into crsOrdineDate_RapIndemnOug63 (UniqueId, Denumire) Values ("OrdineAlfabetica", "Ordine alfabetica")
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsTipPersoane_RapIndemnOug63")
+	llSuccess = llSuccess And GetListaTipPersonal_Oug63_2023("crsTipPersoane_RapIndemnOug63", 0, 0, 1, "Tot personalul de specialitate medico-sanitar si auxiliar-sanitar")
+	If llSuccess And Not Used("crsTipPersoane_RapIndemnOug63")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lnLungime = ParLun.bOrdine + 1
+	Use In Select("crsSectii_RapIndemnOug63")
+	Select Text As UniqueId, Space(200) As Denumire, Text As DenumireAll, Left(Alltrim(Text), lnLungime - 1) As Litere, Left(Alltrim(Text), 1) As Litera, Id As SectieId, 0000000000 As Ordine ;
+		From Struct ;
+		Where Occurs(".", Ordine) >= 1 And Text In (Select Distinct DenLocM From FisPers) ;
+		Order By Text ;
+		Into Cursor crsSectii_RapIndemnOug63 Readwrite
+	If Used("crsSectii_RapIndemnOug63")
+		Select crsSectii_RapIndemnOug63
+		Update crsSectii_RapIndemnOug63 Set Denumire = Right(Alltrim(DenumireAll), Len(Alltrim(DenumireAll)) - lnLungime), Ordine = Recno() + 1
+		Insert Into crsSectii_RapIndemnOug63 (UniqueId, Denumire, Ordine) Values ("", "Toate sectiile", 1)
+		Index On Padl(Alltrim(Str(Ordine)), 50, "0") Tag Ordine Additive
+		Set Order To Ordine
+		Go Top
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsGrupeSectii_RapIndemnOug63")
+	Select Str(iId, 10, 0) As UniqueId, Denumire, 0000000000 As Ordine From Grupe_Sectii Order By Denumire Into Cursor crsGrupeSectii_RapIndemnOug63 Readwrite
+	If Used("crsGrupeSectii_RapIndemnOug63")
+		Select crsGrupeSectii_RapIndemnOug63
+		Update crsGrupeSectii_RapIndemnOug63 Set Ordine = Recno() + 1
+		Insert Into crsGrupeSectii_RapIndemnOug63 (UniqueId, Denumire, Ordine) Values ("0", "Toate grupele de sectii", 1)
+		Index On Padl(Alltrim(Str(Ordine)), 10, "0") Tag Ordine Additive
+		Set Order To Ordine
+		Go Top
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsFunctii_RapIndemnOug63")
+	Select Denumire As UniqueId, Denumire, TipAng_O63, Id As FunctieId, 0000000000 As Ordine From Functii Order By Denumire Into Cursor crsFunctii_RapIndemnOug63 Readwrite
+	If Used("crsFunctii_RapIndemnOug63")
+		Select crsFunctii_RapIndemnOug63
+		Update crsFunctii_RapIndemnOug63 Set Ordine = Recno() + 1
+		Insert Into crsFunctii_RapIndemnOug63 (UniqueId, Denumire, Ordine) Values ("", "Toate functiile", 1)
+		Index On Padl(Alltrim(Str(Ordine)), 10, "0") Tag Ordine Additive
+		Set Order To Ordine
+		Go Top
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsGrupeFunctii_RapIndemnOug63")
+	Select Str(iId, 10, 0) As UniqueId, Denumire, 0000000000 As Ordine From Grupe_Functii Order By Denumire Into Cursor crsGrupeFunctii_RapIndemnOug63 Readwrite
+	If Used("crsGrupeFunctii_RapIndemnOug63")
+		Select crsGrupeFunctii_RapIndemnOug63
+		Update crsGrupeFunctii_RapIndemnOug63 Set Ordine = Recno() + 1
+		Insert Into crsGrupeFunctii_RapIndemnOug63 (UniqueId, Denumire, Ordine) Values ("0", "Toate grupele de functii", 1)
+		Index On Padl(Alltrim(Str(Ordine)), 10, "0") Tag Ordine Additive
+		Set Order To Ordine
+		Go Top
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsSurseFinantare_RapIndemnOug63")
+	Select Id_Sursa, Denumire As UniqueId, Denumire, 0000000000 As Ordine From Surse_Finantare Order By Id_Sursa, Denumire Into Cursor crsSurseFinantare_RapIndemnOug63 Readwrite
+	If Used("crsSurseFinantare_RapIndemnOug63")
+		Select crsSurseFinantare_RapIndemnOug63
+		Update crsSurseFinantare_RapIndemnOug63 Set Ordine = Recno() + 1
+		Insert Into crsSurseFinantare_RapIndemnOug63 (Id_Sursa, UniqueId, Denumire, Ordine) Values (0, "", "Toate sursele de finantare", 1)
+		Index On Padl(Alltrim(Str(Ordine)), 10, "0") Tag Ordine Additive
+		Set Order To Ordine
+		Go Top
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcMesajErr, lcFiltruDate, lcOrdine, lcOrdineDate, lcGrupare, lcGrupareDate, loRecno, lnNrSume, lnRecno, lnAfisezTotalAngajat, lnMarca, lnMarcaCurent
+Local lnNrCrt_Gr1, lnNrCrt_Gr2, lnNrCrt_Det
+Local lcGrupare1_UniqueId, lcGrupare1, lcGrupare1_Ordine, lcGrupare2_UniqueId, lcGrupare2, lcGrupare2_Ordine
+Local lcTipSumaUId_Garzi, lcTipSuma_Garzi, lnTipSumaOrdine_Garzi, lcTipSumaUId_Asistenti, lcTipSuma_Asistenti, lnTipSumaOrdine_Asistenti
+Local lcTipSumaUId_ZileLibere, lcTipSuma_ZileLibere, lnTipSumaOrdine_ZileLibere
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcFiltruDate, lcOrdine, lcOrdineDate, lcGrupare, lcGrupareDate, lcGrupare1_UniqueId, lcGrupare1, lcGrupare1_Ordine, lcGrupare2_UniqueId, lcGrupare2, lcGrupare2_Ordine
+Store "" To lcTipSumaUId_Garzi, lcTipSuma_Garzi, lcTipSumaUId_Asistenti, lcTipSuma_Asistenti, lcTipSumaUId_ZileLibere, lcTipSuma_ZileLibere
+Store 0 To lnNrSume, lnRecno, lnMarcaCurent
+lcFiltruDate = Thisform.cFiltruDate
+lcOrdine = Alltrim(Transform(Nvl(Thisform.cboOrdineDate.Value, "")))
+lcGrupare = Alltrim(Transform(Nvl(Thisform.cboGrupareDate.Value, "")))
+lcTipSumaUId_Garzi = "Indemnizatie_Garzi"
+lcTipSuma_Garzi = "Indemnizatie garzi (cf. OG 42 / 2023)"
+lnTipSumaOrdine_Garzi = 100
+lcTipSumaUId_Asistenti = "Indemnizatie_Asistenti"
+lcTipSuma_Asistenti = "Indemnizatie asistenti, tehnicieni, moase, surori medicale, etc (cf. OG 42 / 2023)"
+lnTipSumaOrdine_Asistenti = 200
+lcTipSumaUId_ZileLibere = "Indemnizatie_ZileLibere"
+lcTipSuma_ZileLibere = "Indemnizatie zile repaos saptamanal (cf. OG 42 / 2023)"
+lnTipSumaOrdine_ZileLibere = 300
+lcOrdineDate = "Order By fp.Marca"
+oApp.Raport.OptiuneRaport2 = "Tip suma"
+oApp.Raport.OptiuneRaport3 = ""
+oApp.Raport.OptiuneRaport4 = ""
+If llSuccess
+	lnAfisezTotalAngajat = Thisform.cboAfisezTotalAngajat.Value
+	lnAfisezTotalAngajat = Iif(Vartype(lnAfisezTotalAngajat) = "N" And Inlist(lnAfisezTotalAngajat, 0, 1), lnAfisezTotalAngajat, 0)
+Endif
+If llSuccess
+	Use In Select("crsRaportIni")
+	Select fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, ;
+			NVL(ta.Ordine, 9000) As TipAngO63_Ordine, Iif(fp.TipAng_O63 == "ConformFunctie", fc.TipAng_O63, fp.TipAng_O63) As TipAngO63_UniqueId, ;
+			Nvl(ta.Denumire, Space(200)) As TipAngO63_Denumire, ;
+			Nvl(sc.SectieId, 00000) As SectieId, Nvl(sc.Denumire, fp.DenLocM) As Sectie, Nvl(sc.DenumireAll, fp.DenLocM) As SectieAll, ;
+			Nvl(fc.FunctieId, 00000) As FunctieId, Nvl(fc.Denumire, fp.FuncAng) As Functie, ;
+			0000 As TipSumaOrdine, Space(75) As TipSumaUniqueId, Space(200) As TipSuma, ;
+			fp.IndGd_O63 As Valoare, fp.IndGd_O63, fp.IndAs_O63, fp.IndZl_O63, fp.Ordine As OrdineFp, 1 As Initial, 1 As NrSume ;
+		From FisPers fp ;
+			Left Join crsFunctii_RapIndemnOug63 fc On fp.FuncAng == fc.UniqueId ;
+			Left Join crsSectii_RapIndemnOug63 sc On fp.DenLocM == sc.UniqueId ;
+			Left Join crsTipPersoane_RapIndemnOug63 ta On Iif(fp.TipAng_O63 == "ConformFunctie", fc.TipAng_O63, fp.TipAng_O63) == ta.UniqueId ;
+		&lcFiltruDate ;
+		&lcOrdineDate ;
+		Into Cursor crsRaportIni Readwrite
+	If Not Used("crsRaportIni")
+		llSuccess = .F.
+	Endif
+Endif
+If Not Inlist(Thisform.cFormatRaport, "AnexaGarzi_Casmb", "MachetaAnexaGarzi_Casmb")
+	If llSuccess
+		Select crsRaportIni
+		Update crsRaportIni Set Valoare = 0
+		If lcOrdine == "OrdineAlfabetica"
+			Update crsRaportIni Set SectieAll = Sectie
+		Endif
+		Go Top
+		Scan For Initial = 1
+			lnNrSume = 0
+			lnRecno = Recno()
+			Scatter Name loRecno
+			If loRecno.IndGd_O63 # 0
+				lnNrSume = lnNrSume + 1
+				loRecno.TipSumaUniqueId = lcTipSumaUId_Garzi
+				loRecno.TipSuma = lcTipSuma_Garzi
+				loRecno.Valoare = loRecno.IndGd_O63
+				loRecno.TipSumaOrdine = lnTipSumaOrdine_Garzi
+				If lnNrSume > 1
+					loRecno.Initial = 0
+					Append Blank
+					Gather Name loRecno
+				Else
+					Gather Fields TipSumaUniqueId, TipSuma, TipSumaOrdine, Valoare Name loRecno
+				Endif
+			Endif
+			If loRecno.IndAs_O63 # 0
+				lnNrSume = lnNrSume + 1
+				loRecno.TipSumaUniqueId = lcTipSumaUId_Asistenti
+				loRecno.TipSuma = lcTipSuma_Asistenti
+				loRecno.Valoare = loRecno.IndAs_O63
+				loRecno.TipSumaOrdine = lnTipSumaOrdine_Asistenti
+				If lnNrSume > 1
+					loRecno.Initial = 0
+					Append Blank
+					Gather Name loRecno
+				Else
+					Gather Fields TipSumaUniqueId, TipSuma, TipSumaOrdine, Valoare Name loRecno
+				Endif
+			Endif
+			If loRecno.IndZl_O63 # 0
+				lnNrSume = lnNrSume + 1
+				loRecno.TipSumaUniqueId = lcTipSumaUId_ZileLibere
+				loRecno.TipSuma = lcTipSuma_ZileLibere
+				loRecno.Valoare = loRecno.IndZl_O63
+				loRecno.TipSumaOrdine = lnTipSumaOrdine_ZileLibere
+				If lnNrSume > 1
+					loRecno.Initial = 0
+					Append Blank
+					Gather Name loRecno
+				Else
+					Gather Fields TipSumaUniqueId, TipSuma, TipSumaOrdine, Valoare Name loRecno
+				Endif
+			Endif
+			Select crsRaportIni
+			Go Record lnRecno
+		Endscan
+		Go Top
+	Endif
+	If llSuccess
+		Use In Select("crsRaportIni_NrSumeAngajati")
+		Select Marca, Count(Marca) As Numar From crsRaportIni Group By Marca Having Numar # 1 Into Cursor crsRaportIni_NrSumeAngajati
+		If Used("crsRaportIni_NrSumeAngajati")
+			Select crsRaportIni_NrSumeAngajati
+			Go Top
+			Scan
+				Scatter Name loRecno
+				Update crsRaportIni Set NrSume = loRecno.Numar Where Marca = loRecno.Marca
+				Select crsRaportIni_NrSumeAngajati
+			Endscan
+		Endif
+		Use In Select("crsRaportIni_NrSumeAngajati")
+	Endif
+	If llSuccess
+		Do Case
+			Case lcOrdine == "OrdineAlfabetica"
+				lcOrdineDate = "NumePrenume, Marca, TipAngO63_Ordine"
+			Otherwise
+				lcOrdineDate = "OrdineFp, NumePrenume, Marca, TipAngO63_Ordine"
+		Endcase
+		lcGrupare1_UniqueId = "'' As Grupare1_UniqueId"
+		lcGrupare1 = "'' As Grupare1"
+		lcGrupare2_UniqueId = "'' As Grupare2_UniqueId"
+		lcGrupare2 = "'' As Grupare2"
+		lcGrupare1_Ordine = "'' As Grupare1_Ordine"
+		lcGrupare2_Ordine = "'' As Grupare2_Ordine"
+		Do Case
+			Case lcGrupare == "TipSuma"
+				lcGrupare1_UniqueId = "TipSumaUniqueId As Grupare1_UniqueId"
+				lcGrupare1 = "TipSuma As Grupare1"
+ 				lcGrupare1_Ordine = "TipSumaOrdine As Grupare1_Ordine"
+				lcOrdineDate = "TipSumaOrdine, TipSuma, TipSumaUniqueId, " + lcOrdineDate
+				oApp.Raport.OptiuneRaport2 = "Tip angajat"
+				lnAfisezTotalAngajat = 0
+				oApp.Raport.OptiuneRaport3 = "Tip suma"
+				oApp.Raport.OptiuneRaport4 = ""
+			Case lcGrupare == "TipPersoana"
+				lcGrupare1_UniqueId = "TipAngO63_UniqueId As Grupare1_UniqueId"
+				lcGrupare1 = "TipAngO63_Denumire As Grupare1"
+				lcGrupare1_Ordine = "TipAngO63_Ordine As Grupare1_Ordine"
+				lcOrdineDate = "TipAngO63_Ordine, TipAngO63_Denumire, TipAngO63_UniqueId, " + lcOrdineDate
+				lnAfisezTotalAngajat = 0
+				oApp.Raport.OptiuneRaport3 = "Tip persoana"
+				oApp.Raport.OptiuneRaport4 = ""
+			Case lcGrupare == "Sectie"
+				lcGrupare1_UniqueId = "Alltrim(Str(SectieId)) As Grupare1_UniqueId"
+				lcGrupare1 = "Sectie As Grupare1"
+				lcGrupare1_Ordine = "SectieAll As Grupare1_Ordine"
+				lcOrdineDate = "SectieAll, SectieId, " + lcOrdineDate
+				lnAfisezTotalAngajat = 0
+				oApp.Raport.OptiuneRaport3 = "Sectie"
+				oApp.Raport.OptiuneRaport4 = ""
+			Case lcGrupare == "Functie"
+				lcGrupare1_UniqueId = "Alltrim(Str(FunctieId)) As Grupare1_UniqueId"
+				lcGrupare1 = "Functie As Grupare1"
+				lcGrupare1_Ordine = "Functie As Grupare1_Ordine"
+				lcOrdineDate = "Functie, FunctieId, " + lcOrdineDate
+				lnAfisezTotalAngajat = 0
+				oApp.Raport.OptiuneRaport3 = "Functie"
+				oApp.Raport.OptiuneRaport4 = ""
+			Case lcGrupare == "SectieFunctie"
+				lcGrupare1_UniqueId = "Alltrim(Str(SectieId)) As Grupare1_UniqueId"
+				lcGrupare1 = "Sectie As Grupare1"
+				lcGrupare1_Ordine = "SectieAll As Grupare1_Ordine"
+				lcGrupare2_UniqueId = "Alltrim(Str(FunctieId)) As Grupare2_UniqueId"
+				lcGrupare2 = "Functie As Grupare2"
+				lcGrupare2_Ordine = "Functie As Grupare2_Ordine"
+				lcOrdineDate = "SectieAll, SectieId, Functie, FunctieId, " + lcOrdineDate
+				lnAfisezTotalAngajat = 0
+				oApp.Raport.OptiuneRaport3 = "Sectie"
+				oApp.Raport.OptiuneRaport4 = "Functie"
+			Case lcGrupare == "FunctieSectie"
+				lcGrupare1_UniqueId = "Alltrim(Str(FunctieId)) As Grupare1_UniqueId"
+				lcGrupare1 = "Functie As Grupare1"
+				lcGrupare1_Ordine = "Functie As Grupare1_Ordine"
+				lcGrupare2_UniqueId = "Alltrim(Str(SectieId)) As Grupare2_UniqueId"
+				lcGrupare2 = "Sectie As Grupare2"
+				lcGrupare2_Ordine = "SectieAll As Grupare2_Ordine"
+				lcOrdineDate = "Functie, FunctieId, SectieAll, SectieId, " + lcOrdineDate
+				lnAfisezTotalAngajat = 0
+				oApp.Raport.OptiuneRaport3 = "Functie"
+				oApp.Raport.OptiuneRaport4 = "Sectie"
+		Endcase
+		lcOrdineDate = "Order By " + lcOrdineDate
+		Use In Select("crsRaport")
+		Select 00000 As NrCrt, 00000 As NrCrt_Gr1, 00000 As NrCrt_Gr2, 00000 As NrCrt_Det2, Marca, NumePrenume, SectieId, Sectie, FunctieId, Functie, ;
+				TipSumaOrdine, TipSumaUniqueId As TipSumaAngajatUniqueId, TipSuma As TipSumaAngajat, TipSumaUniqueId, TipSuma, ;
+				TipAngO63_Ordine, TipAngO63_UniqueId, TipAngO63_Denumire, Valoare, NrSume, Alltrim(Str(Marca)) As MarcaAfis, NumePrenume As NumePrenumeAfis, ;
+				&lcGrupare1_UniqueId, &lcGrupare1, &lcGrupare1_Ordine, &lcGrupare2_UniqueId, &lcGrupare2, &lcGrupare2_Ordine ;
+			From crsRaportIni ;
+			&lcOrdineDate ;
+			Into Cursor crsRaport Readwrite
+		If Not Used("crsRaport")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select crsRaport
+		Update crsRaport Set NrCrt = Recno()
+		If lcGrupare == "TipSuma"
+			Update crsRaport Set TipSumaAngajatUniqueId = TipAngO63_UniqueId, TipSumaAngajat = TipAngO63_Denumire
+		Endif
+		lnNrCrt_Gr1 = 0
+		lcGrupareId_Gr1 = "~~~~~~~~~~"
+		lnNrCrt_Gr2 = 0
+		lcGrupareId_Gr2 = "~~~~~~~~~~"
+		lnNrCrt_Det = 0
+		Select crsRaport
+		Go Top
+		Scan
+			If Not lcGrupareId_Gr1 == Alltrim(Grupare1_UniqueId)
+				lnNrCrt_Gr1 = lnNrCrt_Gr1 + 1
+				lcGrupareId_Gr1 = Alltrim(Grupare1_UniqueId)
+				lnNrCrt_Gr2 = 0
+				lcGrupareId_Gr2 = "~~~~~~~~~~"
+			Endif
+			If Not lcGrupareId_Gr2 == Alltrim(Grupare2_UniqueId)
+				lnNrCrt_Gr2 = lnNrCrt_Gr2 + 1
+				lcGrupareId_Gr2 = Alltrim(Grupare2_UniqueId)
+				lnNrCrt_Det = 0
+			Endif
+			lnNrCrt_Det = lnNrCrt_Det + 1
+			Replace NrCrt_Gr1 With lnNrCrt_Gr1, NrCrt_Gr2 With lnNrCrt_Gr2, NrCrt_Det2 With lnNrCrt_Det
+		Endscan
+		If lnAfisezTotalAngajat = 1
+			lnMarcaCurent = 0
+			Select crsRaport
+			Update crsRaport Set MarcaAfis = "", NumePrenumeAfis = ""
+			Go Top
+			Scan
+				If Not lnMarcaCurent = crsRaport.Marca
+					lnMarcaCurent = crsRaport.Marca
+					Replace MarcaAfis With Alltrim(Str(Marca)), NumePrenumeAfis With NumePrenume
+				Endif
+				Select crsRaport
+			Endscan
+		Endif
+		Select crsRaport
+		Go Top
+	Endif
+Endif
+If llSuccess And Thisform.cFormatRaport == "DetaliereSumeGrupare"
+	If llSuccess And lcGrupare == "Fara"
+		llSuccess = .F.
+		lcMesajErr = "Nu ati specificat dupa ce criterii sa fie grupate datele centralizat !!!"
+		Use In Select("crsRaport")
+	Endif
+	If llSuccess
+		Use In Select("crsRaportDetaliat")
+		Select * From crsRaport Into Cursor crsRaportDetaliat Readwrite
+		If Not Used("crsRaportDetaliat")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		lcOrdineDate = "Order By Grupare1_Ordine, Grupare1, Grupare2_Ordine, Grupare2"
+		Use In Select("crsRaport")
+		Select 00000 As NrCrt, Grupare1_UniqueId, Grupare1, Grupare1_Ordine, Grupare2_UniqueId, Grupare2, Grupare2_Ordine, Sum(Valoare) As Valoare ;
+			From crsRaportDetaliat ;
+			Group By Grupare1_UniqueId, Grupare1, Grupare1_Ordine, Grupare2_UniqueId, Grupare2, Grupare2_Ordine ;
+			&lcOrdineDate ;
+			Having Sum(Valoare) # 0 ;
+			Into Cursor crsRaport Readwrite
+		If Not Used("crsRaport")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select crsRaport
+		Update crsRaport Set NrCrt = Recno()
+		Go Top
+	Endif
+Endif
+oApp.Raport.OptiuneRaport1 = lnAfisezTotalAngajat
+Use In Select("crsRaportDetaliat")
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== rap_sumeangajatiog63_2023.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== rap_sumeangajatiog63_2023.txtLuna  [text]
+  props: Name = "txtLuna"
+
+=== rap_sumeangajatiog63_2023.cboTipPersoana  [combo]
+  props: RowSourceType = 6 | Name = "cboTipPersoana"
+
+=== rap_sumeangajatiog63_2023.Eticheta2  [eticheta]
+  props: Caption = "Tip persoana" | Name = "Eticheta2"
+
+=== rap_sumeangajatiog63_2023.cboSectii  [combo]
+  props: RowSourceType = 6 | Name = "cboSectii"
+
+=== rap_sumeangajatiog63_2023.Eticheta3  [eticheta]
+  props: Caption = "Literele" | Name = "Eticheta3"
+
+=== rap_sumeangajatiog63_2023.cboGrupeSectii  [combo]
+  props: RowSourceType = 6 | Name = "cboGrupeSectii"
+
+=== rap_sumeangajatiog63_2023.Eticheta4  [eticheta]
+  props: Caption = "Sursa de finantare" | Name = "Eticheta4"
+
+=== rap_sumeangajatiog63_2023.optSectii  [butoaneradio]
+  props: Value = 1 | Name = "optSectii"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.cboSectii.Enabled = .F.
+Thisform.cboGrupeSectii.Enabled = .F.
+If llSuccess
+	Do Case
+		Case This.Value = 2
+			Thisform.cboSectii.Enabled = .T.
+		Case This.Value = 3
+			Thisform.cboGrupeSectii.Enabled = .T.
+	Endcase
+Endif
+Thisform.Refresh()
+
+Return llSuccess
+ENDPROC
+
+=== rap_sumeangajatiog63_2023.cboFunctii  [combo]
+  props: RowSourceType = 6 | Name = "cboFunctii"
+
+=== rap_sumeangajatiog63_2023.cboGrupeFunctii  [combo]
+  props: RowSourceType = 6 | Name = "cboGrupeFunctii"
+
+=== rap_sumeangajatiog63_2023.cboSursaFinantare  [combo]
+  props: RowSourceType = 6 | Name = "cboSursaFinantare"
+
+=== rap_sumeangajatiog63_2023.optFunctii  [butoaneradio]
+  props: Value = 1 | Name = "optFunctii"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.cboFunctii.Enabled = .F.
+Thisform.cboGrupeFunctii.Enabled = .F.
+If llSuccess
+	Do Case
+		Case This.Value = 2
+			Thisform.cboFunctii.Enabled = .T.
+		Case This.Value = 3
+			Thisform.cboGrupeFunctii.Enabled = .T.
+	Endcase
+Endif
+Thisform.Refresh()
+
+Return llSuccess
+ENDPROC
+
+=== rap_sumeangajatiog63_2023.txtLiterele  [text]
+  props: Name = "txtLiterele"
+
+=== rap_sumeangajatiog63_2023.Eticheta5  [eticheta]
+  props: Caption = "Doar angajati activi" | Name = "Eticheta5"
+
+=== rap_sumeangajatiog63_2023.cboGrupareDate  [combo]
+  props: RowSourceType = 6 | Name = "cboGrupareDate"
+
+=== rap_sumeangajatiog63_2023.Eticheta6  [eticheta]
+  props: Caption = "Grupare date" | Name = "Eticheta6"
+
+=== rap_sumeangajatiog63_2023.cboOrdineDate  [combo]
+  props: RowSourceType = 6 | Name = "cboOrdineDate"
+
+=== rap_sumeangajatiog63_2023.Eticheta7  [eticheta]
+  props: Caption = "Ordine afisare" | Name = "Eticheta7"
+
+=== rap_sumeangajatiog63_2023.Eticheta8  [eticheta]
+  props: Caption = "Afisez totaluri pe angajati (daca este cazul)" | Name = "Eticheta8"
+
+=== rap_sumeangajatiog63_2023.cboFormatRaport  [combo]
+  props: RowSourceType = 6 | Name = "cboFormatRaport"
+
+=== rap_sumeangajatiog63_2023.Eticheta9  [eticheta]
+  props: Caption = "Format raport" | Name = "Eticheta9"
+
+=== rap_sumeangajatiog63_2023.cmdToateLiterele  [buton]
+  props: Caption = "..." | Name = "cmdToateLiterele"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.txtLiterele.Value = Thisform.cLitereComplet
+	Thisform.txtLiterele.Refresh()
+Endif
+Thisform.txtLiterele.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== rap_sumeangajatiog63_2023.cboDoarAngajatiiActivi  [cbodanu]
+  props: Name = "cboDoarAngajatiiActivi"
+
+=== rap_sumeangajatiog63_2023.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnAfisezTotalAngajat
+If llSuccess
+	llSuccess = llSuccess And Thisform.GetFiltruDate()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	llSuccess = llSuccess And Thisform.GetData()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess And Thisform.cFormatRaport == "AnexaGarzi_Casmb"
+	llSuccess = llSuccess And Thisform.GetData_AnexaGarziCasmb()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess And Thisform.cFormatRaport == "MachetaAnexaGarzi_Casmb"
+	llSuccess = llSuccess And Thisform.GetData_MachetaAnexaGarziCasmb()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	oApp.Raport.TitluRaport = "Lista indemnizatii cf. OG 42 / 2023"
+	oApp.Raport.SubTitluRaport = Thisform.cSubtitlu
+
+	llSuccess = llSuccess And Thisform.ExportXls()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+
+Use In Select("crsRaportIni")
+Use In Select("crsRaport")
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== rap_sumeangajatiog63_2023.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== rap_sumeangajatiog63_2023.cmdListare  [buton]
+  props: Caption = "Listare" | Name = "cmdListare"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnAfisezTotalAngajat, lOptiuneRaport1, lOptiuneRaport2
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnAfisezTotalAngajat
+lOptiuneRaport1 = oApp.Raport.OptiuneRaport1
+lOptiuneRaport2 = oApp.Raport.OptiuneRaport2
+If llSuccess
+	llSuccess = llSuccess And Thisform.GetFiltruDate()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	llSuccess = llSuccess And Thisform.GetData()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	Do Case
+		Case Thisform.cFormatRaport == "DetaliereSumeAngajati"
+			Thisform.cReportName = "SumeAngajatiOg63_2023_d"
+		Case Thisform.cFormatRaport == "DetaliereSumeGrupare"
+			Thisform.cReportName = "SumeAngajatiOg63_2023_c"
+		Case Thisform.cFormatRaport == "MachetaAnexaGarzi_Casmb"
+			llSuccess = .f.
+			lcMesajErr = "Situatia poate fi generata doar in format Excel !!!"
+		Case Thisform.cFormatRaport == "AnexaGarzi_Casmb"
+			Thisform.cReportName = "SumeAngajatiOg63_2023_a"
+			llSuccess = llSuccess And Thisform.GetData_AnexaGarziCasmb()
+			If Not llSuccess
+				lcMesajErr = Thisform.ErrMesaj
+			Endif
+		Otherwise
+			llSuccess = .F.
+			lcMesajErr = "Nu ati specificat un format de raport !!!"
+	Endcase
+Endif
+If llSuccess
+	oApp.Raport.TitluRaport = "Lista indemnizatii cf. OG 42 / 2023"
+	oApp.Raport.SubTitluRaport = Thisform.cSubtitlu
+
+	llSuccess = llSuccess And Thisform.RunReport()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+Use In Select("crsRaportIni")
+Use In Select("crsRaport")
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== rap_sumeangajatiog63_2023.cboAfisezTotalAngajat  [cbodanu]
+  props: Name = "cboAfisezTotalAngajat"

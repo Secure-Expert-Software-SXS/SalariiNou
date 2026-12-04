@@ -1,0 +1,200 @@
+### forms/fp_sporcovid.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== FP_SPORCOVID  [forma]
+  props: Caption = "Editare spor conditii SARS-CoV-2" | Name = "FP_SPORCOVID"
+PROCEDURE Unload
+DoDefault()
+Use In Select("crsSporuriDeIntrodus")
+Return Thisform.oParametru
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lnSpCond75Id_Zl, lnSpCond75Id_Gd
+llSuccess = DoDefault()
+
+lnSpCond75Id_Zl = Get_Setare_Id(136)
+lnSpCond75Id_Gd = Get_Setare_Id(137)
+lnSpCond75Id_Zl = Iif(Vartype(lnSpCond75Id_Zl) = "N", lnSpCond75Id_Zl, 0)
+lnSpCond75Id_Gd = Iif(Vartype(lnSpCond75Id_Gd) = "N", lnSpCond75Id_Gd, 0)
+If llSuccess
+	Use In Select("crsSporuriDeIntrodus")
+*!*		Select sp.Id, Alltrim(Str(sp.Id)) As cId, sp.Denumire, sp.ModCalcul, sp.Procent, sp.Valoare, sp.Tip, sp.Abreviere, sp.TipVId_M5, ;
+*!*				Left(Alltrim(sp.Denumire) + " - " + Alltrim(sp.ModCalcul) + " (" + Alltrim(Str(sp.Procent, 7, 2)) + ") - M500: " + ;
+*!*				Iif(Nvl(tv.iId, 0) = 0, "Fara", Alltrim(tv.Denumire) + " (" + Alltrim(tv.Cod) + ")"), 200) As "Spor" ;
+*!*			From Sporuri sp ;
+*!*				Left Join NomenclatorM500_Tip_venit tv On sp.TipVId_M5 = tv.iId ;
+*!*				Left Join Sporuri_Config spc_sc On sp.Id = spc_sc.SporId And Alltrim(Transform(Nvl(spc_sc.UniqueId, ""))) == "SporCovid" ;
+*!*			Where Nvl(spc_sc.iId, 0) # 0 ;
+*!*			Order By sp.Denumire ;
+*!*			Into Cursor crsSporuriDeIntrodus
+	Select sp.Id, Alltrim(Str(sp.Id)) As cId, sp.Denumire, sp.ModCalcul, sp.Procent, sp.Valoare, sp.Tip, sp.Abreviere, sp.TipVId_M5, ;
+			Left(Alltrim(sp.Denumire) + " - " + Alltrim(sp.ModCalcul) + " (" + Alltrim(Str(sp.Procent, 7, 2)) + ") - M500: " + ;
+			Iif(Nvl(tv.iId, 0) = 0, "Fara", Alltrim(tv.Denumire) + " (" + Alltrim(tv.Cod) + ")"), 200) As "Spor" ;
+		From Sporuri sp ;
+			Left Join NomenclatorM500_Tip_venit tv On sp.TipVId_M5 = tv.iId ;
+		Where Inlist(sp.Tip, lnSpCond75Id_Zl, lnSpCond75Id_Gd) ;
+		Order By sp.Denumire ;
+		Into Cursor crsSporuriDeIntrodus
+	If Not Used("crsSporuriDeIntrodus")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters poParametru
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Vartype(poParametru) # "O"
+	llSuccess = .F.
+Endif
+If llSuccess
+	Thisform.oParametru = poParametru
+	
+	ThisForm.cboSpor.RowSource = "Alltrim(crsSporuriDeIntrodus.Spor),cId"
+	If Empty(Thisform.oParametru.De_la_Data)
+		Thisform.oParametru.De_la_Data = dDataInceput
+	Endif
+	If Empty(Thisform.oParametru.Pana_la_Da)
+		Thisform.oParametru.Pana_la_Da = dDataSfarsit
+	Endif
+	If Not Pemstatus(Thisform.oParametru, "NrTure_M5", 5)
+		AddProperty(Thisform.oParametru, "NrTure_M5", 0)
+	Endif
+	If Not Pemstatus(Thisform.oParametru, "NrOreZiLib", 5)
+		AddProperty(Thisform.oParametru, "NrOreZiLib", 0)
+	Endif
+	Thisform.oParametru.NrTure_M5 = Iif(Vartype(Thisform.oParametru.NrTure_M5) = "N", Thisform.oParametru.NrTure_M5, 0)
+	Thisform.oParametru.NrOreZiLib = Iif(Vartype(Thisform.oParametru.NrOreZiLib) = "N", Thisform.oParametru.NrOreZiLib, 0)
+	ThisForm.cboSpor.ListIndex = 1
+	Thisform.Refresh()
+	Thisform.cboSpor.InteractiveChange()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE validaredate
+Local lcMesajEroare
+DoDefault()
+
+lcMesajEroare = ""
+If Val(Thisform.oParametru.Id) = 0
+	lcMesajEroare = lcMesajEroare + Chr(13) + "  - trebuie specificat un spor"
+Endif
+If Thisform.oParametru.NrOre < 0
+	lcMesajEroare = lcMesajEroare + Chr(13) + "  - numarul de ore nu poate fi negativ"
+Endif
+
+If Empty(lcMesajEroare) And Thisform.oParametru.NrOre = 0
+	If Messagebox("Numarul de ore specificat este null !!!" + Chr(13) + Chr(13) + "Continuati cu salvarea datelor ???", 4+32+256, _Screen.Caption) # 6
+		lcMesajEroare = lcMesajEroare + Chr(13) + "  - numarul de ore nu poate fi null"
+	Endif
+Endif
+
+If Not Empty(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la introducerea datelor." + Chr(13) + lcMesajEroare
+Endif
+
+Return lcMesajEroare
+ENDPROC
+
+=== FP_SPORCOVID.cmdSave  [buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+Local llSuccess, lcMesaj
+llSuccess = DoDefault()
+
+If llSuccess
+	lcMesaj = Thisform.ValidareDate()
+	If Empty(lcMesaj)
+		Thisform.oParametru.lSalvat = .T.
+		Thisform.Release()
+	Else
+		llSuccess = .F.
+		Messagebox(lcMesaj, 16, "")
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_SPORCOVID.cmdExit  [buton]
+  props: Caption = "Anulare" | Name = "cmdExit"
+PROCEDURE Click
+DoDefault()
+Thisform.Release()
+ENDPROC
+
+=== FP_SPORCOVID.Eticheta1  [eticheta]
+  props: Caption = "Spor" | Name = "Eticheta1"
+
+=== FP_SPORCOVID.txtDe_La  [text]
+  props: ControlSource = "ThisForm.oParametru.De_La_Data" | Name = "txtDe_La"
+
+=== FP_SPORCOVID.txtPana_La  [text]
+  props: ControlSource = "ThisForm.oParametru.Pana_la_Da" | Name = "txtPana_La"
+
+=== FP_SPORCOVID.Eticheta2  [eticheta]
+  props: Caption = "Data de inceput" | Name = "Eticheta2"
+
+=== FP_SPORCOVID.Eticheta3  [eticheta]
+  props: Caption = "Data de sfarsit" | Name = "Eticheta3"
+
+=== FP_SPORCOVID.txtValoare  [text]
+  props: ControlSource = "ThisForm.oParametru.Valoare" | InputMask = "999,999,999,999" | Name = "txtValoare"
+
+=== FP_SPORCOVID.Eticheta5  [eticheta]
+  props: Caption = "Valoare" | Name = "Eticheta5"
+
+=== FP_SPORCOVID.txtAngajat  [text]
+  props: ControlSource = "ThisForm.oParametru.NumeAngajat" | Name = "txtAngajat"
+
+=== FP_SPORCOVID.Eticheta6  [eticheta]
+  props: Caption = "Angajat" | Name = "Eticheta6"
+
+=== FP_SPORCOVID.txtNr_Ture  [text]
+  props: ControlSource = "ThisForm.oParametru.NrTure_M5" | Name = "txtNr_Ture"
+
+=== FP_SPORCOVID.Eticheta4  [eticheta]
+  props: Caption = "Nr. ture" | Name = "Eticheta4"
+
+=== FP_SPORCOVID.cboSpor  [combo]
+  props: RowSourceType = 6 | ControlSource = "ThisForm.oParametru.Id" | Name = "cboSpor"
+PROCEDURE LostFocus
+Local llSuccess, lcModCalcul
+llSuccess = DoDefault()
+
+Store "" To lcModCalcul
+If llSuccess
+	If Used("crsSporuriDeIntrodus")
+		lcModCalcul = Alltrim(Transform(Nvl(crsSporuriDeIntrodus.ModCalcul, "")))
+	Endif
+	If Empty(Thisform.oParametru.De_la_Data)
+		Thisform.oParametru.De_la_Data = dDataInceput
+	Endif
+	If Empty(Thisform.oParametru.Pana_la_Da)
+		Thisform.oParametru.Pana_la_Da = ldDataEnd
+	Endif
+	If Lower(Alltrim(lcModCalcul)) == "suma fixa"
+		Thisform.txtValoare.Enabled = .T.
+	Else
+		Thisform.txtValoare.Enabled = .F.
+		Thisform.txtValoare.Value = 0
+	Endif
+	Thisform.txtDe_La.Refresh()
+	Thisform.txtPana_La.Refresh()
+	Thisform.txtValoare.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_SPORCOVID.txtNrOre  [text]
+  props: ControlSource = "ThisForm.oParametru.NrOre" | InputMask = "999,999" | Name = "txtNrOre"
+
+=== FP_SPORCOVID.Eticheta7  [eticheta]
+  props: Caption = "Nr. ore" | Name = "Eticheta7"

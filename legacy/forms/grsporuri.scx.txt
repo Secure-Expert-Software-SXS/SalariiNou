@@ -1,0 +1,279 @@
+### forms/grsporuri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmGrsporuri  [forma]
+  props: Caption = "Grila sporuri" | Name = "frmGrsporuri"
+PROCEDURE get_data
+DODEFAULT()
+ThisForm.Tabel.RecordSource = ""
+USE IN SELECT("crsSporuri")
+SELECT Id, Denumire, ModCalcul, Procent, Valoare, Tip, Abreviere ;
+	FROM Sporuri ;
+	ORDER BY Denumire ;
+	INTO CURSOR crsSporuri
+SELECT crsSporuri 
+ThisForm.Formatare_Grid()
+ENDPROC
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.Tabel.RecordSource = "crsSporuri"
+ThisForm.Tabel.Column1.ControlSource = "Id"
+ThisForm.Tabel.Column2.ControlSource = "Denumire"
+ThisForm.Tabel.Column3.ControlSource = "ModCalcul"
+ThisForm.Tabel.Column4.ControlSource = "Procent"
+ThisForm.Tabel.Column5.ControlSource = "Valoare"
+ThisForm.Tabel.Column6.ControlSource = "Tip"
+ThisForm.Tabel.Column7.ControlSource = "Abreviere"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmGrSporuri.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmGrSporuri.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmGrSporuri.lblTitlu  [eticheta]
+  props: Caption = "Configurare grila sporuri" | Name = "lblTitlu"
+
+=== frmGrSporuri.Tabel  [tabel]
+  props: ColumnCount = 7 | RecordSource = "ret" | Name = "Tabel"
+PROCEDURE DblClick
+DODEFAULT()
+IF ThisForm.btnEdit.Enabled
+	ThisForm.btnEdit.Click()
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column4.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column5.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column6.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column7.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmGrSporuri.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmGrSporuri.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrSporuri.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire spor" | Name = "Header1"
+
+=== frmGrSporuri.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrSporuri.Tabel.Column3.Header1  [header]
+  props: Caption = "Mod de calcul" | Name = "Header1"
+
+=== frmGrSporuri.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrSporuri.Tabel.Column4.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== frmGrSporuri.Tabel.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrSporuri.Tabel.Column5.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== frmGrSporuri.Tabel.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrSporuri.Tabel.Column6.Header1  [header]
+  props: Caption = "Tip" | Name = "Header1"
+
+=== frmGrSporuri.Tabel.Column6.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrSporuri.Tabel.Column7.Header1  [header]
+  props: Caption = "Abreviere" | Name = "Header1"
+
+=== frmGrSporuri.Tabel.Column7.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrSporuri.btnNou  [buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lnMaxim, lcDelete
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", 0)
+AddProperty(loRecord, "Denumire", "")
+AddProperty(loRecord, "ModCalcul", "Procent")
+AddProperty(loRecord, "Procent", 0)
+AddProperty(loRecord, "Valoare", 0)
+AddProperty(loRecord, "Tip", 0)
+AddProperty(loRecord, "Abreviere", "")
+AddProperty(loRecord, "Action", "New")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM GrSporuri_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT Sporuri
+	CALCULATE MAX(Id) TO lnMaxim
+	loRecord.Id = NVL(lnMaxim, 0) + 1
+	INSERT INTO Sporuri (Id, Denumire, ModCalcul, Procent, Valoare, Tip, Abreviere) VALUES ;
+		(loRecord.Id, loRecord.Denumire, loRecord.ModCalcul, loRecord.Procent, ;
+		loRecord.Valoare, loRecord.Tip, loRecord.Abreviere)
+	GO TOP 
+	ThisForm.Get_Data()
+	SELECT crsSporuri
+	LOCATE FOR Id = loRecord.Id
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmGrSporuri.btnStergere  [buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnId, llSterg, lnPozitii, lnRecno
+llSterg = .t.
+lnId = NVL(crsSporuri.Id, 0)
+IF lnId > 0
+	SELECT SpAng 
+	COUNT FOR Id = lnId TO lnPozitii
+	IF lnPozitii > 0
+		lcMesaj = "Exista inregistrari pe acest cod." + CHR(13) + "NU pot face stergerea."
+		MESSAGEBOX(lcMesaj, 48, "")
+		llSterg = .f.
+	ELSE 
+		lcMesaj = "Confirmati stergerea pozitiei?"
+		IF MESSAGEBOX(lcMesaj, 36, "") # 6
+			llSterg = .f.
+		ENDIF 
+	ENDIF 
+	IF llSterg
+		SELECT crsSporuri 
+		lnRecno = RECNO()
+		SELECT Sporuri 
+		DELETE FROM Sporuri WHERE Id = lnId
+		GO TOP 
+		ThisForm.Get_Data()
+		ThisForm.Refresh()
+		SELECT crsSporuri 
+		IF lnRecno <= RECCOUNT()
+			GO RECORD lnRecno
+		ELSE 
+			GO BOTTOM 
+		ENDIF 
+		ThisForm.Tabel.Refresh()
+	ENDIF 
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmGrSporuri.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmGrSporuri.btnEdit  [buton]
+  props: Name = "btnEdit"
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lnId, lcDelete
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", crsSporuri.Id)
+AddProperty(loRecord, "Denumire", crsSporuri.Denumire)
+AddProperty(loRecord, "ModCalcul", crsSporuri.ModCalcul)
+AddProperty(loRecord, "Procent", crsSporuri.Procent)
+AddProperty(loRecord, "Valoare", crsSporuri.Valoare)
+AddProperty(loRecord, "Tip", crsSporuri.Tip)
+AddProperty(loRecord, "Abreviere", crsSporuri.Abreviere)
+AddProperty(loRecord, "Action", "Edit")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM GrSporuri_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT Sporuri
+	lnId = loRecord.Id
+	UPDATE Sporuri SET Denumire = loRecord.Denumire, ModCalcul = loRecord.ModCalcul, ;
+		Procent = loRecord.Procent, Valoare = loRecord.Valoare, ;
+		Tip = loRecord.Tip, Abreviere = loRecord.Abreviere ;
+		WHERE Id = lnId
+	GO TOP 
+	ThisForm.Get_Data()
+	SELECT crsSporuri
+	ThisForm.Tabel.Refresh()
+	LOCATE FOR Id = loRecord.Id
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC

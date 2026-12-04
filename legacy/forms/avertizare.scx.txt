@@ -1,0 +1,17 @@
+### forms/avertizare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmAvertizare  [forma]
+  props: Caption = "Atentie!" | Name = "frmAvertizare"
+
+=== Form1.Buton1  [Buton]
+  props: Caption = "Inchide" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+Thisform.release
+ENDPROC
+
+=== Form1.Eticheta1  [Eticheta]
+  props: Caption = "Aveti angajati cu rest plata in rosu!" | Name = "Eticheta1"

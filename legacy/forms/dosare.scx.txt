@@ -1,0 +1,1440 @@
+### forms/dosare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmDosare  [forma]
+  props: Caption = "Nomenclator Dosare" | Name = "frmDosare"
+PROCEDURE cursor_dosare
+DODEFAULT()
+LOCAL lcRecord, lcMax
+lcRecord = 0
+lcMax = 0
+IF USED('cDosare')
+	SELECT cDosare
+	lcRecord = RECNO()
+ENDIF 
+SELECT d.Id_Dosar as 'Id_Dosar', d.Nr_Dosar as 'Nr_Dosar', d.Id_c as 'Id_c', ;
+	c.Nr_c as 'Nr_c', c.Data_Elib as 'Data_Elib', c.Diagnostic as 'Diagnostic', ;
+	c.Cod as 'Cod', c.Tip as 'Tip', c.Valab_c as 'Valab_c', c.Data_exp as 'Data_exp', ;
+	d.Data_pl as 'Data_pl', d.Data_Sfpl as 'Data_SfPl', c.Data_act as 'Data_act', ;
+	c.Id_Bolnav as 'Id_Bolnav', b.Nume_b as 'Nume_b', b.Prenume_b as 'Prenume_b', ;
+	ALLTRIM(b.Nume_b) + ' ' + ALLTRIM(b.Prenume_b) as 'NumPren_b', ;
+	b.cnp_b as 'CNP_b', b.Strada_b as 'Strada_b', b.Nr_b as 'Nr_b', ;
+	b.Bloc_b as 'Bloc_b', b.Scara_b as 'Scara_b', b.Etaj_b as 'Etaj_b', ;
+	b.Ap_b as 'Ap_b', b.Loc_b as 'Loc_b', b.Judet_b as 'Judet_b', ;
+	b.OfPostal_b as 'OfPostal_b', ;
+	d.Marca as 'Marca', fp.Nume as 'Nume', fp.Prenume as 'Prenume', ;
+	ALLTRIM(fp.Nume) + ' ' + ALLTRIM(fp.Prenume) as 'NumPren', ;
+	fp.cnp as 'CNP', fp.OfPostal as 'OfPostal', ;
+	fp.Strada as 'Strada', fp.Nr as 'Nr', fp.Bloc as 'Bloc', fp.Scara as 'Scara', ;
+	fp.Etaj as 'Etaj', fp.Ap as 'Ap', fp.Loc as 'Loc', fp.Judet as 'Judet', ;
+	fp.Inspector as 'Inspector', fp.CasaAsigurari as 'CasaAsigurari', ;
+	fp.Pensionar as 'Pensionar', fp.nCalcImp as 'nCalcImp', fp.spvproc as 'SpvProc', ;
+	fp.Ratb as 'RATB', fp.Metrou as 'Metrou', fp.Telefon as 'Telefon', ;
+	fp.Radio as 'Radio', fp.TV as 'TV', ;
+	fp.Taxe_Vama as 'Taxe_Vama', fp.Nr_Legit as 'Nr_Legit', fp.Bilete as 'Bilete', ;
+	fp.Are_Drept as 'Are_Drept', fp.A_Primit as 'A_Primit', fp.Neprimit as 'Neprimit', ;
+	d.Actualiz as 'Actualiz', d.Id_m as 'Id_m', ;
+	IIF(ISNULL(m.Nume_m), '', m.Nume_m) as 'Nume_m' ;
+	From ((((Dosare d left join FisPers fp on d.Marca = fp.Marca) ;
+		left join Certificate c on d.Id_c = c.Id_c) ;
+		left join Bolnavi b on c.Id_Bolnav = b.Id_Bolnav) ;
+		LEFT JOIN Motive_s m ON d.Id_m = m.Id_m) ;
+	into Cursor cDosare ;
+	ORDER BY d.Nr_Dosar
+SELECT cDosare 
+GO TOP 
+lcMax = RECCOUNT()
+IF ((lcRecord # 0) AND (lcRecord <= lcMax))
+	GO lcRecord
+ENDIF 
+*ThisForm.Cursor_Dosare_Lista 
+ENDPROC
+PROCEDURE refresh_form
+DODEFAULT()
+LOCAL lcAfis
+SELECT cDosare
+SCATTER MEMVAR 
+ThisForm.Eticheta3.Caption = 'Dosar (Id ' + ALLTRIM(STR(m.Id_Dosar)) + ')'
+ThisForm.Eticheta21.Caption = 'Certificat Medical (Id ' + ALLTRIM(STR(m.Id_c)) + ')'
+ThisForm.Eticheta32.Caption = 'Insotitor (Id ' + ALLTRIM(STR(m.Marca)) + ')'
+lcAfis = 'Ultima Actualizare: ' + DTOC(m.Actualiz)
+IF NOT EMPTY(m.Data_SfPl)
+	lcAfis = 'DOSAR SISTAT - ' + DTOC(m.Data_SfPl) + ';  ' + lcAfis
+ENDIF 
+ThisForm.Eticheta22.Caption = lcAfis
+ThisForm.lstCertificate.Requery 
+SELECT cDosare_l
+GO TOP 
+LOCATE FOR Id_Dosar = m.Id_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+lnId_Dosar = RECNO()
+ThisForm.lstCertificate.ListIndex = lnId_Dosar
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE cursor_dosare_lista
+DODEFAULT()
+*!*	SELECT * From cDosare ;
+*!*		WHERE Id_Bolnav = m.Id_Bolnav ;
+*!*		INTO CURSOR cDosare_l
+SELECT cDosare 
+*BROWSE 
+SELECT * From cDosare ;
+	WHERE Nr_Dosar = m.Nr_Dosar ;
+	INTO CURSOR cDosare_l
+SELECT cDosare_l
+*BROWSE 
+ThisForm.lstCertificate.ListIndex = 1
+
+ENDPROC
+PROCEDURE data_angajare
+PARAMETERS pcTip, lnNewMarca, lnOldMarca
+DODEFAULT(pcTip, lnNewMarca, lnOldMarca)
+LOCAL ldDataStart, ldDataEnd
+***		pcTip Poate fi:		* A - Dosar Nou
+***							* P - Prelungire Dosar
+***							* M - Modificare Dosar
+***							* S - Stergere Dosar
+***							* T	- Suspendare Dosar
+
+*!*	IF (((pcTip = 'P') OR (pcTip = 'M')) AND (lnNewMarca = lnOldMarca))
+IF ((pcTip = 'M') AND (lnNewMarca = lnOldMarca))
+	RETURN 0
+ENDIF 
+*!*	IF ((pcTip = 'P') OR (pcTip = 'M') OR (pcTip = 'S') OR (pcTip = 'T'))
+*!*	IF ((pcTip = 'M') OR (pcTip = 'S') OR (pcTip = 'T') OR ;
+*!*		((pcTip = 'P') AND (lnNewMarca <> lnOldMarca)))
+IF ((pcTip = 'M') OR (pcTip = 'S') OR ;
+	((pcTip = 'P') AND (lnNewMarca <> lnOldMarca)))
+	SELECT FisPers
+	GO TOP 
+	LOCATE FOR Marca = lnOldMarca
+	IF FOUND()
+		REPLACE DataContractM WITH FisPers.Old_DataCM
+		REPLACE DataIncetare WITH FisPers.Old_DataSFCM
+	ENDIF 
+ENDIF 
+IF (pcTip = 'T')
+	SELECT FisPers
+	LOCATE FOR Marca = lnOldMarca
+	IF FOUND()
+		REPLACE Old_DataCM WITH FisPers.DataContractM
+		REPLACE Old_DataSFCM WITH FisPers.DataIncetare
+		REPLACE DataIncetare WITH m.Data_SfPl
+	ENDIF 
+ENDIF 
+IF (pcTip = 'S') OR (pcTip = 'T')  
+	RETURN 0
+ENDIF 
+SELECT FisPers
+GO TOP 
+LOCATE FOR Marca = lnNewMarca
+IF FOUND()
+	REPLACE Old_DataCM WITH FisPers.DataContractM
+	REPLACE Old_DataSfCM WITH FisPers.DataIncetare
+	IF ((pcTip = 'A') OR (pcTip = 'M') OR ((pcTip = 'P') AND (lnNewMarca <> lnOldMarca)))
+		REPLACE DataContractM WITH m.Data_pl
+		REPLACE DataIncetare WITH m.Data_SfPl
+		RETURN 0
+	ENDIF 
+	***		Prelungire Dosar acelasi insotitor
+	LOCAL Contor
+	Contor = 0
+	IF EMPTY(FisPers.DataContractM)
+		REPLACE DataContractM WITH m.Data_pl
+	ELSE 
+		IF FisPers.DataContractM > m.Data_pl
+			REPLACE DataContractM WITH m.Data_pl
+		ENDIF 
+		IF NOT USED('OreSpeciale')
+			USE OreSpeciale IN 0 SHARED 
+		ENDIF 
+		LOCAL ldDataiLuna, ldDatasLuna, lnAni, lnLuna, lnAnul, ldDataIncetare
+		STORE 0 TO lnAni, lnLuna, lnAnul
+		STORE DATE() TO ldDataiLuna, ldDatasLuna, ldDataIncetare
+		ldDataIncetare = FisPers.DataIncetare
+		IF EMPTY(ldDataIncetare)
+			ldDataIncetare = dDataSfarsit
+		ENDIF 
+		*IF MONTH(FisPers.DataContractM) = MONTH(m.Data_pl)
+		lnAni = YEAR(m.Data_pl) - YEAR(ldDataIncetare)
+		FOR i = 0 TO ((MONTH(m.Data_pl) - MONTH(ldDataIncetare)) + lnAni * 12)
+			ldData111 = GOMONTH(ldDataIncetare, i)
+			lnLuna = MONTH(ldData111)
+			lnAnul = YEAR(ldData111)
+			IF MONTH(ldDataIncetare) = lnLuna
+				ldDataStart = ldDataIncetare + 1
+			ELSE 
+				ldDataStart = CTOD('01.' + PADL(ALLTRIM(STR(lnLuna)),2,'0') + '.' + ;
+					PADL(ALLTRIM(STR(lnAnul)),4,'0'))
+			ENDIF 
+			IF MONTH(m.Data_pl) = lnLuna
+				ldDataEnd = m.Data_pl - 1
+			ELSE 
+				ldDataEnd = GOMONTH(CTOD('01.' + PADL(ALLTRIM(STR(MONTH(ldDataStart))),2,'0') + ;
+					'.' + PADL(ALLTRIM(STR(YEAR(ldDataStart))),4,'0')),1) - 1
+			ENDIF 
+			Contor = 0
+			FOR j = 0 TO (ldDataEnd - ldDataStart)
+				IF ZiLucratoare1(ldDataStart + j)
+					Contor = Contor + 1
+				ENDIF 
+			ENDFOR 
+			***		Adauga zile nelucrate in perioada lunii respective = Contor
+			ldDataiLuna = CTOD('01.' + PADL(ALLTRIM(STR(lnLuna)),2,'0') + '.' + ;
+					PADL(ALLTRIM(STR(lnAnul)),4,'0'))
+			ldDatasLuna = GOMONTH(ldDataiLuna,1) - 1
+			SELECT OreSpeciale
+			LOCATE FOR ((Marca = lnNewMarca) AND (De_La = ldDataiLuna) AND (Pana_la = ldDatasLuna))
+			IF NOT FOUND()
+				APPEND BLANK 
+				REPLACE Marca WITH lnNewMarca
+				REPLACE De_la WITH ldDataiLuna
+				REPLACE Pana_la WITH ldDatasLuna
+			ENDIF 
+			REPLACE z_nelucr WITH Contor
+		ENDFOR 
+	ENDIF 
+	SELECT Fispers
+	REPLACE DataIncetare WITH m.Data_SfPl
+ENDIF 
+ENDPROC
+PROCEDURE verific_dosare_expira
+DODEFAULT()
+LOCAL lnId_Dosar, lcLuna
+SELECT cDosare
+lnId_Dosar = cDosare.Id_Dosar
+SELECT * From cDosare WHERE Id_Dosar = 0 INTO CURSOR cDosareExp READWRITE 
+SELECT cDosareExp
+DELETE ALL
+SELECT cDosare
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	IF ((MONTH(m.Data_Exp) = MONTH(dDataInceput)) AND (YEAR(m.Data_Exp) = YEAR(dDataInceput)) ;
+		AND (EMPTY(m.Data_SfPl)))
+		SELECT cDosareExp
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	SELECT cDosare
+ENDSCAN 
+SELECT cDosareExp
+SELECT Id_Dosar, Nr_Dosar, Nr_c as 'Nr_Certificat', Data_Elib as 'Data_Eliberare', ;
+	Data_Exp as 'Data_Expirare', Marca, ;
+	ALLTRIM(Nume_b) + ' ' + ALLTRIM(Prenume_b) as 'Nume_b', OfPostal_b as 'Oficiu_Postal', ;
+	ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'Nume_i' ;
+	FROM cDosareExp ;
+	INTO CURSOR cTemp
+IF USED('cDosareExp')
+	USE IN cDosareExp
+ENDIF 
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = lnId_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+SCATTER MEMVAR 
+ThisForm.Refresh
+ENDPROC
+PROCEDURE check_dosare
+DODEFAULT()
+PUBLIC _Titlu_Raport
+ThisForm.Verific_Dosare_Expira ()
+LOCAL lnId_Dosar, lcLuna
+lcLuna = PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0') + '.' + ALLTRIM(STR(YEAR(dDataInceput)))
+_Titlu_Raport = 'Lista dosare care trebuie suspendate in luna ' + lcLuna
+SELECT cTemp 
+IF RECCOUNT() > 0
+	lcMesaj = 'Exista Dosare care expira in luna curenta !!!' + CHR(13) + ;
+		'Doriti sa le vedeti ?'
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+48, '')
+	IF lnRaspuns = 6
+		REPORT FORM Dosare_Expira TO PRINTER PROMPT PREVIEW 
+	ENDIF 
+ENDIF 
+IF USED('cTemp')
+	USE IN cTemp
+ENDIF 
+RELEASE _Titlu_Raport
+ThisForm.Refresh
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC m.Id_Dosar, m.Nr_Dosar, m.Id_c, m.Marca, m.Actiualiz
+PUBLIC m.Nr_c, m.Data_Elib, m.Diagnostic, m.Cod, m.Tip, m.Valab_c
+PUBLIC m.Data_exp, m.Data_pl, m.Data_Sfpl, m.Data_act, m.Id_Bolnav
+PUBLIC m.Nume_b, m.Prenume_b, m.Cnp_b, m.Strada_b, m.Nr_b
+PUBLIC m.Bloc_b, m.Scara_b, m.Etaj_b, m.Ap_b, m.Loc_b, m.Judet_b, m.OfPostal_b
+PUBLIC m.Nume, m.Prenume, m.Cnp, m.OfPostal
+PUBLIC m.Strada, m.Nr, m.Bloc, m.Scara, m.Etaj, m.Ap, m.Loc, m.Judet
+PUBLIC m.Inspector, m.CasaAsigurari, m.Pensionar, m.nCalcImp, m.SpvProc
+PUBLIC m.RATB, m.Metrou, m.Telefon, m.Radio, m.Tv, m.Taxe_Vama, m.Nr_Legit
+PUBLIC m.Bilete, m.Are_Drept, m.A_Primit, m.Neprimit
+PUBLIC m.NumPren, m.NumPren_b, m.Actualiz
+PUBLIC m.Id_m, m.Nume_m
+
+IF NOT USED('Dosare')
+	USE Dosare IN 0 SHARED 
+ENDIF 
+SELECT Dosare
+SET ORDER TO Nr_Dosar
+
+IF NOT USED('Certificate')
+	USE Certificate IN 0 SHARED 
+ENDIF 
+SELECT Certificate
+SET ORDER TO Nr_c
+
+IF NOT USED('Bolnavi')
+	USE Bolnavi IN 0 SHARED 
+ENDIF 
+SELECT Bolnavi
+SET ORDER TO Nume
+
+IF NOT USED('Motive_s')
+	USE Motive_s IN 0 SHARED 
+ENDIF 
+SELECT Motive_s
+SET ORDER TO Nume_m
+
+IF NOT USED('FisPers')
+	USE FisPers AGAIN IN 0 SHARED 
+ENDIF
+SELECT FisPers
+SET ORDER TO Nume 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Optiune_c = ''
+ThisForm.Cursor_Dosare
+SELECT cDosare
+GO TOP 
+SCATTER MEMVAR 
+ThisForm.Cursor_Dosare_Lista
+ThisForm.Command1.Click 
+ThisForm.Check_Dosare
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+*!*	RELEASE m.Id_Dosar, m.Nr_Dosar, m.Id_c, m.Marca, m.Actiualiz
+*!*	RELEASE m.Nr_c, m.Data_Elib, m.Diagnostic, m.Cod, m.Tip, m.Valab_c
+*!*	RELEASE m.Data_exp, m.Data_pl, m.Data_Sfpl, m.Data_act, m.Id_Bolnav
+*!*	RELEASE m.Nume_b, m.Prenume_b, m.Cnp_b, m.Strada_b, m.Nr_b
+*!*	RELEASE m.Bloc_b, m.Scara_b, m.Etaj_b, m.Ap_b, m.Loc_b, m.Judet_b, m.OfPostal_b
+*!*	RELEASE m.Nume, m.Prenume, m.Cnp, m.Judet, m.Loc, m.OfPostal
+*!*	RELEASE m.Inspector, m.CasaAsigurari, m.Pensionar, m.nCalcImp, m.SpvProc
+*!*	RELEASE m.RATB, m.Metrou, m.Telefon, m.Radio, m.Tv, m.Taxe_Vama, m.Nr_Legit
+*!*	RELEASE m.Bilete, m.Are_Drept, m.A_Primit, m.Neprimit
+*!*	RELEASE m.NumPren, m.NumPren_b, m.Actualiz
+
+SELECT cDosare
+USE 
+SELECT cDosare_l
+USE 
+ENDPROC
+
+=== frmDosare.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== frmDosare.Eticheta22  [eticheta]
+  props: Caption = "Ultima Actualizare:" | Name = "Eticheta22"
+
+=== frmDosare.Shape3  [shape]
+  props: Name = "Shape3"
+
+=== frmDosare.Shape4  [shape]
+  props: Name = "Shape4"
+
+=== frmDosare.Optiongroup1  [butoaneradio]
+  props: Value = 1 | ControlSource = "m.Tip" | Name = "Optiongroup1"
+PROCEDURE Click
+DODEFAULT()
+This.Valid 
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+IF This.Value = 1
+	ThisForm.spnValab_c.Enabled = .f.
+	m.Valab_c = 9999
+ELSE 
+	ThisForm.spnValab_c.Enabled = .t.
+	IF m.Valab_c = 9999
+		m.Valab_c = 6
+	ENDIF 
+ENDIF 
+ThisForm.SpnValab_c.Valid 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmDosare.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmDosare.Container3  [container]
+  props: Name = "Container3"
+
+=== frmDosare.Container4  [container]
+  props: Name = "Container4"
+
+=== frmDosare.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmDosare.cmdListare  [buton]
+  props: Caption = "Listare" | Name = "cmdListare"
+PROCEDURE Click
+DODEFAULT()
+SELECT cDosare
+SELECT Id_Dosar, Nr_Dosar, Nr_c as 'Nr_Certificat', Data_Elib as 'Data_Eliberare', ;
+	ALLTRIM(Nume_b) + ' ' + ALLTRIM(Prenume_b) as 'Nume_b', OfPostal_b as 'Oficiu_Postal', ;
+	ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'Nume_i' ;
+	FROM cDosare ;
+	INTO CURSOR cTemp
+SELECT cTemp 
+*BROWSE 
+REPORT FORM Dosare TO PRINTER PROMPT PREVIEW 
+USE 	
+ENDPROC
+
+=== frmDosare.Eticheta1  [eticheta]
+  props: Caption = "Numar" | Name = "Eticheta1"
+
+=== frmDosare.cmdAdaugare  [buton]
+  props: Caption = "Suspendare Dosar" | Name = "cmdAdaugare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId_Dosar
+SELECT cDosare
+lnId_Dosar = m.Id_Dosar
+IF NOT EMPTY(m.Data_SfPl)
+	txtMesaj = 'Dosarul este deja suspendat ...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+	RETURN 0
+ENDIF 
+DO FORM Dosare_Sistare
+IF NOT EMPTY(m.Data_SfPl)
+*!*		SELECT Certificate
+*!*		GO TOP 
+*!*		LOCATE FOR Id_c = m.Id_c
+*!*		IF FOUND()
+*!*			GATHER FIELDS Data_SfPl MEMVAR 
+*!*			ThisForm.Data_angajare('T', 0, m.Marca)
+*!*		ELSE 
+*!*			txtMesaj = 'Eroare Interna...' + CHR(13) + ;
+*!*				'Dosarul nu a fost suspendat !!!'
+*!*			MESSAGEBOX(txtMesaj, 48, 'ATENTIE ...')
+*!*		ENDIF 
+	SELECT Dosare
+	GO TOP 
+	LOCATE FOR Id_Dosar = m.Id_Dosar
+	IF FOUND()
+		REPLACE Stare WITH 'T'
+		GATHER FIELDS Id_m MEMVAR 
+		GATHER FIELDS Data_SfPl MEMVAR 
+		ThisForm.Data_angajare('T', 0, m.Marca)
+	ELSE 
+		txtMesaj = 'Eroare Interna...' + CHR(13) + ;
+			'Dosarul nu a fost suspendat !!!'
+		MESSAGEBOX(txtMesaj, 48, 'ATENTIE ...')
+	ENDIF 
+ENDIF 
+ThisForm.Cursor_Dosare
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = lnId_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+SCATTER MEMVAR 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista
+ThisForm.Refresh_Form 
+ThisForm.Refresh
+ENDPROC
+
+=== frmDosare.cmdModificare  [buton]
+  props: Caption = "Modificare" | Name = "cmdModificare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId_Dosar, Old_Marcai
+Old_Marcai = m.Marca
+
+lnId_Dosar = 0
+ThisForm.Visible = .f.
+DO FORM Dosare_Edit WITH 'MODIFICARE' TO lnId_Dosar
+ThisForm.Visible = .t.
+ThisForm.Cursor_Dosare
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = lnId_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+SCATTER MEMVAR 
+
+ThisForm.Data_angajare('M', m.Marca, Old_Marcai)
+
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista
+ThisForm.Refresh_Form 
+ThisForm.Refresh
+ENDPROC
+
+=== frmDosare.cmdStergere  [buton]
+  props: Caption = "Stergere" | Name = "cmdStergere"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId_Dosar
+lnId_Dosar = 0
+SELECT cDosare
+txtMesaj = 'Ati selectat pentru stergere' + CHR(13) + ;
+	'Dosarul  ' + ALLTRIM(m.Nr_Dosar) + CHR(13) + ;
+	'Al Bolnavului  ' + IIF(ISNULL(m.NumPren_b), 'Necunoscut...', ALLTRIM(m.NumPren_b)) + CHR(13) + ;
+	'Avand ca Insotitor pe  ' + IIF(ISNULL(m.NumPren), 'Necunoscut...', ALLTRIM(m.NumPren)) + CHR(13) + CHR(13) + ;
+	'Confirmati ???'
+IF MESSAGEBOX(txtMesaj, 4+32+256, 'Confirmare Stergere ...') = 6	&&	Sterg Dosarul
+	ThisForm.Data_angajare('S', 0, m.Marca)
+	SELECT Certificate
+	GO TOP 
+	LOCATE FOR Id_c = m.Id_c
+	IF FOUND()
+		REPLACE Data_SfPl WITH {}
+	ENDIF 
+	SELECT Dosare
+	DELETE ALL FOR Id_Dosar = m.Id_Dosar
+	SELECT FisPers
+	LOCATE FOR Marca = m.Marca
+	IF FOUND()
+		REPLACE CarnetMunc WITH ''
+	ENDIF 
+	SELECT cDosare
+	IF NOT EOF()
+		SKIP 
+	ENDIF 
+	IF EOF()
+		GO BOTTOM 
+	ENDIF 
+	lnId_Dosar = cDosare.Id_Dosar
+	SELECT Dosare
+	LOCATE FOR Nr_Dosar = m.Nr_Dosar
+	IF FOUND()
+		lnId_Dosar = Dosare.Id_Dosar
+	ENDIF 
+ELSE 
+	RETURN 0
+ENDIF 
+
+ThisForm.Cursor_Dosare
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = lnId_Dosar
+IF NOT FOUND()
+	GO BOTTOM 
+ENDIF 
+SCATTER MEMVAR 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista
+ThisForm.Refresh_Form 
+ThisForm.Refresh
+ENDPROC
+
+=== frmDosare.Command1  [buton]
+  props: Caption = "<<" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+SELECT cDosare
+GO TOP 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista 
+ThisForm.Refresh_Form 
+ENDPROC
+
+=== frmDosare.Command2  [buton]
+  props: Caption = "<" | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+SELECT cDosare
+IF NOT BOF()
+	SKIP -1
+ENDIF 
+IF BOF()
+	GO TOP 
+ENDIF 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista 
+ThisForm.Refresh_Form 
+ENDPROC
+
+=== frmDosare.Command3  [buton]
+  props: Caption = ">" | Name = "Command3"
+PROCEDURE Click
+DODEFAULT()
+SELECT cDosare
+IF NOT EOF()
+	SKIP
+ENDIF 
+IF EOF()
+	GO BOTTOM 
+ENDIF 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista 
+ThisForm.Refresh_Form 
+ENDPROC
+
+=== frmDosare.Command4  [buton]
+  props: Caption = ">>" | Name = "Command4"
+PROCEDURE Click
+DODEFAULT()
+SELECT cDosare
+GO BOTTOM
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista 
+ThisForm.Refresh_Form 
+ENDPROC
+
+=== frmDosare.Eticheta2  [eticheta]
+  props: Caption = "Data Intrarii in Plata" | Name = "Eticheta2"
+
+=== frmDosare.Eticheta4  [eticheta]
+  props: Caption = "Data Exp Certificatului" | Name = "Eticheta4"
+
+=== frmDosare.Eticheta5  [eticheta]
+  props: Caption = "Nr. luni valabilitate" | Name = "Eticheta5"
+
+=== frmDosare.Eticheta6  [eticheta]
+  props: Caption = "Cod" | Name = "Eticheta6"
+
+=== frmDosare.Eticheta7  [eticheta]
+  props: Caption = "Diagnostic" | Name = "Eticheta7"
+
+=== frmDosare.Eticheta8  [eticheta]
+  props: Caption = "Data Eliberarii" | Name = "Eticheta8"
+
+=== frmDosare.Eticheta9  [eticheta]
+  props: Caption = "Numar" | Name = "Eticheta9"
+
+=== frmDosare.Eticheta10  [eticheta]
+  props: Caption = "Of. Postal" | Name = "Eticheta10"
+
+=== frmDosare.Eticheta11  [eticheta]
+  props: Caption = "Ap." | Name = "Eticheta11"
+
+=== frmDosare.Eticheta12  [eticheta]
+  props: Caption = "Et." | Name = "Eticheta12"
+
+=== frmDosare.Eticheta13  [eticheta]
+  props: Caption = "Sc." | Name = "Eticheta13"
+
+=== frmDosare.Eticheta14  [eticheta]
+  props: Caption = "Bl." | Name = "Eticheta14"
+
+=== frmDosare.Eticheta15  [eticheta]
+  props: Caption = "Nr." | Name = "Eticheta15"
+
+=== frmDosare.Eticheta16  [eticheta]
+  props: Caption = "Strada" | Name = "Eticheta16"
+
+=== frmDosare.Eticheta17  [eticheta]
+  props: Caption = "Localitate" | Name = "Eticheta17"
+
+=== frmDosare.Eticheta18  [eticheta]
+  props: Caption = "Judet" | Name = "Eticheta18"
+
+=== frmDosare.Eticheta19  [eticheta]
+  props: Caption = "CNP" | Name = "Eticheta19"
+
+=== frmDosare.Eticheta20  [eticheta]
+  props: Caption = "Nume Bolnav" | Name = "Eticheta20"
+
+=== frmDosare.NumPren_b  [text]
+  props: ControlSource = "m.NumPren_b" | Name = "NumPren_b"
+PROCEDURE RightClick
+DODEFAULT()
+This.DblClick 
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nKeyCode = -3		&&	F4
+	This.DblClick 
+ENDIF 
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+LOCAL NrRec, NrInreg, lcNume_Prenume
+m.Id_Dosar = 0
+lcNume_Prenume = ''
+SELECT cDosare
+NrRec = RECNO()
+ThisForm.Visible = .f.
+DO FORM Sel_Bolnav WITH .f.
+ThisForm.Visible = .t.
+lcNume_Prenume = ALLTRIM(m.Nume_b) + ' ' + ALLTRIM(m.Prenume_b)
+SELECT Id_Dosar, Nr_Dosar, id_c, Nr_c as 'Nr_Certificat', Data_Elib as 'Data_Eliberarii', ;
+		NumPren_b as 'Nume_Bolnav', NumPren as 'Nume_Insotitor' ;
+	FROM cDosare ;
+	INTO CURSOR cTemp ;
+	WHERE Id_Bolnav = m.Id_Bolnav
+SELECT cTemp
+NrInreg = RECCOUNT()
+IF NrInreg > 1
+	DEFINE WINDOW wTemp FROM 0,0 TO 1,1 ;
+		TITLE 'Selectie Dosar Persoana Bolnava - ' + lcNume_Prenume + '   (Iesire cu ESC) ...' ;
+		SYSTEM 
+	ACTIVATE WINDOW wTemp 
+	ZOOM WINDOW wTemp MAX 
+	BROWSE FIELDS Nr_Dosar, Nr_Certificat, Data_Eliberarii, Nume_Bolnav, Nume_Insotitor ;
+		IN WINDOW wTemp NOEDIT 
+	RELEASE WINDOWS wTemp 
+	SCATTER FIELDS Id_Dosar MEMVAR 
+ENDIF 
+IF NrInreg = 1
+	GO TOP 
+	SCATTER FIELDS Id_Dosar MEMVAR 
+ENDIF 
+USE 
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = m.Id_Dosar
+IF ((NrInreg = 0) OR (NOT FOUND()))
+	txtMesaj = 'Bolnavul ' + ALLTRIM(m.NumPren) + ' nu are nici un dosar !!!'
+	MESSAGEBOX(txtMesaj, 48, 'Negasit...')
+	GO NrRec
+	SCATTER FIELDS Id_Dosar MEMVAR 
+ENDIF 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare
+ThisForm.Cursor_Dosare_Lista 
+ThisForm.Refresh_Form 
+ENDPROC
+
+=== frmDosare.Cnp_b  [text]
+  props: ControlSource = "m.Cnp_b" | Name = "Cnp_b"
+
+=== frmDosare.Judet_b  [text]
+  props: ControlSource = "m.Judet_b" | Name = "Judet_b"
+
+=== frmDosare.Localitate_b  [text]
+  props: ControlSource = "m.Loc_b" | Name = "Localitate_b"
+
+=== frmDosare.Strada_b  [text]
+  props: ControlSource = "m.Strada_b" | Name = "Strada_b"
+
+=== frmDosare.Nr_b  [text]
+  props: ControlSource = "m.Nr_b" | Name = "Nr_b"
+
+=== frmDosare.Bloc_b  [text]
+  props: ControlSource = "m.Bloc_b" | Name = "Bloc_b"
+
+=== frmDosare.Scara_b  [text]
+  props: ControlSource = "m.Scara_b" | Name = "Scara_b"
+
+=== frmDosare.Etaj_b  [text]
+  props: ControlSource = "m.Etaj_b" | Name = "Etaj_b"
+
+=== frmDosare.Ap_b  [text]
+  props: ControlSource = "m.Ap_b" | Name = "Ap_b"
+
+=== frmDosare.OfPostal_b  [text]
+  props: ControlSource = "m.OfPostal_b" | Name = "OfPostal_b"
+
+=== frmDosare.Data_Elib  [text]
+  props: ControlSource = "m.Data_Elib" | Name = "Data_Elib"
+
+=== frmDosare.Diagnostic  [text]
+  props: ControlSource = "m.Diagnostic" | Name = "Diagnostic"
+
+=== frmDosare.Cod  [text]
+  props: ControlSource = "m.Cod" | Name = "Cod"
+
+=== frmDosare.Valab_c  [text]
+  props: ControlSource = "m.Valab_c" | Name = "Valab_c"
+
+=== frmDosare.Data_Exp  [text]
+  props: ControlSource = "m.Data_Exp" | Name = "Data_Exp"
+
+=== frmDosare.Data_pl  [text]
+  props: ControlSource = "m.Data_pl" | Name = "Data_pl"
+
+=== frmDosare.NumPren  [text]
+  props: ControlSource = "m.NumPren" | Name = "NumPren"
+PROCEDURE DblClick
+DODEFAULT()
+LOCAL NrRec, NrInreg, lcNume_Prenume
+m.Id_Dosar = 0
+lcNume_Prenume = ''
+SELECT cDosare
+NrRec = RECNO()
+ThisForm.Visible = .f.
+DO FORM Sel_Angajat WITH .f.
+ThisForm.Visible = .t.
+lcNume_Prenume = ALLTRIM(m.Nume) + ' ' + ALLTRIM(m.Prenume)
+SELECT Id_Dosar, Nr_Dosar, id_c, Nr_c as 'Nr_Certificat', Data_Elib as 'Data_Eliberarii', ;
+		NumPren_b as 'Nume_Bolnav', NumPren as 'Nume_Insotitor' ;
+	FROM cDosare ;
+	INTO CURSOR cTemp ;
+	WHERE Marca = m.Marca
+
+SELECT cTemp
+NrInreg = RECCOUNT()
+IF NrInreg > 1
+	DEFINE WINDOW wTemp FROM 0,0 TO 1,1 ;
+		TITLE 'Selectie Dosar Insotitor - ' + lcNume_Prenume + '   (Iesire cu ESC) ...' ;
+		SYSTEM 
+	ACTIVATE WINDOW wTemp 
+	ZOOM WINDOW wTemp MAX 
+	BROWSE FIELDS Nr_Dosar, Nr_Certificat, Data_Eliberarii, Nume_Bolnav, Nume_Insotitor ;
+		IN WINDOW wTemp NOEDIT 
+	RELEASE WINDOWS wTemp 
+	SCATTER FIELDS Id_Dosar MEMVAR 
+ENDIF 
+IF NrInreg = 1
+	GO TOP 
+	SCATTER FIELDS Id_Dosar MEMVAR 
+ENDIF 
+USE 
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = m.Id_Dosar
+IF ((NrInreg = 0) OR (NOT FOUND()))
+	txtMesaj = 'Insotitorul ' + ALLTRIM(m.NumPren) + ' nu are nici un dosar !!!'
+	MESSAGEBOX(txtMesaj, 48, 'Negasit...')
+	GO NrRec
+	SCATTER FIELDS Id_Dosar MEMVAR 
+ENDIF 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare
+ThisForm.Cursor_Dosare_Lista 
+ThisForm.Refresh_Form 
+ENDPROC
+PROCEDURE RightClick
+DODEFAULT()
+This.DblClick 
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nKeyCode = -3		&&	F4
+	This.DblClick 
+ENDIF 
+ENDPROC
+
+=== frmDosare.Eticheta21  [eticheta]
+  props: Caption = "Certificat Medical" | Name = "Eticheta21"
+
+=== frmDosare.Eticheta3  [eticheta]
+  props: Caption = "Dosar" | Name = "Eticheta3"
+
+=== frmDosare.txtNr_Dosar  [text]
+  props: ControlSource = "m.Nr_Dosar" | Name = "txtNr_Dosar"
+PROCEDURE DblClick
+DODEFAULT()
+LOCAL NrRec, NrInreg
+SELECT cDosare
+NrRec = RECNO()
+ThisForm.Visible = .f.
+DO FORM Sel_Dosar WITH .f.
+ThisForm.Visible = .t.
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = m.Id_Dosar
+IF NOT FOUND()
+	txtMesaj = 'Dosarul cu Numarul ' + ALLTRIM(m.Nr_Dosar) + ' nu a putut fi gasit !!!'
+	MESSAGEBOX(txtMesaj, 48, 'Negasit...')
+	GO NrRec
+	SCATTER FIELDS Id_Dosar MEMVAR 
+ENDIF 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare
+ThisForm.Cursor_Dosare_Lista 
+ThisForm.Refresh_Form 
+ENDPROC
+PROCEDURE RightClick
+DODEFAULT()
+This.DblClick 
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nKeyCode = -3		&&	F4
+	This.DblClick 
+ENDIF 
+ENDPROC
+
+=== frmDosare.Nr_c  [text]
+  props: ControlSource = "m.Nr_c" | Name = "Nr_c"
+PROCEDURE RightClick
+DODEFAULT()
+This.DblClick 
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nKeyCode = -3		&&	F4
+	This.DblClick 
+ENDIF 
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+LOCAL NrRec, NrInreg, lcCertificat
+lcCertificat = ''
+SELECT cDosare
+NrRec = RECNO()
+ThisForm.Visible = .f.
+DO FORM Sel_Certificat WITH .f.
+ThisForm.Visible = .t.
+SELECT Id_Dosar, Nr_Dosar, id_c, Nr_c as 'Nr_Certificat', Data_Elib as 'Data_Eliberarii', ;
+		NumPren_b as 'Nume_Bolnav', NumPren as 'Nume_Insotitor' ;
+	FROM cDosare ;
+	INTO CURSOR cTemp ;
+	WHERE ALLTRIM(Nr_c) == ALLTRIM(m.Nr_c)
+SELECT cTemp
+NrInreg = RECCOUNT()
+IF NrInreg > 1
+	DEFINE WINDOW wTemp FROM 0,0 TO 1,1 ;
+		TITLE 'Selectie Dosar cu Numar Certificat Medial - ' + ALLTRIM(m.Nr_c) + '   (Iesire cu ESC) ...' ;
+		SYSTEM 
+	ACTIVATE WINDOW wTemp 
+	ZOOM WINDOW wTemp MAX 
+	BROWSE FIELDS Nr_Dosar, Nr_Certificat, Data_Eliberarii, Nume_Bolnav, Nume_Insotitor ;
+		IN WINDOW wTemp NOEDIT 
+	RELEASE WINDOWS wTemp 
+	SCATTER FIELDS Id_c MEMVAR 
+ENDIF 
+IF NrInreg = 1
+	GO TOP 
+	SCATTER FIELDS Id_c MEMVAR 
+ENDIF 
+USE 
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_c = m.Id_c
+IF ((NrInreg = 0) OR (NOT FOUND()))
+	txtMesaj = 'Certificatul ' + ALLTRIM(m.Nr_c) + ' nu exista in nici un dosar !!!'
+	MESSAGEBOX(txtMesaj, 48, 'Negasit...')
+	GO NrRec
+	SCATTER FIELDS Id_Dosar MEMVAR 
+ENDIF 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare
+ThisForm.Cursor_Dosare_Lista 
+ThisForm.Refresh_Form 
+ENDPROC
+
+=== frmDosare.Eticheta28  [eticheta]
+  props: Caption = "Nr. Legitimatie" | Name = "Eticheta28"
+
+=== frmDosare.Eticheta29  [eticheta]
+  props: Caption = "Spor Vechime (%)" | Name = "Eticheta29"
+
+=== frmDosare.Eticheta30  [eticheta]
+  props: Caption = "Casa de asigurari" | Name = "Eticheta30"
+
+=== frmDosare.Eticheta31  [eticheta]
+  props: Caption = "Nume" | Name = "Eticheta31"
+
+=== frmDosare.CasaAsigurari  [text]
+  props: ControlSource = "m.CasaAsigurari" | Name = "CasaAsigurari"
+
+=== frmDosare.SpvProc  [text]
+  props: ControlSource = "m.SpvProc" | Name = "SpvProc"
+
+=== frmDosare.Nr_Legit  [text]
+  props: ControlSource = "m.Nr_Legit" | Name = "Nr_Legit"
+
+=== frmDosare.Eticheta32  [eticheta]
+  props: Caption = "Insotitor" | Name = "Eticheta32"
+
+=== frmDosare.Eticheta33  [eticheta]
+  props: Caption = "CNP" | Name = "Eticheta33"
+
+=== frmDosare.CNP  [text]
+  props: ControlSource = "m.Cnp" | Name = "CNP"
+
+=== frmDosare.Eticheta34  [eticheta]
+  props: Caption = "Judet" | Name = "Eticheta34"
+
+=== frmDosare.Judet  [text]
+  props: ControlSource = "m.Judet" | Name = "Judet"
+
+=== frmDosare.Eticheta35  [eticheta]
+  props: Caption = "Localitate" | Name = "Eticheta35"
+
+=== frmDosare.Localitate  [text]
+  props: ControlSource = "m.Loc" | Name = "Localitate"
+
+=== frmDosare.Eticheta37  [eticheta]
+  props: Caption = "Of. Postal" | Name = "Eticheta37"
+
+=== frmDosare.OfPostal  [text]
+  props: ControlSource = "m.OfPostal" | Name = "OfPostal"
+
+=== frmDosare.Inspector  [text]
+  props: ControlSource = "m.Inspector" | Name = "Inspector"
+
+=== frmDosare.Eticheta38  [eticheta]
+  props: Caption = "Inspector" | Name = "Eticheta38"
+
+=== frmDosare.Check1  [bife]
+  props: Caption = "Pensionar" | ControlSource = "m.Pensionar" | Name = "Check1"
+
+=== frmDosare.Check2  [bife]
+  props: Caption = "Scutit de Impozit" | ControlSource = "m.nCalcImp" | Name = "Check2"
+
+=== frmDosare.Check3  [bife]
+  props: Caption = "RATB" | ControlSource = "m.Ratb" | Name = "Check3"
+
+=== frmDosare.Check4  [bife]
+  props: Caption = "Metrou" | ControlSource = "m.Metrou" | Name = "Check4"
+
+=== frmDosare.Check5  [bife]
+  props: Caption = "Telefon" | ControlSource = "m.Telefon" | Name = "Check5"
+
+=== frmDosare.Check6  [bife]
+  props: Caption = "Radio" | ControlSource = "m.Radio" | Name = "Check6"
+
+=== frmDosare.Check7  [bife]
+  props: Caption = "TV" | ControlSource = "m.TV" | Name = "Check7"
+
+=== frmDosare.Check8  [bife]
+  props: Caption = "Taxe Vamale" | ControlSource = "m.Taxe_Vama" | Name = "Check8"
+
+=== frmDosare.Check10  [bife]
+  props: Caption = "Are Drept" | ControlSource = "m.Are_Drept" | Name = "Check10"
+
+=== frmDosare.Check11  [bife]
+  props: Caption = "A Primit" | ControlSource = "m.A_Primit" | Name = "Check11"
+
+=== frmDosare.Check12  [bife]
+  props: Caption = "Neprimite" | ControlSource = "m.Neprimit" | Name = "Check12"
+
+=== frmDosare.Eticheta23  [eticheta]
+  props: Caption = "Bilete" | Name = "Eticheta23"
+
+=== frmDosare.Eticheta24  [eticheta]
+  props: Caption = "Facilitati" | Name = "Eticheta24"
+
+=== frmDosare.Shape5  [shape]
+  props: Name = "Shape5"
+
+=== frmDosare.Eticheta25  [eticheta]
+  props: Caption = "CFR" | Name = "Eticheta25"
+
+=== frmDosare.lstCertificate  [lista]
+  props: ColumnCount = 5 | RowSourceType = 2 | RowSource = "cDosare_l.NumPren_b,Nr_c,Data_Elib,Data_Exp,NumPren" | Name = "lstCertificate"
+PROCEDURE InteractiveChange
+DODEFAULT()
+SELECT cDosare_l
+SCATTER FIELDS Id_Dosar MEMVAR 
+SELECT cDosare
+LOCATE FOR Id_Dosar = m.Id_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ThisForm.Refresh_Form
+ENDPROC
+
+=== frmDosare.Eticheta26  [eticheta]
+  props: Caption = "Nume Bolnav" | Name = "Eticheta26"
+
+=== frmDosare.Eticheta27  [eticheta]
+  props: Caption = "Nr. Certificat" | Name = "Eticheta27"
+
+=== frmDosare.Eticheta39  [eticheta]
+  props: Caption = "Data Eliberarii" | Name = "Eticheta39"
+
+=== frmDosare.Eticheta40  [eticheta]
+  props: Caption = "Data Expirarii" | Name = "Eticheta40"
+
+=== frmDosare.Eticheta41  [eticheta]
+  props: Caption = "Nume Insotitor" | Name = "Eticheta41"
+
+=== frmDosare.Eticheta42  [eticheta]
+  props: Caption = "Data Iesirii din Plata" | Name = "Eticheta42"
+
+=== frmDosare.Data_SfPl  [text]
+  props: ControlSource = "m.Data_Sfpl" | Name = "Data_SfPl"
+
+=== frmDosare.Command5  [buton]
+  props: Caption = "Prelungire Dosar" | Name = "Command5"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId_Dosar, llCorect, Old_IdDosari, Old_Marcai
+lnId_Dosar = 0
+llCorect = .t.
+Old_IdDosari = m.Id_Dosar
+Old_Marcai = m.Marca
+***		Verific Incheierea Dosarului Curent...
+
+*SET STEP ON 
+IF EMPTY(m.Data_Sfpl)
+	llCorect = .f.
+ENDIF 
+IF llCorect = .f.
+	txtMesaj = 'Intai trebuie inchis dosarul curent, si apoi il puteti prelungi !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+	RETURN 0
+ENDIF 
+***		Sfarsit Verificare
+ThisForm.Visible = .f.
+DO FORM Dosare_Edit WITH 'PRELUNGIRE' TO lnId_Dosar
+ThisForm.Visible = .t.
+ThisForm.Data_angajare('P', m.Marca, Old_Marcai)
+
+ThisForm.lstCertificate.RowSource = ''
+ThisForm.Cursor_Dosare
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = lnId_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+SCATTER MEMVAR 
+
+********************************
+
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista
+ThisForm.Refresh_Form 
+SELECT FisPers
+LOCATE FOR Marca = m.Marca
+IF FOUND()
+	REPLACE CarnetMunc WITH m.Nr_Dosar
+ENDIF 
+SELECT cDosare_l
+ThisForm.lstCertificate.RowSource = 'cDosare_l.NumPren_b,Nr_c,Data_Elib,Data_Exp,NumPren'
+ThisForm.lstCertificate.Requery 
+SELECT cDosare_l
+GO TOP 
+LOCATE FOR Id_Dosar = m.Id_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+lnId_Dosar = RECNO()
+ThisForm.lstCertificate.ListIndex = lnId_Dosar
+ThisForm.Refresh
+ENDPROC
+
+=== frmDosare.Command6  [buton]
+  props: Caption = "Dosar Nou ..." | Name = "Command6"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId_Dosar
+lnId_Dosar = 0
+ThisForm.lstCertificate.RowSource = ''
+ThisForm.Visible = .f.
+DO FORM Dosare_Edit WITH 'DOSAR NOU' TO lnId_Dosar
+ThisForm.Visible = .t.
+ThisForm.Cursor_Dosare
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = lnId_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+SCATTER MEMVAR 
+ThisForm.Data_angajare('A', m.Marca, 0)
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista
+ThisForm.Refresh_Form 
+SELECT cDosare_l
+ThisForm.lstCertificate.RowSource = 'cDosare_l.NumPren_b,Nr_c,Data_Elib,Data_Exp,NumPren'
+ThisForm.lstCertificate.Requery 
+SELECT cDosare_l
+GO TOP 
+LOCATE FOR Id_Dosar = m.Id_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+lnId_Dosar = RECNO()
+ThisForm.lstCertificate.ListIndex = lnId_Dosar
+SELECT FisPers
+LOCATE FOR Marca = m.Marca
+IF FOUND()
+	REPLACE CarnetMunc WITH m.Nr_Dosar
+ENDIF 
+ThisForm.Refresh
+ENDPROC
+
+=== frmDosare.Nume_m  [text]
+  props: ControlSource = "m.Nume_m" | Name = "Nume_m"
+
+=== frmDosare.Eticheta43  [eticheta]
+  props: Caption = "Ap." | Name = "Eticheta43"
+
+=== frmDosare.Eticheta44  [eticheta]
+  props: Caption = "Et." | Name = "Eticheta44"
+
+=== frmDosare.Eticheta45  [eticheta]
+  props: Caption = "Sc." | Name = "Eticheta45"
+
+=== frmDosare.Eticheta46  [eticheta]
+  props: Caption = "Bl." | Name = "Eticheta46"
+
+=== frmDosare.Eticheta47  [eticheta]
+  props: Caption = "Nr." | Name = "Eticheta47"
+
+=== frmDosare.Eticheta48  [eticheta]
+  props: Caption = "Strada" | Name = "Eticheta48"
+
+=== frmDosare.Strada  [text]
+  props: ControlSource = "m.Strada" | Name = "Strada"
+
+=== frmDosare.Nr  [text]
+  props: ControlSource = "m.Nr" | Name = "Nr"
+
+=== frmDosare.Bloc  [text]
+  props: ControlSource = "m.Bloc" | Name = "Bloc"
+
+=== frmDosare.Scara  [text]
+  props: ControlSource = "m.Scara" | Name = "Scara"
+
+=== frmDosare.Etaj  [text]
+  props: ControlSource = "m.Etaj" | Name = "Etaj"
+
+=== frmDosare.Ap  [text]
+  props: ControlSource = "m.Ap" | Name = "Ap"
+
+=== frmDosare.Command7  [buton]
+  props: Caption = "DeSusp." | Name = "Command7"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId_Dosar
+SELECT cDosare
+lnId_Dosar = m.Id_Dosar
+IF EMPTY(m.Data_SfPl)
+	txtMesaj = 'Dosarul NU este suspendat ...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+	RETURN 0
+ENDIF 
+*!*		SELECT Certificate
+*!*		GO TOP 
+*!*		LOCATE FOR Id_c = m.Id_c
+	SELECT Dosare
+	GO TOP 
+	LOCATE FOR Id_Dosar = m.Id_Dosar
+	IF FOUND()
+		m.Data_SfPl = {}
+		GATHER FIELDS Data_SfPl MEMVAR 
+		REPLACE Stare WITH 'A'
+		m.Id_m = 0
+		GATHER FIELDS Id_m MEMVAR 
+	ELSE 
+		txtMesaj = 'Eroare Interna...' + CHR(13) + ;
+			'Dosarul nu a fost suspendat !!!'
+		MESSAGEBOX(txtMesaj, 48, 'ATENTIE ...')
+	ENDIF 
+	SELECT FisPers
+	GO TOP 
+	LOCATE FOR Marca = m.Marca
+	IF FOUND()
+		REPLACE DataIncetare WITH m.Data_SfPl
+	ENDIF 
+*!*		SELECT Dosare
+*!*		GO TOP 
+*!*		LOCATE FOR Id_Dosar = m.Id_Dosar
+*!*		IF FOUND()
+*!*			REPLACE Stare WITH 'A'
+*!*			m.Id_m = 0
+*!*			GATHER FIELDS Id_m MEMVAR 
+*!*		ENDIF 
+ThisForm.Cursor_Dosare
+SELECT cDosare
+GO TOP 
+LOCATE FOR Id_Dosar = lnId_Dosar
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+SCATTER MEMVAR 
+ThisForm.Refresh_Form 
+ThisForm.Cursor_Dosare_Lista
+ThisForm.Refresh_Form 
+ThisForm.Refresh
+ENDPROC
+
+=== frmDosare.Command8  [buton]
+  props: Caption = "Verif. Susp." | Name = "Command8"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC _Titlu_Raport
+LOCAL lcMesaj, lnRaspuns, lnId_Dosar, lnNrDosare
+STORE 0 TO lnNrDosare
+SELECT cDosare
+lnId_Dosar = cDosare.Id_Dosar
+ThisForm.Verific_Dosare_Expira ()
+LOCAL lnId_Dosar, lcLuna
+lcLuna = PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0') + '.' + ALLTRIM(STR(YEAR(dDataInceput)))
+_Titlu_Raport = 'Lista dosare care trebuie suspendate in luna ' + lcLuna
+SELECT cTemp 
+IF RECCOUNT() > 0
+	REPORT FORM Dosare_Expira TO PRINTER PROMPT PREVIEW 
+	lcmesaj = 'Doriti sistarea automata a acestor dosare ?'
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, '')
+	IF lnRaspuns = 6
+		m.Id_m = Date_Soc.Id_Expira
+		m.Stare = 'T'
+		m.Actualiz = DATE()
+		SELECT cTemp
+		GO TOP 
+		SCAN 
+			lnNrDosare = lnNrDosare + 1
+			SCATTER FIELDS Id_Dosar, Data_Expirare, Marca MEMVAR 
+			m.Data_SfPl = m.Data_Expirare
+			SELECT Dosare
+			REPLACE ALL Data_SfPl WITH m.Data_SfPl, Actualiz WITH m.Actualiz, ;
+				Stare WITH m.Stare, Id_m WITH m.Id_m ;
+				FOR Id_Dosar = m.Id_Dosar
+			ThisForm.Data_angajare('T', 0, m.Marca)
+			SELECT cTemp
+		ENDSCAN
+		lcMesaj = 'Dosarele ale caror certificate expira in luna curenta au fost sistate.' + ;
+			CHR(13) + ALLTRIM(STR(lnNrDosare)) + ' dosare sistate.'
+		MESSAGEBOX(lcMesaj, 64, '') 
+	ENDIF 
+	ThisForm.Cursor_Dosare
+	SELECT cDosare
+	GO TOP 
+	LOCATE FOR Id_Dosar = lnId_Dosar
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	SCATTER MEMVAR 
+	ThisForm.Refresh_Form 
+	ThisForm.Cursor_Dosare_Lista
+	ThisForm.Refresh_Form 
+ELSE 
+	lcMesaj = 'Nu exista nici un dosar al carui certificat expira in luna curenta.'
+	MESSAGEBOX(lcMesaj, 64, '')
+ENDIF 
+IF USED('cTemp')
+	USE IN cTemp
+ENDIF 
+RELEASE _Titlu_Raport
+ThisForm.Refresh
+ENDPROC
+
+=== frmDosare.Command9  [buton]
+  props: Caption = "Verif. Date Angajari" | Name = "Command9"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC _Titlu_Raport
+LOCAL lnNrCrt, lnNrMax, llEroare, lnRaspuns, llInlocuiesc
+STORE 0 TO lnNrCrt, lnNrMax, lnRaspuns
+STORE .f. TO llEroare, llInlocuiesc
+SELECT cDosare
+SELECT distinct Marca FROM cDosare INTO CURSOR cMarca ORDER BY Marca
+SELECT d.Id_Dosar, d.Nr_Dosar, d.Nr_c, d.Marca, d.Data_pl, d.Data_SfPl, d.NumPren, ;
+	fp.DataContractM, fp.DataIncetare ;
+	FROM cDosare d LEFT JOIN FisPers fp ON d.Marca = fp.Marca ;
+	INTO CURSOR cDate ORDER BY d.Marca, d.Data_pl
+SELECT Id_Dosar, Nr_Dosar, Nr_c, Marca, NumPren, Data_pl as 'Dosar_Data_Angajare', ;
+	Data_SfPl as 'Dosar_Data_Incetare', DataContractM as 'Angajat_Data_Angajare', ;
+	DataIncetare as 'Angajat_Data_Incetare' ;
+	FROM cDate ;
+	WHERE Marca = 0 ;
+	INTO CURSOR cErori READWRITE 
+SELECT cErori
+DELETE ALL 
+SELECT cMarca
+STORE 0 TO lnNrCrt, lnNrMax
+lnNrMax = RECCOUNT()
+GO TOP 
+SCAN 
+	llEroare = .f.
+	lnNrCrt = lnNrCrt + 1
+	WAIT WINDOW NOWAIT 'Lucrez... ' + ALLTRIM(STR((lnNrCrt / lnNrMax) * 100)) + '%'
+	SCATTER MEMVAR 
+	SELECT cDate
+	SET FILTER TO Marca = m.Marca
+	GO TOP 
+	SCATTER MEMVAR 
+	m.Dosar_Data_Angajare = Data_pl
+	m.Angajat_Data_Angajare = DataContractM
+	IF Data_pl <> DataContractM
+		llEroare = .t.
+	ENDIF 
+	GO BOTTOM 
+	m.Dosar_Data_Incetare = Data_SfPl
+	m.Angajat_Data_Incetare = DataIncetare
+	IF Data_SfPl <> DataIncetare
+		llEroare = .t.
+	ENDIF 
+	IF llEroare = .t.
+		SELECT cErori
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	SELECT cMarca
+ENDSCAN 
+USE IN cMarca
+USE IN cDate
+WAIT CLEAR 
+SELECT cErori
+lnNrMax = RECCOUNT()
+IF lnNrMax > 0
+	txtMesaj = 'Exista diferente intre datele de angajare din dosare fata de cele din insotitori !!!'
+	MESSAGEBOX(txtMesaj, 48, 'Atentie...')
+	REPORT FORM Dosare_Date_Angajati TO PRINTER PROMPT PREVIEW 
+	txtMesaj = 'Fac inlocuirea in Fise Personal ?' + CHR(13) + CHR(13) + ;
+		' Yes - DA, Toate, fara confirmare.' + CHR(13) + ;
+		' No - DA, Confirmand unul cate unul insotitorii.' + CHR(13) + ;
+		' Cancel - NU fac nici o inlocuire.'
+	lnRaspuns = MESSAGEBOX(txtMesaj, 3+32, 'Atentie...')
+ELSE 
+	txtMesaj = 'Nu sunt diferente intre datele de angajare ale insotitorilor.'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDIF 
+IF ((lnNrMax > 0) AND (lnRaspuns <> 2))		&&	Fac Inlocuirile
+	SELECT cErori
+	STORE 0 TO lnNrCrt, lnNrMax
+	lnNrMax = RECCOUNT()
+	GO TOP 
+	SCAN 
+		lnNrCrt = lnNrCrt + 1
+		WAIT WINDOW NOWAIT 'Lucrez... ' + ALLTRIM(STR((lnNrCrt / lnNrMax) * 100)) + '%'
+		llInlocuiesc = .t.
+		SCATTER MEMVAR 
+		SELECT FisPers
+		GO TOP 
+		LOCATE FOR Marca = m.Marca
+		IF FOUND()
+			IF lnRaspuns = 7
+				txtMesaj = 'Inlocuiesc pentru ' + ALLTRIM(m.NumPren) + CHR(13) + ;
+					'Data angajarii (' + DTOC(m.Angajat_Data_Angajare) + ') cu ' + ;
+						DTOC(m.Dosar_Data_Angajare) + CHR(13) + ;
+					'Data incetarii activitatii (' + DTOC(m.Angajat_Data_Incetare) + ') cu ' + ;
+						DTOC(m.Dosar_Data_Incetare) + ' ?'
+				IF MESSAGEBOX(txtMesaj, 4+16, 'Confirmare ...') <> 6
+					llInlocuiesc = .f.
+				ENDIF 
+			ENDIF 
+			IF llInlocuiesc = .t.
+				SELECT FisPers
+				REPLACE DataContractM WITH m.Dosar_Data_Angajare
+				REPLACE DataIncetare WITH m.Dosar_Data_Incetare
+			ENDIF 
+		ELSE 
+			txtMesaj = 'Insotitorul ' + ALLTRIM(m.NumPren) + CHR(13) + ;
+				'NU a fost gasit in nomenclatorul de angajati !!!' + CHR(13) + CHR(13) + ;
+				'Datele de angajare nu au fost modificate.'
+			MESSAGEBOX(txtMesaj, 16, 'Atentie ...')
+		ENDIF 
+		SELECT cErori
+	ENDSCAN 
+	txtMesaj = 'Terminat.'
+	MESSAGEBOX(txtMesaj, 64, 'Confirmare ...')
+ENDIF 
+
+USE IN cErori
+SELECT cDosare
+SCATTER MEMVAR 
+ThisForm.Refresh
+ENDPROC

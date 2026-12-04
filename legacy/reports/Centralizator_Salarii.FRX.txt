@@ -1,0 +1,264 @@
+### reports/Centralizator_Salarii.FRX
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9
+COLOR=2 :: 
+[obj8]  :: Alltrim(Litera) + Chr(13) + Alltrim(Denumire)
+[obj8]  :: CMAcc
+[obj8]  :: oApp.Raport.NumeUnitate
+[obj8]  :: oApp.Raport.AdresaUnitate
+[obj5]  :: "SECTIA"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: oApp.Raport.DataOraRaport
+[obj8]  :: oApp.Raport.TitluRaport
+[obj8]  :: oApp.Raport.SubTitluRaport
+[obj5]  :: "Salariide baza"
+[obj5]  :: "Sporhandicap"
+[obj5]  :: "Sp. vec + Prime+ Ind. clinica"
+[obj5]  :: "Ind. garziOG 42"
+[obj5]  :: "Sporconditii 75%"
+[obj5]  :: "Sporture"
+[obj5]  :: "Sporconditii"
+[obj5]  :: "Oresupl"
+[obj5]  :: "Ind. asistOG 42"
+[obj5]  :: "Oregarda"
+[obj5]  :: "Oremajorate"
+[obj5]  :: "Orenoapte"
+[obj5]  :: "Zile libere scoalacopil on-line"
+[obj5]  :: "Ind. zile libOG 42"
+[obj8]  :: VenBr1
+[obj8]  :: ValDiverse
+[obj8]  :: ValNoapte
+[obj8]  :: ValGarzi
+[obj8]  :: ValSupl
+[obj8]  :: Sp8b
+[obj8]  :: CMSoc
+[obj8]  :: Dif
+[obj8]  :: ValCO
+[obj8]  :: SpCondCov
+[obj8]  :: ValDuble
+[obj8]  :: Sp8a
+[obj8]  :: SpTitlu
+[obj8]  :: Val_CoZLCS
+[obj8]  :: SpHandicap
+[obj8]  :: IndCond + SalMerit + SpVec + Val3Ture + Prime + IndClinica
+[obj8]  :: SalBaza
+[obj8]  :: SpAlte
+[obj5]  :: "Concediuodihna"
+[obj5]  :: "Tot. salbrute"
+[obj5]  :: "Dif.salarii"
+[obj5]  :: "C.M.FAAMBP"
+[obj5]  :: "C.M.unitate"
+[obj5]  :: "Total CM"
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: "TOTAL GENERAL"
+[obj8]  :: CAS
+[obj8]  :: CASS
+[obj8]  :: Somaj
+[obj5]  :: "Deduceri"
+[obj5]  :: "BazaImpozit"
+[obj5]  :: "Impozit- total"
+[obj8]  :: Impozit + ImpBonuri + ImpNormaHr
+[obj8]  :: Deduceri
+[obj8]  :: BazaImp
+[obj8]  :: Chirii + PensM + PensC
+[obj8]  :: Avans + AvansCO
+[obj5]  :: "Avansuri+Avans CO"
+[obj5]  :: "Chirii+Pensii"
+[obj8]  :: Rate+CEC+Imobil
+[obj8]  :: Popriri
+[obj8]  :: Pens_Fac
+[obj5]  :: "Rate+Imobil"
+[obj5]  :: "Pensiefacultativa"
+[obj5]  :: "Popriri"
+[obj8]  :: AlteRet
+[obj8]  :: CAR
+[obj5]  :: "ContributieCCM"
+[obj5]  :: "SindicatSANITAS"
+[obj5]  :: "SindicatTESA"
+[obj8]  :: Fsmapr
+[obj8]  :: OAMR + Dentisti
+[obj8]  :: CotMedici
+[obj5]  :: "Sindicat"
+[obj5]  :: "OAMR+SMSR"
+[obj5]  :: "CMR"
+[obj8]  :: Bio
+[obj8]  :: RestPlata
+[obj8]  :: DifNet
+[obj8]  :: SumaCard
+[obj5]  :: "Cotiz.Biologi"
+[obj5]  :: "SumeNeimp"
+[obj5]  :: "ViramentCARD"
+[obj5]  :: "REST DEPLATA"
+[obj8]  :: VenBr1
+[obj8]  :: ValDiverse
+[obj8]  :: ValNoapte
+[obj8]  :: ValGarzi
+[obj8]  :: ValSupl
+[obj8]  :: Sp8b
+[obj8]  :: CMSoc
+[obj8]  :: Dif
+[obj8]  :: ValCO
+[obj8]  :: SpCondCov
+[obj8]  :: ValDuble
+[obj8]  :: Sp8a
+[obj8]  :: SpTitlu
+[obj8]  :: Val_CoZLCS
+[obj8]  :: SpHandicap
+[obj8]  :: IndCond + SalMerit + SpVec + Val3Ture + Prime + IndClinica
+[obj8]  :: SalBaza
+[obj8]  :: SpAlte
+[obj8]  :: VenBr2
+[obj8]  :: Somaj
+[obj8]  :: CAS
+[obj8]  :: CASS
+[obj8]  :: BazaImp
+[obj8]  :: Deduceri
+[obj8]  :: Impozit + ImpBonuri + ImpNormaHr
+[obj8]  :: Avans + AvansCO
+[obj8]  :: Impozit
+[obj8]  :: Rate+CEC+Imobil
+[obj8]  :: Popriri
+[obj8]  :: Chirii + PensM + PensC
+[obj8]  :: AlteRet
+[obj8]  :: Pens_Fac
+[obj8]  :: CAR
+[obj8]  :: Fsmapr
+[obj8]  :: OAMR + Dentisti
+[obj8]  :: CotMedici
+[obj8]  :: Bio
+[obj8]  :: RestPlata
+[obj8]  :: DifNet
+[obj8]  :: SumaCard
+[obj8]  :: oApp.Raport.OptiuneRaport1.Cam_Baza
+[obj8]  :: oApp.Raport.OptiuneRaport1.Cam_Val
+[obj8]  :: "Contrib. asiguratorie de munca"
+[obj8]  :: oApp.Raport.OptiuneRaport1.Cam_Proc
+[obj8]  :: "CAS " + ALLTRIM(STR(ParLun.PensSal, 15, 2)) + "%"
+[obj8]  :: "Somaj " + ALLTRIM(STR(ParLun.SomajSal, 15, 2)) + "%"
+[obj8]  :: "Sanatate " + ALLTRIM(STR(ParLun.CassSal, 15, 2)) + "%"
+[obj8]  :: oApp.Raport.OptiuneRaport1.FondHandicap
+[obj8]  :: Sindicat
+[obj8]  :: SindicatTesa
+[obj8]  :: nSindicat
+[obj8]  :: SindicatSanitas
+[obj5]  :: "C.A.R."
+[obj5]  :: "AlteRetineri"
+[obj8]  :: Sindicat
+[obj8]  :: SindicatTesa
+[obj8]  :: nSindicat
+[obj8]  :: SindicatSanitas
+[obj8]  :: vrCheltuialaUnitate
+[obj8]  :: vrCheltuialaAngajat1
+[obj8]  :: CMSoc + CmAsig + CmAcc
+[obj8]  :: vrCheltuialaAngajat1 + vrCheltuialaUnitate
+[obj8]  :: vrCheltuialaAngajat1 + vrCheltuialaUnitate- oApp.Raport.OptiuneRaport1.FondHandicap
+[obj5]  :: "FSMAPR"
+[obj8]  :: Impozit
+[obj5]  :: "Impozitsalarii"
+[obj8]  :: "Contributia la fondul de handicap"
+[obj8]  :: "x"
+[obj8]  :: "TOTAL contributii angajati"
+[obj8]  :: "TOTAL contributii"
+[obj8]  :: "TOTAL contributii declaratie unica"
+[obj8]  :: "TOTAL contributii unitate"
+[obj5]  :: "Sal brut+CM Unit"
+[obj8]  :: VenBr1 + CMSoc
+[obj8]  :: VenBr1 + CMSoc
+[obj5]  :: "Indemn.hrana"
+[obj8]  :: NormaHrana
+[obj8]  :: NormaHrana
+[obj8]  :: "CONTRIBUTII UNITATE"
+[obj5]  :: "Impozitindemn. hr"
+[obj8]  :: ImpNormaHr
+[obj8]  :: ImpNormaHr
+[obj5]  :: "TOTAL DEPLATA"
+[obj8]  :: SumaCard + RestPlata
+[obj8]  :: SumaCard + RestPlata
+[obj8]  :: CMAsig
+[obj5]  :: "Brut 2=Brut1+CM"
+[obj8]  :: VenBr2
+[obj8]  :: CMAsig
+[obj8]  :: CMAcc
+[obj8]  :: CMSoc + CmAsig + CmAcc
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitCs_Baza
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitCs_Valoare
+[obj8]  :: "Contrib. CAS unitate"
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitCs_Procent
+[obj8]  :: "x"
+[obj8]  :: "a. Conditii speciale"
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnit_ValoareTotala
+[obj8]  :: oApp.Raport.OptiuneRaport1.CassUnitAferentAngajati_BazaCalcul
+[obj8]  :: oApp.Raport.OptiuneRaport1.CassUnitAferentAngajati_Valoare
+[obj8]  :: "Contrib. sanatate unitate"
+[obj8]  :: oApp.Raport.OptiuneRaport1.CassUnitAferentAngajati_Procent
+[obj8]  :: "x"
+[obj8]  :: "CASS platita de unitate" + Chr(13) + Space(11) + "in numele angajatilor"
+[obj8]  :: oApp.Raport.OptiuneRaport1.CassUnitAferentAngajati_Valoare
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitAferentAngajati_BazaCalcul
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitAferentAngajati_Valoare
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitAferentAngajati_Procent
+[obj8]  :: "x"
+[obj8]  :: "CAS platita de unitate" + Chr(13) + Space(9) + "in numele angajatilor"
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitCd_Baza
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitCd_Valoare
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitCd_Procent
+[obj8]  :: "x"
+[obj8]  :: "b. Conditii deosebite"
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnit_Valoare
+[obj8]  :: "CAS unitate pentru conditii munca"
+[obj8]  :: "TOTAL CAS unitate de plata"
+[obj8]  :: oApp.Raport.LunaRaport
+[obj8]  :: vrCas_Angajati
+[obj8]  :: "Contrib. CAS angajati"
+[obj8]  :: "a. Platita de angajat"
+[obj8]  :: oApp.Raport.OptiuneRaport1.CasUnitAferentAngajati_Valoare
+[obj8]  :: "b. Platita de unitate in numele angajatilor"
+[obj8]  :: vrCas_Angajati + oApp.Raport.OptiuneRaport1.CasUnitAferentAngajati_Valoare
+[obj8]  :: vrCass_Angajati
+[obj8]  :: "Contrib. sanatate angajati"
+[obj8]  :: "a. Platita de angajat"
+[obj8]  :: oApp.Raport.OptiuneRaport1.CassUnitAferentAngajati_Valoare
+[obj8]  :: "b. Platita de unitate in numele angajatilor"
+[obj8]  :: vrCass_Angajati + oApp.Raport.OptiuneRaport1.CassUnitAferentAngajati_Valoare
+[obj8]  :: "TOTAL CASS unitate de plata"
+[obj5]  :: "Impozitvouchere"
+[obj8]  :: ImpBonuri
+[obj8]  :: ImpBonuri
+[obj8]  :: oApp.Raport.OptiuneRaport1.Valoare_Bonuri
+[obj8]  :: "Vouchere de vacanta (" + Alltrim(Str(oApp.Raport.OptiuneRaport1.NrBonuri)) + " buc * " + Alltrim(Str(oApp.Raport.OptiuneRaport1.Valoare_Bon)) + " lei)"
+[obj5]  :: "C.M.FNUASS"
+[obj5]  :: "Titlustiintific"
+[obj5]  :: "Alte indemnsi sporuri"
+[obj5]  :: "Ore div+Suma comp"
+[obj8]  :: IndGd_O63
+[obj8]  :: IndAs_O63
+[obj8]  :: IndZl_O63
+[obj8]  :: IndGd_O63
+[obj8]  :: IndAs_O63
+[obj8]  :: IndZl_O63
+[obj8]  :: SindicatSnfl
+[obj8]  :: SindicatSnfl
+[obj5]  :: "Sindicatul Nat.Forta Legii"
+[obj18] vrVenBr2 :: VenBr2
+[obj18] vrCMSoc :: CMSoc
+[obj18] vrVenBr1 :: VenBr1
+[obj18] vrCMAsig :: CMAsig
+[obj18] vrCheltuialaUnitate :: oApp.Raport.OptiuneRaport1.CasUnit_ValoareTotala + oApp.Raport.OptiuneRaport1.CassUnitAferentAngajati_Valoare + oApp.Raport.OptiuneRaport1.Cam_Val + oApp.Raport.OptiuneRaport1.FondHandicap
+[obj18] vrCheltuialaAngajat :: VenBr1 + CmSoc + NormaHrana
+[obj18] vrCheltuialaAngajat1 :: Cass + Somaj + Cas + Impozit + ImpBonuri + ImpNormaHr
+[obj18] vrVenBr2_i :: Venbr2
+[obj18] vrCas_Angajati :: Cass
+[obj18] vrCass_Angajati :: Cas
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

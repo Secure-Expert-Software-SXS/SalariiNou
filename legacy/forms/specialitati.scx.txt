@@ -1,0 +1,273 @@
+### forms/specialitati.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== SPECIALITATI  [forma]
+  props: Caption = "Catalog specialitati" | Name = "SPECIALITATI"
+PROCEDURE validarestergere
+Parameters parGrad
+Local llSuccess, lcMesajErr, lnInregistrari
+llSuccess = DoDefault()
+
+lnInregistrari = 0
+parGrad = Iif(Vartype(parGrad) = "C", Alltrim(parGrad), "")
+If llSuccess And Empty(parGrad)
+	llSuccess = .F.
+	lcMesajErr = "Specialitatea specificata pentru stergere este invalida (0)"
+Endif
+If llSuccess And Used("FisPers")
+	Select FisPers
+	Count For Alltrim(Grad) == parGrad To lnInregistrari
+Endif
+If llSuccess And lnInregistrari # 0
+	llSuccess = .F.
+	lcMesajErr = "NU puteti face stergerea !!!" + Chr(13) + Chr(13) + "Specialitatea este asociata angajatilor"
+Endif
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Parameters parPozitieId
+Local llSuccess, llRefreshGrid
+llSuccess = DoDefault()
+
+parPozitieId = Iif(Vartype(parPozitieId) = "N", parPozitieId, 0)
+llRefreshGrid = Iif(parPozitieId # 0 And Pemstatus(Thisform, "grdTabel", 5), .T., .F.)
+If llSuccess
+	If llRefreshGrid
+		Thisform.grdTabel.RecordSource = ""
+	Endif
+	Use In Select("crsSpecialitati")
+	Select sp.Id, sp.Denumire, ;
+			sp.SpFcId_L3, Nvl(Alltrim(l3.Denumire) + " (" + Alltrim(l3.Cod) + ")", "Nespecificat ???" + Space(150)) As SpecialitateFunctieL153, ;
+			sp.SpFcId_M5, Nvl(Alltrim(s5.Denumire) + " (" + Alltrim(s5.Cod) + ")", "Nespecificat ???" + Space(150)) As SpecialitateFunctieM500  ;
+		From Specia sp ;
+			Left Join NomenclatorL153_Specialitate_functie l3 On sp.SpFcId_L3 = l3.iId ;
+			Left Join NomenclatorM500_Specialitate_functie s5 On sp.SpFcId_M5 = s5.iId ;
+		Order By sp.Denumire, sp.Id ;
+		Into Cursor crsSpecialitati
+	If Not Used("crsSpecialitati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess And llRefreshGrid
+	Select crsSpecialitati
+	Go Top
+	Thisform.grdTabel.FormatareGrid()
+	Thisform.grdTabel.Refresh()
+	Select crsSpecialitati
+	Locate For Id = parPozitieId
+	If Not Found()
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SPECIALITATI.grdTabel  [tabel]
+  props: ColumnCount = 4 | Name = "grdTabel"
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.cmdEdit.Click()
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsSpecialitati")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsSpecialitati
+	This.RecordSource = "crsSpecialitati"
+	This.Column1.ControlSource = "Id"
+	This.Column2.ControlSource = "Denumire"
+	This.Column3.ControlSource = "SpecialitateFunctieL153"
+	This.Column4.ControlSource = "SpecialitateFunctieM500"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SPECIALITATI.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nr  " | Name = "Header1"
+
+=== SPECIALITATI.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPECIALITATI.grdTabel.Column2.Header1  [header]
+  props: Caption = "Denumire specialitate" | Name = "Header1"
+
+=== SPECIALITATI.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPECIALITATI.grdTabel.Column3.Header1  [header]
+  props: Caption = "Specialitate L153" | Name = "Header1"
+
+=== SPECIALITATI.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPECIALITATI.grdTabel.Column4.Header1  [header]
+  props: Caption = "Specialitate M500" | Name = "Header1"
+
+=== SPECIALITATI.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SPECIALITATI.cmdNew  [buton]
+  props: Caption = "\<Adaugare" | Name = "cmdNew"
+PROCEDURE Click
+Local llSuccess, llSucceed, loRecord
+llSuccess = DoDefault()
+
+If llSuccess
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "iId", .Null.)
+	AddProperty(loRecord, "Action", "New")
+
+	Do Form Specialitati_Edit With loRecord To llSucceed
+
+	If llSucceed
+		Thisform.grdTabel.RecordSource = ""
+		Thisform.GetData()
+		Select crsSpecialitati
+		Thisform.grdTabel.FormatareGrid()
+		Go Top
+		Thisform.grdTabel.Refresh()
+		Locate For Id = loRecord.iId
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.Refresh()
+	Endif
+	llSuccess = llSuccess And llSucceed
+Endif
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== SPECIALITATI.cmdEdit  [buton]
+  props: Caption = "\<Modificare" | Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, llSucceed, loRecord
+llSuccess = DoDefault()
+
+If llSuccess
+	lnId = Nvl(crsSpecialitati.Id, 0)
+	If lnId # 0
+		loRecord = Createobject("Empty")
+		AddProperty(loRecord, "iId", lnId)
+		AddProperty(loRecord, "Action", "Edit")
+
+		Do Form Specialitati_Edit With loRecord To llSucceed
+
+		If llSucceed
+			Thisform.grdTabel.RecordSource = ""
+			Thisform.GetData()
+			Select crsSpecialitati
+			Thisform.grdTabel.FormatareGrid()
+			Go Top
+			Thisform.grdTabel.Refresh()
+			Locate For Id = lnId
+			If Not Found()
+				Go Top
+			Endif
+			Thisform.Refresh()
+		Endif
+		llSuccess = llSuccess And llSucceed
+	Else
+		lcMesaj = "Nu aveti nicio pozitie selectata pentru a fi modificata."
+		Messagebox(lcMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== SPECIALITATI.cmdDelete  [buton]
+  props: Caption = "\<Stergere" | Name = "cmdDelete"
+PROCEDURE Click
+Local llSuccess, lnId, lcGrad, lnRecno
+llSuccess = DoDefault()
+
+lnId = Nvl(crsSpecialitati.Id, 0)
+lcGrad = Alltrim(Transform(Nvl(crsSpecialitati.Denumire, "")))
+If llSuccess And (lnId = 0 Or Empty(lcGrad))
+	llSuccess = .F.
+	lcMesajErr = "Nu aveti nicio pozitie selectata pentru a fi stearsa."
+Endif
+If llSuccess And Not Thisform.ValidareStergere(lcGrad)
+	llSuccess = .F.
+	lcMesajErr = Thisform.ErrMesaj
+Endif
+If llSuccess
+	lcMesaj = "Confirmati stergerea pozitiei selectate ?"
+	If Messagebox(lcMesaj, 4+32, _Screen.Caption) = 6
+		Delete From Specia Where Id = lnId
+		Select crsSpecialitati
+		lnRecno = Recno()
+		Thisform.grdTabel.RecordSource = ""
+		Thisform.GetData()
+		Thisform.grdTabel.FormatareGrid()
+		Select crsSpecialitati
+		Go Top
+		Thisform.Refresh()
+		If lnRecno <= Reccount()
+			Go Record lnRecno
+		Else
+			Go Bottom
+		Endif
+		Wait Window Nowait "Stergere efectuata..."
+	Endif
+Endif
+Thisform.grdTabel.SetFocus()
+If Not llSuccess And Not Empty(Alltrim(lcMesajErr))
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+
+Return llSuccess
+ENDPROC
+
+=== SPECIALITATI.cmdExit  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdExit"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC

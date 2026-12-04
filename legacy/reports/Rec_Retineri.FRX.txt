@@ -1,0 +1,33 @@
+### reports/Rec_Retineri.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=1 :: 
+[obj8]  :: "privind plata salariilor pentru luna " + Lunacuv(dDataInceput) + ' ' + alltrim(Str(year(dDataInceput)))
+[obj8]  :: Explicatii
+[obj8]  :: IIF(Nrc=0, "", Alltrim(Str(Nrc)) + ".")
+[obj8]  :: Suma
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Nrcrt"
+[obj5]  :: "EXPLICATII"
+[obj5]  :: "SUMA"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj8]  :: "RECAPITULATIE RETINERI LA SALARII"
+[obj8]  :: pcFiltru
+[obj8]  :: "Sursa de finantare "+alltrim(sursa_fin)
+[obj18] v :: 0
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

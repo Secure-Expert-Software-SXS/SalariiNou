@@ -1,0 +1,210 @@
+### forms/handicap_grade.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmHandicap_grade  [forma]
+  props: Caption = "Lista tipuri handicap" | Name = "frmHandicap_grade"
+PROCEDURE get_data
+DODEFAULT()
+SELECT iId, Denumire, Inclus_fh, IIF(Inclus_fh, "DA", "NU") As "cInclus_fh", ;
+	Scutit_Imp, IIF(Scutit_Imp, "DA", "NU") As "cScutit_Imp" ;
+	FROM Handicap_Grade ;
+	ORDER BY Denumire ;
+	INTO CURSOR crsHandicap_Grade
+ENDPROC
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsHandicap_Grade"
+ThisForm.grdTabel.Column1.ControlSource = "Denumire"
+ThisForm.grdTabel.Column2.ControlSource = "cInclus_fh"
+ThisForm.grdTabel.Column3.ControlSource = "cScutit_Imp"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+SELECT crsHandicap_Grade 
+GO TOP 
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsHandicap_Grade")
+ENDPROC
+
+=== frmHandicap_Grade.cmdExit  [Buton]
+  props: Caption = "\<Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmHandicap_Grade.grdTabel  [Tabel]
+  props: ColumnCount = 3 | RecordSource = "crsHandicap_Grade" | Name = "grdTabel"
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.cmdEdit.Click()
+ENDPROC
+
+=== frmHandicap_Grade.grdTabel.Column1.Header1  [header]
+  props: Caption = " Denumire" | Name = "Header1"
+
+=== frmHandicap_Grade.grdTabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmHandicap_Grade.grdTabel.Column2.Header1  [header]
+  props: Caption = " Inclus in contributia la F.H." | Name = "Header1"
+
+=== frmHandicap_Grade.grdTabel.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmHandicap_Grade.grdTabel.Column3.Header1  [header]
+  props: Caption = " Scutit de impozit" | Name = "Header1"
+
+=== frmHandicap_Grade.grdTabel.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmHandicap_Grade.cmdNew  [Buton]
+  props: Name = "cmdNew"
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lnMaxim, lcDelete
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Action", "New")
+AddProperty(loRecord, "iId", 0)
+AddProperty(loRecord, "Denumire", "")
+AddProperty(loRecord, "Inclus_FH", "2")
+AddProperty(loRecord, "Scutit_Imp", "2")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM Handicap_Grade_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT Handicap_Grade
+	loRecord.Inclus_FH = IIF(ALLTRIM(loRecord.Inclus_FH) = "1", .t., .f.)
+	loRecord.Scutit_Imp = IIF(ALLTRIM(loRecord.Scutit_Imp) = "1", .t., .f.)
+	INSERT INTO Handicap_Grade (Denumire, Inclus_FH, Scutit_Imp) VALUES ;
+		(loRecord.Denumire, loRecord.Inclus_FH, loRecord.Scutit_Imp)
+	lnId = NVL(Handicap_Grade.iId, 0)
+	GO TOP 
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	SELECT crsHandicap_Grade
+	GO TOP 
+	ThisForm.Formatare_Grid()
+	ThisForm.grdTabel.Refresh 
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh 
+ENDIF 
+ENDPROC
+
+=== frmHandicap_Grade.cmdDelete  [Buton]
+  props: Name = "cmdDelete"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, llSterg, lnId, lnNewId, lnPersoane
+
+lcMesaj = ""
+llSterg = .t.
+SELECT crsHandicap_Grade
+IF llSterg
+	IF EOF() OR BOF()
+		lcMesaj = "Trebuie sa selectati o pozitie pentru a o sterge."
+		MESSAGEBOX(lcMesaj, 48, "")
+		llSterg = .f.
+	ENDIF 
+ENDIF 
+IF llSterg
+	lnId = crsHandicap_Grade.iId
+
+	***		Validari Stergere
+	SELECT FisPers
+	COUNT FOR HandicapId = lnId TO lnPersoane
+	IF lnPersoane > 0
+		lcMesaj = "Aveti angajati cu acest handicap. NU pot face stergerea."
+		MESSAGEBOX(lcMesaj, 48, "")
+		llSterg = .f.
+	ENDIF 
+	***		Sfarsit validari
+ENDIF 
+IF llSterg
+	lcMesaj = "Sigur doriti stergerea inregistrarii '" + ALLTRIM(crsHandicap_Grade.Denumire) + "' ?"
+	IF MESSAGEBOX(lcMesaj, 4+32+256, "") # 6
+		llSterg = .f.
+	ENDIF 
+ENDIF 
+IF llSterg
+	SELECT crsHandicap_Grade
+	SKIP 
+	lnNewId = NVL(crsHandicap_Grade.iId, 0)
+	SELECT Handicap_Grade
+	DELETE FROM Handicap_Grade WHERE iId = lnId 
+	GO TOP 
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	SELECT crsHandicap_Grade
+	GO TOP 
+	ThisForm.Formatare_Grid()
+	ThisForm.grdTabel.Refresh 
+	LOCATE FOR iId = lnNewId
+	IF NOT FOUND()
+		GO BOTTOM 
+	ENDIF 
+	ThisForm.Refresh 
+ENDIF 
+ENDPROC
+
+=== frmHandicap_Grade.cmdEdit  [Buton]
+  props: Name = "cmdEdit"
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lcMesaj
+
+SELECT crsHandicap_Grade
+IF EOF() OR BOF()
+	lcMesaj = "Trebuie sa selectati o pozitie pentru a o modifica."
+	MESSAGEBOX(lcMesaj, 48, "")
+ELSE 
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "Action", "Edit")
+	AddProperty(loRecord, "iId", crsHandicap_Grade.iId)
+	AddProperty(loRecord, "Denumire", crsHandicap_Grade.Denumire)
+	AddProperty(loRecord, "Inclus_FH", IIF(crsHandicap_Grade.Inclus_FH, "1", "2"))
+	AddProperty(loRecord, "Scutit_Imp", IIF(crsHandicap_Grade.Scutit_Imp, "1", "2"))
+	AddProperty(loRecord, "lSalvat", .f.)
+
+	DO FORM Handicap_Grade_Edit WITH loRecord TO loRecord
+
+	IF loRecord.lSalvat
+		SELECT Handicap_Grade
+		loRecord.Inclus_FH = IIF(ALLTRIM(loRecord.Inclus_FH) = "1", .t., .f.)
+		loRecord.Scutit_Imp = IIF(ALLTRIM(loRecord.Scutit_Imp) = "1", .t., .f.)
+		UPDATE Handicap_Grade SET Denumire = loRecord.Denumire, Inclus_FH = loRecord.Inclus_FH, ;
+				Scutit_Imp = loRecord.Scutit_Imp ;
+			WHERE iId = loRecord.iId
+		GO TOP 
+		ThisForm.grdTabel.RecordSource = ""
+		ThisForm.Get_Data()
+		SELECT crsHandicap_Grade
+		GO TOP 
+		ThisForm.Formatare_Grid()
+		ThisForm.grdTabel.Refresh 
+		LOCATE FOR iId = loRecord.iId
+		IF NOT FOUND()
+			GO TOP 
+		ENDIF 
+		ThisForm.Refresh 
+	ENDIF
+ENDIF 
+ENDPROC

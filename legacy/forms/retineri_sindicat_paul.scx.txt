@@ -1,0 +1,243 @@
+### forms/retineri_sindicat_paul.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRetineri_sindicat_paul  [forma]
+  props: Caption = "Retineri" | Name = "frmRetineri_sindicat_paul"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE generare_situatie
+Local lcOrdine, lcOrdine1, lcRaport
+DoDefault()
+
+lcOrdine = "b.denumire, a.DenLocM, a.Nume, a.Prenume"
+lcOrdine1 = "denumire, DenLocM, Nume, Prenume"
+If Thisform.chkGestiuni.Value = 1
+	lcOrdine = "c.Gestiune, " + lcOrdine
+	lcOrdine = "Gestiune, " + lcOrdine
+	lcRaport = "Retineri_Sindicat_g"
+Endif
+Store 0 To lnLuna,lnAnul
+lnLuna=Thisform.combo1.ListIndex
+lnAnul=Thisform.contoar1.Value
+lcAnul=Alltrim(Str(Thisform.contoar1.Value ))
+lcLuna=Thisform.combo1.DisplayValue
+_data=Alltrim(Str(lnAnul))+Padl(Alltrim(Str(lnLuna)),2,"0")+"01"
+Select Alltrim(Nvl(b.denumire, " - nesetat - ")) As "Denumire", a.msindicat, a.nume, a.prenume, a.marca, a.funcang, r_sindic, a.denlocm, c.Gestiune ;
+	From fp a ;
+		Left Join sindicate b On a.id_sindicat=b.id_sindicat;
+		Left Join Struct c On a.denlocm == c.Text ;
+	Where Iif(sectii.cod = "*", 1 = 1, Alltrim(a.denlocm) = Alltrim(sectii.denlocm)) And r_sindic <> 0 And Activ And salnetreal > 0;
+	Order By &lcOrdine ;
+	Into Cursor Retineri_Sindicat
+Select * From retineri_Sindicat Order By &lcOrdine1 Into Cursor retineri_Sindicat
+ENDPROC
+PROCEDURE Load
+DoDefault()
+Store '' To lcAlias, lcOrder, lcCursorSource
+Close Tables All
+Wait Window 'Asteptati, va rog. Pregatesc datele ...' Nowait
+
+If Not Used('Date_Soc')
+	Use Date_soc In 0 Shared
+Endif
+
+lcAlias = "setari"
+lcOrder = ""
+lcCursorSource = "setari"
+Thisform.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "sindicate"
+lcOrder = ""
+lcCursorSource = "sindicate"
+Thisform.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+Thisform.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "retineri"
+lcOrder = ""
+lcCursorSource = "retang"
+Thisform.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+Select Distinct " " As Cod, DenLocM From fp Where Not Empty(Alltrim(DenLocM)) ;
+	ORDER By DenLocM Into Cursor Sectii Readwrite
+
+Select Sectii
+Append Blank
+Replace Cod With "*"
+Replace DenLocM With " TOATE SECTIILE"
+Index On DenLocM Tag DenLocM
+Wait Clear
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+IF USED("pontaj")
+	USE IN pontaj
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+
+IF USED("fp")
+	USE IN fp
+ENDIF 
+
+IF USED("zile")
+	USE IN zile
+ENDIF 
+
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+try_close("setari")
+try_close("fp")
+try_close("retineri")
+try_close("retineri_car")
+
+ENDPROC
+
+=== frmRetineri_sindicat_paul.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRetineri_sindicat_paul.lblTitlu  [eticheta]
+  props: Caption = "Retineri CCM/Sindicat" | Name = "lblTitlu"
+
+=== frmRetineri_sindicat_paul.Buton1  [buton]
+  props: Caption = "Raport" | Name = "Buton1"
+PROCEDURE Click
+Public lnLuna,LnAnul,lcLuna,lcAnul,_data
+DoDefault()
+Thisform.Generare_Situatie()
+lcRaport = "Retineri_Sindicat"
+Wait Clear
+If Used("Retineri_Sindicat") And Reccount("Retineri_Sindicat") > 0
+	Select Retineri_Sindicat
+	Report Form &lcRaport To Printer Prompt Preview
+Else
+	Messagebox("Nu sunt date in conditiile cerute.", 64, "")
+Endif
+Use In Select('Retineri_Sindicat')
+Release lnLuna,LnAnul,lcLuna,a,_data
+ENDPROC
+
+=== frmRetineri_sindicat_paul.Buton2  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== frmRetineri_sindicat_paul.Combo1  [combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+	this.ListIndex=MONTH(ddatainceput)
+
+ENDPROC
+
+=== frmRetineri_sindicat_paul.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== frmRetineri_sindicat_paul.Eticheta2  [eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"
+
+=== frmRetineri_sindicat_paul.Contoar1  [contoar]
+  props: Name = "Contoar1"
+PROCEDURE Init
+DODEFAULT()
+this.Value=this.value+YEAR(DATE())
+ENDPROC
+
+=== frmRetineri_sindicat_paul.Combo2  [combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "sectii.denlocm" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== frmRetineri_sindicat_paul.Eticheta3  [eticheta]
+  props: Caption = "Sectia" | Name = "Eticheta3"
+
+=== frmRetineri_sindicat_paul.chkGestiuni  [bife]
+  props: Caption = "Grupat pe gestiuni" | Value = 0 | Name = "chkGestiuni"
+
+=== frmRetineri_sindicat_paul.Buton3  [buton]
+  props: Caption = "Excel" | Name = "Buton3"
+PROCEDURE Click
+PUBLIC lnLuna,LnAnul,lcLuna,lcAnul,_data
+LOCAL i, NrSheets, llEroare
+LOCAL oExcel AS "excel.application"
+DODEFAULT()
+ThisForm.Generare_Situatie()
+IF USED("Retineri_Sindicat") AND RECCOUNT("Retineri_Sindicat") > 0
+	pcSubtitlu = "Retineri CCM / Sindicat"
+	llEroare = .f.
+	TRY 
+		oExcel = CreateObject("excel.application")
+	CATCH 
+		llEroare = .t.
+	ENDTRY 
+	IF llEroare = .t.
+		lcMesaj = "Nu aveti excelul instalat"
+		MESSAGEBOX(lcMesaj, 48, "")
+		RETURN 0
+	ENDIF 
+	NrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = NrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = 'Retineri_Sindicat'
+	oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+	oExcel.Cells(3,1).Value = pcSubtitlu + " - Luna " + lcLuna + " " + lcAnul
+	oExcel.Cells(1,1).Font.Bold = .t.
+	oExcel.Cells(3,1).Font.Bold = .t.
+	SELECT Retineri_Sindicat
+	lnMax = RECCOUNT()
+	lnCrt = 0
+	lnCol = 5
+	oExcel.Cells(lnCol, 1) = "Nr. crt."
+	oExcel.Cells(lnCol, 2) = "Sindicat"
+	oExcel.Cells(lnCol, 3) = "Sectie"
+	oExcel.Cells(lnCol, 4) = "Marca"
+	oExcel.Cells(lnCol, 5) = "Nume si prenume"
+	oExcel.Cells(lnCol, 6) = "Valoare"
+	oExcel.Activesheet.RANGE("A5:F5").COLUMNS.Font.Bold = .t.
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+		oExcel.Cells(lnCol, 1) = ALLTRIM(STR(lnCrt))
+		oExcel.Cells(lnCol, 2) = IIF(Retineri_Sindicat.mSindicat, ALLTRIM(Retineri_Sindicat.Denumire), "Contributie CCM")
+		oExcel.Cells(lnCol, 3) = ALLTRIM(Retineri_Sindicat.DenLocM)
+		oExcel.Cells(lnCol, 4) = ALLTRIM(STR(Retineri_Sindicat.Marca))
+		oExcel.Cells(lnCol, 5) = ALLTRIM(Retineri_Sindicat.Nume) + " " + ALLTRIM(Retineri_Sindicat.Prenume)
+		oExcel.Cells(lnCol, 6) = ALLTRIM(STR(Retineri_Sindicat.r_Sindic))
+	ENDSCAN 
+	oExcel.Activesheet.RANGE("B1:F" + ALLTRIM(STR(lnCol+1))).COLUMNS.AUTOFIT()
+	oExcel.Columns(6).NumberFormat = "###############"
+	oExcel.Visible=.T.
+	oExcel.Cells(1,1).Activate
+ELSE 
+	MESSAGEBOX("Nu sunt date in conditiile cerute.", 64, "")
+ENDIF 
+USE IN SELECT('Retineri_Sindicat')
+RELEASE lnLuna,LnAnul,lcLuna,lcAnul,_data
+ENDPROC

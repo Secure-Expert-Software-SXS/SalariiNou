@@ -1,0 +1,222 @@
+### forms/grprime.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmGrprime  [forma]
+  props: Caption = "Grila prime" | Name = "frmGrprime"
+PROCEDURE get_data
+DODEFAULT()
+ThisForm.Tabel.RecordSource = ""
+USE IN SELECT("crsRetineri")
+SELECT Id, Denumire, Suma_Bruta, IIF(Suma_Bruta, "DA", "NU") As "cSuma_Bruta" ;
+	FROM Prime ;
+	ORDER BY Denumire ;
+	INTO CURSOR crsPrime
+SELECT crsPrime
+ThisForm.Formatare_Grid()
+ENDPROC
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.Tabel.RecordSource = "crsPrime"
+ThisForm.Tabel.Column1.ControlSource = "Id"
+ThisForm.Tabel.Column2.ControlSource = "Denumire"
+ThisForm.Tabel.Column3.ControlSource = "cSuma_Bruta"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmGrPrime.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmGrPrime.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmGrPrime.lblTitlu  [eticheta]
+  props: Caption = "Configurare grila prime" | Name = "lblTitlu"
+
+=== frmGrPrime.Tabel  [tabel]
+  props: ColumnCount = 3 | RecordSource = "ret" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+IF ThisForm.btnEdit.Enabled
+	ThisForm.btnEdit.Click()
+ENDIF 
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmGrPrime.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmGrPrime.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrPrime.Tabel.Column2.Header1  [header]
+  props: Caption = " Denumire prima" | Name = "Header1"
+
+=== frmGrPrime.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrPrime.Tabel.Column3.Header1  [header]
+  props: Caption = " Suma bruta" | Name = "Header1"
+
+=== frmGrPrime.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrPrime.btnNou  [buton]
+  props: Name = "btnNou"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lnMaxim, lcDelete
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", 0)
+AddProperty(loRecord, "Denumire", "")
+AddProperty(loRecord, "Suma_Bruta", "1")
+AddProperty(loRecord, "Action", "New")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM GrPrime_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT Prime
+	CALCULATE MAX(Id) TO lnMaxim
+	loRecord.Id = NVL(lnMaxim, 0) + 1
+	loRecord.Suma_Bruta = IIF(ALLTRIM(loRecord.Suma_Bruta) = "1", .t., .f.)
+	INSERT INTO Prime (Id, Denumire, Suma_Bruta) VALUES ;
+		(loRecord.Id, loRecord.Denumire, loRecord.Suma_Bruta)
+	GO TOP 
+	ThisForm.Get_Data()
+	SELECT crsPrime
+	LOCATE FOR Id = loRecord.Id
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+
+=== frmGrPrime.btnStergere  [buton]
+  props: Name = "btnStergere"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnId, llSterg, lnPozitii, lnRecno
+llSterg = .t.
+lnId = NVL(crsPrime.Id, 0)
+IF lnId > 0
+	SELECT PrimeAng 
+	COUNT FOR Id = lnId TO lnPozitii
+	IF lnPozitii > 0
+		lcMesaj = "Exista inregistrari pe acest cod." + CHR(13) + "NU pot face stergerea."
+		MESSAGEBOX(lcMesaj, 48, "")
+		llSterg = .f.
+	ELSE 
+		lcMesaj = "Confirmati stergerea pozitiei?"
+		IF MESSAGEBOX(lcMesaj, 36, "") # 6
+			llSterg = .f.
+		ENDIF 
+	ENDIF 
+	IF llSterg
+		SELECT crsPrime 
+		lnRecno = RECNO()
+		SELECT Prime 
+		DELETE FROM Prime WHERE Id = lnId
+		GO TOP 
+		ThisForm.Get_Data()
+		ThisForm.Refresh()
+		SELECT crsPrime 
+		IF lnRecno <= RECCOUNT()
+			GO RECORD lnRecno
+		ELSE 
+			GO BOTTOM 
+		ENDIF 
+		ThisForm.Tabel.Refresh()
+	ENDIF 
+ENDIF 
+ENDPROC
+
+=== frmGrPrime.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmGrPrime.btnEdit  [buton]
+  props: Name = "btnEdit"
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lnId, lcDelete
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", crsPrime.Id)
+AddProperty(loRecord, "Denumire", crsPrime.Denumire)
+AddProperty(loRecord, "Suma_Bruta", IIF(crsPrime.Suma_Bruta, "1", "2"))
+AddProperty(loRecord, "Action", "Edit")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM GrPrime_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT Prime
+	lnId = loRecord.Id
+	loRecord.Suma_Bruta = IIF(ALLTRIM(loRecord.Suma_Bruta) = "1", .t., .f.)
+	UPDATE Prime SET Denumire = loRecord.Denumire, Suma_Bruta = loRecord.Suma_Bruta ;
+		WHERE Id = lnId
+	GO TOP 
+	ThisForm.Get_Data()
+	SELECT crsPrime
+	ThisForm.Tabel.Refresh()
+	LOCATE FOR Id = loRecord.Id
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC

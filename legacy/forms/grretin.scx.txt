@@ -1,0 +1,311 @@
+### forms/grretin.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.ret  [cursor]
+  props: Name = "ret"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmGrretin  [forma]
+  props: Caption = "Grila de retineri" | Name = "frmGrretin"
+PROCEDURE get_data
+DODEFAULT()
+ThisForm.Tabel.RecordSource = ""
+USE IN SELECT("crsRetineri")
+SELECT Id, Denumire, Mod_Calcul, Tip_Plata, Procent, Plata_La, Activ, IIF(Activ, "DA", "NU") As "cActiv", ;
+	AvansCO, IIF(AvansCO, "DA", "NU") As "cAvansCO", Avans, IIF(Avans, "DA", "NU") As "cAvans", Tip ;
+	FROM Ret ;
+	ORDER BY Denumire ;
+	INTO CURSOR crsRetineri
+SELECT crsRetineri 
+ThisForm.Formatare_Grid()
+ENDPROC
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.Tabel.RecordSource = "crsRetineri"
+ThisForm.Tabel.Column1.ControlSource = "Id"
+ThisForm.Tabel.Column2.ControlSource = "Denumire"
+ThisForm.Tabel.Column3.ControlSource = "Mod_Calcul"
+ThisForm.Tabel.Column4.ControlSource = "Tip_Plata"
+ThisForm.Tabel.Column5.ControlSource = "ProCent"
+ThisForm.Tabel.Column6.ControlSource = "Plata_La"
+ThisForm.Tabel.Column7.ControlSource = "cAvansCO"
+ThisForm.Tabel.Column8.ControlSource = "cAvans"
+ThisForm.Tabel.Column9.ControlSource = "Tip"
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmGrRetin.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmGrRetin.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmGrRetin.lblTitlu  [eticheta]
+  props: Caption = "Configurare grila de retineri" | Name = "lblTitlu"
+
+=== frmGrRetin.Tabel  [tabel]
+  props: ColumnCount = 9 | RecordSource = "ret" | Name = "Tabel"
+PROCEDURE DblClick
+DODEFAULT()
+IF ThisForm.btnEdit.Enabled
+	ThisForm.btnEdit.Click()
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column4.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column5.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column6.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column7.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmGrRetin.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmGrRetin.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrRetin.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire retinere" | Name = "Header1"
+
+=== frmGrRetin.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrRetin.Tabel.Column3.Header1  [header]
+  props: Caption = "Mod de calcul" | Name = "Header1"
+
+=== frmGrRetin.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrRetin.Tabel.Column4.Header1  [header]
+  props: Caption = "Plata" | Name = "Header1"
+
+=== frmGrRetin.Tabel.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrRetin.Tabel.Column5.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== frmGrRetin.Tabel.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrRetin.Tabel.Column6.Header1  [header]
+  props: Caption = "Se retine la" | Name = "Header1"
+
+=== frmGrRetin.Tabel.Column6.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrRetin.Tabel.Column7.Header1  [header]
+  props: Caption = "Avans CO" | Name = "Header1"
+
+=== frmGrRetin.Tabel.Column7.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrRetin.Tabel.Column9.Header1  [header]
+  props: Caption = "Tip" | Name = "Header1"
+
+=== frmGrRetin.Tabel.Column9.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrRetin.Tabel.Column8.Header1  [header]
+  props: Caption = "Avans" | Name = "Header1"
+
+=== frmGrRetin.Tabel.Column8.Text1  [text]
+  props: Name = "Text1"
+
+=== frmGrRetin.btnNou  [buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lnMaxim, lcDelete
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", 0)
+AddProperty(loRecord, "Denumire", "")
+AddProperty(loRecord, "Mod_Calcul", "Suma Fixa")
+AddProperty(loRecord, "Tip_Plata", "Integrala")
+AddProperty(loRecord, "Procent", 0)
+AddProperty(loRecord, "Plata_La", "Lichidare")
+AddProperty(loRecord, "Activ", .t.)
+AddProperty(loRecord, "AvansCO", "2")
+AddProperty(loRecord, "Avans", "2")
+AddProperty(loRecord, "Tip", "ALTE")
+AddProperty(loRecord, "Action", "New")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM GrRetin_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT Ret
+	CALCULATE MAX(Id) TO lnMaxim
+	loRecord.Id = NVL(lnMaxim, 0) + 1
+	loRecord.AvansCO = IIF(ALLTRIM(loRecord.AvansCO) = "1", .t., .f.)
+	loRecord.Avans = IIF(ALLTRIM(loRecord.Avans) = "1", .t., .f.)
+	INSERT INTO Ret (Id, Denumire, Mod_Calcul, Tip_Plata, Procent, Plata_La, Activ, AvansCO, Avans, Tip) VALUES ;
+		(loRecord.Id, loRecord.Denumire, loRecord.Mod_Calcul, loRecord.Tip_Plata, loRecord.Procent, ;
+		loRecord.Plata_La, loRecord.Activ, loRecord.AvansCO, loRecord.Avans, loRecord.Tip)
+	GO TOP 
+	ThisForm.Get_Data()
+	SELECT crsRetineri
+	LOCATE FOR Id = loRecord.Id
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmGrRetin.btnStergere  [buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnId, llSterg, lnPozitii, lnRecno
+llSterg = .t.
+lnId = NVL(crsRetineri.Id, 0)
+IF lnId > 0
+	SELECT RetAng 
+	COUNT FOR Id = lnId TO lnPozitii
+	IF lnPozitii > 0
+		lcMesaj = "Exista inregistrari pe acest cod." + CHR(13) + "NU pot face stergerea."
+		MESSAGEBOX(lcMesaj, 48, "")
+		llSterg = .f.
+	ELSE 
+		lcMesaj = "Confirmati stergerea pozitiei?"
+		IF MESSAGEBOX(lcMesaj, 36, "") # 6
+			llSterg = .f.
+		ENDIF 
+	ENDIF 
+	IF llSterg
+		SELECT crsRetineri 
+		lnRecno = RECNO()
+		SELECT Ret 
+		DELETE FROM Ret WHERE Id = lnId
+		GO TOP 
+		ThisForm.Get_Data()
+		ThisForm.Refresh()
+		SELECT crsRetineri 
+		IF lnRecno <= RECCOUNT()
+			GO RECORD lnRecno
+		ELSE 
+			GO BOTTOM 
+		ENDIF 
+		ThisForm.Tabel.Refresh()
+	ENDIF 
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmGrRetin.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmGrRetin.btnEdit  [buton]
+  props: Name = "btnEdit"
+PROCEDURE Click
+DODEFAULT()
+Local loRecord, lnId, lcDelete
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", crsRetineri.Id)
+AddProperty(loRecord, "Denumire", crsRetineri.Denumire)
+AddProperty(loRecord, "Mod_Calcul", crsRetineri.Mod_Calcul)
+AddProperty(loRecord, "Tip_Plata", crsRetineri.Tip_Plata)
+AddProperty(loRecord, "Procent", crsRetineri.Procent)
+AddProperty(loRecord, "Plata_La", crsRetineri.Plata_La)
+AddProperty(loRecord, "Activ", crsRetineri.Activ)
+AddProperty(loRecord, "AvansCO", IIF(crsRetineri.AvansCO, "1", "2"))
+AddProperty(loRecord, "Avans", IIF(crsRetineri.Avans, "1", "2"))
+AddProperty(loRecord, "Tip", crsRetineri.Tip)
+AddProperty(loRecord, "Action", "Edit")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM GrRetin_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT Ret
+	lnId = loRecord.Id
+	loRecord.AvansCO = IIF(ALLTRIM(loRecord.AvansCO) = "1", .t., .f.)
+	loRecord.Avans = IIF(ALLTRIM(loRecord.Avans) = "1", .t., .f.)
+	UPDATE Ret SET Denumire = loRecord.Denumire, Mod_Calcul = loRecord.Mod_Calcul, ;
+		Tip_Plata = loRecord.Tip_Plata, Procent = loRecord.Procent, Plata_La = loRecord.Plata_La, ;
+		Activ = loRecord.Activ, AvansCO = loRecord.AvansCO, Avans = loRecord.Avans, Tip = loRecord.Tip ;
+		WHERE Id = lnId
+	GO TOP 
+	ThisForm.Get_Data()
+	SELECT crsRetineri
+	ThisForm.Tabel.Refresh()
+	LOCATE FOR Id = loRecord.Id
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC

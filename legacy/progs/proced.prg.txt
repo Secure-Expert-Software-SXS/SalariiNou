@@ -1,0 +1,4483 @@
+Procedure Iesire
+
+	If Messagebox("Inchideti sesiunea de lucru?", 52, "Inchidere program") = 6
+		WriteLog("", "O", "Parasire program")
+		On Shutdown
+		Quit
+	Endif
+Endproc
+
+Function get_spor_vechime
+	Parameters _xmarca
+	Local xSpvProc
+
+	xSpvProc = 0
+	kkk = Alias()
+	Use sporvec In 0 Alias _xsporvec Again
+	Use fispers In 0 Alias _xfis Again
+	Select _xfis
+	Locate For  marca = _xmarca
+	If Found()
+		Select _xsporvec
+		Go Top
+		Locate For Between(_xfis.vech_ani,de_la,pana_la)
+		If _xfis.vech_ani = _xsporvec.pana_la
+			Skip
+		Endif
+		xSpvProc = _xsporvec.Procent
+	Endif
+	Use In _xfis
+	Use In _xsporvec
+	If Not Empty(kkk)
+		Select (kkk)
+	Endif
+
+	Return xSpvProc
+
+
+
+Function get_zile_conc_sup
+	Parameters _xmarca,xsectie
+
+	kkk = Alias()
+	Use Struct In 0 Alias _xstruct Again
+	Use fispers In 0 Alias _xfis Again
+	Local xzile
+	xzile = 0
+	Select _xstruct
+	If Type("xsectie")="C"
+		Locate For Alltrim(Text) ==  Alltrim(xsectie)
+	Else
+		Locate For Id= xsectie
+	Endif
+	If Found()
+		Select _xfis
+		Locate For  marca = _xmarca
+		If Found()
+			If !_xfis.sal_8_ore
+				_xzile = Round(_xstruct.zile_conc/2,0)
+			Else
+				_xzile = _xstruct.zile_conc
+			Endif
+		Endif
+	Endif
+	Use In _xstruct
+	Use In _xfis
+	Select (kkk)
+	Return _xzile
+
+
+Function get_zile_conc
+	Parameters x
+	Do Case
+		Case Between(x ,0,4.99)
+			_vech = 21
+		Case Between(x ,5,9.99)
+			_vech = 23
+		Case Between(x ,10,14.99)
+			_vech = 25
+		Case Between(x ,15,19.99)
+			_vech = 28
+		Case Between(x ,20,999.99)
+			_vech = 30
+	Endcase
+	Return _vech
+
+
+Function get_sporuri
+	Parameters xmarca
+
+	kkk = Alias()
+
+	If Used("_xfis ")
+		Use In _xfis
+	Endif
+	If Used("_xspa")
+		Use In _xspa
+	Endif
+	If Used("_xspor")
+		Use In _xspor
+	Endif
+
+	Use fispers In 0 Alias _xfis Again
+	Use spang In 0 Alias _xspa Again
+	Use sporuri In 0 Alias _xspor Again
+
+
+	_lnLunaCurenta = Alltrim(Str(Val(Padl(Alltrim(Str(Year(dDataInceput))),4,'0') + ;
+		padl(Alltrim(Str(Month(dDataInceput))),2,'0'))))
+	_lcLuna = Alltrim(Padl(Alltrim(Str(Year(dDataInceput))),4,'0') + ;
+		PADL(Alltrim(Str(Month(dDataInceput))),2,'0'))
+
+
+
+	_lcFiltru_ps = "((a.Marca = xmarca) AND " + ;
+		"(IIF(EMPTY(b.Pana_la_da), VAL(PADL(ALLTRIM(STR(YEAR(b.De_la_Data))),4,'0') + " + ;
+		"padl(ALLTRIM(STR(MONTH(b.De_la_Data))),2,'0')) <= " + _lnLunaCurenta + ", " + ;
+		"between(" + _lnLunaCurenta + ", VAL(PADL(ALLTRIM(STR(YEAR(b.De_la_Data))),4,'0') + " + ;
+		"padl(ALLTRIM(STR(MONTH(b.De_la_Data))),2,'0')), " + ;
+		"VAL(PADL(ALLTRIM(STR(YEAR(b.Pana_la_Da))),4,'0') + " + ;
+		"padl(ALLTRIM(STR(MONTH(b.Pana_la_Da))),2,'0'))))))"
+
+
+	Select c.denumire ;
+		FROM _xfis a , _xspa b ,_xspor c ;
+		WHERE a.marca = b.marca And b.Id = c.Id And &_lcFiltru_ps ;
+		INTO Cursor _listspor
+
+
+	aaa = ""
+	Scan
+		aaa = aaa + Alltrim(denumire)+","
+	Endscan
+	aaa = Left(aaa,Len(aaa)-1)
+	Use In _listspor
+
+	Use In _xfis
+	Use In _xspa
+	Use In _xspor
+
+	Select (kkk)
+	Return aaa
+
+Function get_sectie
+	Select _plan_
+	Goto Recno()
+
+	Return _plan_.denlocm
+
+Function get_setare_id
+	Parameters x
+	Local deschis_setari
+
+	_kkk=Select(0)
+
+	deschis_setari=.F.
+	If !Used("_xSetari")
+		Try
+			Set Database To Luna
+		Catch
+		Endtry
+		deschis_setari=.T.
+		Use setari In 0 Alias _xsetari Again
+	Endif
+
+	Select _xsetari
+	Locate For Id=x
+	If Found()
+		If Empty(val_n) And Empty(val_C)
+			Do Case
+				Case x=1
+					Messagebox("Id pentru pensia alimentara necompletat",0+16+256,"Atentie")
+				Case x=2
+					Messagebox("Retinere CAR necompletat",0+16+256,"Atentie")
+				Case x=3
+					Messagebox("id-ul pentru Retinere Colegiul Dentistilor necompletat",0+16+256,"Atentie")
+				Case x=4
+					Messagebox("id-ul pentru Retinere Colegiul Medicilor necompletat",0+16+256,"Atentie")
+				Case x=5
+					Messagebox("id-ul pentru Retinere Colegiul Biochimistilor necompletat",0+16+256,"Atentie")
+				Case x=6
+					Messagebox("id concediu de odihna necompletat",0+16+256,"Atentie")
+				Case x=7
+					Messagebox("id pentru retinere - Popriri - necompletat",0+16+256,"Atentie")
+				Case x=8
+					Messagebox("id pentru retinere - Garantii - necompletat",0+16+256,"Atentie")
+				Case x=9
+					Messagebox("id pentru retinere - Chirii - necompletat",0+16+256,"Atentie")
+				Case x=10
+					Messagebox("id pentru retinere - OAMR - necompletat",0+16+256,"Atentie")
+				Case x=11
+					Messagebox("id pentru retinere - AVANS CO - necompletat",0+16+256,"Atentie")
+				Case x=51
+					Messagebox("Calcul Sindicat pt. membri de sindicat necompletat ",0+16+256,"Atentie")
+				Case x=52
+					Messagebox("ICalcul Sindicat pt. nemembri de sindicat necompletat",0+16+256,"Atentie")
+				Case x=53
+					Messagebox("Handicap scutit de impozit necompletat",0+16+256,"Atentie")
+				Case x=54
+					Messagebox("Tip spor 8a necompletat",0+16+256,"Atentie")
+				Case x=55
+					Messagebox("Tip spor 8b necompletat",0+16+256,"Atentie")
+				Case x=56
+					Messagebox("Tip spor titlu stiintific necompletat",0+16+256,"Atentie")
+				Case x=57
+					Messagebox("Mod de afisare a statelor  si recapitulatiilor 	necompletat	",0+16+256,"Atentie")
+				Case x=60
+					Messagebox("Mod de calcul la garzi 	necompletat	",0+16+256,"Atentie")
+				Case x=61
+					Messagebox("Id Spor preventie 11%  necompletat	",0+16+256,"Atentie")
+				Case x=62
+					Messagebox("imaginea de raport folosita la statele de plata necompletat ",0+16+256,"Atentie")
+				Case x=63
+					Messagebox("Sporul de noapte se calc si la Co(1=DA ,2=NU)",0+16+256,"Atentie")
+				Case x=64
+					Messagebox("Orele suplimentare se calc si la salariu de merit ",0+16+256,"Atentie")
+				Case x=65
+					Messagebox("id pentru retinere - RATE - ",0+16+256,"Atentie")
+				Case x=66
+					Messagebox("Sind. se calc. si la prime(1=DA,2=NU)",0+16+256,"Atentie")
+				Case x=67
+					Messagebox("Somajul se calc si la al XIII-lea sal(1=DA,2=NU)",0+16+256,"Atentie")
+				Case x=68
+					Messagebox("Unit. plateste som. si pt pens. (1=DA,2=NU)",0+16+256,"Atentie")
+				Case x=69
+					Messagebox("Nr. de caractere dupa care se grupeaza sectiile",0+16+256,"Atentie")
+				Case x=70
+					Messagebox("Pagina noua pt fiecare sectie la tichete de masa",0+16+256,"Atentie")
+				Case x=71
+					Messagebox("Fondul de risc se calc in functi de conc med",0+16+256,"Atentie")
+			Endcase
+			lnValN = _xsetari.val_n
+			If Vartype(lnValN) = "N"
+				_xId_ = 0
+			Else
+				_xId_ = -1
+			Endif
+		Else
+			_xId_=Iif(Empty(_xsetari.val_n),_xsetari.val_C,_xsetari.val_n)
+		Endif
+	Else
+		_xId_=-1
+		Do Case
+			Case x=1
+				Messagebox("Id pentru pensia alimentara necompletat",0+16+256,"Atentie")
+				Insert Into _xsetari(Id,descriere) Values (1,"Id pentru pensia alimentara")
+				k=-1
+			Case x=2
+				Messagebox("Retinere CAR necompletat",0+16+256,"Atentie")
+				Insert Into _xsetari (Id,descriere) Values (2,"Retinere CAR")
+				k=-1
+			Case x=3
+				Messagebox("id-ul pentru Retinere Colegiul Dentistilor necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (3,"id-ul pentru Retinere Colegiul Dentistilor")
+				k=-1
+			Case x=4
+				Messagebox("id-ul pentru Retinere Colegiul Medicilor necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (4,"id-ul pentru Retinere Colegiul Medicilor          ")
+				k=-1
+			Case x=5
+				Messagebox("id-ul pentru Retinere Colegiul Biochimistilor necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (5,"id-ul pentru Retinere Colegiul Biochimistilor ")
+				k=-1
+			Case x=6
+				Messagebox("Id pentru concediu de odihna necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (6,"Id pentru concediu de odihna")
+				k=-1
+			Case x=7
+				Messagebox("Id pentru retinere - Popriri -",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (7,"Id pentru retinere -Popriri -")
+				k=-1
+			Case x=8
+				Messagebox("Id pentru retinere - Garantii -",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (8,"Id pentru retinere -Garantii -")
+				k=-1
+			Case x=9
+				Messagebox("Id pentru retinere - Chirii -",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (9,"Id pentru retinere - Chirii -")
+				k=-1
+			Case x=10
+				Messagebox("Id pentru retinere - OAMR -",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (10,"Id pentru retinere - OAMR -")
+				k=-1
+			Case x=11
+				Messagebox("Id pentru retinere - AVANS CO -",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (11,"Id pentru retinere - AVANS CO -")
+				k=-1
+			Case x=51
+				Messagebox("Calcul Sindicat pt. membri de sindicat necompletat ",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere) Values (51,"Calcul Sindicat pt. membri de sindicat            ")
+				k=-1
+			Case x=52
+				Messagebox("ICalcul Sindicat pt. nemembri de sindicat necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (52,"Calcul Sindicat pt. nemembri de sindicat")
+				k=-1
+			Case x=53
+				Messagebox("Handicap scutit de impozit necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (53,"Handicap scutit de impozit")
+				k=-1
+
+			Case x=54
+				Messagebox("Tip spor 8a necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (54,"Tip spor 8a")
+				k=-1
+			Case x=55
+				Messagebox("Tip spor 8b necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (55,"Tip spor 8b")
+				k=-1
+			Case x=56
+				Messagebox("Tip spor titlu stiintific necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (56,"Tip spor titlu stiintific")
+				k=-1
+			Case x=57
+				Messagebox("Mod de afisare a statelor  si recapitulatiilor necompletat",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (57,"Mod de afisare a statelor  si recapitulatiilor")
+				k=-1
+			Case x=60
+				Messagebox("Mod de calcul la garzi",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (60,"Mod de calcul la garzi")
+				k=-1
+			Case x=61
+				Messagebox("id SPOR PREVENTIE 11%",0+16+256,"Atentie")
+				Insert Into  _xsetari (Id,descriere) Values (61,"id SPOR PREVENTIE 11%")
+				k=-1
+			Case x=62
+				Messagebox("imaginea de raport folosita la statele de plata ",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere) Values (62,"imaginea de raport folosita la statele de plata")
+				k=-1
+			Case x=63
+				Messagebox("Sporul de noapte se calc si la Co(1=DA ,2=NU) necompletat",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere) Values (63,"Sporul de noapte se calc si la Co(1=DA ,2=NU)")
+				k=-1
+			Case x=64
+				Messagebox("Orele suplimentare se calculeaza si la sal de merit",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere) Values (64,"Orele suplimentare se calculeaza si la sal de merit")
+				k=-1
+			Case x=65
+				Messagebox("id pentr retinere - RATE -",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere) Values (65,"id pentr retinere - RATE -")
+				k=-1
+			Case x=66
+				Messagebox("Sind. se calc. si la prime(1=DA,2=NU)",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere) Values (66,"Sind. se calc. si la prime(1=DA,2=NU)")
+				k=-1
+			Case x=67
+				Messagebox("Somajul se calc si la al XIII-lea sal(1=DA,2=NU)",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere) Values (67,"Somajul se calc si la al XIII-lea sal(1=DA,2=NU)")
+				k=-1
+			Case x=68
+				Messagebox("Unit. plateste som. si pt pens. (1=DA,2=NU)",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere) Values (68,"Unit. plateste som. si pt pens. (1=DA,2=NU)")
+				k=-1
+			Case x=69
+				*!*				MESSAGEBOX("Unit. plateste som. si pt pens. (1=DA,2=NU)",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere,val_n) Values (69,"Nr. de caractere dupa care se grupeaza sectiile",1)
+				k=1
+			Case x=70
+				*!*				MESSAGEBOX("Unit. plateste som. si pt pens. (1=DA,2=NU)",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere,val_n) Values (70,"Pagina noua pt fiecare sectie la tichete de masa",2)
+				k=2
+			Case x=71
+				Messagebox("Fondul de risc se calc in fct de conc med",0+16+256,"Atentie")
+				Insert Into setari (Id,descriere,val_n) Values (71,"Fondul de risc se calc in fct de conc med",2)
+				k=2
+		Endcase
+	Endif
+	If deschis_setari
+		Use In  _xsetari
+	Endif
+	Select (_kkk)
+	Return _xId_
+
+Function get_struct
+	Parameters _xstruct,_param
+	_kkk=Select(0)
+	Use Struct In 0 Alias _structura Again
+	Select _structura
+	Locate For Parent="1_" And Left(Text,5)=Left(_xstruct,5)
+	Local a
+	a=""
+	If Found() And !Pcount()=2
+		a=_structura.Text
+	Else
+		a=_xstruct
+	Endif
+	Use In _structura
+	Select (_kkk)
+	Return (a)
+
+Procedure sind_ccm
+	Parameters x
+	kkk=Select(0)
+	Select fispers
+	Locate For marca=x
+	_return="Sindicat"
+	If Found()
+		If !msindicat
+			_return = "CCM"
+		Endif
+	Endif
+	Select (kkk)
+	Return _return
+
+
+Function alegere
+	Parameters _tabela ,_alias , _cursor ,_id , _desc
+
+	If Pcount()<5
+		Return .F.
+	Endif
+
+
+
+	Local _amdeschis
+	Try
+		If !Used(_tabela)
+			_amdeschis=.T.
+			Local aaa
+			aaa="USE "+_tabela+" IN 0 ALIAS '"+Iif(!Empty(_alias),_alias,_tabela)+"' again"
+			Execscript(aaa)
+			Release aaa
+		Endif
+	Catch
+		Return
+	Endtry
+
+	Public _salvare
+
+	_librarie=Set("Classlib")
+	Set Classlib To Main Additive
+
+
+	selectie=Createobject("form1",_tabela ,_alias , _cursor ,_id , _desc)
+	selectie.Show
+
+
+	If Type("selectie")="O"
+		selectie= Null
+		Release selectie
+	Endif
+
+	If _amdeschis
+		Local aaa
+		aaa="USE in "+Iif(!Empty(_alias),_alias,_tabela)
+		Execscript(aaa)
+		Release aaa
+	Endif
+
+	Set Classlib To (_librarie)
+
+	Return _salvare
+
+Define Class form1 As Form
+
+	Height = 331
+	Width = 377
+	DoCreate = .T.
+	AutoCenter = .T.
+	Caption = "Selectie"
+	ControlBox = .F.
+	WindowType = 1
+	ShowWindow = 1
+	Icon = "graphics\salarii.ico"
+	salvare = ""
+	tabela = ""
+	Alias = ""
+	Cursor = ""
+	Id = ""
+	Desc = ""
+
+
+	Add Object chenar2 As chenar With ;
+		Top = 6, ;
+		Left = 7, ;
+		Height = 288, ;
+		Width = 364, ;
+		Anchor = 15, ;
+		Name = "Chenar2"
+
+
+	Add Object lista1 As lista With ;
+		Anchor = 15, ;
+		ColumnCount = 2, ;
+		ColumnWidths = "290,50", ;
+		FirstElement = 1, ;
+		Height = 274, ;
+		Left = 12, ;
+		NumberOfElements = 0, ;
+		Top = 11, ;
+		Width = 354, ;
+		BoundTo = .T., ;
+		Name = "Lista1"
+
+
+	Add Object chenar1 As chenar With ;
+		Top = 298, ;
+		Left = 7, ;
+		Height = 29, ;
+		Width = 364, ;
+		Anchor = 14, ;
+		Name = "Chenar1"
+
+
+	Add Object buton1 As buton With ;
+		Top = 301, ;
+		Left = 100, ;
+		Height = 23, ;
+		Width = 84, ;
+		Anchor = 164, ;
+		Caption = "\<Selectare", ;
+		Name = "Buton1"
+
+
+	Add Object buton2 As buton With ;
+		Top = 301, ;
+		Left = 193, ;
+		Height = 23, ;
+		Width = 84, ;
+		Anchor = 164, ;
+		Picture = "", ;
+		Cancel = .T., ;
+		Caption = "\<Anulare", ;
+		Name = "Buton2"
+
+
+	Procedure Init
+		Parameters __tabela ,__alias , __cursor ,__id , __desc
+
+		Thisform.tabela=__tabela
+		Thisform.Alias=__alias
+		Thisform.Cursor=__cursor
+		Thisform.Id=__id
+		Thisform.Desc=__desc
+		Thisform.lista1.RowSourceType = 3
+		Thisform.lista1.RowSource = "select "+Thisform.Desc+","+Thisform.Id+" from "+Iif(!Empty(Thisform.Alias),Thisform.Alias,Thisform.tabela)+" order by 1 into cursor "+Thisform.Cursor
+	Endproc
+
+	Procedure Release
+		Thisform.Hide
+		Nodefault
+
+	Procedure Unload
+		Return Thisform.salvare
+	Endproc
+
+
+	Procedure lista1.KeyPress
+		Lparameters nKeyCode, nShiftAltCtrl
+		If nKeyCode=13
+			Thisform.buton1.SetFocus
+		Endif
+	Endproc
+
+
+	Procedure buton1.Click
+		Thisform.salvare=.T.
+		_salvare=.T.
+		Thisform.Release
+	Endproc
+
+
+	Procedure buton2.Click
+		Thisform.salvare=.F.
+		_salvare=.F.
+		Thisform.Release
+	Endproc
+
+
+Enddefine
+
+
+Function try_close
+	Parameters x
+	If Used(x)
+		Use In (x)
+	Endif
+
+Function datacuv
+	*!*	Aceasta func_ie primeşte ca parametru o data calendaristica şi întoarce în acelaşi parametru
+	*!*	un şir compus data calendaristica exprimata astfel: ziua în cifre, ziua în litere, luna în litere şi
+	*!*	anul în cifre. Exemplu: datan({23.12.1968})="Luni, 23 decembrie 1968"
+	Parameter datan
+	Do Case
+		Case Cdow(datan)='Sunday'
+			m.z='Duminica'
+		Case Cdow(datan)='Monday'
+			m.z='Luni'
+		Case Cdow(datan)='Tuesday'
+			m.z='Marti'
+		Case Cdow(datan)='Wednesday'
+			m.z='Miercuri'
+		Case Cdow(datan)='Thursday'
+			m.z='Joi'
+		Case Cdow(datan)='Friday'
+			m.z='Vineri'
+		Case Cdow(datan)='Saturday'
+			m.z='Sambata'
+	Endcase
+	Do Case
+		Case Month(datan)=1
+			m.l='ianuarie'
+		Case Month(datan)=2
+			m.l='februarie'
+		Case Month(datan)=3
+			m.l='martie'
+		Case Month(datan)=4
+			m.l='aprilie'
+		Case Month(datan)=5
+			m.l='mai'
+		Case Month(datan)=6
+			m.l='iunie'
+		Case Month(datan)=7
+			m.l='iulie'
+		Case Month(datan)=8
+			m.l='august'
+		Case Month(datan)=9
+			m.l='septembrie'
+		Case Month(datan)=10
+			m.l='octombrie'
+		Case Month(datan)=11
+			m.l='noiembrie'
+		Case Month(datan)=12
+			m.l='decembrie'
+	Endcase
+	datan=m.z+', '+Str(Day(datan),2)+' '+m.l+' '+Str(Year(datan),4)
+	Return datan
+
+Procedure nu_e_gata
+	*!*	Procedura generica pentru afişarea unui mesaj de avertizare asupra facilita_ilor
+	*!*	anun_ate, dar inexistente înca în program.
+	Messagebox("Aceasta op_iune nu este implementata înca!", 16, "Class")
+
+Function adaugprocent
+	*!*	Func_ie care primeşte ca parametri o valoare şi un procent şi întoarce valoarea la care adauga
+	*!*	procentul, rotunjita la doua zecimale. Se poate folosi pentru calculul valorii cu TVA. Exemplu:
+	*!*	adaugprocent(113,19)=134,47
+	Parameters valoare, Procent
+	valoare=Round(valoare*(1+Procent/100),2)
+	Return valoare
+
+Function scadprocent
+	*!*	Func_ie care primeşte ca parametri o valoare şi un procent şi întoarce valoarea din care extrage
+	*!*	procentul, rotunjita la doua zecimale. Se poate folosi pentru calculul valorii fara TVA. Exemplu:
+	*!*	scadprocent(113,19)=94,96
+	Parameters valoare, Procent
+	valoare=Round(valoare/(1+Procent/100),2)
+	Return valoare
+
+	*!*	PROCEDURE iesire
+	*!*		IF MESSAGEBOX("Inchideti sesiunea de lucru?",52,"Class - Închidere program")=6
+	*!*			*CLEAR EVENTS
+	*!*			QUIT
+	*!*			*SET SYSMENU TO DEFAULT
+	*!*			*ON SHUTDOWN
+	*!*			*CANCEL
+	*!*		ENDIF
+
+Function zileinluna
+	*!*	Func_ia primeşte ca parametru o data calendaristica şi întoarce numarul de zile din luna datei specificate.
+	*!*	Exemplu: zileinluna({12.04.2000})=30
+	Parameters datan
+	ddata1=Ctod("01."+Alltrim(Str(Month(datan)))+"."+Alltrim(Str(Year(datan))))
+	ddata2=Gomonth(ddata1,1)-1
+	datan=ddata2-ddata1+1
+	Return datan
+
+Function zileluc
+	*!*	Func_ia primeşte ca parametru o data calendaristica şi întoarce numarul de zile lucratoare din luna
+	*!*	datei specificate. Exemplu: zileluc({12.04.2000})=20. Func_ia considera ca zile nelucratoare zilele de
+	*!*	sâmbata şi duminica.
+	Parameters datan
+
+
+
+	nrzile=zileinluna(datan)
+	ddata1=Ctod("01."+Alltrim(Str(Month(datan)))+"."+Alltrim(Str(Year(datan))))
+	zilelucr=0
+	For N=0 To nrzile-1
+		If Dow(ddata1+N)<>1 And Dow(ddata1+N)<>7
+			zilelucr=zilelucr+1
+		Endif
+	Endfor
+	Return zilelucr
+
+Function zilucratoare
+	*!*	Functia primeşte ca parametru o data calendaristica şi întoarce o valoare logica; .T. daca ziua respectiva
+	*!*	este lucratoare şi .F. daca ziua respectiva este nelucratoare.
+	Parameters datan
+	If Dow(datan)<>1 And Dow(datan)<>7
+		datan=.T.
+	Else
+		datan=.F.
+	Endif
+	Return datan
+
+Function ziua
+	*!*	Func_ia primeşte ca parametru o data calendaristica şi întoarce numele zilei din saptamâna în format
+	*!*	scurt (L,Ma,Mi,J,V,S,D). Exemplu: ziua({23.12.1968})='L'
+	Parameter datan
+	Do Case
+		Case Cdow(datan)='Sunday'
+			m.z='D'
+		Case Cdow(datan)='Monday'
+			m.z='L'
+		Case Cdow(datan)='Tuesday'
+			m.z='Ma'
+		Case Cdow(datan)='Wednesday'
+			m.z='Mi'
+		Case Cdow(datan)='Thursday'
+			m.z='J'
+		Case Cdow(datan)='Friday'
+			m.z='V'
+		Case Cdow(datan)='Saturday'
+			m.z='S'
+	Endcase
+	datan=m.z
+	Return datan
+
+Procedure nimic
+	Return
+
+Procedure calcimp
+	Parameter wbru, wimp
+	Private brutan, Dbf
+	brutan = Round((wbru-1)/1000,0)*1000
+	Select 0
+	Use Shared impozit In 100
+	Select 100
+	Goto Top
+	Scan
+		If Between(brutan,Min,Max)
+			wimp = suma+Int(Round((brutan-Min)*Proc/100,0))
+			Exit
+		Endif
+	Endscan
+	Use
+	Return
+
+Procedure mesajprocent1
+	Messagebox("Acesta este un procent. Valoarea sa"+Chr(13)+"trebuie sa fie cuprinsa între 0 şi 1.",48,"Class")
+	Return
+
+Procedure mesajprocent2
+	Messagebox("Acesta este un procent. Valoarea sa"+Chr(13)+"trebuie sa fie cuprinsa între 0 şi 100.",48,"Class")
+	Return
+
+Procedure lunacuv
+	Parameters datan
+	Do Case
+		Case Month(datan)=1
+			datan='Ianuarie'
+		Case Month(datan)=2
+			datan='Februarie'
+		Case Month(datan)=3
+			datan='Martie'
+		Case Month(datan)=4
+			datan='Aprilie'
+		Case Month(datan)=5
+			datan='Mai'
+		Case Month(datan)=6
+			datan='Iunie'
+		Case Month(datan)=7
+			datan='Iulie'
+		Case Month(datan)=8
+			datan='August'
+		Case Month(datan)=9
+			datan='Septembrie'
+		Case Month(datan)=10
+			datan='Octombrie'
+		Case Month(datan)=11
+			datan='Noiembrie'
+		Case Month(datan)=12
+			datan='Decembrie'
+	Endcase
+	Return datan
+
+Function cautmarca
+	Set Order To marca
+	x=Indexseek(marca)
+	Set Order To nume
+	Return x
+
+Procedure brutnet
+	Parameters valoare,tip
+	_pc = 'P'
+	Store ' ' To inv1, inv2
+	Store '  ' To inval
+	Store 0 To sal, spv, Alt, _somaj, _pensie, tnet, tbrut
+	Store ' ' To sot1, copil1, copil2
+	Store 0 To copil3, alta1, hand1, hand2
+	Select 0
+	Store 0 To _deducpers, _deducprof, _deducsupl, _sotsotie, _doicopii, _alticopii, _altepers
+	_pc='P'
+	inval=' '
+	sal=0
+	spv1=0
+	alt1=0
+	alteimp=0
+	tnet=valoare
+	sot1=0
+	copil1=' '
+	copil2=' '
+	copil3=' '
+	alta1=0
+	hand1=0
+	hand2=0
+	If tip='CM'
+		pensup=5
+		sompers=1
+		sanpers=7
+		m.cheltpers=800000
+		m.deducprof=0.15
+		_deducpers = M.cheltpers
+		_deducprof = M.cheltpers*M.deducprof
+		_deducsupl = _deducsupl+_sotsotie+_doicopii+_alticopii+_altepers
+	Else
+		m.cheltpers=0
+		m.deducprof=0
+		_deducpers = M.cheltpers
+		_deducprof = M.cheltpers*M.deducprof
+		_deducsupl = _deducsupl+_sotsotie+_doicopii+_alticopii+_altepers
+		pensup=0
+		sompers=0
+		sanpers=7
+	Endif
+	*@ 8, 0 SAY REPLICATE('-',50)
+	*IF _PC='P'
+	*		m.cheltpers=800000
+	*		m.deducprof=0.15
+	*		_DEDUCPERS = M.CHELTPERS
+	*		_DEDUCPROF = M.CHELTPERS*M.DEDUCPROF
+	*		_DEDUCSUPL = _DEDUCSUPL+_SOTSOTIE+_DOICOPII+_ALTICOPII+_ALTEPERS
+	*	ENDIF
+	*USE SHARED grupa AGAIN
+	*@ 9, 0 SAY 'Deduceri Personale       '+STR(ROUND(_DEDUCPERS,0))
+	*@ 10, 0 SAY 'Deduceri Profesionale    '+STR(ROUND(_DEDUCPROF,0))
+	*@ 11, 0 SAY 'Deduceri Suplimentare    '+STR(ROUND(_DEDUCSUPL,0))
+	gata1 = .F.
+	newtarif = Round(tnet*1.4,0)
+	_impozit = 0
+	*USE SHARED grupa
+	*SALTMP = SAL
+	saltmp=0
+	If spv1=0
+		spv1 = 0.0000000001
+	Endif
+	If alt1=0
+		alt1 = 0.0000000001
+	Endif
+	Do While gata1=.F.
+		Store 0 To _pensie, _somaj, _sanatate, leispor, leiv
+		If sal>0
+			If spv1<100
+				leiv = Round(sal*spv1/100,0)
+			Else
+				leiv = spv1
+			Endif
+			If alt1<100
+				leispor = Round(sal*alt1/100,0)
+			Else
+				leispor = alt1
+			Endif
+			_pensie = Round((sal+leiv+leispor)*pensup/100,0)
+			_somaj = Round(sal*sompers/100,0)
+		Else
+			Do Case
+				Case spv1<100 .And. alt1<100
+					sporuri = Round(newtarif*(spv1+alt1)/(100+spv1+alt1),0)
+					leiv = Round(sporuri*spv1/(spv1+alt1),0)
+					leispor = sporuri-leiv
+					sal = newtarif-sporuri
+				Case spv1<100 .And. alt1>=100
+					leiv = Round((newtarif-alt1)*spv1/(100+spv1),0)
+					leispor = alt1
+					sal = newtarif-leiv-leispor
+				Case spv1>=100 .And. alt1<100
+					leiv = spv1
+					leispor = Round((newtarif-leiv)*alt1/(100+alt1),0)
+					sal = newtarif-leiv-leispor
+				Case spv1>=100 .And. alt1>=100
+					leiv = spv1
+					leispor = alt1
+					sal = newtarif-leiv-leispor
+			Endcase
+			_pensie = Round((sal+leiv+leispor)*pensup/100,0)
+			_somaj = Round(sal*sompers/100,0)
+		Endif
+		_sanatate = Round((newtarif+leiv+leispor+alteimp)*sanpers/100,0)
+		If _pc='C'
+			Store 0 To _pensie, _somaj
+		Endif
+		brutimp = Round(newtarif+leiv+leispor+alteimp-_pensie-_somaj-_sanatate-_deducpers-_deducsupl-_deducprof,0)
+		Do calcimp With M.brutimp, _impozit
+		If _impozit<0
+			_impozit = 0
+		Endif
+		_impozit = Round(_impozit,0)
+		net1 = Round(newtarif-_impozit-_pensie-_somaj-_sanatate,0)
+		Do Case
+			Case tnet>net1
+				newtarif = Round(newtarif+tnet-net1,0)
+			Case tnet<net1
+				newtarif = Round(newtarif-(net1-tnet),0)
+			Otherwise
+				Exit
+		Endcase
+		sal = saltmp
+	Enddo
+	Use
+	If brutimp<0
+		brutimp = 0
+		_impozit = 0
+	Endif
+	tbrut = newtarif
+	*@ 12, 0 SAY STR(SOMPERS,2)+' % Fond Somaj          '+STR(_SOMAJ)
+	*@ 13, 0 SAY STR(PENSUP,2)+' % Pensie suplimentara '+STR(_PENSIE)
+	*@ 14, 0 SAY STR(SANPERS,2)+' % Fond Sanatate       '+STR(_SANATATE)
+	*@ 15, 0 SAY 'Brut Impozabil           '+STR(ROUND(BRUTIMP,0))
+	salnet = tbrut-_impozit-_somaj-_pensie-_sanatate
+	*@ 16, 0 SAY 'Impozit Retinut          '+STR(ROUND(_IMPOZIT,0))
+	*@ 17, 0 SAY 'Salariu NET              '+STR(SALNET)
+	If saltmp=0
+		*   @ 3, 38 SAY STR(TBRUT-SPORURI,10)
+	Else
+		*   @ 6, 37 SAY '+'
+		*   @ 6, 38 SAY STR(TBRUT-SALTMP,10)
+	Endif
+	*@ 4, 38 SAY STR(LEIV)
+	*@ 5, 38 SAY STR(LEISPOR)
+	*@ 17, 38 SAY 'Venitul Brut='+STR(NEWTARIF+LEIV+LEISPOR+ALTEIMP,10)
+	valoare=newtarif+leiv+leispor+alteimp
+	Return valoare
+
+Procedure zilucrata
+	If Not Used('zile')
+		Use zile In 0
+	Endif
+	Select zile
+	Locate For Luna=Month(dDataInceput) And anul=Year(dDataInceput)
+	If Not Found()
+		Append Blank
+		Repla Luna With Month(dDataInceput)
+		Repla anul With Year(dDataInceput)
+		For N=3 To Fcount()
+			camp=Field(N)
+			If zilucratoare(dDataInceput+N-3)
+				Repla &camp With .T.
+			Else
+				Repla &camp With .F.
+			Endif
+		Endfor
+	Endif
+
+Function zilucratoare1
+	*!*	Functia primeşte ca parametru o data calendaristica şi întoarce o valoare logica; .T. daca ziua respectiva
+	*!*	este lucratoare şi .F. daca ziua respectiva este nelucratoare (Se uita in tabela zile)
+	Parameters datan
+	If Not Used('zile')
+		Use zile In 0
+	Endif
+	Select zile
+	Locate For ((Luna = Month(datan)) And (anul = Year(datan)))
+	camp=Field(Day(datan)+2)
+	datan=&camp
+	Return datan
+
+Function ZileLuc1
+	*!*	Func_ia primeşte ca parametru o data calendaristica şi întoarce numarul de zile lucratoare din luna
+	*!*	datei specificate. Exemplu: zileluc({12.04.2000})=20. Functia considera ca zile
+	*!*	nelucratoare cele marcate ca fiind nelucratoare
+	Parameters datan
+	Local ddata1, TabelaActiva
+
+
+	TabelaActiva = Alias()
+	nrzile=zileinluna(datan)
+	ddata1=Ctod("01."+Alltrim(Str(Month(datan)))+"."+Alltrim(Str(Year(datan))))
+	zilelucr=0
+	For N=0 To nrzile-1
+		If zilucratoare1(ddata1 + N)
+			zilelucr=zilelucr+1
+		Endif
+	Endfor
+	If Not Empty(TabelaActiva)
+		Select (TabelaActiva)
+	Endif
+	Return zilelucr
+
+Procedure ReadFromIni
+	Lparameters tcSection, tcOption, tcDefaultValue
+	Local llSuccess, lcResultValue, lnBufferSize, lcDefaultValue, lcIniFileName
+	llSuccess = .T.
+	lcErrMessage = ""
+	lcIniFile = oApp.NumeFisierIniLogare
+	If Not File(lcIniFile)
+		llSuccess = .F.
+		lcErrMessage = "Fisierul '" + lcIniFile + "' nu exista pe disc."
+	Else
+		lcIniFileName = Fullpath(lcIniFile)
+	Endif
+	If llSuccess And (Vartype(tcSection) <> "C" Or Vartype(tcOption) <> "C")
+		lcErrMessage = "Parametri incorecti pentru metoda LoadFromIni."
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		*-- Declaratii API:
+		Declare Integer GetPrivateProfileString In Win32API;
+			String cSection, String cEntry, String cDefault,;
+			String @cReturnBuffer, Integer nBufferSize, String cFilename
+		lcResultValue = Space(200)
+		lnBufferSize = Len(lcResultValue)
+		lcDefaultValue = ""
+		lnBufferSize = GetPrivateProfileString(tcSection, tcOption, lcDefaultValue, @lcResultValue, lnBufferSize, lcIniFileName)
+		lcResultValue = Left(lcResultValue, lnBufferSize)
+	Else
+		*MESSAGEBOX(lcErrMessage, 48, _Screen.Caption)
+		lcResultValue = ""
+	Endif
+	Clear Dlls "GetPrivateProfileString"
+	Return lcResultValue
+
+Procedure SaveToIni
+	Lparameters tcIniFileName, tcSection, tcOption, tcValue
+	Local llSuccess, lnResult, lcResultValue, lcIniFile, lcIniFileName, lcErrMessage
+	llSuccess = .T.
+
+	tcValue = Alltrim(Transform(Nvl(tcValue, "")))
+	lcErrMessage = ""
+	tcIniFileName = Iif(Vartype(tcIniFileName) = "C", Alltrim(tcIniFileName), "")
+	lcIniFile = Iif(Empty(tcIniFileName), oApp.NumeFisierIniLogare, tcIniFileName)
+	If Not File(lcIniFile)
+		llSuccess = .F.
+		lcErrMessage = "Fisierul '" + lcIniFile + "' nu exista pe disc."
+	Else
+		lcIniFileName = Fullpath(lcIniFile)
+	Endif
+	If llSuccess And (Vartype(tcSection) <> "C" Or Vartype(tcOption) <> "C")
+		lcErrMessage = "Parametri incorecti pentru metoda LoadFromIni."
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		*-- Declaratii API:
+		Declare Integer WritePrivateProfileString In Win32API;
+			String cSection, String cEntry, String cValue, String cFilename
+		lnResult = WritePrivateProfileString(tcSection, tcOption, tcValue, lcIniFileName)
+		lcResultValue = Alltrim(Transform(Nvl(lnResult, 0)))
+	Else
+		*MESSAGEBOX(lcErrMessage, 48, _Screen.Caption)
+		lcResultValue = ""
+	Endif
+	Clear Dlls "GetPrivateProfileString"
+	Return lcResultValue
+
+Function ZileLucratoarePerioada
+	*!*	Functia primeşte ca parametru o perioada calendaristica şi
+	*!*	întoarce numarul de zile lucratoare din acea perioada
+	*!*	(Se uita in tabela zile)
+	Parameters _DataS, _DataE
+	Local lnNrZileCal, i, lcAlias
+	Store 0 To lnNrZileCal, i
+	lcAlias = Alias()
+	Do While _DataS + i <= _DataE
+		If zilucratoare1(_DataS + i)
+			lnNrZileCal = lnNrZileCal + 1
+		Endif
+		i = i + 1
+	Enddo
+	If Not Empty(lcAlias)
+		Select (lcAlias)
+	Endif
+	Return lnNrZileCal
+
+Function ZileCalendaristicePerioada
+	*!*	Functia primeşte ca parametru o perioada calendaristica şi
+	*!*	întoarce numarul de zile calendaristice din acea perioada
+	Parameters _DataS, _DataE
+	Local lnNrZileCal, i, lcAlias
+	Store 0 To lnNrZileCal, i
+	lcAlias = Alias()
+	Do While _DataS + lnNrZileCal <= _DataE
+		lnNrZileCal = lnNrZileCal + 1
+	Enddo
+	If Not Empty(lcAlias)
+		Select (lcAlias)
+	Endif
+	Return lnNrZileCal
+
+Function Str2Pass
+	*!*		Functia primeste ca parametru un sir de caractere (parola)
+	*!*		intoarce un sir de caractere (numere) - parola codata
+	Parameters pcParola
+	Local lcParolaCodat, i, lcCaracter, lcParola, lnParola
+	If Vartype(pcParola) # "C"
+		pcParola = ""
+	Endif
+	lnParola = 0
+	lcParola = Alltrim(pcParola)
+	For i = 1 To Len(lcParola)
+		lcCaracter = Substr(lcParola, i, 1)
+		lnParola = lnParola + Asc(lcCaracter) * 3234 * i
+	Endfor
+	lcParolaCodat = Alltrim(Str(lnParola))
+
+	Return lcParolaCodat
+
+Function GetRight
+	*!*	Functia primeste numele unui obiect
+	*!*	Returneaza T sau F in functie de drpturile utilizatorului logat asupra obiectului
+	Parameters pcNumeObiect
+
+	Local lcNumeO, llDeschisTabelMeniu, llDeschisTabelDrepturi, llAreDrept, lnFormId, lcAlias
+	Store .T. To llDeschisTabelMeniu, llDeschisTabelDrepturi
+	Store .F. To llAreDrept
+	lcAlias = Alias()
+	If Vartype(pcNumeObiect) # "C"
+		lcNumeO = ""
+	Else
+		lcNumeO = Alltrim(pcNumeObiect)
+	Endif
+	Set Database To Luna
+	If Empty(lcNumeO) Or oApp.oUser.Administrator
+		llAreDrept = .T.
+	Else
+		If Not Used("Meniu")
+			Use Meniu In 0 Shared
+			llDeschisTabelMeniu = .F.
+		Endif
+		If Not Used("Meniu_Useri")
+			Use Meniu_Useri In 0 Shared
+			llDeschisTabelDrepturi = .F.
+		Endif
+		Select Meniu
+		Select me.iId, me.Form, Md.lAreDrept ;
+			FROM Meniu me Left Join Meniu_Useri Md On me.iId = Md.MeniuId ;
+			WHERE ((Md.Userid = oApp.oUser.GrupaId) And (Upper(Alltrim(me.Form)) == Upper(lcNumeO))) ;
+			INTO Cursor crsDrepturiUseri
+		Select crsDrepturiUseri
+		If Reccount() > 0
+			llAreDrept = Nvl(crsDrepturiUseri.lAreDrept, .F.)
+		Else
+			llAreDrept = .T.
+		Endif
+		Use In Select("crsDrepturiUseri")
+	Endif
+	If Not llDeschisTabelMeniu
+		Use In Select("Meniu")
+	Endif
+	If Not llDeschisTabelDrepturi
+		Use In Select("Meniu_Useri")
+	Endif
+	If Not Empty(lcAlias)
+		Select (lcAlias)
+	Endif
+	Return llAreDrept
+
+Procedure ListaAngajatiCassUnitateSubSalMinim
+	Parameters parAliasAngajati, parAliasRezultat, parFieldVenBr1, parFieldVenBr2, parFieldCmSoc, parFieldCmAsig, parnFaraAngajatiBifaPusa
+	Local llSuccess, lnZileLucratoareLuna, lnValoareSalMin, lcFiltruAngajati, lcFiltruBifa
+
+	llSuccess = .T.
+	parAliasAngajati = Iif(Vartype(parAliasAngajati) = "C", Alltrim(parAliasAngajati), "")
+	parAliasAngajati = Iif(Empty(parAliasAngajati), "crsListaAngajatiSumeUnitateCalculCass", parAliasAngajati)
+	parAliasRezultat = Iif(Vartype(parAliasRezultat) = "C", Alltrim(parAliasRezultat), "")
+	parAliasRezultat = Iif(Empty(parAliasRezultat), "crsSumeUnitateCalculCassGr", parAliasRezultat)
+	parFieldVenBr1 = Iif(Vartype(parFieldVenBr1) = "C", Alltrim(parFieldVenBr1), "")
+	parFieldVenBr1 = Iif(Empty(parFieldVenBr1), "VenBr1", parFieldVenBr1)
+	parFieldVenBr2 = Iif(Vartype(parFieldVenBr2) = "C", Alltrim(parFieldVenBr2), "")
+	parFieldVenBr2 = Iif(Empty(parFieldVenBr2), "VenBr2", parFieldVenBr2)
+	parFieldCmSoc = Iif(Vartype(parFieldCmSoc) = "C", Alltrim(parFieldCmSoc), "")
+	parFieldCmSoc = Iif(Empty(parFieldCmSoc), "CmSoc", parFieldCmSoc)
+	parFieldCmAsig = Iif(Vartype(parFieldCmAsig) = "C", Alltrim(parFieldCmAsig), "")
+	parFieldCmAsig = Iif(Empty(parFieldCmAsig), "CmAsig", parFieldCmAsig)
+	parnFaraAngajatiBifaPusa = Iif(Vartype(parnFaraAngajatiBifaPusa) = "N" And Inlist(parnFaraAngajatiBifaPusa, 0, 1), parnFaraAngajatiBifaPusa, 1)
+	
+	lcFiltruAngajati = " And (fp.Cnp In (Select Cnp From " + parAliasAngajati + "))"
+	lcFiltruBifa = IIF(parnFaraAngajatiBifaPusa = 1, " And (Nvl(fp.VBr_DepMin, 0) = 0)", "")
+	If llSuccess And Not Used("ParLun")
+		Try
+			Use ParLun In 0 Shared
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+	If llSuccess And Not Used("FisPers")
+		Try
+			Use FisPers In 0 Shared
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+	If llSuccess And Not Used("State_Plata")
+		Try
+			Use State_Plata In 0 Shared
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+	If llSuccess And Not Used(parAliasAngajati)
+		lcFiltruAngajati = " And (fp.Activ)"
+	Endif
+
+	If llSuccess
+		lnZileLucratoareLuna = ZileLuc1(dDataInceput)
+		lnValoareSalMin = ParLun.SalMin
+		Use In Select(parAliasRezultat)
+		Select fp.Cnp, Min(Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume)) As Nume_Prenume, Min(fp.DataContractM) As Data_Angajare, ;
+				Max(Iif(Empty(fp.DataIncetare), dDataSfarsit, fp.DataIncetare)) As Data_Plecare, 000000000 As SalMinimAngajat, ;
+				Sum(Nvl(sp.&parFieldVenBr1 + sp.&parFieldCmSoc, 0000000000)) As CassUnit_BazaSum, ;
+				Sum(Nvl(sp.&parFieldVenBr1 + sp.&parFieldCmSoc, 0000000000)) As CassUnit_BazaIniSum, 00000 As CassUnit_BazaDiferenta, ;
+				Sum(Nvl(sp.&parFieldVenBr1, 0000000000)) As VenBr1Sum, Sum(Nvl(sp.&parFieldCmSoc, 0000000000)) As CmSocSum, ;
+				Sum(Nvl(sp.&parFieldCmAsig + sp.CmAcc, 0000000000)) As CmAsigSum, Sum(Nvl(sp.&parFieldVenBr2, 0000000000)) As VenBr2Sum, ;
+				Max(Nvl(fp.VBr_DepMin, 00000000)) As VBr_DepMinMax, ;
+				Sum(fp.OreCmSoc) As OreCmSocSum, Sum(fp.OreCmAsig + fp.ZileCmAcc) As OreCmAsigSum, SUM(BazaCasCm) As BazaCasCmSum, ;
+				Sum((fp.OreLucrate + fp.OreCo + fp.Ore_Ce + fp.OreCmSoc + fp.OreCmAsig + fp.ZileCmAcc)) As ZileLucrate, ;
+				00000 as ZileGarda, Sum(Nvl(sp.OreGarda, 0000000000)) As OreGarda, Max(fp.Ore_CmFp) As ZileSuspendat, ;
+				000 As ZileNeangajat, Max(Nvl(fp.OreRegLuc, 00000000)) As OreNorma ;
+			From FisPers fp ;
+				Left Join State_Plata sp On fp.Marca = sp.Marca ;
+			Where ((Not fp.Pensionar) And (Nvl(sp.&parFieldVenBr2, 0) >= 0) &lcFiltruAngajati &lcFiltruBifa) ;
+			Group By fp.Cnp ;
+			Having ((CassUnit_BazaSum # 0) And (CassUnit_BazaSum < lnValoareSalMin) And (VenBr2Sum < lnValoareSalMin)) ;
+			Into Cursor (parAliasRezultat) Readwrite
+		If Not Used(parAliasRezultat)
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select (parAliasRezultat)
+		Update (parAliasRezultat) Set Data_Angajare = Max(Data_Angajare, dDataInceput), Data_Plecare = Min(Data_Plecare, dDataSfarsit)
+		Go Top
+		Scan For Data_Angajare > dDataInceput
+			Scatter Name loRecno
+			loRecno.ZileNeangajat = loRecno.ZileNeangajat + ZileLucratoarePerioada(dDataInceput, loRecno.Data_Angajare + 1)
+			Select (parAliasRezultat)
+			Gather Fields ZileNeangajat Name loRecno
+		Endscan
+		Select (parAliasRezultat)
+		Go Top
+		Scan For Data_Plecare < dDataSfarsit
+			Scatter Name loRecno
+			loRecno.ZileNeangajat = loRecno.ZileNeangajat + ZileLucratoarePerioada(loRecno.Data_Plecare + 1, dDataSfarsit)
+			Select (parAliasRezultat)
+			Gather Fields ZileNeangajat Name loRecno
+		Endscan
+		Go Top
+		Scan 
+			Scatter Name loRecno
+			loRecno.ZileLucrate = lnZileLucratoareLuna - loRecno.ZileSuspendat - loRecno.ZileNeangajat
+			lnValoareSalMinAngajat = IIF(loRecno.ZileLucrate = lnZileLucratoareLuna, lnValoareSalMin, lnValoareSalMin / lnZileLucratoareLuna * loRecno.ZileLucrate)
+			loRecno.SalMinimAngajat = Round(lnValoareSalMinangajat, 0)
+			If VenBr2Sum < lnValoareSalMinAngajat
+				loRecno.CassUnit_BazaSum = Max(loRecno.CassUnit_BazaIniSum, lnValoareSalMinAngajat)
+				loRecno.CassUnit_BazaDiferenta = loRecno.CassUnit_BazaSum - loRecno.CassUnit_BazaIniSum
+			Endif
+			Gather Fields ZileLucrate, SalMinimAngajat, CassUnit_BazaSum, CassUnit_BazaDiferenta Name loRecno
+			Select (parAliasRezultat)
+		Endscan
+	Endif
+
+	Return llSuccess
+
+Procedure ListaAngajatiCasUnitateSubSalMinim
+	Parameters parAliasAngajati, parAliasRezultat, parFieldVenBr1, parFieldVenBr2, parFieldCmSoc, parFieldCmAsig, parnFaraAngajatiBifaPusa
+	Local llSuccess, lnZileLucratoareLuna, lnValoareSalMin, lcFiltruAngajati, lcFiltruBifa
+
+	llSuccess = .T.
+	parAliasAngajati = Iif(Vartype(parAliasAngajati) = "C", Alltrim(parAliasAngajati), "")
+	parAliasAngajati = Iif(Empty(parAliasAngajati), "crsListaAngajatiSumeUnitateCalculCass", parAliasAngajati)
+	parAliasRezultat = Iif(Vartype(parAliasRezultat) = "C", Alltrim(parAliasRezultat), "")
+	parAliasRezultat = Iif(Empty(parAliasRezultat), "crsSumeUnitateCalculCasGr", parAliasRezultat)
+	parFieldVenBr1 = Iif(Vartype(parFieldVenBr1) = "C", Alltrim(parFieldVenBr1), "")
+	parFieldVenBr1 = Iif(Empty(parFieldVenBr1), "VenBr1", parFieldVenBr1)
+	parFieldVenBr2 = Iif(Vartype(parFieldVenBr2) = "C", Alltrim(parFieldVenBr2), "")
+	parFieldVenBr2 = Iif(Empty(parFieldVenBr2), "VenBr2", parFieldVenBr2)
+	parFieldCmSoc = Iif(Vartype(parFieldCmSoc) = "C", Alltrim(parFieldCmSoc), "")
+	parFieldCmSoc = Iif(Empty(parFieldCmSoc), "CmSoc", parFieldCmSoc)
+	parFieldCmAsig = Iif(Vartype(parFieldCmAsig) = "C", Alltrim(parFieldCmAsig), "")
+	parFieldCmAsig = Iif(Empty(parFieldCmAsig), "CmAsig", parFieldCmAsig)
+	parnFaraAngajatiBifaPusa = Iif(Vartype(parnFaraAngajatiBifaPusa) = "N" And Inlist(parnFaraAngajatiBifaPusa, 0, 1), parnFaraAngajatiBifaPusa, 1)
+
+	lcFiltruAngajati = " And (fp.Cnp In (Select Cnp From " + parAliasAngajati + "))"
+	lcFiltruBifa = IIF(parnFaraAngajatiBifaPusa = 1, " And (Nvl(fp.VBr_DepMin, 0) = 0)", "")
+	If llSuccess And Not Used("ParLun")
+		Try
+			Use ParLun In 0 Shared
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+	If llSuccess And Not Used("FisPers")
+		Try
+			Use FisPers In 0 Shared
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+	If llSuccess And Not Used("State_Plata")
+		Try
+			Use State_Plata In 0 Shared
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+	If llSuccess And Not Used(parAliasAngajati)
+		lcFiltruAngajati = " And (fp.Activ)"
+	Endif
+
+	If llSuccess
+		lnZileLucratoareLuna = ZileLuc1(dDataInceput)
+		lnValoareSalMin = ParLun.SalMin
+		Use In Select(parAliasRezultat)
+		Select fp.Cnp, Min(Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume)) As Nume_Prenume, Min(fp.DataContractM) As Data_Angajare, ;
+				Max(Iif(Empty(fp.DataIncetare), dDataSfarsit, fp.DataIncetare)) As Data_Plecare, 000000000 As SalMinimAngajat, ;
+				Sum(Nvl(sp.&parFieldVenBr1 + fp.BazaCasCm, 0000000000)) As CasUnit_BazaSum, ;
+				Sum(Nvl(sp.&parFieldVenBr1 + fp.BazaCasCm, 0000000000)) As CasUnit_BazaIniSum, 00000 As CasUnit_BazaDiferenta, ;
+				Sum(Nvl(sp.&parFieldVenBr1, 0000000000)) As VenBr1Sum, Sum(Nvl(sp.&parFieldCmSoc, 0000000000)) As CmSocSum, ;
+				Sum(Nvl(sp.&parFieldCmAsig + sp.CmAcc, 0000000000)) As CmAsigSum, Sum(Nvl(sp.&parFieldVenBr2, 0000000000)) As VenBr2Sum, ;
+				Max(Nvl(fp.VBr_DepMin, 00000000)) As VBr_DepMinMax, ;
+				Sum(fp.OreCmSoc) As OreCmSocSum, Sum(fp.OreCmAsig + fp.ZileCmAcc) As OreCmAsigSum, SUM(fp.BazaCasCm) As BazaCasCmSum, ;
+				Sum((fp.OreLucrate + fp.OreCo + fp.Ore_Ce + fp.OreCmSoc + fp.OreCmAsig + fp.ZileCmAcc)) As ZileLucrate, ;
+				Sum(Nvl(sp.OreGarda, 0000000000)) As OreGarda, 00000 As ZileGarda, Max(fp.Ore_CmFp) As ZileSuspendat, ;
+				000 As ZileNeangajat, Max(Nvl(fp.OreRegLuc, 00000000)) As OreNorma ;
+			From FisPers fp ;
+				Left Join State_Plata sp On fp.Marca = sp.Marca ;
+			Where ((Not fp.Pensionar) And (Nvl(sp.&parFieldVenBr2, 0) >= 0) &lcFiltruAngajati &lcFiltruBifa) ;
+			Group By fp.Cnp ;
+			Having ((CasUnit_BazaSum # 0) And (CasUnit_BazaSum < lnValoareSalMin) And (VenBr2Sum < lnValoareSalMin)) ;
+			Into Cursor (parAliasRezultat) Readwrite
+		If Not Used(parAliasRezultat)
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select (parAliasRezultat)
+		Update (parAliasRezultat) Set Data_Angajare = Max(Data_Angajare, dDataInceput), Data_Plecare = Min(Data_Plecare, dDataSfarsit)
+		Go Top
+		Scan For Data_Angajare > dDataInceput
+			Scatter Name loRecno
+			loRecno.ZileNeangajat = loRecno.ZileNeangajat + ZileLucratoarePerioada(dDataInceput, loRecno.Data_Angajare + 1)
+			Select (parAliasRezultat)
+			Gather Fields ZileNeangajat Name loRecno
+		Endscan
+		Select (parAliasRezultat)
+		Go Top
+		Scan For Data_Plecare < dDataSfarsit
+			Scatter Name loRecno
+			loRecno.ZileNeangajat = loRecno.ZileNeangajat + ZileLucratoarePerioada(loRecno.Data_Plecare + 1, dDataSfarsit)
+			Select (parAliasRezultat)
+			Gather Fields ZileNeangajat Name loRecno
+		Endscan
+		Go Top
+		Scan 
+			Scatter Name loRecno
+			loRecno.ZileLucrate = lnZileLucratoareLuna - loRecno.ZileSuspendat - loRecno.ZileNeangajat
+			lnValoareSalMinAngajat = IIF(loRecno.ZileLucrate = lnZileLucratoareLuna, lnValoareSalMin, lnValoareSalMin / lnZileLucratoareLuna * loRecno.ZileLucrate)
+			loRecno.SalMinimAngajat = Round(lnValoareSalMinangajat, 0)
+			If VenBr2Sum < lnValoareSalMinAngajat
+				loRecno.CasUnit_BazaSum = Max(loRecno.CasUnit_BazaIniSum, lnValoareSalMinAngajat)
+				loRecno.CasUnit_BazaDiferenta = loRecno.CasUnit_BazaSum - loRecno.CasUnit_BazaIniSum
+			Endif
+			Gather Fields SalMinimAngajat, CasUnit_BazaSum, CasUnit_BazaDiferenta Name loRecno
+			Select (parAliasRezultat)
+		Endscan
+	Endif
+
+	Return llSuccess
+
+Function SumeUnitate
+	*!*	Functia primeste ca parametru un nume de fisier cu marcile angajatilor pentru care se calculeaza valorile
+	*!*	Intoarce un obiect cu toate contributiile pe care le plateste unitatea
+	Parameters pcNumeFisier, pnZecimale, pcTip_Valori
+	Local loContributii, loFisiere, llSuccess, lnPozitii, lnRecno, lcAlias, lnZecimale, lnZileLucratoareLuna
+	Local lcVenBr1, lcVenBr2, lcCmSoc, lcCmAsig, lnAngajatiUnitate, lcLuna, lnValoareSalMin, lnZileLucratoareLuna, loRecno
+	lcVenBr1 = "VenBr1"
+	lcVenBr2 = "VenBr2"
+	lcCmSoc = "CmSoc"
+	lcCmAsig = "CmAsig"
+	lnAngajatiUnitate = 0
+	lnZileLucratoareLuna = ZileLuc1(dDataInceput)
+	lcLuna = Left(Dtos(dDataInceput), 6)
+	If Vartype(pnZecimale) = "N"
+		lnZecimale = pnZecimale
+	Else
+		lnZecimale = 0
+	Endif
+	lnZileLucratoareLuna = ZileLuc1(dDataInceput)
+	loFisiere = Createobject("Empty")
+	AddProperty(loFisiere, "FisPers", .F.)
+	AddProperty(loFisiere, "ConcMAng", .F.)
+	AddProperty(loFisiere, "ConcMed", .F.)
+	AddProperty(loFisiere, "State_Plata", .F.)
+	AddProperty(loFisiere, "AjDeces", .F.)
+	AddProperty(loFisiere, "ParLun", .F.)
+	AddProperty(loFisiere, "Bonuri_Masa", .F.)
+	AddProperty(loFisiere, "Zile", .F.)
+	AddProperty(loFisiere, "ZileCalendaristiceLucrate", .F.)
+	loContributii = Createobject("Empty")
+	AddProperty(loContributii, "lSuccess", .T.)
+	AddProperty(loContributii, "SomajBr1", 0)
+	AddProperty(loContributii, "SomajCMU", 0)
+	AddProperty(loContributii, "SomajPens", 0)
+	AddProperty(loContributii, "SomajBaza", 0)
+	AddProperty(loContributii, "SomajProc", 0)
+	AddProperty(loContributii, "SomajVal", 0)
+	AddProperty(loContributii, "FondRiscBaza", 0)
+	AddProperty(loContributii, "FdRiscProc", 0)
+	AddProperty(loContributii, "FdRiscVal", 0)
+	AddProperty(loContributii, "CassUnitAferentAngajati_BazaCalcul", 0)
+	AddProperty(loContributii, "CassUnitAferentAngajati_Procent", 0)
+	AddProperty(loContributii, "CassUnitAferentAngajati_Valoare", 0)
+	AddProperty(loContributii, "CASSBr1", 0)
+	AddProperty(loContributii, "CASSCMU", 0)
+	AddProperty(loContributii, "CASSHand", 0)
+	AddProperty(loContributii, "CASSBaza", 0)
+	AddProperty(loContributii, "CASSProc", 0)
+	AddProperty(loContributii, "CASSValSal_NeRotunjit", 0)
+	AddProperty(loContributii, "CASSValSal", 0)
+	AddProperty(loContributii, "CASSValCmAccidMunc_NeRotunjit", 0)
+	AddProperty(loContributii, "CASSValCmAccidMunc", 0)
+	AddProperty(loContributii, "CASSVal_NeRotunjit", 0)
+	AddProperty(loContributii, "CASSVal", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_Suma", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_SumaSoc", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_SumaAsig", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_Procent", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_ValoareSocNeRotunjita", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_ValoareSoc", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_ValoareAsigNeRotunjita", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_ValoareAsig", 0)
+	AddProperty(loContributii, "CasUnit_Baza", 0)
+	AddProperty(loContributii, "CasUnit_Valoare", 0)
+	AddProperty(loContributii, "CasUnitCn_Baza", 0)
+	AddProperty(loContributii, "CasUnitCn_Procent", 0)
+	AddProperty(loContributii, "CasUnitCn_Valoare", 0)
+	AddProperty(loContributii, "CasUnitCd_Baza", 0)
+	AddProperty(loContributii, "CasUnitCd_Procent", 0)
+	AddProperty(loContributii, "CasUnitCd_Valoare", 0)
+	AddProperty(loContributii, "CasUnitCs_Baza", 0)
+	AddProperty(loContributii, "CasUnitCs_Procent", 0)
+	AddProperty(loContributii, "CasUnitCs_Valoare", 0)
+	AddProperty(loContributii, "CasUnitAferentAngajati_BazaCalcul", 0)
+	AddProperty(loContributii, "CasUnitAferentAngajati_Procent", 0)
+	AddProperty(loContributii, "CasUnitAferentAngajati_Valoare", 0)
+	AddProperty(loContributii, "CasUnit_ValoareTotala", 0)
+	AddProperty(loContributii, "CASBazaCN", 0)
+	AddProperty(loContributii, "CASBazaBRCN", 0)
+	AddProperty(loContributii, "CASBazaCMCN", 0)
+	AddProperty(loContributii, "CASProcCN", 0)
+	AddProperty(loContributii, "CASValCN", 0)
+	AddProperty(loContributii, "CASBazaCD", 0)
+	AddProperty(loContributii, "CASBazaBRCD", 0)
+	AddProperty(loContributii, "CASBazaCMCD", 0)
+	AddProperty(loContributii, "CASProcCD", 0)
+	AddProperty(loContributii, "CASValCD", 0)
+	AddProperty(loContributii, "CASBazaCS", 0)
+	AddProperty(loContributii, "CASBazaBRCS", 0)
+	AddProperty(loContributii, "CASBazaCMCS", 0)
+	AddProperty(loContributii, "CASProcCS", 0)
+	AddProperty(loContributii, "CASValCS", 0)
+	AddProperty(loContributii, "CASBaza", 0)
+	AddProperty(loContributii, "CASBazaBR", 0)
+	AddProperty(loContributii, "CASBazaCM", 0)
+	AddProperty(loContributii, "CASBazaNP", 0)
+	AddProperty(loContributii, "CASValFd", 0)
+	AddProperty(loContributii, "CASAD", 0)
+	AddProperty(loContributii, "CASVal", 0)
+	AddProperty(loContributii, "FNUASSBaza", 0)
+	AddProperty(loContributii, "FNUASSProc", 0)
+	AddProperty(loContributii, "FNUASSVal", 0)
+	AddProperty(loContributii, "FNUASSCM", 0)
+	AddProperty(loContributii, "FNUASSCmFaambp_Baza", 0)
+	AddProperty(loContributii, "FNUASSCmFaambp_Valoare", 0)
+	AddProperty(loContributii, "FNUASSValPlata", 0)
+	AddProperty(loContributii, "FondAccBaza", 0)
+	AddProperty(loContributii, "FondAccProc", 0)
+	AddProperty(loContributii, "FondAccVal", 0)
+	AddProperty(loContributii, "FondAcc_CmFaambp", 0)
+	AddProperty(loContributii, "FondAcc_CassAngajatCmFaambp", 0)
+	AddProperty(loContributii, "FondAcc_FnuassCmFaambp", 0)
+	AddProperty(loContributii, "FondAccValPlata", 0)
+	AddProperty(loContributii, "Cam_Baza", 0)
+	AddProperty(loContributii, "Cam_Proc", 0)
+	AddProperty(loContributii, "Cam_Val", 0)	
+	AddProperty(loContributii, "VenitBrut1", 0)	
+	AddProperty(loContributii, "CmSoc", 0)	
+	AddProperty(loContributii, "VenitBrut1_CmSoc", 0)	
+	AddProperty(loContributii, "CmAsig", 0)	
+	AddProperty(loContributii, "VenitBrut2", 0)	
+	AddProperty(loContributii, "FondHandicap", 0)
+	AddProperty(loContributii, "NrBonuri", 0)
+	AddProperty(loContributii, "Valoare_Bon", 0)
+	AddProperty(loContributii, "Valoare_Bonuri", 0)
+	AddProperty(loContributii, "ZileCmSoc", 0)
+	AddProperty(loContributii, "ZileCmSoc_Fnuass", 0)
+	AddProperty(loContributii, "ZileCmSoc_Faambp", 0)
+	AddProperty(loContributii, "ZileCmAsig", 0)
+	AddProperty(loContributii, "ZileCmAsig_Fnuass", 0)
+	AddProperty(loContributii, "ZileCmAsig_Faambp", 0)
+	AddProperty(loContributii, "ValCmSoc", 0)
+	AddProperty(loContributii, "ValCmSoc_Fnuass", 0)
+	AddProperty(loContributii, "ValCmSoc_Faambp", 0)
+	AddProperty(loContributii, "ValCmAsig", 0)
+	AddProperty(loContributii, "ValCmAsig_Fnuass", 0)
+	AddProperty(loContributii, "ValCmAsig_Faambp", 0)
+	If Vartype(pcNumeFisier) # "C"
+		loContributii.lSuccess = .F.
+	Else
+		If Not Used(pcNumeFisier)
+			loContributii.lSuccess = .F.
+		Endif
+	Endif
+	lcAlias = Alias()
+	lnRecno = 0
+	If loContributii.lSuccess
+		Select (pcNumeFisier)
+		lnRecno = Recno()
+		Count For Not Deleted() To lnPozitii
+		If lnPozitii > 0
+			If Not Used("ParLun")
+				loFisiere.ParLun = .T.
+				Use ParLun In 0 Shared
+			Endif
+			If Not Used("FisPers")
+				loFisiere.fispers = .T.
+				Use fispers In 0 Shared
+			Endif
+			If Not Used("ConcMAng")
+				loFisiere.ConcMAng = .T.
+				Use ConcMAng In 0 Shared
+			Endif
+			If Not Used("ConcMed")
+				loFisiere.ConcMed = .T.
+				Use ConcMed In 0 Shared
+			Endif
+			If Not Used("Zile")
+				loFisiere.Zile = .T.
+				Use Zile In 0 Shared
+			Endif
+			If Not Used("State_Plata")
+				loFisiere.State_Plata = .T.
+				Use State_Plata In 0 Shared
+			Endif
+			If Not Used("AjDeces")
+				loFisiere.AjDeces = .T.
+				Use AjDeces In 0 Shared
+			Endif
+			If Not Used("Bonuri_Masa")
+				loFisiere.Bonuri_Masa = .T.
+				Use Bonuri_Masa In 0 Shared
+			Endif
+			If Not Used("ZileCalendaristiceLucrate")
+				loFisiere.ZileCalendaristiceLucrate = .T.
+				Use ZileCalendaristiceLucrate In 0 Shared
+			Endif
+			Select FisPers
+			Count For Activ To lnAngajatiUnitate
+			lnValoareSalMin = ParLun.SalMin
+			Select nf.marca, Nvl(sp.&lcVenBr1, 0000000000) As "VenBr1", Nvl(sp.&lcVenBr2, 0000000000) As "VenBr2", ;
+					Nvl(sp.&lcCmSoc, 0000000000) As "CMSoc", Nvl(sp.&lcCmAsig + sp.CmAcc, 0000000000) As "CMAsig", ;
+					Nvl(fp.Pensionar, .F.) As "Pensionar", ;
+					Nvl(fp.CAS_Soc, 3) As "CAS_Soc", Nvl(fp.handicap, "") As "Handicap", ;
+					Nvl(sp.OreCMSoc, 000) As "OreCMSoc", Nvl(sp.OreCMAsig + sp.ZileCmAcc, 000) As "OreCMAsig", ;
+					Nvl(hg.Inclus_fh, .F.) As "Inclus_fh", Nvl(fp.CNP, 0000000000000) As "CNP", ;
+					Nvl(fp.BazaSom, 0000000000) As "BazaSom", Nvl(fp.BazaCam, 0000000000) As "BazaCam", ;
+					Nvl(fp.BazaCass, 0000000000) As "BazaCass", Nvl(fp.BazaCassUn, 0000000000) As "BazaCassUn", ;
+					Nvl(fp.BazaCas, 0000000000) As "BazaCas", Nvl(fp.BazaCasUn, 0000000000) As "BazaCasUn", Nvl(fp.BazaCasCm, 0000000000) As "BazaCasCm", ;
+					Nvl(fp.VBr_DepMin, 0) As VBr_DepMin, Nvl(sp.&lcVenBr1 + sp.&lcCmSoc + sp.&lcCmAsig + sp.CmAcc, 0000000000) As CasUnit_Baza2018, ;
+					Nvl(sp.&lcVenBr1 + sp.&lcCmSoc, 0000000000) As CassUnit_Baza, Nvl(sp.&lcVenBr1 + sp.&lcCmSoc, 0000000000) As CassUnit_BazaIni, ;
+					Nvl(sp.&lcVenBr1, 0000000000) As CassUnit_BazaBr1, Nvl(sp.&lcCmSoc, 0000000000) As CassUnit_BazaCm, 0000000000 As CassUnit_BazaHd, ;
+					Nvl(fp.BazaCas + fp.BazaCasCm, 0000000000) As CasUnit_Baza, Nvl(fp.BazaCas + fp.BazaCasCm, 0000000000) As CasUnit_BazaIni, ;
+					Nvl(fp.BazaCas, 0000000000) As CasUnit_BazaBr1, Nvl(fp.BazaCasCm, 0000000000) As CasUnit_BazaCm, ;
+					Nvl(fp.CassUnit, 0000000000) As CassUnit_AferentAngajati, Nvl(fp.CasUnit, 0000000000) As CasUnit_AferentAngajati, ;
+					lnZileLucratoareLuna As ZileLucratoare, ;
+					(fp.OreLucrate + fp.OreCo + fp.Ore_Ce + fp.OreCmSoc + fp.OreCmAsig + fp.ZileCmAcc) as ZileLucrate, fp.Ore_CmFp + 000000.00 As ZileSuspendat, ;
+					fp.DataContractM As DataAngajare, fp.DataIncetare As DataPlecare ;
+				From (pcNumeFisier) nf ;
+					Left Join FisPers fp On nf.marca = fp.marca ;
+					Left Join State_Plata sp On nf.marca = sp.marca ;
+					Left Join Handicap_Grade hg On fp.HandicapId = hg.iId ;
+				Into Cursor crsSumeUnitateCalcul Readwrite
+			Select crsSumeUnitateCalcul
+			Replace All DataAngajare With Max(DataAngajare, dDataInceput)
+			Replace All DataPlecare With Min(Iif(Empty(DataPlecare), dDataSfarsit, DataPlecare), dDataSfarsit)
+			Go Top
+			Scan For DataAngajare > dDataInceput Or DataPlecare < dDataSfarsit
+				Scatter Name loRecno
+				lnZileNelucInc = ZileLucratoarePerioada(dDataInceput, loRecno.DataAngajare) - 1
+				lnZileNelucSf = ZileLucratoarePerioada(loRecno.DataPlecare, dDataSfarsit) - 1
+				loRecno.ZileSuspendat = loRecno.ZileSuspendat + lnZileNelucInc + lnZileNelucSf
+				Gather Fields ZileSuspendat Name loRecno
+			Endscan
+			Select crsSumeUnitateCalcul
+			Count To lnPersoane
+ 			Sum VenBr1, CmSoc, CmAsig, VenBr2 TO loContributii.VenitBrut1, loContributii.CmSoc, loContributii.CmAsig, loContributii.VenitBrut2
+ 			loContributii.VenitBrut1_CmSoc = loContributii.VenitBrut1 + loContributii.CmSoc
+ 			
+ 			***		Somaj - Nu mai este cazul in 2018
+			
+			***		Fond de risc - Nu mai este cazul in 2018
+			
+			***		CASS
+			Select crsSumeUnitateCalcul
+			Sum BazaCassUn, CassUnit_AferentAngajati To loContributii.CassUnitAferentAngajati_BazaCalcul, loContributii.CassUnitAferentAngajati_Valoare
+			loContributii.CassUnitAferentAngajati_Procent = Parlun.CassSal
+			
+			***		CAS
+			Select crsSumeUnitateCalcul
+			Sum BazaCasUn, CasUnit_AferentAngajati TO loContributii.CasUnitAferentAngajati_BazaCalcul, loContributii.CasUnitAferentAngajati_Valoare
+			Sum CasUnit_Baza2018 For Round(CAS_Soc, 0) = 1 To loContributii.CasUnitCs_Baza
+			Sum CasUnit_Baza2018 For Round(CAS_Soc, 0) = 2 To loContributii.CasUnitCd_Baza
+			Sum CasUnit_Baza2018 To loContributii.CasUnit_Baza
+			loContributii.CasUnitCn_Procent = Parlun.CasSoc3
+			loContributii.CasUnitCd_Procent = Parlun.CasSoc2
+			loContributii.CasUnitCs_Procent = Parlun.CasSoc1
+			loContributii.CasUnitAferentAngajati_Procent = Parlun.PensSal
+			loContributii.CasUnitCn_Baza = loContributii.CasUnit_Baza - loContributii.CasUnitCd_Baza - loContributii.CasUnitCs_Baza
+			loContributii.CasUnitCn_Valoare = Round(loContributii.CasUnitCn_Baza * loContributii.CasUnitCn_Procent / 100, 0)
+			loContributii.CasUnitCd_Valoare = Round(loContributii.CasUnitCd_Baza * loContributii.CasUnitCd_Procent / 100, 0)
+			loContributii.CasUnitCs_Valoare = Round(loContributii.CasUnitCs_Baza * loContributii.CasUnitCs_Procent / 100, 0)
+			loContributii.CasUnit_Valoare = loContributii.CasUnitCn_Valoare + loContributii.CasUnitCd_Valoare + loContributii.CasUnitCs_Valoare
+			loContributii.CasUnit_ValoareTotala = loContributii.CasUnit_Valoare + loContributii.CasUnitAferentAngajati_Valoare
+			
+			***		FNUASS
+			
+			***		Fond Accidente
+			
+			***		CAM
+			***		Introdus 01.01.2018 - Contributia asiguratorie de munca (unitate)
+			Select crsSumeUnitateCalcul
+			Sum BazaCam To loContributii.Cam_Baza
+			loContributii.Cam_Proc = ParLun.Pr_CamUnit
+			loContributii.Cam_Val = Round(loContributii.Cam_Baza * loContributii.Cam_Proc / 100, lnZecimale)
+
+			***		Fond handicap
+			Local lnZileCalendaristiceLucrate, lnZileCalendaristiceLuna
+			Store 0 To lnZileCalendaristiceLucrate, lnZileCalendaristiceLuna
+			Select fp.marca, fp.CNP, Nvl(hg.Inclus_fh, .F.) As "Inclus_fh", NVL(zl.Norma, 1.0) As Norma, NVL(zl.ZileLucrat, 000) As ZileCalLucrate ;
+				From fispers fp ;
+					Left Join Handicap_Grade hg On fp.HandicapId = hg.iId ;
+					Left Join ZileCalendaristiceLucrate zl On fp.Marca = zl.Marca ;
+				Where (fp.Activ) ;
+				Into Cursor crsSumeUnitateFondHandicap
+			Select Distinct CNP From crsSumeUnitateFondHandicap Where Inclus_fh Into Cursor crsSumeUnitateHandicap
+			Select crsSumeUnitateHandicap
+			Count To lnPersoaneHandicap
+			Select crsSumeUnitateFondHandicap
+			Count To lnNrPersoaneTotal
+			Sum Norma * ZileCalLucrate To lnZileCalendaristiceLucrate
+			lnZileCalendaristiceLuna = ZileInLuna(dDataInceput)
+			lnPersoaneTotal = Round(lnZileCalendaristiceLucrate / lnZileCalendaristiceLuna, 2)
+			Use In Select("crsSumeUnitateHandicap")
+			Use In Select("crsSumeUnitateFondHandicap")
+			Select crsSumeUnitateCalcul
+			***	Schimat incepand cu luna 09 2017
+			If Left(Dtos(dDataInceput), 6) >= "201709"
+				loContributii.FondHandicap = Max(0, (Round(lnPersoaneTotal * ParLun.HandSoc / 100, 0) - lnPersoaneHandicap) * ParLun.SalMin)
+			Else
+				loContributii.FondHandicap = Max(0, (Round(lnPersoaneTotal * ParLun.HandSoc / 100, 0) - lnPersoaneHandicap) * (ParLun.SalMin / 2))
+			Endif
+			loContributii.FondHandicap = Round(loContributii.FondHandicap / lnNrPersoaneTotal * lnPersoane , lnZecimale)
+			
+			***		Bonuri de masa
+			Select Sum(NrBonuri) As "Nr_Bonuri" From Bonuri_Masa ;
+				Where ((anul = Year(dDataInceput)) And (Luna = Month(dDataInceput)) And (Marca In (Select Marca From crsSumeUnitateCalcul))) ;
+				Into Cursor crsBonuri
+			loContributii.NrBonuri = Nvl(crsBonuri.Nr_Bonuri, 0)
+			loContributii.Valoare_Bon = Val(get_setare_id(77))
+			loContributii.Valoare_Bonuri = Round(loContributii.NrBonuri * loContributii.Valoare_Bon, lnZecimale)
+			Use In Select("crsBonuri")
+			Use In Select("crsSumeUnitateCalcul")
+		Endif
+		Select (pcNumeFisier)
+		If Between(lnRecno, 1, Reccount())
+			Go Record lnRecno
+		Endif
+	Endif
+	If loFisiere.fispers
+		Use In Select("FisPers")
+	Endif
+	If loFisiere.ConcMAng
+		Use In Select("ConcMAng")
+	Endif
+	If loFisiere.ConcMed
+		Use In Select("ConcMed")
+	Endif
+	If loFisiere.Zile
+		Use In Select("Zile")
+	Endif
+	If loFisiere.State_Plata
+		Use In Select("State_Plata")
+	Endif
+	If loFisiere.ParLun
+		Use In Select("ParLun")
+	Endif
+	If loFisiere.AjDeces
+		Use In Select("AjDeces")
+	Endif
+	If loFisiere.ZileCalendaristiceLucrate
+		Use In Select("ZileCalendaristiceLucrate")
+	Endif
+	If Not Empty(lcAlias)
+		Select(lcAlias)
+	Endif
+	Return loContributii
+	
+Function SumeUnitate2017
+	*!*	Functia primeste ca parametru un nume de fisier cu marcile angajatilor pentru care se calculeaza valorile
+	*!*	Intoarce un obiect cu toate contributiile pe care le plateste unitatea
+	Parameters pcNumeFisier, pnZecimale, pcTip_Valori
+	Local loContributii, loFisiere, llSuccess, lnPozitii, lnRecno, lcAlias, lnZecimale, lnZileLucratoareLuna
+	Local lcVenBr1, lcVenBr2, lcCmSoc, lcCmAsig, lnAngajatiUnitate, lcLuna, lnValoareSalMin, lnZileLucratoareLuna, loRecno
+	lcVenBr1 = "VenBr1"
+	lcVenBr2 = "VenBr2"
+	lcCmSoc = "CmSoc"
+	lcCmAsig = "CmAsig"
+	lnAngajatiUnitate = 0
+	lnZileLucratoareLuna = ZileLuc1(dDataInceput)
+	lcLuna = Left(Dtos(dDataInceput), 6)
+	If Vartype(pcTip_Valori) = "C"
+*!*			If Upper(Alltrim(pcTip_Valori)) == "I"
+*!*				lcVenBr1 = "VenBr1"
+*!*				lcVenBr2 = "VenBr2"
+*!*				lcCmSoc = "CmSoc"
+*!*				lcCmAsig = "CmAsig"
+*!*			Endif
+	Endif
+	If Vartype(pnZecimale) = "N"
+		lnZecimale = pnZecimale
+	Else
+		lnZecimale = 0
+	Endif
+	lnZileLucratoareLuna = ZileLuc1(dDataInceput)
+	loFisiere = Createobject("Empty")
+	AddProperty(loFisiere, "FisPers", .F.)
+	AddProperty(loFisiere, "ConcMAng", .F.)
+	AddProperty(loFisiere, "ConcMed", .F.)
+	AddProperty(loFisiere, "State_Plata", .F.)
+	AddProperty(loFisiere, "AjDeces", .F.)
+	AddProperty(loFisiere, "ParLun", .F.)
+	AddProperty(loFisiere, "Bonuri_Masa", .F.)
+	AddProperty(loFisiere, "Zile", .F.)
+	loContributii = Createobject("Empty")
+	AddProperty(loContributii, "lSuccess", .T.)
+	AddProperty(loContributii, "SomajBr1", 0)
+	AddProperty(loContributii, "SomajCMU", 0)
+	AddProperty(loContributii, "SomajPens", 0)
+	AddProperty(loContributii, "SomajBaza", 0)
+	AddProperty(loContributii, "SomajProc", 0)
+	AddProperty(loContributii, "SomajVal", 0)
+	AddProperty(loContributii, "FondRiscBaza", 0)
+	AddProperty(loContributii, "FdRiscProc", 0)
+	AddProperty(loContributii, "FdRiscVal", 0)
+	AddProperty(loContributii, "CASSBr1", 0)
+	AddProperty(loContributii, "CASSCMU", 0)
+	AddProperty(loContributii, "CASSHand", 0)
+	AddProperty(loContributii, "CASSBaza", 0)
+	AddProperty(loContributii, "CASSProc", 0)
+	AddProperty(loContributii, "CASSValSal_NeRotunjit", 0)
+	AddProperty(loContributii, "CASSValSal", 0)
+	AddProperty(loContributii, "CASSValCmAccidMunc_NeRotunjit", 0)
+	AddProperty(loContributii, "CASSValCmAccidMunc", 0)
+	AddProperty(loContributii, "CASSVal_NeRotunjit", 0)
+	AddProperty(loContributii, "CASSVal", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_Suma", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_SumaSoc", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_SumaAsig", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_Procent", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_ValoareSocNeRotunjita", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_ValoareSoc", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_ValoareAsigNeRotunjita", 0)
+	AddProperty(loContributii, "CASSCmAccidentMunca_ValoareAsig", 0)
+	AddProperty(loContributii, "CASBazaCN", 0)
+	AddProperty(loContributii, "CASBazaBRCN", 0)
+	AddProperty(loContributii, "CASBazaCMCN", 0)
+	AddProperty(loContributii, "CASProcCN", 0)
+	AddProperty(loContributii, "CASValCN", 0)
+	AddProperty(loContributii, "CASBazaCD", 0)
+	AddProperty(loContributii, "CASBazaBRCD", 0)
+	AddProperty(loContributii, "CASBazaCMCD", 0)
+	AddProperty(loContributii, "CASProcCD", 0)
+	AddProperty(loContributii, "CASValCD", 0)
+	AddProperty(loContributii, "CASBazaCS", 0)
+	AddProperty(loContributii, "CASBazaBRCS", 0)
+	AddProperty(loContributii, "CASBazaCMCS", 0)
+	AddProperty(loContributii, "CASProcCS", 0)
+	AddProperty(loContributii, "CASValCS", 0)
+	AddProperty(loContributii, "CASBaza", 0)
+	AddProperty(loContributii, "CASBazaBR", 0)
+	AddProperty(loContributii, "CASBazaCM", 0)
+	AddProperty(loContributii, "CASBazaNP", 0)
+	AddProperty(loContributii, "CASValFd", 0)
+	AddProperty(loContributii, "CASAD", 0)
+	AddProperty(loContributii, "CASVal", 0)
+	AddProperty(loContributii, "FNUASSBaza", 0)
+	AddProperty(loContributii, "FNUASSProc", 0)
+	AddProperty(loContributii, "FNUASSVal", 0)
+	AddProperty(loContributii, "FNUASSCM", 0)
+	AddProperty(loContributii, "FNUASSCmFaambp_Baza", 0)
+	AddProperty(loContributii, "FNUASSCmFaambp_Valoare", 0)
+	AddProperty(loContributii, "FNUASSValPlata", 0)
+	AddProperty(loContributii, "FondAccBaza", 0)
+	AddProperty(loContributii, "FondAccProc", 0)
+	AddProperty(loContributii, "FondAccVal", 0)
+	AddProperty(loContributii, "FondAcc_CmFaambp", 0)
+	AddProperty(loContributii, "FondAcc_CassAngajatCmFaambp", 0)
+	AddProperty(loContributii, "FondAcc_FnuassCmFaambp", 0)
+	AddProperty(loContributii, "FondAccValPlata", 0)
+	AddProperty(loContributii, "Cam_Baza", 0)
+	AddProperty(loContributii, "Cam_Proc", 0)
+	AddProperty(loContributii, "Cam_Val", 0)	
+	AddProperty(loContributii, "FondHandicap", 0)
+	AddProperty(loContributii, "NrBonuri", 0)
+	AddProperty(loContributii, "Valoare_Bon", 0)
+	AddProperty(loContributii, "Valoare_Bonuri", 0)
+	AddProperty(loContributii, "VenitBrut1", 0)	
+	AddProperty(loContributii, "CmSoc", 0)	
+	AddProperty(loContributii, "VenitBrut1_CmSoc", 0)	
+	AddProperty(loContributii, "CmAsig", 0)	
+	AddProperty(loContributii, "VenitBrut2", 0)	
+	AddProperty(loContributii, "ZileCmSoc", 0)
+	AddProperty(loContributii, "ZileCmSoc_Fnuass", 0)
+	AddProperty(loContributii, "ZileCmSoc_Faambp", 0)
+	AddProperty(loContributii, "ZileCmAsig", 0)
+	AddProperty(loContributii, "ZileCmAsig_Fnuass", 0)
+	AddProperty(loContributii, "ZileCmAsig_Faambp", 0)
+	AddProperty(loContributii, "ValCmSoc", 0)
+	AddProperty(loContributii, "ValCmSoc_Fnuass", 0)
+	AddProperty(loContributii, "ValCmSoc_Faambp", 0)
+	AddProperty(loContributii, "ValCmAsig", 0)
+	AddProperty(loContributii, "ValCmAsig_Fnuass", 0)
+	AddProperty(loContributii, "ValCmAsig_Faambp", 0)
+	If Vartype(pcNumeFisier) # "C"
+		loContributii.lSuccess = .F.
+	Else
+		If Not Used(pcNumeFisier)
+			loContributii.lSuccess = .F.
+		Endif
+	Endif
+	lcAlias = Alias()
+	lnRecno = 0
+	If loContributii.lSuccess
+		Select (pcNumeFisier)
+		lnRecno = Recno()
+		Count For Not Deleted() To lnPozitii
+		If lnPozitii > 0
+			If Not Used("ParLun")
+				loFisiere.ParLun = .T.
+				Use ParLun In 0 Shared
+			Endif
+			If Not Used("FisPers")
+				loFisiere.fispers = .T.
+				Use fispers In 0 Shared
+			Endif
+			If Not Used("ConcMAng")
+				loFisiere.ConcMAng = .T.
+				Use ConcMAng In 0 Shared
+			Endif
+			If Not Used("ConcMed")
+				loFisiere.ConcMed = .T.
+				Use ConcMed In 0 Shared
+			Endif
+			If Not Used("Zile")
+				loFisiere.Zile = .T.
+				Use Zile In 0 Shared
+			Endif
+			If Not Used("State_Plata")
+				loFisiere.State_Plata = .T.
+				Use State_Plata In 0 Shared
+			Endif
+			If Not Used("AjDeces")
+				loFisiere.AjDeces = .T.
+				Use AjDeces In 0 Shared
+			Endif
+			If Not Used("Bonuri_Masa")
+				loFisiere.Bonuri_Masa = .T.
+				Use Bonuri_Masa In 0 Shared
+			Endif
+			Select FisPers
+			Count For Activ To lnAngajatiUnitate
+			lnValoareSalMin = ParLun.SalMin
+			Select nf.marca, Nvl(sp.&lcVenBr1, 0000000000) As "VenBr1", Nvl(sp.&lcVenBr2, 0000000000) As "VenBr2", ;
+					Nvl(sp.&lcCmSoc, 0000000000) As "CMSoc", Nvl(sp.&lcCmAsig + sp.CmAcc, 0000000000) As "CMAsig", ;
+					Nvl(fp.Pensionar, .F.) As "Pensionar", ;
+					Nvl(fp.CAS_Soc, 3) As "CAS_Soc", Nvl(fp.handicap, "") As "Handicap", ;
+					Nvl(sp.OreCMSoc, 000) As "OreCMSoc", Nvl(sp.OreCMAsig + sp.ZileCmAcc, 000) As "OreCMAsig", ;
+					Nvl(hg.Inclus_fh, .F.) As "Inclus_fh", Nvl(fp.CNP, 0000000000000) As "CNP", ;
+					Nvl(fp.BazaSom, 0000000000) As "BazaSom", Nvl(fp.BazaCass, 0000000000) As "BazaCass", ;
+					Nvl(fp.BazaCas, 0000000000) As "BazaCas", Nvl(fp.BazaCasCm, 0000000000) As "BazaCasCm", ;
+					Nvl(fp.VBr_DepMin, 0) As VBr_DepMin, ;
+					Nvl(sp.&lcVenBr1 + sp.&lcCmSoc, 0000000000) As CassUnit_Baza, Nvl(sp.&lcVenBr1 + sp.&lcCmSoc, 0000000000) As CassUnit_BazaIni, ;
+					Nvl(sp.&lcVenBr1, 0000000000) As CassUnit_BazaBr1, Nvl(sp.&lcCmSoc, 0000000000) As CassUnit_BazaCm, 0000000000 As CassUnit_BazaHd, ;
+					Nvl(fp.BazaCas + fp.BazaCasCm, 0000000000) As CasUnit_Baza, Nvl(fp.BazaCas + fp.BazaCasCm, 0000000000) As CasUnit_BazaIni, ;
+					Nvl(fp.BazaCas, 0000000000) As CasUnit_BazaBr1, Nvl(fp.BazaCasCm, 0000000000) As CasUnit_BazaCm, ;
+					lnZileLucratoareLuna As ZileLucratoare, ;
+					(fp.OreLucrate + fp.OreCo + fp.Ore_Ce + fp.OreCmSoc + fp.OreCmAsig + fp.ZileCmAcc) as ZileLucrate, fp.Ore_CmFp As ZileSuspendat, ;
+					fp.DataContractM As DataAngajare, fp.DataIncetare As DataPlecare ;
+				From (pcNumeFisier) nf ;
+					Left Join FisPers fp On nf.marca = fp.marca ;
+					Left Join State_Plata sp On nf.marca = sp.marca ;
+					Left Join Handicap_Grade hg On fp.HandicapId = hg.iId ;
+				Into Cursor crsSumeUnitateCalcul Readwrite
+			Select crsSumeUnitateCalcul
+			Replace All DataAngajare With Max(DataAngajare, dDataInceput)
+			Replace All DataPlecare With Min(Iif(Empty(DataPlecare), dDataSfarsit, DataPlecare), dDataSfarsit)
+			Go Top
+			Scan For DataAngajare > dDataInceput Or DataPlecare < dDataSfarsit
+				Scatter Name loRecno
+				lnZileNelucInc = ZileLucratoarePerioada(dDataInceput, loRecno.DataAngajare) - 1
+				lnZileNelucSf = ZileLucratoarePerioada(loRecno.DataPlecare, dDataSfarsit) - 1
+				loRecno.ZileSuspendat = loRecno.ZileSuspendat + lnZileNelucInc + lnZileNelucSf
+				Gather Fields ZileSuspendat Name loRecno
+			Endscan
+			ListaAngajatiCassUnitateSubSalMinim("crsSumeUnitateCalcul", "crsSumeUnitateCalculCassGr", lcVenBr1, lcVenBr2, lcCmSoc, lcCmAsig, 1)
+			Select crsSumeUnitateCalculCassGr
+			Go Top
+			Scan For CassUnit_BazaDiferenta > 0
+				Scatter Name loRecno
+				Select crsSumeUnitateCalcul
+				Go Top
+				Locate For Cnp = loRecno.Cnp
+				If Found()
+					Replace CassUnit_Baza With CassUnit_Baza + loRecno.CassUnit_BazaDiferenta
+				Endif
+				Select crsSumeUnitateCalculCassGr
+			Endscan
+			Use In Select("crsSumeUnitateCalculCassGr")
+
+			ListaAngajatiCasUnitateSubSalMinim("crsSumeUnitateCalcul", "crsSumeUnitateCalculCasGr", lcVenBr1, lcVenBr2, lcCmSoc, lcCmAsig, 1)
+			Select crsSumeUnitateCalculCasGr
+			Go Top
+			Scan For CasUnit_BazaDiferenta > 0
+				Scatter Name loRecno
+				Select crsSumeUnitateCalcul
+				Go Top
+				Locate For Cnp = loRecno.Cnp
+				If Found()
+					Replace CasUnit_Baza With CasUnit_Baza + loRecno.CasUnit_BazaDiferenta
+				Endif
+				Select crsSumeUnitateCalculCasGr
+			Endscan
+			Use In Select("crsSumeUnitateCalculCasGr")
+			Select crsSumeUnitateCalcul
+			Count To lnPersoane
+ 			Sum VenBr1, CmSoc, CmAsig, VenBr2 TO loContributii.VenitBrut1, loContributii.CmSoc, loContributii.CmAsig, loContributii.VenitBrut2
+ 			loContributii.VenitBrut1_CmSoc = loContributii.VenitBrut1 + loContributii.CmSoc
+			***		Somaj
+			Sum VenBr1, CMSoc To loContributii.SomajBr1, loContributii.SomajCMU
+			Sum VenBr1 + CMSoc To loContributii.SomajPens For Pensionar
+			Sum BazaSom To loContributii.SomajBaza
+			loContributii.SomajProc = ParLun.SomCmSoc
+			loContributii.SomajVal = Round(loContributii.SomajBaza * loContributii.SomajProc / 100, lnZecimale)
+			***		Fond de risc
+			loContributii.FondRiscBaza = loContributii.SomajBr1 + loContributii.SomajCMU
+			loContributii.FdRiscProc = ParLun.FondRisc
+			loContributii.FondRiscBaza = Iif(loContributii.FdRiscProc = 0, 0, loContributii.FondRiscBaza)
+			loContributii.FdRiscVal = Round(loContributii.FondRiscBaza * loContributii.FdRiscProc / 100, lnZecimale)
+			***		CASS
+			loContributii.CASSProc = ParLun.CASSSoc
+			Sum CassUnit_Baza, CassUnit_BazaBr1, CassUnit_BazaCm, CassUnit_BazaHd To ;
+				loContributii.CASSBaza, loContributii.CASSBr1, loContributii.CASSCMU, loContributii.CASSHand
+			loContributii.CASSValSal_NeRotunjit = loContributii.CASSBaza * loContributii.CASSProc / 100
+			loContributii.CASSValSal = Round(loContributii.CASSValSal_NeRotunjit, lnZecimale)
+			***		CASS aferent angajati pentru concedii medicale - accident de munca
+			loContributii.CASSCmAccidentMunca_Procent = ParLun.CassSal
+			Select Nvl(Sum(Nvl(Iif(Not m.CM_AccMunc, Nvl(cm.Zile_Ind_Ang, 00000), 00000), 00000)), 00000) As Zile_Ind_Ang, ;
+					Nvl(Sum(Nvl(Iif(m.CM_AccMunc, Nvl(cm.Zile_Ind_Ang, 00000), 00000), 00000)), 00000) As Zile_Ind_Ang_AccMunc, ;
+					Nvl(Sum(Iif(Not m.CM_AccMunc, Iif(Alltrim(m.Cod_Indemn) == "10", Nvl(Round((cm.Zile_Ind_Bug + cm.Zile_Ind_Fas) * 0.25, 0), 00000), Nvl(cm.Zile_Ind_Bug + cm.Zile_Ind_Fas, 00000)), 00000)), 00000) As Zile_Ind_Bug, ;
+					Nvl(Sum(Iif(m.CM_AccMunc, Nvl(cm.Zile_Ind_Bug + cm.Zile_Ind_Fas, 00000), 00000)), 00000) As Zile_Ind_Bug_AccMunc, ;
+					Nvl(Sum(Iif(Not m.CM_AccMunc, Nvl(cm.Suma_Ind_Ang, 000000000), 0000000000)), 0000000000) As Suma_Ind_Ang, ;
+					Nvl(Sum(Iif(m.CM_AccMunc, Nvl(cm.Suma_Ind_Ang, 0000000000), 0000000000)), 0000000000) As Suma_Ind_Ang_AccMunc, ;
+					Nvl(Sum(Iif(Not m.CM_AccMunc, Nvl(cm.Suma_Ind_Bug + cm.Suma_Ind_Fas, 0000000000), 0000000000)), 0000000000) As Suma_Ind_Bug, ;
+					Nvl(Sum(Iif(m.CM_AccMunc, Nvl(cm.Suma_Ind_Bug + cm.Suma_Ind_Fas, 0000000000), 0000000000)), 0000000000) As Suma_Ind_Bug_AccMunc ;
+				From (pcNumeFisier) nf ;
+					Left Join ConcMAng cm On cm.marca = nf.marca ;
+					Left Join ConcMed m On cm.Id = m.Id ;
+				Where ((Nvl(cm.Luna, "000000") == lcLuna) And (Val(Nvl(cm.Cod_Indemn, "0")) # 0) And (Nvl(cm.Zile_Ind_Ang + cm.Zile_Ind_Bug + cm.Zile_Ind_Fas, 0) # 0)) ;
+				Into Cursor crsConcMed_GetSumeAngajator
+			Select crsConcMed_GetSumeAngajator
+			loContributii.ZileCmSoc = crsConcMed_GetSumeAngajator.Zile_Ind_Ang + crsConcMed_GetSumeAngajator.Zile_Ind_Ang_AccMunc
+			loContributii.ZileCmSoc_Fnuass = crsConcMed_GetSumeAngajator.Zile_Ind_Ang
+			loContributii.ZileCmSoc_Faambp = crsConcMed_GetSumeAngajator.Zile_Ind_Ang_AccMunc
+			loContributii.ZileCmAsig = crsConcMed_GetSumeAngajator.Zile_Ind_Bug + crsConcMed_GetSumeAngajator.Zile_Ind_Bug_AccMunc
+			loContributii.ZileCmAsig_Fnuass = crsConcMed_GetSumeAngajator.Zile_Ind_Bug
+			loContributii.ZileCmAsig_Faambp = crsConcMed_GetSumeAngajator.Zile_Ind_Bug_AccMunc
+			loContributii.ValCmSoc = crsConcMed_GetSumeAngajator.Suma_Ind_Ang + crsConcMed_GetSumeAngajator.Suma_Ind_Ang_AccMunc
+			loContributii.ValCmSoc_Fnuass = crsConcMed_GetSumeAngajator.Suma_Ind_Ang
+			loContributii.ValCmSoc_Faambp = crsConcMed_GetSumeAngajator.Suma_Ind_Ang_AccMunc
+			loContributii.ValCmAsig = crsConcMed_GetSumeAngajator.Suma_Ind_Bug + crsConcMed_GetSumeAngajator.Suma_Ind_Bug_AccMunc
+			loContributii.ValCmAsig_Fnuass = crsConcMed_GetSumeAngajator.Suma_Ind_Bug
+			loContributii.ValCmAsig_Faambp = crsConcMed_GetSumeAngajator.Suma_Ind_Bug_AccMunc
+			loContributii.CASSCmAccidentMunca_SumaSoc = loContributii.ValCmSoc_Faambp
+			loContributii.CASSCmAccidentMunca_SumaAsig = loContributii.ValCmAsig_Faambp
+			loContributii.CASSCmAccidentMunca_Suma = loContributii.CASSCmAccidentMunca_SumaSoc + loContributii.CASSCmAccidentMunca_SumaAsig
+			loContributii.CASSCmAccidentMunca_ValoareSocNeRotunjita = loContributii.CASSCmAccidentMunca_SumaSoc * loContributii.CASSCmAccidentMunca_Procent / 100
+			loContributii.CASSCmAccidentMunca_ValoareSoc = Round(loContributii.CASSCmAccidentMunca_ValoareSocNeRotunjita, lnZecimale)
+			loContributii.CASSCmAccidentMunca_ValoareAsigNeRotunjita = loContributii.CASSCmAccidentMunca_SumaAsig * loContributii.CASSCmAccidentMunca_Procent / 100
+			loContributii.CASSCmAccidentMunca_ValoareAsig = Round(loContributii.CASSCmAccidentMunca_ValoareAsigNeRotunjita, lnZecimale)
+			Use In Select("crsConcMed_GetSumeAngajator")
+			***		CASS - continuare
+			loContributii.CASSValCmAccidMunc_NeRotunjit = loContributii.CASSCmAccidentMunca_ValoareSocNeRotunjita
+			loContributii.CASSValCmAccidMunc = Round(loContributii.CASSValCmAccidMunc_NeRotunjit, lnZecimale)
+			loContributii.CASSVal_NeRotunjit = loContributii.CASSValSal_NeRotunjit + loContributii.CASSValCmAccidMunc_NeRotunjit
+			loContributii.CASSVal = loContributii.CASSValSal + loContributii.CASSCmAccidentMunca_ValoareSoc + loContributii.CASSCmAccidentMunca_ValoareAsig
+			***		CAS
+			Select crsSumeUnitateCalcul
+			Sum CasUnit_BazaCm For Round(CAS_Soc, 0) = 1 To loContributii.CASBazaCMCS
+			Sum CasUnit_BazaCm For Round(CAS_Soc, 0) = 2 To loContributii.CASBazaCMCD
+			Sum CasUnit_BazaCm To loContributii.CASBazaCM
+			loContributii.CASBazaCMCN = loContributii.CASBazaCM - loContributii.CASBazaCMCD - loContributii.CASBazaCMCS
+
+			Sum CasUnit_BazaBr1 To loContributii.CASBazaBrCS For Round(CAS_Soc, 0) = 1
+			Sum CasUnit_BazaBr1 To loContributii.CASBazaBrCD For Round(CAS_Soc, 0) = 2
+			Sum CasUnit_BazaBr1 To loContributii.CASBazaBr
+			loContributii.CASBazaBrCN = loContributii.CASBazaBr - loContributii.CASBazaBrCD - loContributii.CASBazaBrCS
+
+			Sum CasUnit_Baza To loContributii.CASBazaCS For Round(CAS_Soc, 0) = 1
+			Sum CasUnit_Baza To loContributii.CASBazaCD For Round(CAS_Soc, 0) = 2
+			Sum CasUnit_Baza To loContributii.CASBaza
+			loContributii.CASBazaCN = loContributii.CASBaza - loContributii.CASBazaCD - loContributii.CASBazaCS
+			loContributii.CASProcCN = ParLun.CASSoc1
+			loContributii.CASProcCD = ParLun.CASSoc2
+			loContributii.CASProcCS = ParLun.CASSoc3
+			loContributii.CASBazaNP = loContributii.CASBaza
+			Count To lnAngajatiCAS
+			If lnAngajatiCAS = lnAngajatiUnitate
+				Count To lnAngajatiCAS For BazaCas + BazaCasCm # 0
+				lnBCP = Round(lnAngajatiCAS * ParLun.SalBr_BASS * ParLun.Pr_CM_BASS / 100, 0)
+				If lnBCP > loContributii.CASBaza
+					lnPN = loContributii.CasBazaCN / loContributii.CASBaza
+					lnPD = loContributii.CASBazaCD / loContributii.CASBaza
+					lnPS = loContributii.CASBazaCS / loContributii.CASBaza
+					loContributii.CASBaza = lnBCP
+					loContributii.CASBazaCD = Round(loContributii.CASBaza * lnPD, lnZecimale)
+					loContributii.CASBazaCS = Round(loContributii.CASBaza * lnPS, lnZecimale)
+					loContributii.CasBazaCN = loContributii.CASBaza - loContributii.CASBazaCD - loContributii.CASBazaCS
+				Endif
+			Endif
+			loContributii.CASValCN = Round(loContributii.CasBazaCN * loContributii.CASProcCN / 100, lnZecimale)
+			loContributii.CASValCD = Round(loContributii.CASBazaCD * loContributii.CASProcCD / 100, lnZecimale)
+			loContributii.CASValCS = Round(loContributii.CASBazaCS * loContributii.CASProcCS / 100, lnZecimale)
+			loContributii.CASValFD = loContributii.CASValCN + loContributii.CASValCD + loContributii.CASValCS
+			Select Id, valoare From AjDeces ;
+				WHERE ((marca In (Select marca From crsSumeUnitateCalcul)) And ;
+				(Between(Data, dDataInceput, dDataSfarsit))) ;
+				INTO Cursor crsSumeUnitateAjDeces
+			Select crsSumeUnitateAjDeces
+			Sum valoare To loContributii.CASAD
+			Use In Select("crsSumeUnitateAjDeces")
+			Select crsSumeUnitateCalcul
+			loContributii.CASVal = loContributii.CASValFD - loContributii.CASAD
+			***		FNUASS
+			loContributii.FNUASSBaza = loContributii.CASSBr1 + loContributii.CASSCMU - loContributii.CASSHand
+			loContributii.FNUASSProc = ParLun.FNUASS
+			lnMaxim = lnPersoane * ParLun.SalMin * 12
+			loContributii.FNUASSBaza = Min(loContributii.FNUASSBaza, lnMaxim)
+			loContributii.FNUASSCMFaambp_Baza = loContributii.ValCmAsig_Faambp
+			If loContributii.FNUASSProc # 0
+				loContributii.FNUASSCMFaambp_Valoare = loContributii.FNUASSCMFaambp_Baza * loContributii.FNUASSProc / 100
+			Else
+				loContributii.FNUASSCMFaambp_Valoare = 0
+			Endif
+			If loContributii.FNUASSCMFaambp_Valoare > 0 And loContributii.FNUASSCMFaambp_Valoare < 1
+				loContributii.FNUASSCMFaambp_Valoare = 1
+			Else
+				loContributii.FNUASSCMFaambp_Valoare = Round(loContributii.FNUASSCMFaambp_Valoare, lnZecimale)
+			Endif
+			loContributii.FNUASSVal = Round(loContributii.FNUASSBaza * loContributii.FNUASSProc / 100, lnZecimale)
+			loContributii.FNUASSCM = loContributii.ValCmAsig_Fnuass
+			loContributii.FNUASSValPlata = loContributii.FNUASSVal - loContributii.FNUASSCM + loContributii.FNUASSCMFaambp_Valoare
+			***		Fond Accidente
+			Sum VenBr1 To loContributii.FondAccBaza
+			If get_setare_id(71) = 1
+				lnZileCM = loContributii.ZileCmSoc_Fnuass + loContributii.ZileCmAsig_Fnuass
+				lnZileLucratoare = ZileLuc1(dDataInceput)
+				lnFormula = Round(ParLun.SalMin * lnZileCM / lnZileLucratoare, lnZecimale)
+				loContributii.FondAccBaza = loContributii.FondAccBaza + lnFormula
+			Endif
+			loContributii.FondAccProc = ParLun.FR
+			loContributii.FondAccVal = Round(loContributii.FondAccBaza * loContributii.FondAccProc / 100, lnZecimale)
+			loContributii.FondAcc_CmFaambp = loContributii.FNUASSCMFaambp_Baza
+			loContributii.FondAcc_CassAngajatCmFaambp = loContributii.CASSCmAccidentMunca_ValoareAsig
+			loContributii.FondAcc_FnuassCmFaambp = loContributii.FNUASSCMFaambp_Valoare
+			loContributii.FondAccValPlata = loContributii.FondAccVal - loContributii.FondAcc_CmFaambp - ;
+				loContributii.FondAcc_CassAngajatCmFaambp - loContributii.FondAcc_FnuassCmFaambp
+
+			***		Introdus 01.01.2018 - Contributia asiguratorie de munca (unitate)
+			***		CAM
+			Select crsSumeUnitateCalcul
+			Sum VenBr1 + CMSoc To loContributii.Cam_Baza
+			loContributii.Cam_Proc = ParLun.Pr_CamUnit
+			loContributii.Cam_Val = Round(loContributii.Cam_Baza * loContributii.Cam_Proc / 100, lnZecimale)
+
+			***		Fond handicap
+			Select fp.marca, fp.CNP, Nvl(hg.Inclus_fh, .F.) As "Inclus_fh" ;
+				FROM fispers fp ;
+				LEFT Join Handicap_Grade hg On fp.HandicapId = hg.iId ;
+				WHERE (fp.Activ) ;
+				INTO Cursor crsSumeUnitateFondHandicap
+			Select Distinct CNP From crsSumeUnitateFondHandicap Where Inclus_fh Into Cursor crsSumeUnitateHandicap
+			Select crsSumeUnitateHandicap
+			Count To lnPersoaneHandicap
+			Select crsSumeUnitateFondHandicap
+			Count To lnPersoaneTotal
+			Use In Select("crsSumeUnitateHandicap")
+			Use In Select("crsSumeUnitateFondHandicap")
+			Select crsSumeUnitateCalcul
+			***	Schimat incepand cu luna 09 2017
+			If Left(Dtos(dDataInceput), 6) >= "201709"
+				loContributii.FondHandicap = Max(0, (Round(lnPersoaneTotal * ParLun.HandSoc / 100, 0) - lnPersoaneHandicap) * ParLun.SalMin)
+			Else
+				loContributii.FondHandicap = Max(0, (Round(lnPersoaneTotal * ParLun.HandSoc / 100, 0) - lnPersoaneHandicap) * (ParLun.SalMin / 2))
+			Endif
+			loContributii.FondHandicap = Round(loContributii.FondHandicap / lnPersoaneTotal * lnPersoane , lnZecimale)
+			***		Bonuri de masa
+			Select Sum(NrBonuri) As "Nr_Bonuri" From Bonuri_Masa ;
+				WHERE ((anul = Year(dDataInceput)) And (Luna = Month(dDataInceput)) And ;
+				(marca In (Select marca From crsSumeUnitateCalcul))) ;
+				INTO Cursor crsBonuri
+			loContributii.NrBonuri = Nvl(crsBonuri.Nr_Bonuri, 0)
+			loContributii.Valoare_Bon = Val(get_setare_id(77))
+			loContributii.Valoare_Bonuri = Round(loContributii.NrBonuri * loContributii.Valoare_Bon, lnZecimale)
+			Use In Select("crsBonuri")
+			Use In Select("crsSumeUnitateCalcul")
+		Endif
+		Select (pcNumeFisier)
+		If Between(lnRecno, 1, Reccount())
+			Go Record lnRecno
+		Endif
+	Endif
+	If loFisiere.fispers
+		Use In Select("FisPers")
+	Endif
+	If loFisiere.ConcMAng
+		Use In Select("ConcMAng")
+	Endif
+	If loFisiere.ConcMed
+		Use In Select("ConcMed")
+	Endif
+	If loFisiere.Zile
+		Use In Select("Zile")
+	Endif
+	If loFisiere.State_Plata
+		Use In Select("State_Plata")
+	Endif
+	If loFisiere.ParLun
+		Use In Select("ParLun")
+	Endif
+	If loFisiere.AjDeces
+		Use In Select("AjDeces")
+	Endif
+	If Not Empty(lcAlias)
+		Select(lcAlias)
+	Endif
+	Return loContributii
+
+Function Calcul_Contributie_Angajat
+	***	Functia primeste ca parametri contributia angajatului pe care sa o calculeze si baza de calcul
+	***	si returneaza valoarea contributiei
+	Parameters pcContributie, pnBaza
+
+	Local lnProcent, lnValoareContributie
+	lnValoareContributie = 0
+	If Vartype(pcContributie) # "C"
+		pcContributie = ""
+	Endif
+	pcContributie = Upper(Alltrim(pcContributie))
+	If Vartype(pnBaza) # "N"
+		pnBaza = 0
+	Endif
+	If Not Used("ParLun")
+		Use ParLun In 0 Shared
+	Endif
+	Do Case
+		Case pcContributie = "SOMAJ"
+			lnProcent = ParLun.SomajSal
+			lnValoareContributie = Round(pnBaza * lnProcent / 100, 0)
+			If pnBaza > 0 And lnValoareContributie = 0 And lnProcent # 0
+				lnValoareContributie = 1
+			Endif
+		Case pcContributie = "CAS"
+			lnProcent = ParLun.PensSal
+			lnValoareContributie = Round(pnBaza * lnProcent / 100, 0)
+		Case pcContributie = "CASS"
+			lnProcent = ParLun.CassSal
+			lnValoareContributie = Round(pnBaza * lnProcent / 100, 0)
+		Case pcContributie = "IMPOZIT"
+			If Not Used("GrilaImp")
+				Use GrilaImp In 0 Shared
+			Endif
+			Select GrilaImp
+			Set Filter To
+			Go Top
+			Locate For Between(pnBaza,GrilaImp.de_la,GrilaImp.pana_la)
+			lnProcent = Nvl(GrilaImp.Procent, 0)
+			lnValoareContributie = Round(pnBaza * lnProcent, 0)
+	Endcase
+	Return lnValoareContributie
+
+Procedure Creaza_Cursor_Luni
+	Parameters pcNumeCursor, pnDataSession
+	Local llSuccess
+
+	Try
+		Set DataSession To pnDataSession
+	Catch
+		Set DataSession To 1
+	Endtry
+	llSuccess = .T.
+	If Vartype(pcNumeCursor) # "C"
+		llSuccess = .F.
+	Else
+		If Empty(Alltrim(pcNumeCursor))
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		pcNumeCursor = Alltrim(pcNumeCursor)
+		Create Cursor (pcNumeCursor) (nNumar i(4), cNumar c(2), cDenumire c(25))
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values ( 1, "01", "Ianuarie")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values ( 2, "02", "Februarie")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values ( 3, "03", "Martie")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values ( 4, "04", "Aprilie")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values ( 5, "05", "Mai")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values ( 6, "06", "Iunie")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values ( 7, "07", "Iulie")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values ( 8, "08", "August")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values ( 9, "09", "Septembrie")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values (10, "10", "Octombrie")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values (11, "11", "Noiembrie")
+		Insert Into (pcNumeCursor) (nNumar, cNumar, cDenumire) Values (12, "12", "Decembrie")
+	Endif
+	Return llSuccess
+
+Procedure Ip_Local
+
+	Local oServer, oAdapters, oAdapter, loLan
+	oServer = Getobject("winmgmts:\\" + "." + "\root\cimv2")
+	oAdapters = oServer.ExecQuery("SELECT * FROM Win32_NetworkAdapterConfiguration")
+	loLan = Createobject("Empty")
+	AddProperty(loLan, "IP", "")
+	AddProperty(loLan, "CN", "")
+	For Each oAdapter In oAdapters
+		If oAdapter.IPEnabled
+			loLan.IP = loLan.IP + Iif(Empty(oAdapter.IPAddress[0]), "", Iif(Left(oAdapter.IPAddress[0],2) = "0.", "", " / " + oAdapter.IPAddress[0]))
+			loLan.CN = Alltrim(oAdapter.DNSHostName)
+		Endif
+	Endfor
+	If Len(loLan.IP) > 0
+		loLan.IP = Right(Alltrim(loLan.IP), Len(Alltrim(loLan.IP)) - 2)
+	Endif
+
+	Return loLan
+
+Procedure WriteLog
+	Parameters pcControl, pcOperatie, pcObservatii
+	Local lnLog, loRecord, loIp, lcComputer, lcIp, lcAlias, lcUserName
+
+	lcAlias = Alias()
+	lnLog = get_setare_id(90)
+	If Vartype(lnLog) # "N"
+		lnLog = 0
+	Endif
+	If lnLog # 0
+		If Not Used("Acces_Log")
+			Try
+				Use Acces_Log In 0 Shared
+			Catch
+			Endtry
+		Endif
+		If Used("Acces_Log")
+			lcComputer = "#####"
+			lcIp = "#####"
+			lcUserName = "#####"
+			Try
+				loIp = Ip_Local()
+				lcComputer = loIp.CN
+				lcIp = loIp.IP
+			Catch
+			Endtry
+			Try
+				lcUserName = oApp.oUser.UserName
+			Catch
+			Endtry
+			Select Acces_Log
+			Scatter Name loRecord
+			Removeproperty(loRecord, "iId")
+			loRecord.UserName = lcUserName
+			loRecord.Control = Alltrim(Transform(pcControl))
+			loRecord.Data = Datetime()
+			loRecord.Computer = lcComputer
+			loRecord.IP = lcIp
+			loRecord.Operatie = Alltrim(Transform(pcOperatie))
+			loRecord.Observatii = Alltrim(Transform(pcObservatii))
+			Scatter Name loXXX
+			Insert Into Acces_Log From Name loRecord
+		Endif
+	Endif
+	Use In Select("Acces_Log")
+	If Not Empty(lcAlias) And Used(lcAlias)
+		Select (lcAlias)
+	Endif
+Endproc
+
+Procedure GetDirectory
+	Parameters pcRoot, nIteratie, pcRadacina
+
+	Local vDirectory, lnDirectory, lcName, lcRoot, lnI
+	If Vartype(pcRoot) # "C"
+		lcRoot = Addbs(Fullpath(Curdir()))
+	Else
+		lcRoot = Alltrim(pcRoot)
+		If Right(lcRoot, 3) == "*.*"
+			lcRoot = Addbs(Strtran(lcRoot, "*.*", ""))
+		Endif
+	Endif
+	If Vartype(pcRadacina) = "C"
+		pcRadacina = Addbs(Alltrim(pcRadacina))
+	Else
+		pcRadacina = lcRoot
+	Endif
+	If Vartype(nIteratie) # "N"
+		nIteratie = 0
+	Endif
+	If nIteratie = 0
+		Use In Select("crsFiles")
+		Create Cursor crsFiles (cFilePathFull c(200), cFilePathBaza c(200), cFilePathNew c(200), cFilename c(100), cTip c(1), nPas i(4))
+		Insert Into crsFiles (cFilePathFull, cFilename, cTip, nPas) Values (lcRoot, "", "D", nIteratie)
+		nIteratie = nIteratie + 1
+	Endif
+	Dimension vDirectory[1, 1]
+	lnDirectory = Adir(vDirectory, lcRoot + "*.*", "D")
+	For lnI = 1 To lnDirectory
+		Select crsFiles
+		Scatter Name loFile
+		If Occurs("D", vDirectory[lnI, 5]) > 0 And Not Alltrim(vDirectory[lnI, 1]) == "." And Not Alltrim(vDirectory[lnI, 1]) == ".."
+			loFile.cFilePathFull = Addbs(lcRoot + Alltrim(vDirectory[lnI, 1]))
+			loFile.cFilePathBaza = pcRadacina
+			loFile.cFilePathNew = Strtran(loFile.cFilePathFull, pcRadacina, "")
+			loFile.cFilename = ""
+			loFile.cTip = "D"
+			loFile.nPas = nIteratie
+			Select crsFiles
+			Append Blank
+			Gather Name loFile
+			GetDirectory(loFile.cFilePathFull, loFile.nPas + 1, pcRadacina)
+		Endif
+	Endfor
+	For lnI = 1 To lnDirectory
+		Select crsFiles
+		Scatter Name loFile
+		If Occurs("D", vDirectory[lnI, 5]) = 0
+			loFile.cFilePathFull = Addbs(lcRoot)
+			loFile.cFilePathBaza = pcRadacina
+			loFile.cFilePathNew = Strtran(loFile.cFilePathFull, pcRadacina, "")
+			loFile.cFilename = Alltrim(vDirectory[lnI, 1])
+			loFile.cTip = "F"
+			loFile.nPas = nIteratie - 1
+			Select crsFiles
+			Append Blank
+			Gather Name loFile
+		Endif
+	Endfor
+Endproc
+
+Procedure AniFromCNP
+	Parameters parCnp
+
+	Local lnCnpC1, lcAnul, lnLuna, lnAni, llSuccess
+	*** 	Functia returneaza numarul de ani impliniti la sfarsitul lunii curente, pe baza informatiilor din CNP
+	llSuccess = .T.
+	lnAni = 0
+	lcCnp1 = ""
+	If Vartype(parCnp) = "N" Or Vartype(parCnp) = "C"
+		lcCnp = Alltrim(Transform(parCnp))
+	Else
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		lnCnpC1 = Int(Val(Left(lcCnp, 1)))
+		Do Case
+			Case Inlist(lnCnpC1, 3, 4)
+				lcAnul = "18"
+			Case Inlist(lnCnpC1, 5, 6)
+				lcAnul = "20"
+			Otherwise
+				lcAnul = "19"
+		Endcase
+		lcCnCnp = Padl(Alltrim(Substr(lcCnp, 2, 2)), 2, "0")
+		lcCnCnp = lcAnul + lcCnCnp
+		lnAnul = Int(Val(lcCnCnp))
+		lcLuna = Padl(Alltrim(Substr(lcCnp, 4, 2)), 2, "0")
+		lnAnCur = Year(dDataInceput)
+		lnLunaCur = Month(dDataInceput)
+		lnI = 0
+		Do While lnAnul + lnI < lnAnCur
+			lnI = lnI + 1
+		Enddo
+		If lnLunaCur <= Int(Val(lcLuna))
+			lnI = lnI - 1
+		Endif
+		lnAni = lnI
+	Endif
+
+	Return lnAni
+
+Procedure SexFromCNP
+	Parameters parCnp
+
+	Local llSuccess, lcSex, lnCnpC1
+	*** 	Functia returneaza sexul persoanei pe baza informatiilor din CNP
+	llSuccess = .T.
+	lcSex = ""
+	If Vartype(parCnp) = "N" Or Vartype(parCnp) = "C"
+		lcCnp = Alltrim(Transform(parCnp))
+	Else
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		lnCnpC1 = Int(Val(Left(lcCnp, 1)))
+		Do Case
+			Case Inlist(lnCnpC1, 1, 3, 5, 7)
+				lcSex = "M"
+			Case Inlist(lnCnpC1, 2, 4, 6, 8)
+				lcSex = "F"
+		Endcase
+	Endif
+
+	Return lcSex
+
+Procedure NoteContabile_GenerareNC
+	Local llSuccess, lcMesajEroare, lcFiltruSectii, lnAnul, lnLuna, lcWaitMessage, lcWaitMessageS, lnCrtS, lnMaxS, lnCrt, lnMax
+	Local llGenerezNcDetaliatSectii, lnIncludNormaHranaVenitBrut1
+
+	llSuccess = .T.
+	llGenerezNcDetaliatSectii = .T.
+	lcMesajEroare = ""
+	Store 0 To lnIncludNormaHranaVenitBrut1
+	lnIncludNormaHranaVenitBrut1 = Get_Setare_Id(131)
+	lnIncludNormaHranaVenitBrut1 = Iif(Vartype(lnIncludNormaHranaVenitBrut1) = "N" And Inlist(lnIncludNormaHranaVenitBrut1, 0, 1), lnIncludNormaHranaVenitBrut1, 0)
+
+	lcWaitMessage = "Asteptati generarea notei contabile..." + Space(100) + Chr(13)
+	Wait Window Nowait lcWaitMessage
+	lnAnul = Year(dDataInceput)
+	lnLuna = Month(dDataInceput)
+	parSectieId = Iif(Vartype(parSectieId) = "N", parSectieId, 0)
+	Create Cursor crsTabeleDeschid (cTabel c(50), lDeschis l(1))
+	Insert Into crsTabeleDeschid (cTabel) Values ("NoteContabile_Struct")
+	Insert Into crsTabeleDeschid (cTabel) Values ("NoteContabile_Definire")
+	Insert Into crsTabeleDeschid (cTabel) Values ("NoteContabile_Valori")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Articol")
+	Insert Into crsTabeleDeschid (cTabel) Values ("State_Plata")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Struct")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Handicap_Grade")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Bonuri_Masa")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Zile")
+	Select crsTabeleDeschid
+	Replace All lDeschis With .F.
+	Go Top
+	Scan
+		lcFileName = Alltrim(crsTabeleDeschid.cTabel)
+		llDeschis = .T.
+		If Not Used(lcFileName)
+			llDeschis = .F.
+			Try
+				Use (lcFileName) In 0 Shared
+			Catch
+				llSuccess = .F.
+				lcMesajEroare = "Nu am putut deschide fisierele cu datele..."
+			Endtry
+		Endif
+		If llSuccess
+			Select (lcFileName)
+			Set Filter To
+			Set Order To
+		Endif
+		Select crsTabeleDeschid
+		Replace lDeschis With llDeschis
+		If Not llSuccess
+			Exit
+		Endif
+	Endscan
+	Select Id, Text As Sectie, BugetId, ProgramId, 0 As Total From Struct Order By Text Into Cursor crsSectii_GenerezNC Readwrite
+	Insert Into crsSectii_GenerezNC (Id, Sectie, Total) Values (0, "INTEGRAL", 1)
+	If llGenerezNcDetaliatSectii
+		Select Id, Sectie, BugetId, ProgramId, Total ;
+			From crsSectii_GenerezNC ;
+			Group By Id, Sectie, BugetId, ProgramId, Total ;
+			Order By Total Desc, Id, BugetId, ProgramId ;
+			Into Cursor crsGrupeSectii_GenerezNC
+	Else
+		Select 0 As Id, "" As Sectie, BugetId, ProgramId, Total ;
+			From crsSectii_GenerezNC ;
+			Group By BugetId, ProgramId, Total ;
+			Order By Total Desc, BugetId, ProgramId ;
+			Into Cursor crsGrupeSectii_GenerezNC
+	Endif
+	Select State_Plata
+	Scatter Name loAngajat Blank
+	Select ncs.iId, ncs.UniqueId, ncs.Formula, ncs.Explicatii, ncs.Ordine, ncs.TipUniqueId, ncs.TipSuma, 0000000000 As Valoare ;
+		From NoteContabile_Struct ncs ;
+		Order By ncs.Ordine ;
+		Into Cursor crsNote_StructuraValori Readwrite
+	Select ncd.iId, ncd.Explicatii, ncd.Cont_Db, ncd.Cont_Cr, ncd.ArticolId, ab.Articol, 000000 As BugetId, 000000 As ProgramId, ;
+			ncd.Formula, ncd.Ordine, 0000000000 As Valoare, 0000000000 As ValoareUnitate, ncs.TipUniqueId, ncs.TipSuma, 00000 As SectieId ;
+		From NoteContabile_Definire ncd ;
+			Left Join crsNote_StructuraValori ncs On ncd.Formula == ncs.UniqueId ;
+			Left Join Articol ab On ncd.ArticolId = ab.iId ;
+		Order By ncd.Ordine ;
+		Into Cursor crsNoteContabile_DefinireValori Readwrite
+	Select * From crsNoteContabile_DefinireValori Where .F. Into Cursor crsNoteContabile_DefinireValori_All Readwrite
+	Dimension laFormula[1]
+	Select crsNoteContabile_DefinireValori
+	Go Top
+	Scan For Isnull(TipUniqueId)
+		Scatter Name loRecno Memo
+		loRecno.Formula = Alltrim(loRecno.Formula)
+		lnFormula = Alines(laFormula, loRecno.Formula, 1, "+", "-", "/", "*", ",", ";")
+		lcFormula = ""
+		lcFormula = Alltrim(Iif(Vartype(laFormula[1]) = "C", laFormula[1], ""))
+		If Not Empty(lcFormula)
+			Select crsNote_StructuraValori
+			Go Top
+			Locate For UniqueId = lcFormula
+			If Found()
+				loRecno.TipUniqueId = Alltrim(crsNote_StructuraValori.TipUniqueId)
+				loRecno.TipSuma = Alltrim(crsNote_StructuraValori.TipSuma)
+			Endif
+		Endif
+		Select crsNoteContabile_DefinireValori
+		Gather Fields TipUniqueId, TipSuma Name loRecno
+	Endscan
+	Update NoteContabile_Valori Set Valoare = 0 Where Luna = lnLuna And Anul = lnAnul
+	Select crsGrupeSectii_GenerezNC
+	Count To lnMaxS
+	lnCrtS = 0
+	Go Top
+	Scan
+		Scatter Name loSectie
+		lnCrtS = lnCrtS + 1
+		lcWaitMessageS = lcWaitMessage + Chr(13) + "Pas 1 - Generez sumele pentru sectii " + Alltrim(Str(lnCrtS / lnMaxS * 100)) + "%" + Chr(13)
+		Wait Window Nowait lcWaitMessageS
+		lcFiltruS = " And Alltrim(sp.DenLocM) In (Select Sectie From crsSectii_GenerezNC Where ((BugetId = " + Alltrim(Str(loSectie.BugetId)) + ;
+			") And (ProgramId = " + Alltrim(Str(loSectie.ProgramId)) + ") And (Total = " + Alltrim(Str(loSectie.Total)) + ")" + ;
+			Iif(loSectie.Id = 0, "", " And (Id = " + Alltrim(Str(loSectie.Id)) + ")") + "))"
+		If loSectie.Total = 1
+			lcFiltruS = ""
+		Endif
+		Select sp.*, fp.CasNh, fp.CassNh, fp.SomajNh ;
+			From State_Plata sp ;
+				Left Join FisPers fp On sp.Marca = fp.Marca ;
+			Where sp.Activ &lcFiltruS ;
+			Into Cursor crsAngajatiSectie
+		loUnitate = SumeUnitate("crsAngajatiSectie", 0)
+		Select crsNote_StructuraValori
+		Count To lnMax
+		lnCrt = 0
+		Go Top
+		Scan
+			lnCrt = lnCrt + 1
+			Wait Window Nowait lcWaitMessageS + "Pas 1 - Calcul sume necesare notei contabile - " + Alltrim(Str(lnCrtS / lnMaxS * 100)) + "%"
+			lnValoare = 0
+			Scatter Name loRecno
+			Select crsAngajatiSectie
+			lcCamp = Alltrim(loRecno.Formula)
+			If Upper(Alltrim(lcCamp)) == Upper("Somaj")
+				lcCamp = "Somaj - SomajNh"
+			Endif
+			If Upper(Alltrim(lcCamp)) == Upper("Cas")
+				lcCamp = "Cas - CassNh"
+			Endif
+			If Upper(Alltrim(lcCamp)) == Upper("Cass")
+				lcCamp = "Cass - CasNh"
+			Endif
+			Do Case
+				Case Alltrim(loRecno.TipUniqueId) == "Angajat"
+					Sum &lcCamp To lnValoare
+				Case Alltrim(loRecno.TipUniqueId) == "Unitate"
+					lnValoare = &lcCamp
+			Endcase
+			Select crsNote_StructuraValori
+			Replace Valoare With lnValoare
+		Endscan
+		Use In Select("crsAngajatiSectie")
+		Select crsNoteContabile_DefinireValori
+		Count To lnMax
+		lnCrt = 0
+		Go Top
+		Scan
+			lnCrt = lnCrt + 1
+			Wait Window Nowait lcWaitMessageS + "Pas 2 - Calcul sume nota contabila - " + Alltrim(Str(lnCrtS / lnMaxS * 100)) + "%"
+			lnValoare = 0
+			Scatter Name loNcVal
+			lnFormula = Alines(laFormula, Alltrim(crsNoteContabile_DefinireValori.Formula), 1, "+", "-", "/", "*", ",", ";")
+			Select crsNote_StructuraValori
+			For lnI = 1 To lnFormula
+				lcFormula = laFormula[lnI]
+				Sum Valoare For Alltrim(UniqueId) == lcFormula To lnValoareTemp
+				lnValoare = lnValoare + lnValoareTemp
+			Endfor
+			loNcVal.Valoare = lnValoare
+			If loSectie.Total = 0
+				lcFiltru = "Luna = " + Alltrim(Str(lnLuna)) + " And Anul = " + Alltrim(Str(lnAnul)) + ;
+					" And NotaId = " + Alltrim(Str(loNcVal.iId)) + Iif(loSectie.Id = 0, "", " And SectieId = " + Alltrim(Str(loSectie.Id))) + ;
+					" And BugetId = " + Alltrim(Str(loSectie.BugetId)) + " And ProgramId = " + Alltrim(Str(loSectie.ProgramId))
+				Select NoteContabile_Valori
+				Go Top
+				Locate For &lcFiltru
+				If Found()
+					Replace Cont_Db With loNcVal.Cont_Db, Cont_Cr With loNcVal.Cont_Cr, Explicatii With loNcVal.Explicatii, ;
+						ArticolId With loNcVal.ArticolId, Valoare With loNcVal.Valoare
+				Else
+					Insert Into NoteContabile_Valori (Luna, Anul, NotaId, Cont_Db, Cont_Cr, Explicatii, ArticolId, BugetId, ProgramId, SectieId, Valoare) ;
+						Values (lnLuna, lnAnul, loNcVal.iId, loNcVal.Cont_Db, loNcVal.Cont_Cr, loNcVal.Explicatii, loNcVal.ArticolId, loSectie.BugetId, loSectie.ProgramId, loSectie.Id, lnValoare)
+				Endif
+			Else
+				loNcVal.ValoareUnitate = lnValoare
+			Endif
+			Select crsNoteContabile_DefinireValori
+			Gather Fields Valoare, ValoareUnitate Name loNcVal
+		Endscan
+		Update crsNoteContabile_DefinireValori Set SectieId = loSectie.Id
+		Select crsNoteContabile_DefinireValori_All
+		Append From Dbf("crsNoteContabile_DefinireValori") For ValoareUnitate # 0
+		Select crsGrupeSectii_GenerezNC
+	Endscan
+
+	Select iId, Explicatii, Sum(Iif(SectieId = 0, Valoare, 00000000)) As Sum_ValoareUnitate, ;
+			Sum(Iif(SectieId # 0, Valoare, 000000000)) As Sum_ValoareSectii, ;
+			Max(Iif(SectieId # 0, Valoare, 0000000000)) As Sum_ValoareMaxim ;
+		From crsNoteContabile_DefinireValori_All ;
+		Group By iId, Explicatii ;
+		Order By iId, Explicatii ;
+		Having Sum_ValoareUnitate # Sum_ValoareSectii ;
+		Into Cursor crsNoteContabile_DefinireValori_All_Diferente
+	If Used("crsNoteContabile_DefinireValori_All_Diferente")
+		Select crsNoteContabile_DefinireValori_All_Diferente
+		Go Top
+		Scan
+			Scatter Name loRecno
+			lnDiferenta = loRecno.Sum_ValoareUnitate - loRecno.Sum_ValoareSectii
+			Select crsNoteContabile_DefinireValori_All
+			Go Top
+			Locate For iId = loRecno.iId And Valoare = loRecno.Sum_ValoareMaxim
+			If Found()
+				Replace Valoare With Valoare + lnDiferenta
+			Endif
+			Select crsNoteContabile_DefinireValori_All_Diferente
+		Endscan
+	Endif
+	
+	********************************************************************************************************************
+	***		Detaliere contributii angajat pe articole bugetare conform sumelor ce formeaza baza de calcul a acestora
+	********************************************************************************************************************
+	LOCAL lnCasId, lnCasNh, lnCassId, lnCassNh, lnSomajId, lnSomajNh, lnValoareNormaHrana
+	STORE 0 TO lnCasId, lnCasNh, lnCasPr, lnCassId, lnCassNh, lnCassPr, lnSomajId, lnSomajNh, lnSomajPr, lnValoareNormaHrana
+	lnCasId = 22
+	lnCassId = 24
+	lnSomajid = 23
+	SELECT State_plata
+	Select * From crsNoteContabile_DefinireValori Where ArticolId = -1 Into Cursor crsNoteContabile_DefinireValori_DetaliereAb
+	If ((Used("crsNoteContabile_DefinireValori_DetaliereAb")) And (lnIncludNormaHranaVenitBrut1 = 1))
+		***	CAS
+		llSucceed = .T.
+		If llSucceed And lnCasId = 0
+			llSucceed = .F.
+		Endif
+		If llSucceed
+			Select crsNoteContabile_DefinireValori_DetaliereAb
+			Go Top
+			Locate For iId = lnCasId
+			If Not Found()
+				llSucceed = .F.
+			Endif
+		Endif
+		If Not llSucceed
+			Store 0 To lnCasId, lnCasPr
+		Endif
+		***	CASS
+		llSucceed = .T.
+		If llSucceed And lnCassId = 0
+			llSucceed = .F.
+		Endif
+		If llSucceed
+			Select crsNoteContabile_DefinireValori_DetaliereAb
+			Go Top
+			Locate For iId = lnCassId
+			If Not Found()
+				llSucceed = .F.
+			Endif
+		Endif
+		If Not llSucceed
+			Store 0 To lnCassId, lnCassPr
+		Endif
+		***	Somaj
+		llSucceed = .T.
+		If llSucceed And lnSomajId = 0
+			llSucceed = .F.
+		Endif
+		If llSucceed
+			Select crsNoteContabile_DefinireValori_DetaliereAb
+			Go Top
+			Locate For iId = lnSomajId
+			If Not Found()
+				llSucceed = .F.
+			Endif
+		Endif
+		If Not llSucceed
+			Store 0 To lnSomajId, lnSomajPr
+		Endif
+	Endif
+	If Used("crsNoteContabile_DefinireValori_DetaliereAb") And Reccount("crsNoteContabile_DefinireValori_DetaliereAb") > 0
+		Select crsGrupeSectii_GenerezNC
+		Count To lnMaxS
+		lnCrtS = 0
+		Go Top
+		Scan For Total = 0
+			Scatter Name loSectie
+			lnCrtS = lnCrtS + 1
+			lcWaitMessageS = lcWaitMessage + Chr(13) + "Pas 2 - Generez sumele cu detaliere pe articole bugetare pentru sectii " + Alltrim(Str(lnCrtS / lnMaxS * 100)) + "%" + Chr(13)
+			Wait Window Nowait lcWaitMessageS
+			Select ArticolId, Articol, Sum(Valoare) As ValoareSpor, ;
+					Sum(Iif(Inlist(Alltrim(Formula), "CmUnitate"), 0000000000, Valoare)) As ValoareSpor_FaraCmSoc, ;
+					000.00000000 As ProcentVb1, 000.00000000 As ProcentFaraCm, 000.00000000 As ProcentCuCm, ;
+					0 As ValoareMaxim, 0000000000 As ValoareRetinere ;
+				From crsNoteContabile_DefinireValori_All ;
+				Where ((Alltrim(TipUniqueId) == "Angajat") And (Alltrim(TipSuma) == "Sporuri") And (Not Inlist(Alltrim(Articol), "10.01.17")) And (SectieId = loSectie.Id)) ;
+				Group By ArticolId, Articol ;
+				Order By Articol, ArticolId ;
+				Having ValoareSpor # 0 ;
+				Into Cursor crsNoteContabile_SumeAb Readwrite
+			If Used("crsNoteContabile_SumeAb")
+				Select crsNoteContabile_SumeAb
+				Sum ValoareSpor To lnSumaTotal_CuCm
+				Sum ValoareSpor For Left(Alltrim(Articol), 5) == "10.01" To lnSumaTotal_FaraCm
+				Sum ValoareSpor_FaraCmSoc For Left(Alltrim(Articol), 5) == "10.01" To lnSumaTotal_Vb1
+				Calculate Max(ValoareSpor) To lnSumaMaxim
+				Replace All ProcentCuCm With Round(ValoareSpor / lnSumaTotal_CuCm, 8), ValoareMaxim With 0
+				Replace All ProcentFaraCm With Round(ValoareSpor / lnSumaTotal_FaraCm, 8), ValoareMaxim With 0 For Left(Alltrim(Articol), 5) == "10.01"
+				Replace All ProcentVb1 With Round(ValoareSpor_FaraCmSoc / lnSumaTotal_Vb1, 8), ValoareMaxim With 0 For Left(Alltrim(Articol), 5) == "10.01"
+				Go Top
+				Locate For ValoareSpor = lnSumaMaxim
+				If Found()
+					Replace ValoareMaxim With 1
+				Endif
+				Go Top
+			Endif
+			Select crsNoteContabile_DefinireValori_DetaliereAb
+			Go Top
+			Scan
+				Scatter Name loRecnoSumeAb Memo
+				Select crsNoteContabile_DefinireValori_All
+				Sum Valoare For ((SectieId = loSectie.Id) And (iId = loRecnoSumeAb.iId)) To loRecnoSumeAb.Valoare
+				loRecnoSumeAb.Formula = Alltrim(Transform(Nvl(loRecnoSumeAb.Formula, "")))
+				lcProcent = "ProcentFaraCm"
+				If Inlist(loRecnoSumeAb.Formula, "ImpozitSalariuAngajat", "CassAngajat")
+					lcProcent = "ProcentCuCm"
+				Endif
+				If Inlist(loRecnoSumeAb.Formula, "CasAngajat")
+					lcProcent = "ProcentVb1"
+				Endif
+				Select crsNoteContabile_SumeAb
+				Replace All ValoareRetinere With Round(loRecnoSumeAb.Valoare * &lcProcent, 0)
+				Sum ValoareRetinere To lnValoareRetinere
+				lnValoareDiferenta = loRecnoSumeAb.Valoare - lnValoareRetinere
+				If lnValoareDiferenta # 0
+					Select crsNoteContabile_SumeAb
+					Replace All ValoareRetinere With ValoareRetinere + lnValoareDiferenta For ValoareMaxim = 1
+				Endif
+				Select NoteContabile_Valori
+				lcFiltru = "Luna = " + Alltrim(Str(lnLuna)) + " And Anul = " + Alltrim(Str(lnAnul)) + ;
+					" And NotaId = " + Alltrim(Str(loRecnoSumeAb.iId)) + Iif(loSectie.Id = 0, "", " And SectieId = " + Alltrim(Str(loSectie.Id))) + ;
+					" And BugetId = " + Alltrim(Str(loSectie.BugetId)) + " And ProgramId = " + Alltrim(Str(loSectie.ProgramId))
+				Delete From NoteContabile_Valori Where &lcFiltru And Inlist(ArticolId, 0, -1)
+				If loSectie.Total = 0
+					Select NoteContabile_Valori
+					Go Top
+					Select crsNoteContabile_SumeAb
+					Go Top
+					Scan
+						Scatter Name loRecno
+						lcFiltruArt = lcFiltru + " And ArticolId = " + Alltrim(Str(loRecno.ArticolId))
+						Select NoteContabile_Valori
+						Go Top
+						Locate For &lcFiltruArt
+						If Found()
+							Replace Cont_Db With loRecnoSumeAb.Cont_Db, Cont_Cr With loRecnoSumeAb.Cont_Cr, Explicatii With loRecnoSumeAb.Explicatii, ;
+								ArticolId With loRecno.ArticolId, Valoare With loRecno.ValoareRetinere
+						Else
+							Insert Into NoteContabile_Valori (Luna, Anul, NotaId, Cont_Db, Cont_Cr, Explicatii, ArticolId, BugetId, ProgramId, SectieId, Valoare) ;
+								Values (lnLuna, lnAnul, loRecnoSumeAb.iId, loRecnoSumeAb.Cont_Db, loRecnoSumeAb.Cont_Cr, loRecnoSumeAb.Explicatii, loRecno.ArticolId, loSectie.BugetId, loSectie.ProgramId, loSectie.Id, loRecno.ValoareRetinere)
+						Endif
+						Select crsNoteContabile_SumeAb
+					Endscan
+				Endif
+				Select crsNoteContabile_DefinireValori_DetaliereAb
+			Endscan
+			Select crsGrupeSectii_GenerezNC
+		Endscan
+	Endif
+	Wait Window Nowait lcWaitMessage + "Operatii finale."
+	Select NotaId, Explicatii, Sum(Valoare) As TotalValoare, Max(Valoare) As MaxValoare ;
+		From NoteContabile_Valori ;
+		Where ((Luna = Month(dDataInceput)) And (Anul = Year(dDataInceput))) ;
+		Group By NotaId, Explicatii ;
+		Into Cursor crsNoteLunaCurenta
+	Select ncdv.iId, ncdv.Explicatii, Nvl(Sum(ncvlc.TotalValoare), 0000000000.00) As TotalValoare, ;
+			Nvl(Max(ncvlc.MaxValoare), 0000000000.00) As MaxValoare, ;
+			Nvl(Sum(ncvu.ValoareUnitate), 0000000000.00) As ValoareUnitate, ;
+			Nvl(Sum(ncvlc.TotalValoare), 0000000000.00) - Nvl(Sum(ncvu.ValoareUnitate), 0000000000.00) As DiferentaValoare ;
+		From crsNoteContabile_DefinireValori ncdv ;
+			Left Join crsNoteLunaCurenta ncvlc On ncdv.iId = ncvlc.NotaId ;
+			Left Join crsNoteContabile_DefinireValori ncvu On ncdv.iId = ncvu.iId ;
+		Group By ncdv.iId, ncdv.Explicatii ;
+		Into Cursor crsNoteLunaCurenta_ValoriDiferente
+	If Used("crsNoteLunaCurenta_ValoriDiferente")
+		Select crsNoteLunaCurenta_ValoriDiferente
+		Go Top
+		Scan For DiferentaValoare # 0
+			Scatter Name loNcVal
+			Select NoteContabile_Valori
+			Go Top
+			Locate For Anul = Year(dDataInceput) And Luna = Month(dDataInceput) And NotaId = loNcVal.iId And Valoare = loNcVal.MaxValoare
+			If Found()
+				Replace Valoare With Valoare - loNcVal.DiferentaValoare
+			Endif
+			Select crsNoteLunaCurenta_ValoriDiferente
+		Endscan
+	Endif
+	Use In Select("crsSectii_GenerezNC")
+	Use In Select("crsGrupeSectii_GenerezNc")
+	Use In Select("crsNote_StructuraValori")
+	Use In Select("crsNoteContabile_DefinireValori")
+	Use In Select("crsNoteContabile_DefinireValori_All")
+	Use In Select("crsNoteContabile_DefinireValori_All_Diferente")
+	Use In Select("crsNoteContabile_SumeAb")
+	Use In Select("crsNoteContabile_DefinireValori_DetaliereAb")
+	Use In Select("crsNoteLunaCurenta")
+	Use In Select("crsNoteLunaCurenta_ValoriDiferente")
+	Select crsTabeleDeschid
+	Go Top
+	Scan For Not lDeschis
+		lcFileName = Alltrim(crsTabeleDeschid.cTabel)
+		Use In Select(lcFileName)
+		Select crsTabeleDeschid
+	Endscan
+	Use In Select("crsTabeleDeschid")
+	Wait Clear
+
+	Return llSuccess
+
+Procedure Check_Cnp
+	Parameters pcCNP, parnCheckangajatiCuCNP
+	Local lcMesaj_Eroare, llOk, lcAlias
+
+	Store '' To lcMesaj_Eroare
+	Store .T. To llOk
+	lcAlias = Alias()
+	parnCheckangajatiCuCNP = Iif(Vartype(parnCheckangajatiCuCNP) = "N" And Inlist(parnCheckangajatiCuCNP, 0, 1), parnCheckangajatiCuCNP, 1)
+	pcCNP = Alltrim(pcCNP)
+	If Len(pcCNP) # 13
+		lcMesaj_Eroare = lcMesaj_Eroare + 'Lungime Invalida (13 caractere)'
+		llOk = .F.
+	Endif
+	If llOk = .T.
+		If ((Left(pcCNP, 1) # '1') And (Left(pcCNP, 1) # '2') ;
+				AND (Left(pcCNP, 1) # '5') And (Left(pcCNP, 1) # '6') And ;
+				(Left(pcCNP, 1) # '9'))
+			llOk = .F.
+		Endif
+	Endif
+	If llOk = .T.
+		If Left(pcCNP, 1) = '1' Or Left(pcCNP,1) = '2'
+			lcAn = '19'
+		Else
+			lcAn = '20'
+		Endif
+		lcData = Substr(pcCNP, 6, 2) + '.' + Substr(pcCNP, 4, 2) + '.' + ;
+			lcAn + Substr(pcCNP,2, 2)
+		If Empty(Evaluate("CTOD(lcData)"))
+			llOk = .F.
+		Endif
+	Endif
+	If llOk = .T.
+		If Val(Substr(pcCNP, 8, 2)) = 0
+			llOk = .F.
+		Endif
+	Endif
+	If llOk = .T.
+		If Val(Substr(pcCNP, 10, 3)) = 0
+			llOk = .F.
+		Endif
+	Endif
+	If llOk = .T.
+		Dimension laCoef(12)
+		laCoef(1) = 2
+		laCoef(2) = 7
+		laCoef(3) = 9
+		laCoef(4) = 1
+		laCoef(5) = 4
+		laCoef(6) = 6
+		laCoef(7) = 3
+		laCoef(8) = 5
+		laCoef(9) = 8
+		laCoef(10) = 2
+		laCoef(11) = 7
+		laCoef(12) = 9
+		lnControl = 0
+		For i = 1 To 12
+			lnControl = lnControl + Val(Substr(pcCNP, i, 1)) * laCoef(i)
+		Endfor
+		lnControl = lnControl - Int(lnControl / 11) * 11
+		If lnControl = 10
+			lnControl = 1
+		Endif
+		If Val(Substr(pcCNP, 13, 1)) # lnControl
+			llOk = .F.
+			lcMesaj_Eroare = 'Cifra de control gresita'
+		Endif
+	Endif
+	If llOk AND parnCheckangajatiCuCNP = 1
+		Select * From fp Where CNP = Val(pcCNP) Into Cursor cTemp_CNP
+		Select cTemp_CNP
+		If Reccount() > 0
+			Go Top
+			lcMesaj_Eroare = 'CNP-ul introdus exista deja - ' + ;
+				ALLTRIM(cTemp_CNP.nume) + ' ' + Alltrim(cTemp_CNP.Prenume) + ;
+				" (" + Alltrim(Str(cTemp_CNP.marca)) + ")"
+			lcMesaj_Eroare = ''
+			llOk = .T.
+		Endif
+		If Used('cTemp_CNP')
+			Use In cTemp_CNP
+		Endif
+	Endif
+	If llOk = .F.
+		If Empty(lcMesaj_Eroare)
+			lcMesaj_Eroare = 'CNP Gresit'
+		Endif
+	Endif
+	If Not Empty(lcAlias)
+		Select (lcAlias)
+	Endif
+	Return lcMesaj_Eroare
+
+Procedure Get_Functii_Anexe
+	Parameters parResultingAlias, parcAnexa, parcAnexa2, parcTipUnitate, parcLuna, parcFiltruSuplimentar, parOrdineDate, parnInsertRandFara, lnLungimeDenumireAnexa
+	Local llSuccess, lcFiltru
+
+	llSuccess = .T.
+	parResultingAlias = Iif(Vartype(parResultingAlias) = "C", Alltrim(parResultingAlias), "")
+	parResultingAlias = Iif(Empty(parResultingAlias), "crsFunctii_Anexe", parResultingAlias)
+	parcAnexa = Iif(Vartype(parcAnexa) = "C", Alltrim(parcAnexa), "")
+	parcAnexa2 = Iif(Vartype(parcAnexa2) = "C", Alltrim(parcAnexa2), "")
+	parcTipUnitate = Iif(Vartype(parcTipUnitate) = "C", Alltrim(parcTipUnitate), "")
+	parcLuna = Iif(Vartype(parcLuna) = "C", Alltrim(parcLuna), "")
+	parcFiltruSuplimentar = Iif(Vartype(parcFiltruSuplimentar) = "C", Alltrim(parcFiltruSuplimentar), "")
+	parcFiltruSuplimentar = Iif(Not Empty(parcFiltruSuplimentar) And Not Upper(Left(parcFiltruSuplimentar, 3)) == "AND", "And ", "") + parcFiltruSuplimentar
+	parcFiltruSuplimentar = Iif(Not Empty(parcFiltruSuplimentar), " ", "") + parcFiltruSuplimentar
+	parOrdineDate = Iif(Vartype(parOrdineDate) = "C", Alltrim(parOrdineDate), "")
+	parOrdineDate = Iif(Empty(parOrdineDate), "IdAnexa, TipUnituId, DenumireSc", parOrdineDate)
+	parnInsertRandFara = Iif(Vartype(parnInsertRandFara) = "N" And Inlist(parnInsertRandFara, 0, 1), parnInsertRandFara, 0)
+	lnLungimeDenumireAnexa = Iif(Vartype(lnLungimeDenumireAnexa) = "N" And Between(lnLungimeDenumireAnexa, 10, 200), lnLungimeDenumireAnexa, 150)
+	lcFiltru = "Where ((Not Deleted())"
+	If Not Empty(parcAnexa)
+		lcFiltru = lcFiltru + " And (((fa.Anexa Like '" + parcAnexa + "')"
+		If Not Empty(parcTipUnitate)
+			lnTipUnit = 0
+			Dimension laTipUnit[1]
+			lnTipUnit = Alines(laTipUnit, parcTipUnitate, 1, ",")
+			lcFiltru = lcFiltru + " And ((Empty(fa.TipUnit))"
+			For lnI = 1 To lnTipUnit
+				lcTipUnitate = laTipUnit[lnI]
+				lcTipUnitate = Iif(Vartype(lcTipUnitate) = "C", Alltrim(lcTipUnitate), "")
+				If Not Empty(lcTipUnitate)
+					lcFiltru = lcFiltru + " Or (fa.TipUnit Like '" + lcTipUnitate + "')"
+				Endif
+			Endfor
+			lcFiltru = lcFiltru + ")"
+		Endif
+		lcFiltru = lcFiltru + ")"
+		If Not Empty(parcAnexa2)
+			lcFiltru = lcFiltru + " Or (fa.Anexa Like '" + parcAnexa2 + "')"
+		Endif
+		lcFiltru = lcFiltru + ")"
+	Endif
+	If Not Empty(parcLuna)
+		lcFiltru = lcFiltru + " And (Between('" + parcLuna + "', Left(Dtos(fa.Data_Start), 6), Left(Dtos(fa.Data_End), 6)))"
+	Endif
+	lcFiltru = lcFiltru + parcFiltruSuplimentar
+	lcFiltru = lcFiltru + ")"
+	If llSuccess And Not Used("Functii_Anexe")
+		Set Database To Luna
+		Use Functii_Anexe In 0 Shared
+		If Not Used("Functii_Anexe")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Use In Select(parResultingAlias)
+		Select fa.iId, fa.IdAnexa, fa.denumire, Left(fa.denumire, 200) As DenumireSc, fa.Niv_Studii, ;
+			Left(Alltrim(Left(fa.denumire, lnLungimeDenumireAnexa)) + "  ; Niv. st. - " + Alltrim(fa.Niv_Studii) + "; Tip unit - " + Alltrim(fa.TipUnituId), lnLungimeDenumireAnexa + 50) As Denumire_Anexa, ;
+			fa.Gradatie_0, fa.Gradatie_1, fa.Gradatie_2, fa.Gradatie_3, fa.Gradatie_4, fa.Gradatie_5, ;
+			fa.Anexa, fa.TipUnit, fa.TipUnituId, Data_Start, Data_End, 2 As Ordine ;
+			From Functii_Anexe fa ;
+			&lcFiltru ;
+			Order By &parOrdineDate ;
+			Into Cursor (parResultingAlias) Readwrite
+		If Not Used(parResultingAlias)
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess And parnInsertRandFara = 1
+		Insert Into (parResultingAlias) (iId, IdAnexa, denumire, DenumireSc, Denumire_Anexa, Ordine) Values (0, 0, "Fara", "Fara", "Fara", 1)
+		Select * From (parResultingAlias) Order By Ordine Into Cursor (parResultingAlias) Readwrite
+		If Not Used(parResultingAlias)
+			llSuccess = .F.
+		Endif
+	Endif
+
+	Return llSuccess
+
+Procedure GetTipOreGarzi_M500
+	Parameters parCursorName
+	Local llSuccess
+
+	llSuccess = .T.
+	parCursorName = Iif(Vartype(parCursorName) = "C", Alltrim(parCursorName), "")
+	parCursorName = Iif(Empty(parCursorName), "crsTipOreGarda_M500", parCursorName)
+	If llSuccess
+		Use In Select(parCursorName)
+		Create Cursor (parCursorName) (cId c(25), Denumire c(150))
+		If Not Used(parCursorName)
+			llSuccess = .F.
+		Endif
+		If llSuccess
+			Select (parCursorName)
+			Insert Into (parCursorName) (cId, Denumire) Values ("Lucratoare", "Lucratoare")
+			Insert Into (parCursorName) (cId, Denumire) Values ("Nelucratoare", "Nelucratoare")
+			Go Top
+		Endif
+	Endif
+
+	If llSuccess And Not Used(parCursorName)
+		llSuccess = .F.
+	Endif
+	Return llSuccess
+
+Procedure SporAbreviere
+	Parameters parCursorName
+	Local llSuccess
+
+	llSuccess = .T.
+
+	parCursorName = Iif(Vartype(parCursorName) = "C", Alltrim(parCursorName), "")
+	parCursorName = Iif(Empty(parCursorName), "crsSporAbreviere", parCursorName)
+	If llSuccess
+		Use In Select(parCursorName)
+		Create Cursor (parCursorName) (cId c(25), Denumire c(150), Ordine I(4))
+		If Not Used(parCursorName)
+			llSuccess = .F.
+		Endif
+		If llSuccess
+			Select (parCursorName)
+			Insert Into (parCursorName) (cId, Denumire, Ordine) Values ("SpConditii", "Spor conditii", 10)
+			Insert Into (parCursorName) (cId, Denumire, Ordine) Values ("SpTure", "Spor ture", 20)
+			Insert Into (parCursorName) (cId, Denumire, Ordine) Values ("SpCFP", "Spor CFP", 30)
+			Insert Into (parCursorName) (cId, Denumire, Ordine) Values ("SpDoctorat", "Spor doctorat", 70)
+			Insert Into (parCursorName) (cId, Denumire, Ordine) Values ("Realizat", "Realizat", 90)
+			Go Top
+		Endif
+	Endif
+
+	If llSuccess And Not Used(parCursorName)
+		llSuccess = .F.
+	Endif
+	Return llSuccess
+
+Procedure SporModCalcul
+	Parameters parCursorName
+	Local llSuccess
+
+	llSuccess = .T.
+	parCursorName = Iif(Vartype(parCursorName) = "C", Alltrim(parCursorName), "")
+	parCursorName = Iif(Empty(parCursorName), "crsSporModCalcul", parCursorName)
+	If llSuccess
+		Use In Select(parCursorName)
+		Create Cursor (parCursorName) (cId c(25), Denumire c(150))
+		If Not Used(parCursorName)
+			llSuccess = .F.
+		Endif
+		If llSuccess
+			Select (parCursorName)
+			Insert Into (parCursorName) (cId, Denumire) Values ("Procent Salar", "Procent salar")
+			Insert Into (parCursorName) (cId, Denumire) Values ("Procent Garzi", "Procent garzi")
+			Insert Into (parCursorName) (cId, Denumire) Values ("Suma fixa", "Suma fixa")
+			Go Top
+		Endif
+	Endif
+
+	If llSuccess And Not Used(parCursorName)
+		llSuccess = .F.
+	Endif
+	Return llSuccess
+
+Procedure D112_Declaratie_InitialaRectificativa
+	Parameters parCursorName
+	Local llSuccess
+
+	llSuccess = .T.
+	parCursorName = Iif(Vartype(parCursorName) = "C", Alltrim(parCursorName), "")
+	parCursorName = Iif(Empty(parCursorName), "crsD112_InitialaRectificativa", parCursorName)
+	If llSuccess
+		Use In Select(parCursorName)
+		Create Cursor (parCursorName) (iId I(4), Denumire C(150), Ordine I(4))
+		If Not Used(parCursorName)
+			llSuccess = .F.
+		Endif
+		If llSuccess
+			Select (parCursorName)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (0, "Declaratie initiala", 10)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (1, "Declaratie rectificativa", 20)
+			Go Top
+		Endif
+	Endif
+
+	If llSuccess And Not Used(parCursorName)
+		llSuccess = .F.
+	Endif
+	Return llSuccess
+
+Procedure D112_TipDeclaratie
+	Parameters parCursorName
+	Local llSuccess
+
+	llSuccess = .T.
+	parCursorName = Iif(Vartype(parCursorName) = "C", Alltrim(parCursorName), "")
+	parCursorName = Iif(Empty(parCursorName), "crsD112_TipDeclaratie", parCursorName)
+	If llSuccess
+		Use In Select(parCursorName)
+		Create Cursor (parCursorName) (iId I(4), Denumire C(240), Ordine I(4))
+		If Not Used(parCursorName)
+			llSuccess = .F.
+		Endif
+		If llSuccess
+			Select (parCursorName)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (0, "Nu este cazul", 10)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (1, "Declaratie rectificativa", 20)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (2, "Declaratie Rectificativa ca urmare a acordarii unor drepturi banesti in baza unor hotarari judecatoresti definitive si irevocabile", 30)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (3, "Declaratie ca urmare unei inspectii fiscale", 40)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (4, "Declaratie depusa dupa anularea rezervei verificarii ulterioare conform Codului de procedura fiscala art 105 alin. 6 lit a", 50)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (5, "Declaratie depusa dupa anularea rezervei verificarii ulterioare conform Codului de procedura fiscala art 105 alin. 6 lit b", 60)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (7, "Declaratie depusa ca urmare a acordarii cumulat de sume potrivit art. 146 alin. (10) si (11), art 168 alin 10 si art 199 alin 8 din Codul fiscal", 70)
+			Insert Into (parCursorName) (iId, Denumire, Ordine) Values (8, "Declaratie depusa ca urmare a acordarii unor sume reprezentand salarii sau diferente de salarii/solde/pensii sau diferente de pensii stabilite prin lege, potrivit art din Codul fiscal", 80)
+			Go Top
+		Endif
+	Endif
+	If llSuccess And Not Used(parCursorName)
+		llSuccess = .F.
+	Endif
+	Return llSuccess
+
+Procedure GetEroare
+	Parameters pcTip
+	Local laError, lcResult, lnError, lnSuccess, llSuccess
+
+	Dimension laError[1]
+	If Vartype(pcTip) # "C"
+		pcTip = "Numar"
+	Endif
+
+	llSuccess = .T.
+	lnError = Aerror(laError)
+	lcResult = ""
+	Try
+		lnSuccess = laError[1]
+	Catch
+		llSuccess = .F.
+	Endtry
+	If llSuccess
+		If pcTip = "Mesaj"
+			lcResult = Alltrim(Transform(Nvl(laError[2], "")))
+			If Vartype(laError[3]) = "C" And Not Empty(laError[3])
+				lcResult = lcResult + Chr(13) + Alltrim(laError[3])
+			Endif
+		Else
+			lcResult = Alltrim(Transform(Nvl(laError[1], "")))
+		Endif
+	Else
+		lcResult = "Unknown"
+	Endif
+
+	Return lcResult
+
+Procedure LuniIntreDate
+	Parameters parDataInceput, parDataSfarsit
+
+	***		Procedura primeste ca parametru 2 date calendaristice si calculeaza
+	***		numarul de luni complete intre cele 2 date
+	Local llSuccess, lnNrLuni, lnI
+
+	llSuccess = .T.
+	Store 0 To lnNrLuni, lnI
+	If llSuccess And (Vartype(parDataInceput) # "D" Or Vartype(parDataSfarsit) # "D")
+		llSuccess = .F.
+	Endif
+	If llSuccess And (Empty(parDataInceput) Or Empty(parDataSfarsit))
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		Do While Gomonth(parDataInceput, lnI) <= parDataSfarsit
+			lnI = lnI + 1
+		Enddo
+		lnNrluni = MAX(lnI - 1, 0)
+	Endif
+
+	Return lnNrluni
+
+Procedure AniIntreDate
+	Parameters parDataInceput, parDataSfarsit
+
+	***		Procedura primeste ca parametru 2 date calendaristice si calculeaza
+	***		numarul de ani completi intre cele 2 date
+	Local llSuccess, lnNrAni, lnI
+
+	llSuccess = .T.
+	Store 0 To lnNrAni, lnI
+	If llSuccess And (Vartype(parDataInceput) # "D" Or Vartype(parDataSfarsit) # "D")
+		llSuccess = .F.
+	Endif
+	If llSuccess And (Empty(parDataInceput) Or Empty(parDataSfarsit))
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		Do While Gomonth(parDataInceput, lnI) <= parDataSfarsit
+			lnI = lnI + 12
+		Enddo
+		lnNrAni = Max(Round(lnI / 12, 0) - 1, 0)
+	Endif
+
+	Return lnNrAni
+
+Procedure GetCursor_TipRaportMunca
+	Parameters parCursorName, parnInsertNuECazul
+	Local llSuccess
+
+	llSuccess = .T.
+	parCursorName = Iif(Vartype(parCursorName) = "C", Alltrim(parCursorName), "")
+	parCursorName = Iif(Empty(parCursorName), "crsTipRaportMunca_L351", parCursorName)
+	parnInsertNuECazul = Iif(Vartype(parnInsertNuECazul) = "N" And Inlist(parnInsertNuECazul, 0, 1), parnInsertNuECazul, 1)
+	If llSuccess
+		Use In Select(parCursorName)
+		Create Cursor (parCursorName) (iId I(4), Tip_Rap I(4), Denumire C(240), Ordine I(4))
+		If Not Used(parCursorName)
+			llSuccess = .F.
+		Endif
+		If llSuccess
+			Select (parCursorName)
+			If parnInsertNuECazul = 1
+				Insert Into (parCursorName) (iId, Tip_Rap, Denumire, Ordine) Values (0, 0, "0 - nu este cazul", 00)
+			Endif
+			Insert Into (parCursorName) (iId, Tip_Rap, Denumire, Ordine) Values (1, 1, "1 - activ", 10)
+			Insert Into (parCursorName) (iId, Tip_Rap, Denumire, Ordine) Values (2, 2, "2 - suspendat pt. concediu fara plata", 20)
+			Insert Into (parCursorName) (iId, Tip_Rap, Denumire, Ordine) Values (3, 3, "3 - suspendat pt. concediu crestere copil", 30)
+			Insert Into (parCursorName) (iId, Tip_Rap, Denumire, Ordine) Values (4, 4, "4 - suspendat pentru detasare", 40)
+			Insert Into (parCursorName) (iId, Tip_Rap, Denumire, Ordine) Values (5, 5, "5 - suspendat alte motive", 50)
+			Insert Into (parCursorName) (iId, Tip_Rap, Denumire, Ordine) Values (6, 6, "6 - incetat", 60)
+			Go Top
+		Endif
+	Endif
+	If llSuccess And Not Used(parCursorName)
+		llSuccess = .F.
+	Endif
+	Return llSuccess
+
+Procedure GetCursor_ListaParametriLuna
+	Parameters parNumeCursorParametri
+	Local llSuccess, lcMesajErr
+	llSuccess = .T.
+
+	parNumeCursorParametri = Iif(Vartype(parNumeCursorParametri) = "C", Alltrim(parNumeCursorParametri), "")
+	parNumeCursorParametri = Iif(Empty(parNumeCursorParametri), "crsParametri_ConfigurareParametriLunari", parNumeCursorParametri)
+	Store "" To lcMesajErr
+	If llSuccess
+		Use In Select(parNumeCursorParametri)
+		Create Cursor (parNumeCursorParametri) (iId I(4) Autoinc, Denumire C(200), Valoare C(200), ValoareM M, cField C(50), Tip C(1), ;
+			Lungime I(4), NrZecimale I(4), nValoareM N(1), nTabelaId N(1))
+		If Not Used(parNumeCursorParametri)
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		***	nTabelaId = 1 - ParLun, 2 - ParametriLunari
+		Select (parNumeCursorParametri)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Medie ore luna", "", "", "MedieOreL", "N", 3, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("CO minim pe economie", "", "", "ZileCo", "N", 2, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Salariu minim pe economie", "", "", "SalMin", "N", 10, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Salariu minim pe economie pentru persoanele cu studii superioare", "", "", "SalariuMinimEconomie_StudiiSup", "N", 10, 0, 0, 2)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Castigul salarial mediu brut - Sal. mediu pe economie", "", "", "SalMed", "N", 10, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Procent maxim retineri", "", "", "ProcRet", "N", 3, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Spor noapte (procent)", "", "", "SporNoapte", "N", 3, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Spor sarbatoare (procent)", "", "", "SporSarb", "N", 3, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Spor ore suplimentare (procent)", "", "", "SpOreSup", "N", 3, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Spor functie suplimentara (procent)", "", "", "SporFuncS", "N", 3, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Procent avans", "", "", "ProcAvans", "N", 3, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Zile CM unitate", "", "", "ZileCmSoc", "N", 2, 0, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Ore lucrate / zi", "", "", "OreLucZi", "N", 2, 0, 0, 1)
+		If App_Dosare
+			Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+				("Salariu incadrare", "", "", "Salariu", "N", 10, 0, 0, 1)
+		Endif
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Somaj angajat (procent)", "", "", "SomajSal", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("CAS angajat (procent)", "", "", "PensSal", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("CASS angajat (procent)", "", "", "CassSal", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Contributie concedii si indemnizatii angajat (procent)", "", "", "Cci", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Somaj unitate (procent)", "", "", "SomCmSoc", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("CAS unitate grupa I (procent)", "", "", "CasSoc3", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("CAS unitate grupa II (procent)", "", "", "CasSoc2", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("CAS unitate grupa III (procent)", "", "", "CasSoc1", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("CASS unitate (procent)", "", "", "CassSoc", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Fond risc unitate (procent)", "", "", "Fr", "N", 7, 3, 0, 1)
+		If App_Dosare
+			Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+				("Taxe postale (procent)", "", "", "Tp", "N", 6, 2, 0, 1)
+			Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+				("Camera de munca (procent)", "", "", "CamMunca", "N", 6, 2, 0, 1)
+		Endif
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Persoane cu handicap unitate (procent)", "", "", "HandSoc", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Contributia asiguratorie de munca (procent)", "", "", "Pr_CamUnit", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("Fond garantare unitate (procent)", "", "", "FondRisc", "N", 6, 2, 0, 1)
+		Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+			("CAS angajat pentru CM (procent)", "", "", "Pr_Cm_Bass", "N", 7, 3, 0, 1)
+
+		If Not Used("ParametriLunari")
+			Use ParametriLunari In 0 Shared
+		Endif
+		Select ParametriLunari
+		Go Top
+		Scan For Not Alltrim(UniqueId) == "SalariuMinimEconomie_StudiiSup"
+			Scatter Name loRecno Memo
+			Insert Into (parNumeCursorParametri) (Denumire, Valoare, ValoareM, cField, Tip, Lungime, NrZecimale, nValoareM, nTabelaId) Values ;
+				(Alltrim(loRecno.Denumire), Alltrim(loRecno.Valoare), Alltrim(loRecno.ValoareM), Alltrim(loRecno.UniqueId), Alltrim(loRecno.Tip), ;
+				loRecno.Lungime, loRecno.NrZecimale, loRecno.nValoareM, 2)
+			Select ParametriLunari
+		Endscan
+
+		Select (parNumeCursorParametri)
+		Update (parNumeCursorParametri) Set Valoare = Left(ValoareM, 200) Where nValoareM = 1
+		Go Top
+	Endif
+
+	If Not llSuccess And Not Empty(lcMesajErr)
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return llSuccess
+
+Procedure SetData_CursorParametriLuna
+	Parameters parNumeCursorParametri
+	Local llSuccess, lcMesajErr, loRecno, lnRecno, lcComanda, lValoare, llOpenedParLun, llOpenedParametriLunari
+
+	Store .T. To llSuccess, llOpenedParLun, llOpenedParametriLunari
+	Store "" To lcMesajErr, lcComanda, lValoare
+	Store 0 To lnRecno
+	parNumeCursorParametri = Iif(Vartype(parNumeCursorParametri) = "C", Alltrim(parNumeCursorParametri), "")
+	parNumeCursorParametri = Iif(Empty(parNumeCursorParametri), "crsParametri_ConfigurareParametriLunari", parNumeCursorParametri)
+	If llSuccess And Not Used(parNumeCursorParametri)
+		llSuccess = .F.
+		lcMesajErr = "Tabela cu lista parametrilor <" + parNumeCursorParametri + "> nu poate fi accesata !!!"
+	Endif
+	If Not Used("ParLun")
+		llOpenedParLun = .F.
+		Try
+			Use ParLun In 0 Shared Again
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Nu am putut deschide fisierul cu parametri lunari <ParLun> !!!"
+		Endtry
+	Endif
+	If Not Used("ParametriLunari")
+		llOpenedParLun = .F.
+		Try
+			Use ParametriLunari In 0 Shared Again
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Nu am putut deschide fisierul cu parametri lunari <ParametriLunari> !!!"
+		Endtry
+	Endif
+	If llSuccess
+		Select (parNumeCursorParametri)
+		lnRecno = Recno()
+		Update (parNumeCursorParametri) Set Valoare = ""
+		Go Top
+		Scan For nTabelaId = 1		&&	Parlun
+			Scatter Name loRecno Memo
+			lcComanda = "lValoare = ParLun." + Alltrim(loRecno.cField)
+			Try
+				&lcComanda
+			Catch
+				lValoare = ""
+			Endtry
+			loRecno.Tip = Alltrim(loRecno.Tip)
+			Do Case
+				Case loRecno.Tip == "N"
+					loRecno.Valoare = Alltrim(Str(lValoare, loRecno.Lungime, loRecno.NrZecimale))
+				Case loRecno.Tip == "I"
+					loRecno.Valoare = Alltrim(Str(lValoare))
+				Case loRecno.Tip == "D"
+					loRecno.Valoare = Dtoc(lValoare)
+				Otherwise
+					loRecno.Valoare = Alltrim(Transform(lValoare))
+			Endcase
+			Select (parNumeCursorParametri)
+			Gather Fields Valoare Name loRecno
+		Endscan
+		Go Top
+		Scan For nTabelaId = 2		&&	ParametriLunari
+			Scatter Name loRecno
+			lValoare = ""
+			Select ParametriLunari
+			Go Top
+			Locate For Alltrim(UniqueId) == Alltrim(loRecno.cField)
+			If Found()
+				If loRecno.nValoareM = 1
+					loRecno.Valoare = Alltrim(ParametriLunari.ValoareM)
+				Else
+					loRecno.Valoare = Alltrim(ParametriLunari.Valoare)
+				Endif
+			Endif
+			Select (parNumeCursorParametri)
+			Gather Fields Valoare Name loRecno
+		Endscan
+		Go Top
+		If lnRecno <= Reccount()
+			Go Record lnRecno
+		Endif
+	Endif
+	If Not llOpenedParLun
+		Use In Select("ParLun")
+	Endif
+	If Not llOpenedParametriLunari
+		Use In Select("ParametriLunari")
+	Endif
+	If Not llSuccess And Not Empty(lcMesajErr)
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return llSuccess
+
+Procedure GetParametriLuna
+	Parameters parNumeCursorParametri
+	Local llSuccess, lcMesajErr
+
+	Store .T. To llSuccess
+	Store "" To lcMesajErr
+	parNumeCursorParametri = Iif(Vartype(parNumeCursorParametri) = "C", Alltrim(parNumeCursorParametri), "")
+	parNumeCursorParametri = Iif(Empty(parNumeCursorParametri), "crsParametri_ConfigurareParametriLunari", parNumeCursorParametri)
+	If llSuccess
+		llSuccess = llSuccess And GetCursor_ListaParametriLuna(parNumeCursorParametri)
+		llSuccess = llSuccess And SetData_CursorParametriLuna(parNumeCursorParametri)
+		If Not llSuccess
+			lcMesajErr = oApp.MesajEroare
+		Endif
+	Endif
+
+	If Not llSuccess And Not Empty(lcMesajErr)
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return llSuccess
+
+Procedure SetObjectParametriLuna
+	Local llSuccess, lcMesajErr, lcAliasExist, loParametriLuna, lcNumeCursorParametriLuna, loRecno, lcObjectName, lObjectValoare
+
+	Store .T. To llSuccess
+	Store "" To lcMesajErr, lcNumeCursorParametriLuna, lcAliasExist
+	loParametriLuna = Newobject("Empty")
+	lcAliasExist = Alias()
+	lcNumeCursorParametriLuna = "crsParametriLuna_SetObject"
+	If llSuccess
+		llSuccess = GetParametriLuna(lcNumeCursorParametriLuna)
+		If Not llSuccess
+			lcMesajErr = oApp.MesajEroare
+		Endif
+	Endif
+	If llSuccess
+		Select (lcNumeCursorParametriLuna)
+		Go Top
+		Scan For Not Empty(Alltrim(cField))
+			Scatter Name loRecno Memo
+			loRecno.Tip = Alltrim(loRecno.Tip)
+			lcObjectName = Alltrim(loRecno.cField)
+			lObjectValoare = Iif(loRecno.nvaloareM = 1, Alltrim(loRecno.ValoareM), Alltrim(loRecno.Valoare))
+			Do Case
+				Case Inlist(loRecno.Tip, "N", "I")
+					lObjectValoare = Round(Val(lObjectValoare), loRecno.NrZecimale)
+				Case loRecno.Tip == "D"
+					lObjectValoare = Ctod(loRecno.Valoare)
+				Otherwise
+					lObjectValoare = Alltrim(Transform(loRecno.Valoare))
+			Endcase
+			AddProperty(loParametriLuna, lcObjectName, lObjectValoare)
+			Select (lcNumeCursorParametriLuna)
+		Endscan
+		Removeproperty(oApp, "ParametriLuna")
+		AddProperty(oApp, "ParametriLuna", loParametriLuna)
+	Endif
+	Use In Select(lcNumeCursorParametriLuna)
+	If Not Empty(lcAliasExist) And Used(lcAliasExist)
+		Select (lcAliasExist)
+	Endif
+
+	If Not llSuccess And Not Empty(lcMesajErr)
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return llSuccess
+
+
+
+Procedure GetSalMinVechimeAngajat
+	Parameters parMarca
+	Local llSuccess, lcMesajErr, lcAliasFisPers, lnReturnValue, loAngajatCurent, lcAliasCurent
+	llSuccess = .T.
+
+	lnReturnValue = 0
+	parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+	lcAliasCurent = Alias()
+	If llSuccess And parMarca = 0
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid - marca angajat."
+	Endif
+	If llSuccess
+		Try
+			Use FisPers In 0 Shared Alias FisPers_GetSalMinVechimeAngajat Again
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Nu am putut deschide fisierul cu lista angajatilor."
+		Endtry
+	Endif
+	If llSuccess
+		Try
+			Use Functii In 0 Shared Alias Functii_GetSalMinVechimeAngajat Again
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu lista functiilor."
+		Endtry
+	Endif
+	If llSuccess
+		Select FisPers_GetSalMinVechimeAngajat
+		Set Order To Marca
+		Go Top
+		Seek parMarca
+		If Found()
+			Scatter Name loAngajatCurent
+		Else
+			llSuccess = .F.
+			lcMesajErr = "Eroare la identificarea angajatului in baza de date."
+		Endif
+	Endif
+	If llSuccess
+		If loAngajatCurent.Vech_Ani >= 1
+			Select Functii_GetSalMinVechimeAngajat
+			Set Order To Denumire
+			Go Top
+			Seek Alltrim(loAngajatCurent.FuncAng)
+			If Found() And Inlist(Functii_GetSalMinVechimeAngajat.NivStId_M5, 1, 2, 6)
+				lnReturnValue = 1
+			Endif
+		Endif
+	Endif
+	Use In Select("FisPers_GetSalMinVechimeAngajat")
+	Use In Select("Functii_GetSalMinVechimeAngajat")
+	If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+		Select (lcAliasCurent)
+	Endif
+
+	Return lnReturnValue
+
+Procedure GetListaTipuriCm
+	Parameters parResultingAliasName, parnIncludOricare, parOricareDenumire
+	Local llSuccess, lcMesajErr
+	llSuccess = .T.
+
+	Store "" To lcMesajErr
+	parResultingAliasName = Iif(Vartype(parResultingAliasName) = "C", Alltrim(parResultingAliasName), "")
+	parResultingAliasName = Iif(Empty(parResultingAliasName), "crsListaTipuriCm", parResultingAliasName)
+	parnIncludOricare = Iif(Vartype(parnIncludOricare) = "N" And Inlist(parnIncludOricare, 0, 1), parnIncludOricare, 0)
+	parOricareDenumire = Iif(Vartype(parOricareDenumire) = "C", Alltrim(parOricareDenumire), "")
+	parOricareDenumire = Iif(Empty(parOricareDenumire), "Oricare", parOricareDenumire)
+	If llSuccess
+		Use In Select("parResultingAliasName")
+		Try
+			Create Cursor (parResultingAliasName) (iId I(4) AutoInc, UniqueId C(75), Denumire C(150), GrupaUniqueId C(100), DenumireGrupa C(150), Ordine I(4))
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la crearea listei cu tipurile de concedii medicale !!!"
+		Endtry
+	Endif
+	If llSuccess
+		Select (parResultingAliasName)
+		If parnIncludOricare = 1
+			Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId) Values ("", parOricareDenumire, "")
+		Endif
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("IncapacitateTemporaraMunca", "Incapacitate temporara de munca", "IncapacitateTemporaraMunca", "Incapacitate temporara de munca")
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("IncapacitateTemporaraMunca_BoalaInfectoContagioasa", "Incapacitate temporara de munca - boli infectocontagioase", "IncapacitateTemporaraMunca", "Incapacitate temporara de munca")
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("IncapacitateTemporaraMunca_BoalaInfectoContagioasaIzolare", "Incapacitate temporara de munca - boli infectocontagioase cu izolare", "IncapacitateTemporaraMunca", "Incapacitate temporara de munca")
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("IncapacitateTemporaraMunca_Urgenta", "Incapacitate temporara de munca - urgenta medico-chirurgicala", "IncapacitateTemporaraMunca", "Incapacitate temporara de munca")
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("PrevenireImbolnavire", "Prevenire imbolnavire", "PrevenireImbolnavire", "Prevenire imbolnavire")
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("PrevenireImbolnavire_Carantina", "Prevenire imbolnavire - carantina", "PrevenireImbolnavire", "Prevenire imbolnavire")
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("SarcinaLauzie", "Sarcina si lauzie", "SarcinaLauzie", "Sarcina si lauzie")
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("IngrijireCopilBolnav", "Ingrijire copil bolnav", "IngrijireCopilBolnav", "Ingrijire copil bolnav")
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("RiscMaternal", "Risc maternal", "RiscMaternal", "Risc maternal")
+		Insert Into (parResultingAliasName) (UniqueId, Denumire, GrupaUniqueId, DenumireGrupa) Values ("AccidentMunca", "Accident de munca", "AccidentMunca", "Accident de munca")
+		Update (parResultingAliasName) Set Ordine = Recno() * 10
+		Go Top
+	Endif
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return llSuccess
+
+Procedure ProperSir
+	Parameters parSirDeFormatat, parFormatezCaSiCale
+	Local llSuccess, lcSirFormatat, lcCaracter, llMajuscula
+	llSuccess = .T.
+
+	parSirDeFormatat = Iif(Vartype(parSirDeFormatat) = "C", Alltrim(parSirDeFormatat), "")
+	parFormatezCaSiCale = Iif(Vartype(parFormatezCaSiCale) = "N" And Inlist(parFormatezCaSiCale, 0, 1), parFormatezCaSiCale, 1)
+	Store "" To lcSirFormatat, lcCaracter
+	Store .T. To llMajuscula
+	If llSuccess
+		If parFormatezCaSiCale = 1
+			For lnI = 1 To Len(parSirDeFormatat)
+				lcCaracter = Substr(parSirDeFormatat, lnI, 1)
+				If llMajuscula
+					lcCaracter = Upper(lcCaracter)
+				Else
+					lcCaracter = Lower(lcCaracter)
+				Endif
+				lcSirFormatat = lcSirFormatat + lcCaracter
+				If Inlist(lcCaracter, "_", "/", "\", " ")
+					llMajuscula = .T.
+				Else
+					llMajuscula = .F.
+				Endif
+			Endfor
+		Else
+			If Not Empty(parSirDeFormatat)
+				lcSirFormatat = Upper(Left(parSirDeFormatat, 1)) + Lower(Right(parSirDeFormatat, Len(parSirDeFormatat) - 1))
+			Endif
+		Endif
+	Endif
+
+	Return lcSirFormatat
+
+Procedure SetNumarZileCalendaristiceLucrate
+	Parameters parMarca, parnAfisezMesajEroare
+	Local llSuccess, lcMesajErr, loFisiereDeschise, lcAlias, lnFpRecno, lcFiltru, lnZileCalendaristiceLuna, lcLuna, lnNumar, lnZiSaptamana
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcAlias, lcFiltru
+	Store .T. To llFisPersDeschis
+	Store 0 To lnFpRecno
+	loFisiereDeschise = Newobject("Empty")
+	AddProperty(loFisiereDeschise, "FisPers", .T.)
+	AddProperty(loFisiereDeschise, "ConcAng", .T.)
+	AddProperty(loFisiereDeschise, "Concedii", .T.)
+	AddProperty(loFisiereDeschise, "ConcediiTip", .T.)
+	lcLuna = Left(Dtos(dDataInceput), 6)
+
+	parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+	parMarca = Max(parMarca, 0)
+	parnAfisezMesajEroare = Iif(Vartype(parnAfisezMesajEroare) = "N" And Inlist(parnAfisezMesajEroare, 0, 1), parnAfisezMesajEroare, 0)
+	lcAlias = Alias()
+	lnZileCalendaristiceLuna = ZileCalendaristicePerioada(dDataInceput, dDataSfarsit)
+	If Not Used("FisPers")
+		loFisiereDeschise.FisPers = .F.
+		Try
+			Use FisPers In 0 Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu angajatii (FisPers) !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If Not Used("ConcAng")
+		loFisiereDeschise.ConcAng = .F.
+		Try
+			Use ConcAng In 0 Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu lista concediilor angajatilor (ConcAng) !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If Not Used("Concedii")
+		loFisiereDeschise.Concedii = .F.
+		Try
+			Use Concedii In 0 Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu catalogul concediilor (Concedii) !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If Not Used("Concedii_Tip")
+		loFisiereDeschise.ConcediiTip = .F.
+		Try
+			Use Concedii_Tip In 0 Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu tipurile concediilor (ConcediiTip) !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If llSuccess
+		Use In Select("crsZileLucrateAngajati")
+		Select * From ZileCalendaristiceLucrate Where .F. Into Cursor crsZileLucrateAngajati Readwrite
+		If Not Used("crsZileLucrateAngajati")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Use In Select("crsSuspAng")
+		Select ca.Id_Pozitie, lcLuna As Luna, ca.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, ;
+				ca.Id As ConcediuId, Nvl(co.Denumire, Space(150)) As NumeConcediu, Nvl(tc.Denumire, Space(100)) As TipConcediu, ;
+				Nvl(tc.Tip, Space(100)) As TipConcediuUniqueId, ca.De_La, ca.Pana_La, ca.De_La As DataInceput, ca.Pana_La As DataSfarsit, ;
+				000 As NrZileCal, fp.Activ ;
+			From ConcAng ca ;
+				Left Join FisPers fp On ca.Marca = fp.Marca ;
+				Left Join Concedii co On ca.Id = co.Id ;
+				Left Join Concedii_Tip tc On co.Tip = tc.iId ;
+			Where Between(Left(Dtos(dDataInceput), 6), Left(Dtos(ca.De_La), 6), Left(Dtos(ca.Pana_La), 6)) And Nvl(fp.Activ, .F.) And ;
+				Alltrim(Nvl(tc.Tip, "~~~")) == "FaraPlata" ;
+			Order By ca.Marca ;
+			Into Cursor crsSuspAng Readwrite
+		If Not Used("crsSuspAng")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select crsSuspAng
+		Update crsSuspAng Set DataInceput = Max(dDataInceput, DataInceput), DataSfarsit = Min(dDataSfarsit, DataSfarsit)
+		Go Top
+		Scan For DataSfarsit < dDataSfarsit
+			Scatter Name loRecno
+			lnZiSaptamana = Dow(loRecno.DataSfarsit, 2)
+			If Inlist(lnZiSaptamana, 5, 6)
+				loRecno.DataSfarsit = Min(loRecno.DataSfarsit + (7 - lnZiSaptamana), dDataSfarsit)
+			Endif
+			Gather Fields DataSfarsit Name loRecno
+		Endscan
+		Go Top
+		Update crsSuspAng Set NrZileCal = ZileCalendaristicePerioada(DataInceput, DataSfarsit)
+		Go Top
+	Endif
+	If llSuccess
+		lcFiltru = ""
+		If parMarca # 0
+			lcFiltru = lcFiltru + Iif(Empty(lcFiltru), "Where ", " And ") + "(Marca = " + Alltrim(Str(parMarca)) + ")"
+		Endif
+		Select ZileCalendaristiceLucrate
+		Update ZileCalendaristiceLucrate Set Luna = "" &lcFiltru
+		Set Order To Marca
+		Select FisPers
+		lnFpRecno = Recno("FisPers")
+		lcFiltru = "((Activ)"
+		If parMarca # 0
+			lcFiltru = lcFiltru + " And (Marca = " + Alltrim(Str(parMarca)) + ")"
+		Endif
+		lcFiltru = lcFiltru + ")"
+		Go Top
+		Scan For &lcFiltru
+			Scatter Name loRecno
+			Select crsZileLucrateAngajati
+			Scatter Name loZileAng Blank
+			Removeproperty(loZileAng, "iId")
+			loZileAng.Marca = loRecno.Marca
+			loZileAng.Luna = lcLuna
+			loZileAng.ZileLuna = lnZileCalendaristiceLuna
+			loZileAng.Norma = 1
+			If Alltrim(loRecno.TipContractM) == "GARZI" Or !loRecno.Sal_8_Ore
+				loZileAng.Norma = 0.5
+			Endif
+			loZileAng.ZileLucrat = 0
+			loZileAng.ZileNeAng = 0
+			loZileAng.ZileSusp = 0
+			ldDataAngajare = loRecno.DataContractM
+			ldDataAngajare = Iif(Empty(ldDataAngajare), dDataInceput, ldDataAngajare)
+			ldDataAngajare = Max(ldDataAngajare, dDataInceput)
+			ldDataPlecare = loRecno.DataIncetare
+			ldDataPlecare = Iif(Empty(ldDataPlecare), dDataSfarsit, ldDataPlecare)
+			ldDataPlecare = Min(ldDataPlecare, dDataSfarsit)
+			loZileAng.DataIncep = ldDataAngajare
+			loZileAng.DataTermin = ldDataPlecare
+			If ldDataAngajare > dDataInceput
+				lnNumar = ZileCalendaristicePerioada(dDataInceput, ldDataAngajare)
+				loZileAng.ZileNeAng = loZileAng.ZileNeAng + lnNumar
+			Endif
+			If ldDataPlecare < dDataSfarsit
+				lnNumar = ZileCalendaristicePerioada(ldDataPlecare, dDataSfarsit)
+				loZileAng.ZileNeAng = loZileAng.ZileNeAng + lnNumar
+			Endif
+			lnNumar = 0
+			Select crsSuspAng
+			Sum NrZileCal To lnNumar For Marca = loRecno.Marca
+			loZileAng.ZileSusp = lnNumar
+			loZileAng.ZileLucrat = loZileAng.ZileLuna - loZileAng.ZileNeAng - loZileAng.ZileSusp
+			Select crsZileLucrateAngajati
+			Append Blank
+			Gather Name loZileAng
+			Select ZileCalendaristiceLucrate
+			Go Top
+			Seek loZileAng.Marca
+			If Not Found()
+				Append Blank
+			Endif
+			Gather Name loZileAng
+			Select FisPers
+		Endscan
+		Select ZileCalendaristiceLucrate
+		Delete From ZileCalendaristiceLucrate Where Empty(Alltrim(Luna))
+		Go Top
+	Endif
+	Use In Select("crsSuspAng")
+	Use In Select("crsZileLucrateAngajati")
+	If Not loFisiereDeschise.FisPers
+		Use In Select("FisPers")
+	Endif
+	If Not loFisiereDeschise.ConcAng
+		Use In Select("ConcAng")
+	Endif
+	If Not loFisiereDeschise.Concedii
+		Use In Select("Concedii")
+	Endif
+	If Not loFisiereDeschise.ConcediiTip
+		Use In Select("Concedii_Tip")
+	Endif
+	
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+		If parnAfisezMesajEroare = 1
+			Messagebox(lcMesajErr, 48, _Screen.Caption)
+		Endif
+	Endif
+	
+	Return llSuccess
+
+Procedure GetListaFromString
+	Parameters parNumeCursorRezultat, parLista, parSeparatorLista, parDataSession, parnAfisezMesajEroareExport
+	Local llSuccess, lcMesajErr, lcAlias, laElements, lnElements, lcElement, lnCurrentDataSession
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcElement
+	Store 0 To lnElements
+	Dimension laElements[1]
+	parNumeCursorRezultat = Iif(Vartype(parNumeCursorRezultat) = "C", Alltrim(parNumeCursorRezultat), "")
+	parNumeCursorRezultat = Iif(Empty(parNumeCursorRezultat), "crsCursorLista", parNumeCursorRezultat)
+	parLista = Iif(Vartype(parLista) = "C", Alltrim(parLista), "")
+	parSeparatorLista = Iif(Vartype(parSeparatorLista) = "C", parSeparatorLista, ",")
+	lnCurrentDataSession = Iif(Vartype(lnCurrentDataSession) = "N", lnCurrentDataSession, Set("Datasession"))
+	parnAfisezMesajEroareExport = Iif(Vartype(parnAfisezMesajEroareExport) = "N" And Inlist(parnAfisezMesajEroareExport, 0, 1), parnAfisezMesajEroareExport, 0)
+
+	lcAlias = Alias()
+	lnCurrentDataSession = Set("Datasession")
+	Try
+		Set DataSession To parDataSession
+	Catch
+	Endtry
+	If llSuccess
+		Use In Select("parNumeCursorRezultat")
+		Try
+			Create Cursor (parNumeCursorRezultat) (iId I(4) Autoinc, Denumire C(240))
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la initializarea tabelului pentru datele rezultate !!!" + Chr(13) + Chr(13) + App.Proceduri.GetEroare("Mesaj")
+		Endtry
+		If llSuccess And Not Used(parNumeCursorRezultat)
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		lnElements = Alines(laElements, parLista, 1, parSeparatorLista)
+		For lnI = 1 To lnElements
+			lcElement = Alltrim(Transform(Nvl(laElements[lnI], "")))
+			If Not Empty(lcElement)
+				Insert Into (parNumeCursorRezultat) (Denumire) Values (lcElement)
+			Endif
+		Endfor
+	Endif
+	Try
+		Set DataSession To lnCurrentDataSession
+	Catch
+	Endtry
+	If Not Empty(lcAlias) And Used(lcAlias)
+		Select (lcAlias)
+	Endif
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+		If parnAfisezMesajEroareExport = 1 And Not Empty(lcMesajErr)
+			Messagebox(lcMesajErr, 48, _Screen.Caption)
+		Endif
+	Endif
+
+	Return llSuccess
+
+Procedure ExportDbfToXls
+	Parameters parAlias, parNumeFisierXls, parnAfisezMesajEroareExport, parnAfisezMesajConfirmareExport
+	Local llSuccess, lcMesajErr, lcAliasCurent, lcAlias, lcCaleExport, lcComanda
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcAliasCurent, lcAlias, lcCaleExport, lcComanda
+	lcAliasCurent = Alias()
+
+	parAlias = Iif(Vartype(parAlias) = "C", Alltrim(parAlias), "")
+	parNumeFisierXls = Iif(Vartype(parNumeFisierXls) = "C", Alltrim(parNumeFisierXls), "")
+	parnAfisezMesajEroareExport = Iif(Vartype(parnAfisezMesajEroareExport) = "N" And Inlist(parnAfisezMesajEroareExport, 0, 1), parnAfisezMesajEroareExport, 0)
+	parnAfisezMesajConfirmareExport = IIF(VARTYPE(parnAfisezMesajConfirmareExport) = "N" and INLIST(parnAfisezMesajConfirmareExport, 0, 1), parnAfisezMesajConfirmareExport, 0)
+	lcCaleExport = Get_Setare_Id(135)
+	lcCaleExport = Addbs(Fullpath(Addbs(Alltrim(Iif(Vartype(lcCaleExport) = "C", lcCaleExport, "C:\")))))
+	If llSuccess And Not Directory(lcCaleExport)
+		llSuccess = .F.
+		lcMesajErr = "Directorul specificat pentru exportul datelor nu poate fi accesat !!!" + Chr(13) + lcCaleExport
+	Endif
+	If llSuccess And Not Used(parAlias)
+		llSuccess = .F.
+		lcMesajErr = "Fisierul specficat pentru exportul datelor nu poate fi accesat (" + parAlias + ") !!!"
+	Endif
+	If llSuccess
+		lcComanda = "Copy To " + lcCaleExport + parNumeFisierXls + " Type Xls"
+		Select (parAlias)
+		Try
+			&lcComanda
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la generarea fisierului xls !!!" + Chr(13) + Chr(13) + ;
+				"Eroarea returnata este" + Chr(13) + GetEroare("Mesaj")
+		EndTry
+		If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+			Select (lcAliasCurent)
+		Endif
+	Endif
+
+	If llSuccess
+		If parnAfisezMesajConfirmareExport = 1
+			lcMesajErr = "Exportul a fost efectuat cu success." + Chr(13) + Chr(13) + ProperSir(lcCaleExport, 1) + parNumeFisierXls + ".xls"
+			Messagebox(lcMesajErr, 48, _Screen.Caption)
+		Endif
+	Else
+		oApp.MesajEroare = lcMesajErr
+		If parnAfisezMesajEroareExport = 1
+			Messagebox(lcMesajErr, 48, _Screen.Caption)
+		Endif
+	Endif
+
+	Return llSuccess
+
+Procedure GetListaTipPersonal_Oug63_2023
+	Parameters parAliasResult, parIncludFara, parIncludCfFunctie, parIncludToate, parIncludToate_Denumire
+	Local llSuccess, lcMesajErr
+	llSuccess = .T.
+
+	Store "" To lcMesajErr
+	parAliasResult = Iif(Vartype(parAliasResult) = "C", Alltrim(parAliasResult), "")
+	parAliasResult = Iif(Empty(parAliasResult), "crsTipuriAngajati_Oug63_2023", parAliasResult)
+	parIncludFara = IIF(VARTYPE(parIncludFara) = "N" And INLIST(parIncludFara, 0, 1), parIncludFara, 1)
+	parIncludCfFunctie = Iif(Vartype(parIncludCfFunctie) = "N" And Inlist(parIncludCfFunctie, 0, 1), parIncludCfFunctie, 0)
+	parIncludToate = Iif(Vartype(parIncludToate) = "N" And Inlist(parIncludToate, 0, 1), parIncludToate, 0)
+	parIncludToate_Denumire = Iif(Vartype(parIncludToate_Denumire) = "C", Alltrim(parIncludToate_Denumire), "")
+	parIncludToate_Denumire = Iif(Empty(parIncludToate_Denumire), "Oricare tip de personal", parIncludToate_Denumire)
+
+	If llSuccess
+		Use In Select(parAliasResult)
+		Try
+			Create Cursor (parAliasResult) (UniqueId C(100), Denumire C(200), Ordine I(4))
+		Catch
+			llSuccess = .F.
+			lcMesajErr = GetEroare("Mesaj")
+		Endtry
+	Endif
+	If llSuccess And Not Used(parAliasResult)
+		llSuccess = .F.
+		lcMesajErr = "Fisierul a fost creat, dar nu poate fi accesat !!!"
+	Endif
+	If llSuccess
+		Select (parAliasResult)
+		If parIncludFara = 1
+			Insert Into (parAliasResult) (UniqueId, Denumire, Ordine) Values ("", "Nu este cazul", 10)
+		Endif
+		If parIncludToate = 1
+			Insert Into (parAliasResult) (UniqueId, Denumire, Ordine) Values ("Toate", parIncludToate_Denumire, 20)
+		Endif
+		If parIncludCfFunctie = 1
+			Insert Into (parAliasResult) (UniqueId, Denumire, Ordine) Values ("ConformFunctie", "Conform definire pe functie", 30)
+		Endif
+		Insert Into (parAliasResult) (UniqueId, Denumire, Ordine) Values ("PersonalSpecialitateMedical_MediciPrimariSpecialisti", "Personal specialitate medico-sanitar sau auxiliar-sanitar - Medicii specialisti si primari", 110)
+		Insert Into (parAliasResult) (UniqueId, Denumire, Ordine) Values ("PersonalSpecialitateMedical_MediciRezidenti", "Personal specialitate medico-sanitar sau auxiliar-sanitar - Medicii rezidenti", 120)
+		Insert Into (parAliasResult) (UniqueId, Denumire, Ordine) Values ("PersonalSpecialitateMedical_BiologiChimistiBiochimisti", "Personal specialitate medico-sanitar sau auxiliar-sanitar - Biologi, chimisti si biochimisti", 130)
+		Insert Into (parAliasResult) (UniqueId, Denumire, Ordine) Values ("PersonalSpecialitateMedical_AsistentiTehnicieni", "Personal specialitate medico-sanitar sau auxiliar-sanitar - Asistenti medicali, tehnicieni, moase, surori medicale", 140)
+		Insert Into (parAliasResult) (UniqueId, Denumire, Ordine) Values ("PersonalSpecialitateMedical_Altul", "Personal specialitate medico-sanitar sau auxiliar-sanitar - Alte categorii personal", 150)
+		Go Top
+	Endif
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+	Endif
+	
+	Return llSuccess
+
+Procedure GetD112_ValoareSm
+	Parameters parLunaRaportare, parValoarePentruSumaLimita, parTipAsigurat_A1
+	Local llSuccess, lcMesajErr, lnSm
+	llSuccess = .T.
+
+	Store "" To lcMesajErr
+	Store 0 To lnSm
+	parLunaRaportare = Iif(Vartype(parLunaRaportare) = "C", Alltrim(parLunaRaportare), "")
+	parLunaRaportare = Iif(Len(parLunaRaportare) = 6, parLunaRaportare, "")
+	parLunaRaportare = Iif(Empty(parLunaRaportare), Left(Dtos(dDataInceput), 6), parLunaRaportare)
+	parValoarePentruSumaLimita = Iif(Vartype(parValoarePentruSumaLimita) = "C", parValoarePentruSumaLimita, "")
+	parValoarePentruSumaLimita = Iif(Inlist(Lower(parValoarePentruSumaLimita), "cas", "cass"), parValoarePentruSumaLimita, "")
+	parTipAsigurat_A1 = Iif(Vartype(parTipAsigurat_A1) = "N", parTipAsigurat_A1, 0)
+	Do Case
+		Case Inlist(Lower(parValoarePentruSumaLimita), "cas", "cass")
+			Do Case
+				Case parLunaRaportare < "202310" Or parTipAsigurat_A1 = 48
+					lnSm = 2800
+				Case parLunaRaportare >= "202310"
+					lnSm = 3100
+			Endcase
+	Endcase
+
+	Return lnSm
+
+Procedure GetD112_SalMin
+	Parameters parLunaRaportare, parTipAsigurat_A1
+	Local llSuccess, lcMesajErr, lnSalMin
+	llSuccess = .T.
+
+	Store "" To lcMesajErr
+	Store 0 To lnSalMin
+	parLunaRaportare = Iif(Vartype(parLunaRaportare) = "C", Alltrim(parLunaRaportare), "")
+	parLunaRaportare = Iif(Len(parLunaRaportare) = 6, parLunaRaportare, "")
+	parLunaRaportare = Iif(Empty(parLunaRaportare), Left(Dtos(dDataInceput), 6), parLunaRaportare)
+	parTipAsigurat_A1 = Iif(Vartype(parTipAsigurat_A1) = "N", parTipAsigurat_A1, 0)
+	Do Case
+		Case parLunaRaportare < "202310" Or parTipAsigurat_A1 = 53
+			lnSalMin = 3000
+		Case parLunaRaportare >= "202310"
+			lnSalMin = 3300
+	Endcase
+
+	Return lnSalMin
+
+Procedure GetD112_SumaLimita
+	Parameters parLunaRaportare, parValoarePentruSumaLimita, parTipAsigurat_A1, parZileLucrate_A8
+	Local llSuccess, lcMesajErr, lnSm, lnPt
+	llSuccess = .T.
+
+	Store "" To lcMesajErr
+	Store 0 To lnSm, lnPt
+	parLunaRaportare = Iif(Vartype(parLunaRaportare) = "C", Alltrim(parLunaRaportare), "")
+	parLunaRaportare = Iif(Len(parLunaRaportare) = 6, parLunaRaportare, "")
+	parLunaRaportare = Iif(Empty(parLunaRaportare), Left(Dtos(dDataInceput), 6), parLunaRaportare)
+	parValoarePentruSumaLimita = Iif(Vartype(parValoarePentruSumaLimita) = "C", parValoarePentruSumaLimita, "")
+	parValoarePentruSumaLimita = Iif(Inlist(Lower(parValoarePentruSumaLimita), "cas", "cass"), parValoarePentruSumaLimita, "")
+	parTipAsigurat_A1 = Iif(Vartype(parTipAsigurat_A1) = "N", parTipAsigurat_A1, 0)
+	parZileLucrate_A8 = Iif(Vartype(parZileLucrate_A8) = "N", parZileLucrate_A8, 0)
+	lnSm = GetD112_ValoareSm(parLunaRaportare, parValoarePentruSumaLimita, parTipAsigurat_A1)
+	lnLuna = Int(Val(Alltrim(Right(parLunaRaportare, 2))))
+	lnAnul = Int(Val(Alltrim(Left(parLunaRaportare, 4))))
+	If Not Between(lnLuna, 1, 12)
+		lnLuna = Month(dDataInceput)
+		lnAnul = Year(dDataInceput)
+	Endif
+	Try
+		ldDataLunaRaportare = Date(lnAnul, lnLuna, 1)
+	Catch
+		ldDataLunaRaportare = dDataInceput
+	Endtry
+	lnZileLucratoareLuna = ZileLuc1(ldDataLunaRaportare)
+	lnPt = Round(lnSm * parZileLucrate_A8 / lnZileLucratoareLuna, 0)
+
+	Return lnPt
+
+Procedure GetDataCmInitial
+	Parameters parSerieCm, parNumarCm
+	Local llSuccess, lcMesajErr, ldDataCmInitial, llDeschisCma, lcAliasCurent, lcAliasCheck
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcAliasCurent, lcAliasCheck
+	Store {} To ldDataCmInitial
+	Store .T. To llDeschisCma
+	parSerieCm = Iif(Vartype(parSerieCm) = "C", Alltrim(parSerieCm), "")
+	parNumarCm = Iif(Vartype(parNumarCm) = "C", Alltrim(parNumarCm), "")
+	lcAliasCurent = Alias()
+	lcAliasCheck = "crsConcMAng_GetDataCmInitialFromSerieDataCmCurent"
+
+	If llSuccess And (Empty(parNumarCm) Or Empty(parNumarCm))
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		If Not Used("ConcMAng")
+			Try
+				Use ConcMAng In 0 Shared
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "A aparut o eroare la deschiderea fisierului <ConcMAng.dbf> !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+			Endtry
+			If llSuccess And Not Used("ConcMAng")
+				llSuccess = .F.
+				lcMesajErr = "Fisierul <ConcMAng> a fost deschis, dar nu poate fi acesat !!!"
+			Endif
+			llDeschisCma = .F.
+		Endif
+	Endif
+	If llSuccess
+		Use In Select(lcAliasCheck)
+		Try
+			Select Top 1 * From ConcMAng Where Alltrim(Seria) == parSerieCm And Alltrim(Numar) == parNumarCm Order By Id_Cma Desc Into Cursor (lcAliasCheck)
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "A aparut o eroare la preluarea din baza de date a concediului medical initial !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		EndTry
+		If llSuccess And Not Used(lcAliasCheck)
+			llSuccess = .F.
+			lcMesajErr = "Informatiile concediului medical initial au fost preluate din baza de date, dar nu pot fi accesate !!!"
+		Endif
+		If llSuccess And Reccount(lcAliasCheck) = 0
+			llSuccess = .F.
+			lcMesajErr = "Concediul medical cu seria si numarul solicitate nu au fost regasite in baza de date !!!"
+		Endif
+		If llSuccess
+			Select (lcAliasCheck)
+			ldDataCmInitial = Evaluate(lcAliasCheck + ".DataCertif")
+			ldDataCmInitial = Iif(Vartype(ldDataCmInitial) = "D", ldDataCmInitial, {})
+		Endif
+		Use In Select(lcAliasCheck)
+	Endif
+	If Not llDeschisCma
+		Use In Select("ConcMAng")
+	Endif
+	If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+		Select (lcAliasCurent)
+	Endif
+	If Not llSuccess
+		ldDataCmInitial = .Null.
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return ldDataCmInitial
+
+Procedure GetZileLucrateAngajatPerioada
+	Parameters parMarca, parDataStart, parDataEnd, parnCalculezZileLucratoare
+	Local lSuccess, lcMesajErr, lnNrZile, ldDataAngajare, ldDataPlecare, lnZilePerioada, lnI, ldDataSeek, lnZiLucratoare, lnZiLucrata, lnNumar
+	Local lcAliasCurent, lcAliasFisPers, lcAliasConcMed, lcAliasConcedii, lcAliasZileNelucrate
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcAliasCurent, lcAliasFisPers, lcAliasConcMed, lcAliasConcedii, lcAliasZileNelucrate
+	Store 0 To lnNrZile, lnZilePerioada, lnI, lnZiLucratoare, lnZiLucrata, lnNumar
+	Store {} To ldDataAngajare, ldDataPlecare, ldDataSeek
+	parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+	parDataStart = Iif(Vartype(parDataStart) = "D", parDataStart, {})
+	parDataStart = Iif(Empty(parDataStart), dDataInceput, parDataStart)
+	parDataEnd = Iif(Vartype(parDataEnd) = "D", parDataEnd, {})
+	parDataEnd = Iif(Empty(parDataEnd), dDataSfarsit, parDataEnd)
+	parnCalculezZileLucratoare = Iif(Vartype(parnCalculezZileLucratoare) = "N" And Inlist(parnCalculezZileLucratoare, 0, 1), parnCalculezZileLucratoare, 1)
+	lcAliasCurent = Alias()
+	lcAliasFisPers = "FisPers_GetZileLucrateAngajatPerioada"
+	lcAliasConcMed = "ConcMed_GetZileLucrateAngajatPerioada"
+	lcAliasConcedii = "Concedii_GetZileLucrateAngajatPerioada"
+	If llSuccess And parMarca = 0
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (marca angajat) !!!"
+	Endif
+	If llSuccess
+		Use In Select(lcAliasFisPers)
+		Use In Select(lcAliasConcMed)
+		Use In Select(lcAliasConcedii)
+		Try
+			Use FisPers In 0 Shared Alias (lcAliasFisPers) Again
+			Use ConcMAng In 0 Shared Alias (lcAliasConcMed) Again
+			Use ConcAng In 0 Shared Alias (lcAliasConcedii) Again
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Cel putin un fisier necesar prelucrarii datelor nu a putut fi deschis !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If llSuccess
+		Select (lcAliasFisPers)
+		Go Top
+		Locate For Marca = parMarca
+		If Found()
+			ldDataAngajare = Nvl(Evaluate(lcAliasFisPers + ".DataContractM"), {})
+			ldDataAngajare = Iif(Vartype(ldDataAngajare) = "D", ldDataAngajare, {})
+			ldDataAngajare = Iif(Empty(ldDataAngajare), dDataInceput, ldDataAngajare)
+			ldDataPlecare = Nvl(Evaluate(lcAliasFisPers + ".DataIncetare"), {})
+			ldDataPlecare = Iif(Vartype(ldDataPlecare) = "D", ldDataPlecare, dDataSfarsit)
+			ldDataPlecare = Iif(Empty(ldDataPlecare), dDataSfarsit, ldDataPlecare)
+			ldDataAngajare = Max(ldDataAngajare, dDataInceput)
+			ldDataPlecare = Min(ldDataPlecare, dDataSfarsit)
+		Else
+			llSuccess = .F.
+			lcMesajErr = "Parametru invalid (marca inexistenta in baza de date) !!!"
+		Endif
+	Endif
+	If llSuccess
+		Use In Select("crsConcediiAngajat")
+		Try
+			Select ca.Id_Pozitie, ca.Marca, ca.Id, ca.De_La As DataStart, ca.Pana_La As DataEnd ;
+				From (lcAliasConcedii) ca ;
+				Where ((ca.Marca = parMarca) And (Not ca.De_La > parDataEnd) And (Not ca.Pana_La < parDataStart)) ;
+				Order By ca.De_La, ca.Id, ca.Id_Pozitie ;
+				Into Cursor crsConcediiAngajat Readwrite
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "A aparut o eroare la preluarea din baza de date a listei concediilor angajatului din perioada solicitata !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+		If llSuccess And Not Used("crsConcediiAngajat")
+			llSuccess = .F.
+			lcMesajErr = "Lista concediilor angajatului din perioada solicitata a fost preluata din baza de date, dar nu poate fi accesata !!!"
+		Endif
+	Endif
+	If llSuccess
+		Use In Select("crsConcediiMedicaleAngajat")
+		Try
+			Select cma.Id_Cma As iId, cma.Marca, cma.Id, cma.De_La As DataStart, cma.Pana_La As DataEnd ;
+				From (lcAliasConcMed) cma ;
+				Where ((cma.Marca = parMarca) And (Not cma.De_La > parDataEnd) And (Not cma.Pana_La < parDataStart)) ;
+				Order By cma.De_La, cma.Id, cma.Id_Cma ;
+				Into Cursor crsConcediiMedicaleAngajat Readwrite
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "A aparut o eroare la preluarea din baza de date a listei concediilor medicale ale angajatului din perioada solicitata !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+		If llSuccess And Not Used("crsConcediiMedicaleAngajat")
+			llSuccess = .F.
+			lcMesajErr = "Lista concediilor medicale ale angajatului din perioada solicitata a fost preluata din baza de date, dar nu poate fi accesata !!!"
+		Endif
+	Endif
+	If llSuccess
+		lnZilePerioada = (parDataEnd - parDataStart) + 1
+		lnNrZile = 0
+		For lnI = 0 To lnZilePerioada - 1
+			lnZiLucrata = 1
+			ldDataSeek = parDataStart + lnI
+			lnZiLucratoare = Iif(ZiLucratoare1(ldDataSeek), 1, 0)
+			If ((lnZiLucratoare = 1) Or ((lnZiLucratoare = 0) And (parnCalculezZileLucratoare = 0)))
+				If lnZiLucrata = 1 And Not Between(ldDataSeek, ldDataAngajare, ldDataPlecare)
+					lnZiLucrata = 0
+				Endif
+				If lnZiLucrata = 1
+					lnNumar = 0
+					Select crsConcediiAngajat
+					Count For Between(ldDataSeek, DataStart, DataEnd) To lnNumar
+					If lnNumar > 0
+						lnZiLucrata = 0
+					Endif
+				Endif
+				If lnZiLucrata = 1
+					lnNumar = 0
+					Select crsConcediiMedicaleAngajat
+					Count For Between(ldDataSeek, DataStart, DataEnd) To lnNumar
+					If lnNumar > 0
+						lnZiLucrata = 0
+					Endif
+				Endif
+			Else
+				lnZiLucrata = 0
+			Endif
+			If lnZiLucrata = 1
+				lnNrZile = lnNrZile + 1
+			Endif
+		Endfor
+	Endif
+
+	Use In Select("crsConcediiAngajat")
+	Use In Select("crsConcediiMedicaleAngajat")
+	Use In Select(lcAliasFisPers)
+	Use In Select(lcAliasConcMed)
+	Use In Select(lcAliasConcedii)
+	If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+		Select (lcAliasCurent)
+	Endif
+
+	If Not llSuccess
+		lnNrZile = .Null.
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return lnNrZile
+
+Procedure GetZileConcediuAngajatPerioada
+	Parameters parMarca, parTipConcediu, parnConcediuOdihnaPlatit, parDataStart, parDataEnd, parnCalculezZileLucratoare
+	Local lSuccess, lcMesajErr, lcFiltru, lnNrZile, ldDataAngajare, ldDataPlecare, lnZilePerioada, lnI, ldDataSeek, lnZiLucratoare, lnZiLucrata, lnNumar
+	Local lcAliasCurent, lcAliasFisPers, lcAliasConcediiAng, lcAliasConcedii, lcAliasConcediiTip
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcFiltru, lcAliasCurent, lcAliasFisPers,  lcAliasConcediiAng, lcAliasConcedii, lcAliasConcediiTip
+	Store 0 To lnNrZile, lnZilePerioada, lnI, lnZiLucratoare, lnZiLucrata, lnNumar
+	Store {} To ldDataAngajare, ldDataPlecare, ldDataSeek
+	parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+	parTipConcediu = Iif(Vartype(parTipConcediu) = "C", Alltrim(parTipConcediu), "")
+	parnConcediuOdihnaPlatit = Iif(Vartype(parnConcediuOdihnaPlatit) = "N" And Inlist(parnConcediuOdihnaPlatit, 0, 1), parnConcediuOdihnaPlatit, -1)
+	parDataStart = Iif(Vartype(parDataStart) = "D", parDataStart, {})
+	parDataStart = Iif(Empty(parDataStart), dDataInceput, parDataStart)
+	parDataEnd = Iif(Vartype(parDataEnd) = "D", parDataEnd, {})
+	parDataEnd = Iif(Empty(parDataEnd), dDataSfarsit, parDataEnd)
+	parnCalculezZileLucratoare = Iif(Vartype(parnCalculezZileLucratoare) = "N" And Inlist(parnCalculezZileLucratoare, 0, 1), parnCalculezZileLucratoare, 1)
+	lcAliasCurent = Alias()
+	lcAliasFisPers = "FisPers_GetZileLucrateAngajatPerioada"
+	lcAliasConcediiAng = "ConcediiAngajati_GetZileLucrateAngajatPerioada"
+	lcAliasConcedii = "Concedii_GetZileLucrateAngajatPerioada"
+	lcAliasConcediiTip = "ConcediiTip_GetZileLucrateAngajatPerioada"
+	If llSuccess And parMarca = 0
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (marca angajat) !!!"
+	Endif
+	If llSuccess
+		Use In Select(lcAliasFisPers)
+		Use In Select(lcAliasConcediiAng)
+		Use In Select(lcAliasConcedii)
+		Use In Select(lcAliasConcediiTip)
+		Try
+			Use FisPers In 0 Shared Alias (lcAliasFisPers) Again
+			Use ConcAng In 0 Shared Alias (lcAliasConcediiAng) Again
+			Use Concedii In 0 Shared Alias (lcAliasConcedii) Again
+			Use Concedii_Tip In 0 Shared Alias (lcAliasConcediiTip) Again
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Cel putin un fisier necesar prelucrarii datelor nu a putut fi deschis !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If llSuccess
+		Select (lcAliasFisPers)
+		Go Top
+		Locate For Marca = parMarca
+		If Found()
+			ldDataAngajare = Nvl(Evaluate(lcAliasFisPers + ".DataContractM"), {})
+			ldDataAngajare = Iif(Vartype(ldDataAngajare) = "D", ldDataAngajare, {})
+			ldDataAngajare = Iif(Empty(ldDataAngajare), dDataInceput, ldDataAngajare)
+			ldDataPlecare = Nvl(Evaluate(lcAliasFisPers + ".DataIncetare"), {})
+			ldDataPlecare = Iif(Vartype(ldDataPlecare) = "D", ldDataPlecare, dDataSfarsit)
+			ldDataPlecare = Iif(Empty(ldDataPlecare), dDataSfarsit, ldDataPlecare)
+			ldDataAngajare = Max(ldDataAngajare, dDataInceput)
+			ldDataPlecare = Min(ldDataPlecare, dDataSfarsit)
+		Else
+			llSuccess = .F.
+			lcMesajErr = "Parametru invalid (marca inexistenta in baza de date) !!!"
+		Endif
+	Endif
+	If llSuccess
+		lcFiltru = ""
+		If Not Empty(parTipConcediu)
+			lcFiltru = lcFiltru + " And (Lower(Alltrim(tco.Tip)) == '" + Lower(parTipConcediu) + "')"
+		Endif
+		If Inlist(parnConcediuOdihnaPlatit, 0, 1)
+			lcFiltru = lcFiltru + " And (" + Iif(parnConcediuOdihnaPlatit = 0, "Not ", "") + "co.Platit)"
+		Endif
+		Use In Select("crsConcediiAngajat")
+		Try
+			Select ca.Id_Pozitie, ca.Marca, ca.Id, ca.De_La As DataStart, ca.Pana_La As DataEnd, tco.Tip As TipConcediu, co.Platit ;
+				From (lcAliasConcediiAng) ca ;
+					Left Join (lcAliasConcedii) co On ca.Id = co.Id ;
+					Left Join (lcAliasConcediiTip) tco On co.Tip = tco.iId ;
+				Where ((ca.Marca = parMarca) And (Not ca.De_La > parDataEnd) And (Not ca.Pana_La < parDataStart) &lcFiltru) ;
+				Order By ca.De_La, ca.Id, ca.Id_Pozitie ;
+				Into Cursor crsConcediiAngajat Readwrite
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "A aparut o eroare la preluarea din baza de date a listei concediilor angajatului din perioada solicitata !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+		If llSuccess And Not Used("crsConcediiAngajat")
+			llSuccess = .F.
+			lcMesajErr = "Lista concediilor angajatului din perioada solicitata a fost preluata din baza de date, dar nu poate fi accesata !!!"
+		Endif
+	Endif
+	If llSuccess
+		lnZilePerioada = (parDataEnd - parDataStart) + 1
+		lnNrZile = 0
+		For lnI = 0 To lnZilePerioada - 1
+			lnZiLucrata = 1
+			ldDataSeek = parDataStart + lnI
+			lnZiLucratoare = Iif(ZiLucratoare1(ldDataSeek), 1, 0)
+			If ((lnZiLucratoare = 1) Or ((lnZiLucratoare = 0) And (parnCalculezZileLucratoare = 0)))
+				If lnZiLucrata = 1 And Not Between(ldDataSeek, ldDataAngajare, ldDataPlecare)
+					lnZiLucrata = 0
+				Endif
+				If lnZiLucrata = 1
+					lnNumar = 0
+					Select crsConcediiAngajat
+					Count For Between(ldDataSeek, DataStart, DataEnd) To lnNumar
+					If lnNumar > 0
+						lnNrZile = lnNrZile + 1
+					Endif
+				Endif
+			Endif
+		Endfor
+	Endif
+
+	Use In Select("crsConcediiAngajat")
+	Use In Select(lcAliasFisPers)
+	Use In Select(lcAliasConcediiAng)
+	Use In Select(lcAliasConcedii)
+	Use In Select(lcAliasConcediiTip)
+	If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+		Select (lcAliasCurent)
+	Endif
+
+	If Not llSuccess
+		lnNrZile = .Null.
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return lnNrZile
+	
+Procedure GetListaMotiveNeplataZi1ConcMed
+	Parameters parNumeCursorRezultat, parnIncludNespecificat, parDenumireNespecificat
+	Local llSuccess, lcMesajErr, lcAliasCurent
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcAliasCurent
+	parNumeCursorRezultat = Iif(Vartype(parNumeCursorRezultat) = "C", Alltrim(parNumeCursorRezultat), "")
+	parNumeCursorRezultat = Iif(Empty(parNumeCursorRezultat), "crsListaMotiveNeplataZi1ConcMed", parNumeCursorRezultat)
+	parnIncludNespecificat = Iif(Vartype(parnIncludNespecificat) = "N" And Inlist(parnIncludNespecificat, 0, 1), parnIncludNespecificat, 0)
+	parDenumireNespecificat = Iif(Vartype(parDenumireNespecificat) = "C", Alltrim(parDenumireNespecificat), "")
+	parDenumireNespecificat = Iif(Empty(parDenumireNespecificat), "Nu este cazul...", parDenumireNespecificat)
+	
+	lcAliasCurent = Alias()
+
+	If llSuccess
+		Use In Select(parNumeCursorRezultat)
+		Try
+			Create Cursor (parNumeCursorRezultat) (iId I(4) Autoinc, UniqueId C(100), Denumire C(200), Ordine I(4))
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "A aparut o eroare la crearea machetei listei motivelor pentru neplata primei zile a concediului medical !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+		If llSuccess And Not Used(parNumeCursorRezultat)
+			llSuccess = .F.
+			lcMesajErr = "Macheta listei motivelor pentru neplata primei zile a concediului medical a fost creata, dar nu poate fi accesata !!!"
+		Endif
+		If llSuccess
+			Select (parNumeCursorRezultat)
+			If parnIncludNespecificat = 1
+				Insert Into (parNumeCursorRezultat) (UniqueId, Denumire, Ordine) Values ("", parDenumireNespecificat, 0)
+			Endif
+			Insert Into (parNumeCursorRezultat) (UniqueId, Denumire, Ordine) Values ("CmExcluse", "C.M. excluse neplata prima zi", 10)
+			Insert Into (parNumeCursorRezultat) (UniqueId, Denumire, Ordine) Values ("CmSpitalizare", "C.M. acordat in regim de spitalizare", 20)
+			Insert Into (parNumeCursorRezultat) (UniqueId, Denumire, Ordine) Values ("CmBoalaPns", "C.M. acordat bolnavilor inclusi in programele nationale de sanatate", 30)
+			Go Top
+		Endif
+	Endif
+
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+		If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+			Select (lcAliasCurent)
+		Endif
+	Endif
+
+	Return llSuccess

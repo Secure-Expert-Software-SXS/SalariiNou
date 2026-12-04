@@ -1,0 +1,181 @@
+### forms/rap_cercetarestatistica_s2_intervale.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmRap_CercetareStatistica_S2_Intervale  [forma]
+  props: Caption = "Cercetare statistica S2 - Intervale salarii" | Name = "frmRap_CercetareStatistica_S2_Intervale"
+PROCEDURE getdata
+SELECT iId, Denumire, Minim, Maxim FROM S2_Statistic_Intervale ORDER BY Minim INTO CURSOR crsIntervale
+ENDPROC
+PROCEDURE Unload
+USE IN SELECT("crsIntervale")
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.GetData()
+SELECT crsIntervale
+GO TOP 
+ThisForm.grdTabel.FormatareGrid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Intervale.grdTabel  [tabel]
+  props: ColumnCount = 3 | Name = "grdTabel"
+PROCEDURE formataregrid
+This.RecordSource = "crsIntervale"
+This.Column1.ControlSource = "Denumire"
+This.Column2.ControlSource = "Minim"
+This.Column3.ControlSource = "Maxim"
+This.Column2.InputMask = "999,999,999,999"
+This.Column3.InputMask = "999,999,999,999"
+
+ENDPROC
+PROCEDURE DblClick
+ThisForm.cmdModificare.Click()
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+IF nKeyCode = 13
+	This.DblClick()
+ENDIF 
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Intervale.grdTabel.Column1.Header1  [header]
+  props: Caption = " Denumire" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Intervale.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Intervale.grdTabel.Column2.Header1  [header]
+  props: Caption = "Sal. baza minim " | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Intervale.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Intervale.grdTabel.Column3.Header1  [header]
+  props: Caption = "Sal. baza maxim " | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Intervale.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Intervale.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Intervale.cmdAdaugare  [buton]
+  props: Caption = "\<Adaugare" | Name = "cmdAdaugare"
+PROCEDURE Click
+LOCAL loPozitie, lnId
+DODEFAULT()
+
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", 0)
+AddProperty(loPozitie, "Denumire", "")
+AddProperty(loPozitie, "Minim", 0)
+AddProperty(loPozitie, "Maxim", 0)
+AddProperty(loPozitie, "Action", "New")
+AddProperty(loPozitie, "lSalvat", .f.)
+
+DO FORM Rap_CercetareStatistica_S2_Intervale_Edit WITH loPozitie TO loPozitie
+
+IF loPozitie.lSalvat = .t.
+	SELECT S2_Statistic_Intervale
+	INSERT INTO S2_Statistic_Intervale (Denumire, Minim, Maxim) ;
+		VALUES (loPozitie.Denumire, loPozitie.Minim, loPozitie.Maxim)
+	GO BOTTOM 
+	lnId = S2_Statistic_Intervale.iId
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.GetData()
+	SELECT crsIntervale
+	ThisForm.grdTabel.FormatareGrid()
+	ThisForm.Refresh()
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Intervale.cmdModificare  [buton]
+  props: Caption = "\<Modificare" | Name = "cmdModificare"
+PROCEDURE Click
+LOCAL loPozitie, lnId, lcMesaj
+DODEFAULT()
+
+lnId = NVL(crsIntervale.iId, 0)
+IF lnId # 0
+	loPozitie = CreateObject("Empty")
+	AddProperty(loPozitie, "iId", crsIntervale.iId)
+	AddProperty(loPozitie, "Denumire", crsIntervale.Denumire)
+	AddProperty(loPozitie, "Minim", crsIntervale.Minim)
+	AddProperty(loPozitie, "Maxim", crsIntervale.Maxim)
+	AddProperty(loPozitie, "Action", "Edit")
+	AddProperty(loPozitie, "lSalvat", .f.)
+
+	DO FORM Rap_CercetareStatistica_S2_Intervale_Edit WITH loPozitie TO loPozitie
+
+	IF loPozitie.lSalvat = .t.
+		SELECT S2_Statistic_Intervale
+		UPDATE S2_Statistic_Intervale SET Denumire = loPozitie.Denumire, ;
+				Minim = loPozitie.Minim, Maxim = loPozitie.Maxim ;
+			WHERE iId = lnId 
+		GO TOP 
+		ThisForm.grdTabel.RecordSource = ""
+		ThisForm.GetData()
+		SELECT crsIntervale
+		ThisForm.grdTabel.FormatareGrid()
+		ThisForm.Refresh()
+		LOCATE FOR iId = lnId
+		IF NOT FOUND()
+			GO TOP 
+		ENDIF 
+		ThisForm.Refresh()
+	ENDIF 
+ELSE 
+	lcMesaj = "Nu aveti ce modifica !!!"
+	MESSAGEBOX(lcMesaj, 48, "")
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Intervale.cmdStergere  [buton]
+  props: Caption = "\<Stergere" | Name = "cmdStergere"
+PROCEDURE Click
+LOCAL loPozitie, lnId, lnRecno
+DODEFAULT()
+
+lnId = NVL(crsIntervale.iId, 0)
+IF lnId # 0
+	lcMesaj = "Confirmati stergerea pozitiei selectate ?"
+	IF MESSAGEBOX(lcMesaj, 4 + 32 + 256, "") = 6
+		SELECT crsIntervale
+		lnRecno = RECNO()
+		SELECT S2_Statistic_Intervale
+		DELETE FROM S2_Statistic_Intervale WHERE iId = lnId 
+		GO TOP 
+		ThisForm.grdTabel.RecordSource = ""
+		ThisForm.GetData()
+		SELECT crsIntervale
+		ThisForm.grdTabel.FormatareGrid()
+		ThisForm.Refresh()
+		IF lnRecno <= RECCOUNT()
+			GO RECORD lnRecno 
+		ELSE 
+			GO BOTTOM 
+		ENDIF 
+		ThisForm.Refresh()
+	ENDIF 
+ELSE 
+	lcMesaj = "Nu aveti ce sterge !!!"
+	MESSAGEBOX(lcMesaj, 48, "")
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC

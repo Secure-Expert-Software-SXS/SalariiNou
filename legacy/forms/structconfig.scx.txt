@@ -1,0 +1,168 @@
+### forms/structconfig.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== structconfig  [forma]
+  props: Caption = "Configurare structura unitate (lista sectii)" | Name = "structconfig"
+PROCEDURE getdata
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsStructConfig")
+	Select st.Id As iId, Left(Replicate("    ", Occurs(".", Ordine)) + Alltrim(st.Text) + Space(150), 150) As Denumire, st.Ordine, ;
+			st.StrApId_L3, Alltrim(sa3.Denumire) + " (" + Alltrim(sa3.Cod) + ")" As StructuraAprobataL153, ;
+			st.SpAprId_L3, Alltrim(ss3.Denumire) + " (" + Alltrim(ss3.Cod) + ")" As SpecialitateAprobataL153, ;
+			st.StrApId_M5, Alltrim(sa5.Denumire) + " (" + Alltrim(sa5.Cod) + ")" As StructuraAprobataM500, ;
+			st.SpAprId_M5, Alltrim(ss5.Denumire) + " (" + Alltrim(ss5.Cod) + ")" As SpecialitateAprobataM500 ;
+		From Struct st ;
+			Left Join NomenclatorL153_Structura_aprobata sa3 On st.StrApId_L3 = sa3.iId ;
+			Left Join NomenclatorL153_Specialitate_structura ss3 On st.SpAprId_L3 = ss3.iId ;
+			Left Join NomenclatorM500_Structura_aprobata sa5 On st.StrApId_M5 = sa5.iId ;
+			Left Join NomenclatorM500_Specialitate_structura ss5 On st.SpAprId_M5 = ss5.iId ;
+		Order By st.Ordine ;
+		Into Cursor crsStructConfig
+	If Not Used("crsStructConfig")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And ThisForm.GetData()
+llSuccess = llSuccess And ThisForm.grdTabel.FormatareGrid()
+
+Return llSuccess
+ENDPROC
+
+=== structconfig.cmdEdit  [buton]
+  props: Caption = "  \<Modificare" | Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, llSucceed, loRecord
+llSuccess = DoDefault()
+
+If llSuccess
+	lnId = Nvl(crsStructConfig.iId, 0)
+	If lnId # 0
+		loRecord = Createobject("Empty")
+		AddProperty(loRecord, "iId", lnId)
+		AddProperty(loRecord, "Action", "Edit")
+
+		Do Form StructConfig_Edit With loRecord To llSucceed
+
+		If llSucceed
+			Thisform.grdTabel.RecordSource = ""
+			Thisform.GetData()
+			Select crsStructConfig
+			Thisform.grdTabel.FormatareGrid()
+			Go Top
+			Thisform.grdTabel.Refresh()
+			Locate For iId = lnId
+			If Not Found()
+				Go Top
+			Endif
+			Thisform.Refresh()
+		Endif
+		llSuccess = llSuccess And llSucceed
+	Else
+		lcMesaj = "Nu aveti nicio pozitie selectata pentru a fi modificata."
+		Messagebox(lcMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== structconfig.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== structconfig.grdtabel  [tabel]
+  props: ColumnCount = 5 | Name = "grdtabel"
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If Thisform.cmdEdit.Enabled And Thisform.cmdEdit.Visible
+	Thisform.cmdEdit.Click()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsStructConfig")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsStructConfig
+	This.RecordSource = "crsStructConfig"
+	This.Column1.ControlSource = "Denumire"
+	This.Column2.ControlSource = "StructuraAprobataL153"
+	This.Column3.ControlSource = "SpecialitateAprobataL153"
+	This.Column4.ControlSource = "StructuraAprobataM500"
+	This.Column5.ControlSource = "SpecialitateAprobataM500"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== structconfig.grdtabel.Column1.Header1  [header]
+  props: Caption = " Sectie" | Name = "Header1"
+
+=== structconfig.grdtabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== structconfig.grdtabel.Column2.Header1  [header]
+  props: Caption = " Structura aprobata [L153]" | Name = "Header1"
+
+=== structconfig.grdtabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== structconfig.grdtabel.Column3.Header1  [header]
+  props: Caption = " Specialitate structura [L153]" | Name = "Header1"
+
+=== structconfig.grdtabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== structconfig.grdtabel.Column4.Header1  [header]
+  props: Caption = " Structura aprobata [M500]" | Name = "Header1"
+
+=== structconfig.grdtabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== structconfig.grdtabel.Column5.Header1  [header]
+  props: Caption = " Specialitate structura [M500]" | Name = "Header1"
+
+=== structconfig.grdtabel.Column5.Text1  [textbox]
+  props: Name = "Text1"

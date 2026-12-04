@@ -1,0 +1,33 @@
+### reports/imp_banca.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=1 :: 
+[obj8]  :: pcSubtitlu
+[obj8]  :: Alltrim(Nume) + " " + Allt(Prenume) + " (" + Alltrim(Str(Marca)) + ")"
+[obj8]  :: CNP
+[obj8]  :: v
+[obj8]  :: IBAN
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Nrcrt"
+[obj5]  :: "Nume (Marca)"
+[obj5]  :: "CNP"
+[obj5]  :: "Cont IBAN"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj8]  :: pcTitlu
+[obj18] v :: 0
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

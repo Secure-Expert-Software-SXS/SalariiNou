@@ -1,0 +1,23 @@
+### reports/FISA_EVALUARE.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+PAPERLENGTH=2970
+PAPERWIDTH=2100 :: 
+[obj9]  :: Marca
+[obj8]  :: Nume
+[obj8]  :: Prenume
+[obj8]  :: Functie
+[obj8]  :: Nume_Evaluator
+[obj8]  :: Functie_Evaluator
+[obj8]  :: Perioada_Evaluata
+[obj8]  :: Data_Evaluare
+[obj8]  :: Nume_Evaluator
+[obj8]  :: Functie_Evaluator
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+Visible = .F.
+TabStop = .F.
+DataSource = .NULL.
+Name = "Dataenvironment"

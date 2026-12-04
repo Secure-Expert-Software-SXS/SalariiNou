@@ -1,0 +1,109 @@
+### forms/spec.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.sp  [cursor]
+  props: Name = "sp"
+
+=== frmSpec  [forma]
+  props: Caption = "Specialitati" | Name = "frmSpec"
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+
+=== SPECIALITATI.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== SPECIALITATI.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== SPECIALITATI.lblTitlu  [Eticheta]
+  props: Caption = "Nomenclator specialitati" | Name = "lblTitlu"
+
+=== SPECIALITATI.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== SPECIALITATI.lblGrilaRetineri  [Eticheta]
+  props: Caption = "Grila specialitatilor de profesii" | Name = "lblGrilaRetineri"
+
+=== SPECIALITATI.Tabel  [Tabel]
+  props: ColumnCount = 2 | RecordSource = "sp" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== SPECIALITATI.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== SPECIALITATI.Tabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== SPECIALITATI.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== SPECIALITATI.Tabel.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== SPECIALITATI.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Select Max(id) as maxim from sp into cursor crmaxim
+Select sp
+Append Blank
+Repla id with crmaxim.maxim+1
+ThisForm.Tabel.SetFocus
+ENDPROC
+
+=== SPECIALITATI.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Delete
+ThisForm.Tabel.SetFocus
+ENDPROC
+
+=== SPECIALITATI.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC

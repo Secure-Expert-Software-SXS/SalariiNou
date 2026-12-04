@@ -1,0 +1,35 @@
+### reports/handicap_grade.frx
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9
+COLOR=1 :: 
+[obj8]  :: NumePrenume
+[obj8]  :: Nr_Crt
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Nume si prenume"
+[obj5]  :: "Loc munca"
+[obj5]  :: "Functie"
+[obj8]  :: FuncAng
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: pcDataOra
+[obj8]  :: pcFiltru
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Lista persoanelor cu handicap"
+[obj5]  :: "Tip handicap"
+[obj8]  :: DenLocM
+[obj8]  :: GradHandicap
+[obj18] Nr_Crt :: 0
+[obj25] dataenvironment :: Top = 33
+Left = 99
+Width = 402
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

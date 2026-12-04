@@ -1,0 +1,321 @@
+### forms/bolnavi.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmBolnavi  [forma]
+  props: Caption = "Nomenclator Bolnavi" | Name = "frmBolnavi"
+PROCEDURE cursor_bolnavi
+DODEFAULT()
+SELECT Id_Bolnav, ALLTRIM(Nume_b) + ' ' + ALLTRIM(Prenume_b) as 'Nume_b' ;
+	FROM Bolnavi INTO CURSOR cBolnavi ;
+	ORDER BY Nume_b, Prenume_b
+
+ENDPROC
+PROCEDURE formatare
+PARAMETERS TF
+DODEFAULT(TF)
+
+LOCAL et, ef
+et = TF
+ef = NOT TF
+ThisForm.lstBolnavi.Enabled = et
+ThisForm.txtNume_b.Enabled = ef
+ThisForm.txtPrenume_b.Enabled = ef
+ThisForm.txtCNP_b.Enabled = ef
+ThisForm.txtStrada.Enabled = ef
+ThisForm.txtNr.Enabled = ef
+ThisForm.txtBloc.Enabled = ef
+ThisForm.txtScara.Enabled = ef
+ThisForm.txtEtaj.Enabled = ef
+ThisForm.txtAp.Enabled = ef
+ThisForm.txtLoc.Enabled = ef
+ThisForm.cboJudet.Enabled = ef
+ThisForm.txtOfPostal.Enabled = ef
+ThisForm.cmdSalvare.Enabled = ef
+ThisForm.cmdRenuntare.Enabled = ef
+ThisForm.cmdAdaugare.Enabled = et
+ThisForm.cmdModificare.Enabled = et
+ThisForm.cmdStergere.Enabled = et
+ThisForm.cmdListare.Enabled = et
+ThisForm.cmdIesire.Enabled = et
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Optiune = ''
+ThisForm.Cursor_Bolnavi 
+ThisForm.lstBolnavi.Requery 
+tHISfORM.LStBolnavi.ListIndex = 1
+ThisForm.lstBolnavi.InteractiveChange 
+ThisForm.Formatare (.T.)
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC m.Id_bolnav, m.Nume_b, m.Prenume_b, m.CNP_b
+PUBLIC m.Strada_b, m.Nr_b, m.Bloc_b, m.Scara_b
+PUBLIC m.Etaj_b, m.Ap_b, m.Loc_b, m.Judet_b, m.OfPostal_b
+PUBLIC Optiune
+
+IF NOT USED('Judete')
+	USE Judete IN 0 SHARED 
+ENDIF 
+SELECT Judete
+SET ORDER TO NUME   && NUME 
+
+IF NOT USED('Bolnavi')
+	USE Bolnavi IN 0 SHARED 
+ENDIF 
+
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+*!*	RELEASE m.Id_bolnav, m.Nume_b, m.Prenume_b, m.CNP_b
+*!*	RELEASE m.Strada_b, m.Nr_b, m.Bloc_b, m.Scara_b
+*!*	RELEASE m.Etaj_b, m.Ap_b, m.Loc_b, m.Judet_b, m.OfPostal_b
+RELEASE Optiune 
+SELECT cBolnavi
+USE 
+ENDPROC
+
+=== BOLNAVI.Container3  [container]
+  props: Name = "Container3"
+
+=== BOLNAVI.Container4  [container]
+  props: Name = "Container4"
+
+=== BOLNAVI.Container1  [container]
+  props: Name = "Container1"
+
+=== BOLNAVI.Container2  [container]
+  props: Name = "Container2"
+
+=== BOLNAVI.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== BOLNAVI.cmdListare  [Buton]
+  props: Caption = "Listare" | Name = "cmdListare"
+PROCEDURE Click
+DODEFAULT()
+SELECT ALLTRIM(Nume_b) + ' ' + ALLTRIM(Prenume_b) as 'Nume', Cnp_b as 'Cnp', ;
+	OfPostal_b as 'OfPostal', ;
+	'Str. ' + ALLTRIM(Strada_b)  + ', Nr. ' + ALLTRIM(Nr_b) + ', Bl. ' + ;
+	ALLTRIM(Bloc_b) + ', Sc. ' + ALLTRIM(Scara_b) + ', Et. ' + ALLTRIM(Etaj_b) + ;
+	', Ap. ' + ALLTRIM(Ap_b) as 'Adresa', ;
+	Loc_b as 'Localitate', Judet_b as 'Judet' ;
+	FROM Bolnavi INTO CURSOR cRaport ORDER BY Nume_b, Prenume_b
+SELECT cRaport
+DEFINE WINDOW wTemp FROM 0,0 TO 1,1 TITLE 'Vizualizare Persoane Bolnave' SYSTEM 
+ACTIVATE WINDOW wTemp
+ZOOM WINDOW wTemp MAX 
+*BROWSE NOEDIT NOMENU 
+REPORT FORM Bolnavi TO PRINTER PROMPT PREVIEW WINDOW wTemp
+RELEASE WINDOWS wTemp 
+SELECT cRaport
+
+*USE 
+ENDPROC
+
+=== BOLNAVI.lstBolnavi  [Lista]
+  props: RowSourceType = 2 | RowSource = "cBolnavi.Nume_b" | Name = "lstBolnavi"
+PROCEDURE InteractiveChange
+DODEFAULT()
+SELECT cBolnavi
+SCATTER MEMVAR 
+ThisForm.Eticheta3.Caption = 'Informatii ' + ALLTRIM(m.Nume_b) + ;
+	' ( Id - ' + ALLTRIM(STR(m.Id_Bolnav)) + ')'
+SELECT Bolnavi
+LOCATE FOR Id_Bolnav = m.Id_Bolnav
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+SCATTER MEMVAR 
+ThisForm.Refresh 
+ENDPROC
+
+=== BOLNAVI.cboJudet  [Combo]
+  props: ColumnCount = 1 | RowSourceType = 2 | RowSource = "Judete.Nume" | ControlSource = "m.Judet_b" | Name = "cboJudet"
+
+=== BOLNAVI.txtNume_b  [Text]
+  props: ControlSource = "m.Nume_b" | Name = "txtNume_b"
+
+=== BOLNAVI.Eticheta1  [Eticheta]
+  props: Caption = "Nume" | Name = "Eticheta1"
+
+=== BOLNAVI.Eticheta2  [Eticheta]
+  props: Caption = "Prenume" | Name = "Eticheta2"
+
+=== BOLNAVI.Eticheta4  [Eticheta]
+  props: Caption = "Of Postal" | Name = "Eticheta4"
+
+=== BOLNAVI.Eticheta5  [Eticheta]
+  props: Caption = "Judet" | Name = "Eticheta5"
+
+=== BOLNAVI.Eticheta6  [Eticheta]
+  props: Caption = "Localitate" | Name = "Eticheta6"
+
+=== BOLNAVI.Eticheta7  [Eticheta]
+  props: Caption = "Apartament" | Name = "Eticheta7"
+
+=== BOLNAVI.Eticheta8  [Eticheta]
+  props: Caption = "Etaj" | Name = "Eticheta8"
+
+=== BOLNAVI.Eticheta9  [Eticheta]
+  props: Caption = "Scara" | Name = "Eticheta9"
+
+=== BOLNAVI.Eticheta10  [Eticheta]
+  props: Caption = "Bloc" | Name = "Eticheta10"
+
+=== BOLNAVI.Eticheta11  [Eticheta]
+  props: Caption = "Numar" | Name = "Eticheta11"
+
+=== BOLNAVI.Eticheta12  [Eticheta]
+  props: Caption = "Strada" | Name = "Eticheta12"
+
+=== BOLNAVI.Eticheta13  [Eticheta]
+  props: Caption = "CNP" | Name = "Eticheta13"
+
+=== BOLNAVI.txtCNP_b  [Text]
+  props: ControlSource = "m.CNP_b" | InputMask = "9999999999999" | Name = "txtCNP_b"
+
+=== BOLNAVI.txtPrenume_b  [Text]
+  props: ControlSource = "m.PreNume_b" | Name = "txtPrenume_b"
+
+=== BOLNAVI.txtStrada  [Text]
+  props: ControlSource = "m.Strada_b" | Name = "txtStrada"
+
+=== BOLNAVI.txtNr  [Text]
+  props: ControlSource = "m.Nr_b" | Name = "txtNr"
+
+=== BOLNAVI.txtBloc  [Text]
+  props: ControlSource = "m.Bloc_b" | Name = "txtBloc"
+
+=== BOLNAVI.txtScara  [Text]
+  props: ControlSource = "m.Scara_b" | Name = "txtScara"
+
+=== BOLNAVI.txtEtaj  [Text]
+  props: ControlSource = "m.Etaj_b" | Name = "txtEtaj"
+
+=== BOLNAVI.txtAp  [Text]
+  props: ControlSource = "m.Ap_b" | Name = "txtAp"
+
+=== BOLNAVI.txtLoc  [Text]
+  props: ControlSource = "m.Loc_b" | Name = "txtLoc"
+
+=== BOLNAVI.txtOfPostal  [Text]
+  props: ControlSource = "m.OfPostal_b" | InputMask = "9999999999999999999999999" | Name = "txtOfPostal"
+
+=== BOLNAVI.cmdSalvare  [Buton]
+  props: Caption = "Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnListIndex
+SELECT Bolnavi
+IF Optiune = 'A'
+	APPEND BLANK 
+ENDIF 
+GATHER FIELDS Nume_b, Prenume_b, Cnp_b, Strada_b, Nr_b, Bloc_b, ;
+	Scara_b, Etaj_b, Ap_b, Loc_b, Judet_b, OfPostal_b MEMVAR 
+SCATTER FIELDS Id_Bolnav MEMVAR 
+ThisForm.Cursor_Bolnavi 
+SELECT cBolnavi 
+LOCATE FOR Id_Bolnav = m.Id_Bolnav
+IF NOT FOUND()
+	GO TOP 
+	SCATTER FIELDS id_Bolnav MEMVAR 
+ENDIF 
+lnListIndex = RECNO()
+ThisForm.lstBolnavi.Requery 
+ThisForm.lstBolnavi.ListIndex = lnListIndex
+ThisForm.lstBolnavi.InteractiveChange 
+ThisForm.Formatare (.T.)
+ThisForm.Refresh 
+ENDPROC
+
+=== BOLNAVI.cmdRenuntare  [Buton]
+  props: Caption = "Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.lstBolnavi.InteractiveChange 
+ThisForm.Formatare (.T.)
+ThisForm.Refresh 
+ENDPROC
+
+=== BOLNAVI.Eticheta3  [Eticheta]
+  props: Caption = "Informatii Bolnavi" | Name = "Eticheta3"
+
+=== BOLNAVI.cmdAdaugare  [Buton]
+  props: Caption = "Adaugare" | Name = "cmdAdaugare"
+PROCEDURE Click
+DODEFAULT()
+m.Optiune = 'A'
+SELECT Bolnavi 
+SCATTER MEMVAR BLANK 
+m.Loc_b = 'BUCURESTI'
+*SELECT JUDETE
+*LOCATE FOR ALLTRIM(UPPER(Nume)) = 'SECTOR 4 - BUCURESTI'
+ThisForm.cboJudet.Value = 'SECTOR 4 - BUCURESTI'
+
+ThisForm.Refresh 
+ThisForm.Formatare (.F.)
+*ThisForm.txtNume_b.SetFocus 
+ENDPROC
+
+=== BOLNAVI.cmdModificare  [Buton]
+  props: Caption = "Modificare" | Name = "cmdModificare"
+PROCEDURE Click
+DODEFAULT()
+m.Optiune = 'M'
+SELECT Bolnavi 
+SCATTER MEMVAR
+ThisForm.Refresh 
+ThisForm.Formatare (.F.)
+*ThisForm.txtNume_b.SetFocus 
+ENDPROC
+
+=== BOLNAVI.cmdStergere  [Buton]
+  props: Caption = "Stergere" | Name = "cmdStergere"
+PROCEDURE Click
+DODEFAULT()
+LOCAL txtMesaj, Id_Sterg, Old_Index
+STORE 0 TO Id_Sterg
+Old_Index = ThisForm.lstBolnavi.ListIndex 
+IF NOT USED('Certificate')
+	USE Certificate IN 0 SHARED 
+ENDIF 
+SELECT Certificate
+GO TOP 
+SELECT * From Certificate WHERE Id_Bolnav = m.Id_Bolnav INTO CURSOR cTest
+SELECT cTest
+IF RECCOUNT() > 0
+	txtMesaj = 'Nu puteti efectua stergerea bolnavului ' + ;
+	ALLTRIM(m.Nume_b) + ' ' + ALLTRIM(m.Prenume_b) + '.' + CHR(13) + ;
+	'Pe numele lui exista cel putin un certificat medical emis !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+	RETURN 0
+ENDIF 
+txtMesaj = 'Ati optat pentru stergerea bolnavului' + CHR(13) + ;
+	ALLTRIM(cBolnavi.Nume_b) + CHR(13) + CHR(13) + ;
+	'Confirmati ?'
+IF MESSAGEBOX(txtMesaj, 4+32+256, 'Confirmare Stergere...') # 6
+	RETURN 0
+ENDIF 
+Id_Sterg = cBolnavi.Id_Bolnav
+SELECT Bolnavi
+DELETE ALL FOR Id_Bolnav = Id_Sterg
+ThisForm.Cursor_Bolnavi 
+SELECT cBolnavi
+IF RECCOUNT() < Old_Index
+	Old_Index = RECCOUNT()
+ENDIF 
+ThisForm.lstBolnavi.Requery 
+tHISfORM.LStBolnavi.ListIndex = Old_Index
+ThisForm.lstBolnavi.InteractiveChange 
+ThisForm.Refresh 
+ENDPROC

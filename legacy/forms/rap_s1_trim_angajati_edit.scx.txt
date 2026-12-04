@@ -1,0 +1,58 @@
+### forms/rap_s1_trim_angajati_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmRap_s1_trim_angajati_edit  [forma]
+  props: Caption = "Definire pozitie in raport S1" | Name = "frmRap_s1_trim_angajati_edit"
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.lSalvat = .f.
+ThisForm.oPozitie = poPozitie
+ThisForm.cboS1.Value = ThisForm.oPozitie.iId
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.lSalvat 
+ENDPROC
+
+=== RAP_S1_CONFIG_EDIT.Container1  [container]
+  props: Name = "Container1"
+
+=== RAP_S1_CONFIG_EDIT.btnNou  [Buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.oPozitie.iId = ThisForm.cboS1.Value 
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== RAP_S1_CONFIG_EDIT.btnIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== RAP_S1_CONFIG_EDIT.txtMarca  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Marca" | InputMask = "" | Name = "txtMarca"
+
+=== RAP_S1_CONFIG_EDIT.txtNume  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Nume" | InputMask = "" | Name = "txtNume"
+
+=== RAP_S1_CONFIG_EDIT.Eticheta3  [Eticheta]
+  props: Caption = "Nume" | Name = "Eticheta3"
+
+=== RAP_S1_CONFIG_EDIT.Eticheta2  [Eticheta]
+  props: Caption = "Marca" | Name = "Eticheta2"
+
+=== RAP_S1_CONFIG_EDIT.cboS1  [Combo]
+  props: ColumnCount = 3 | RowSourceType = 6 | RowSource = "S1_Trim_Config.Denumire,Nr_Crt,iId" | Name = "cboS1"
+
+=== RAP_S1_CONFIG_EDIT.Eticheta4  [Eticheta]
+  props: Caption = "Pozitie in raport" | Name = "Eticheta4"

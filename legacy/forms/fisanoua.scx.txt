@@ -1,0 +1,291 @@
+### forms/fisanoua.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmFisanoua  [forma]
+  props: Caption = "Fisa noua" | Name = "frmFisanoua"
+PROCEDURE verificari
+DODEFAULT()
+LOCAL lcCNP, lcMesaj, lcMesajEroare
+
+lcMesajEroare = ""
+IF EMPTY(ALLTRIM(ThisForm.oRecord.Nume))
+	lcMesajEroare = lcMesajEroare + "   - nu ati introdus numele angajatului." + CHR(13)
+ENDIF 
+IF EMPTY(ALLTRIM(ThisForm.oRecord.Prenume))
+	lcMesajEroare = lcMesajEroare + "   - nu ati introdus prenumele angajatului." + CHR(13)
+ENDIF 
+lcCNP = ALLTRIM(STR(ThisForm.oRecord.CNP, 13))
+lcMesaj = Check_CNP(lcCNP)
+IF NOT EMPTY(lcMesaj)
+	lcMesajEroare = lcMesajEroare + "   - CNP: " + LOWER(lcMesaj) + "." + CHR(13)
+ENDIF 
+IF EMPTY(lcMesajEroare)
+	SELECT * FROM fp WHERE (cnp = ThisForm.oRecord.CNP) ;
+		INTO CURSOR cTemp_CNP
+	SELECT cTemp_CNP
+	lcNume = ""
+	IF RECCOUNT() > 0
+		GO TOP 
+		SCAN 
+			lcNume = lcNume + "   - " + ALLTRIM(cTemp_CNP.Nume) + " " + ALLTRIM(cTemp_CNP.Prenume) + CHR(13)
+		ENDSCAN 
+		lcMesajEroare = 'CNP-ul introdus exista deja' + CHR(13) + lcNume + CHR(13) + "Continuati ?"
+		lnRaspuns = MESSAGEBOX(lcMesajEroare, 4+32, "ATENTIE...")
+		IF lnRaspuns = 6
+			lcMesajEroare = ""
+		ELSE 
+			lcMesajEroare = "CNP"
+		ENDIF 
+	ENDIF 
+	USE IN SELECT("cTemp_CNP")
+ENDIF 
+IF EMPTY(ALLTRIM(ThisForm.oRecord.TipContractM))
+	lcMesajEroare = lcMesajEroare + "   - nu ati introdus tipul de contract de munca." + CHR(13)
+ENDIF 
+IF EMPTY(ALLTRIM(ThisForm.oRecord.IdRegLuc))
+	lcMesajEroare = lcMesajEroare + "   - nu ati introdus regimul de lucru." + CHR(13)
+ENDIF 
+IF EMPTY(ALLTRIM(ThisForm.oRecord.TipLocM))
+	lcMesajEroare = lcMesajEroare + "   - nu ati introdus tipul de loc de munca." + CHR(13)
+ENDIF 
+IF EMPTY(ALLTRIM(ThisForm.oRecord.CasaAsigurari))
+	lcMesajEroare = lcMesajEroare + "   - nu ati introdus casa de asigurari." + CHR(13)
+ENDIF 
+IF EMPTY(ALLTRIM(ThisForm.oRecord.DenLocM))
+	lcMesajEroare = lcMesajEroare + "   - nu ati introdus locul de munca." + CHR(13)
+ENDIF 
+
+RETURN lcMesajEroare
+ENDPROC
+PROCEDURE Init
+PARAMETERS poRecord
+DODEFAULT(poRecord)
+ThisForm.oRecord = poRecord
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('ParLun')
+	USE ParLun IN 0 SHARED 
+ENDIF 
+SELECT Descriere, Ore, Sal_8_Ore, IIF(Sal_8_ore,"Plata integrala","Plata cu ora") As "Tip",Id ;
+	FROM RegLuc INTO CURSOR crsRegLuc
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsRegLuc")
+RETURN ThisForm.oRecord
+ENDPROC
+
+=== FISANOUA.txtMarcaNoua  [Text]
+  props: Value = 0 | ControlSource = "ThisForm.oRecord.Marca" | InputMask = "9999999999" | Name = "txtMarcaNoua"
+
+=== FISANOUA.txtNume  [Text]
+  props: ControlSource = "ThisForm.oRecord.Nume" | Name = "txtNume"
+
+=== FISANOUA.txtPrenume  [Text]
+  props: ControlSource = "ThisForm.oRecord.Prenume" | Name = "txtPrenume"
+
+=== FISANOUA.cmdSave  [Buton]
+  props: Caption = "A\<ccepta" | Name = "cmdSave"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj
+lcMesaj = ThisForm.Verificari()
+IF NOT EMPTY(lcMesaj)
+	IF NOT (lcMesaj == "CNP")
+		lcMesaj = "Sunt erori la salvarea datelor." + CHR(13) + lcMesaj + CHR(13) + CHR(13) + "NU pot face salvarea."
+		MESSAGEBOX(lcMesaj, 16, "")
+	ENDIF 
+ELSE 
+	SET STEP ON 
+	SELECT crsRegLuc
+	ThisForm.oRecord.RegLucDescr = crsRegLuc.Descriere
+	ThisForm.oRecord.OreRegLuc = crsRegLuc.Ore
+	ThisForm.oRecord.Sal_8_Ore = crsRegLuc.Sal_8_Ore
+	ThisForm.oRecord.lSalvat = .t.
+	ThisForm.cmdExit.Click 
+ENDIF 
+ENDPROC
+
+=== FISANOUA.cmdExit  [Buton]
+  props: Caption = "\<Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== FISANOUA.txtCNP  [Text]
+  props: ControlSource = "ThisForm.oRecord.CNP" | InputMask = "9999999999999" | Name = "txtCNP"
+
+=== FISANOUA.Eticheta3  [Eticheta]
+  props: Caption = "Prenume:" | Name = "Eticheta3"
+
+=== FISANOUA.Eticheta2  [Eticheta]
+  props: Caption = "Nume:" | Name = "Eticheta2"
+
+=== FISANOUA.Eticheta1  [Eticheta]
+  props: Caption = "Marca:" | Name = "Eticheta1"
+
+=== FISANOUA.txtDataContractM  [Text]
+  props: ControlSource = "ThisForm.oRecord.DataContractM" | Name = "txtDataContractM"
+
+=== FISANOUA.Eticheta5  [Eticheta]
+  props: Caption = "Data angajare:" | Name = "Eticheta5"
+
+=== FISANOUA.Eticheta7  [Eticheta]
+  props: Caption = "Regim de lucru:" | Name = "Eticheta7"
+
+=== FISANOUA.cboRegimLucru  [Combo]
+  props: ColumnCount = 4 | RowSourceType = 6 | RowSource = "crsRegLuc.Descriere,Ore,Tip,Id" | ControlSource = "ThisForm.oRecord.IdRegLuc" | Name = "cboRegimLucru"
+
+=== FISANOUA.Eticheta10  [Eticheta]
+  props: Caption = "Casa de asigurari:" | Name = "Eticheta10"
+
+=== FISANOUA.cboCasaAsigurari  [Combo]
+  props: RowSourceType = 2 | RowSource = "Case_Asig.Descriere" | ControlSource = "ThisForm.oRecord.CasaAsigurari" | Name = "cboCasaAsigurari"
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nKeyCode = 22		&&	Insert
+	m.Descriere = ""
+	m.Descriere = UPPER(INPUTBOX("Numele Casei de Asigurari", "Numele Casei de Asigurari", ;
+		""))
+	IF NOT EMPTY(m.Descriere)
+		m.Id = 0
+		SELECT MAX(Id) as 'Maxim' FROM Case_Asig INTO CURSOR cMaxim
+		SELECT cMaxim
+		IF RECCOUNT() > 0
+			IF NOT ISNULL(cMaxim.Maxim)
+				m.Id = cMaxim.Maxim
+			ENDIF 
+		ENDIF 
+		IF USED('cMaxim')
+			USE IN cMaxim
+		ENDIF 
+		m.Id = m.Id + 1
+		m.Denumire = m.Descriere
+		SELECT Case_Asig
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	This.Requery 
+	This.Value = m.Descriere
+	This.Refresh 
+ENDIF 
+IF nKeyCode = 7			&&	Stergere
+	lcMesaj = "Ati optat pentru stergerea casei de asigurari" + CHR(13) + ;
+		ALLTRIM(Case_Asig.Descriere) + CHR(13) + CHR(13) + "Confirmati ?"
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+	IF lnRaspuns = 6
+		SELECT Case_Asig
+		DELETE 
+	ENDIF 
+	This.Requery 
+	This.ListIndex = 1
+	This.Refresh 
+ENDIF 
+ENDPROC
+
+=== FISANOUA.cboTipLocM  [Combo]
+  props: RowSourceType = 1 | RowSource = "PRINCIPAL,SECUNDAR" | ControlSource = "ThisForm.oRecord.TipLocM" | Name = "cboTipLocM"
+
+=== FISANOUA.cboTipContract  [Combo]
+  props: RowSourceType = 1 | RowSource = "CONTRACT DE MUNCA,CONTR. TIMP PARTIAL,GARZI" | ControlSource = "ThisForm.oRecord.TipContractM" | Name = "cboTipContract"
+PROCEDURE InteractiveChange
+DODEFAULT()
+DO CASE 
+	CASE This.ListIndex = 1
+		This.Parent.cboTipLocM.Enabled = .f.
+		This.Parent.cboTipLocM.ListIndex = 1
+		This.ListIndex = 1
+	CASE This.ListIndex = 2
+		This.Parent.cboTipLocM.Enabled = .t.
+		This.ListIndex = 2
+	CASE This.ListIndex = 3
+		This.Parent.cboTipLocM.Enabled = .t.
+		This.ListIndex = 3
+ENDCASE 
+This.Parent.cboTipLocM.Refresh 
+This.Refresh 
+ENDPROC
+
+=== FISANOUA.btnSelLocM  [Buton]
+  props: Caption = "Selectie" | Name = "btnSelLocM"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcNumar, lcOrdine, lnCaractere
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "IdLocM", 0)
+AddProperty(loRecord, "DenLocM", "")
+AddProperty(loRecord, "OrdLocM", "")
+AddProperty(loRecord, "Idlm_Par", "")
+AddProperty(loRecord, "bOrdine", "")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM SelLocM WITH 0, loRecord TO loRecord
+*SET STEP ON 
+IF loRecord.lSalvat
+	ThisForm.oRecord.IdLocM = loRecord.IdLocM
+	ThisForm.oRecord.DenLocM = loRecord.DenLocM
+	ThisForm.oRecord.OrdLocM = loRecord.OrdLocM
+	ThisForm.oRecord.Idlm_Par = loRecord.Idlm_Par
+	ThisForm.oRecord.bOrdine = loRecord.bOrdine
+	SELECT MAX(NrOrdine) As "Maxim" FROM fp ;
+		WHERE ALLTRIM(bOrdine) == ALLTRIM(ThisForm.oRecord.bOrdine) INTO CURSOR cMaxim
+	SELECT cMaxim
+	ThisForm.oRecord.NrOrdine = NVL(cMaxim.Maxim, 0) + 1
+	USE IN SELECT("cMaxim")
+	lnCaractere = ThisForm.oRecord.LungOrdine
+	lcNumar = PADL(ALLTRIM(STR(ThisForm.oRecord.NrOrdine)), lnCaractere, "0")
+	ThisForm.oRecord.Ordine = ALLTRIM(ThisForm.oRecord.BOrdine) + "." + lcNumar
+	ThisForm.Refresh 
+ENDIF 
+ENDPROC
+
+=== FISANOUA.txtLocMunca  [Text]
+  props: ControlSource = "ThisForm.oRecord.DenLocM" | Name = "txtLocMunca"
+
+=== FISANOUA.Eticheta9  [Eticheta]
+  props: Caption = "Loc de munca:" | Name = "Eticheta9"
+
+=== FISANOUA.Eticheta8  [Eticheta]
+  props: Caption = "Tip loc munca:" | Name = "Eticheta8"
+
+=== FISANOUA.Eticheta6  [Eticheta]
+  props: Caption = "Tip contract:" | Name = "Eticheta6"
+
+=== FISANOUA.Eticheta4  [Eticheta]
+  props: Caption = "CNP:" | Name = "Eticheta4"
+
+=== FISANOUA.txtSalTarifar  [Text]
+  props: ControlSource = "ThisForm.oRecord.SalTarifar" | InputMask = "999,999,999,999" | Name = "txtSalTarifar"
+
+=== FISANOUA.Eticheta11  [Eticheta]
+  props: Caption = "Salar incadrare:" | Name = "Eticheta11"
+
+=== FISANOUA.cboBanca  [Combo]
+  props: RowSourceType = 2 | RowSource = "cBanci.Nume" | ControlSource = "ThisForm.oRecord.Banca" | Name = "cboBanca"
+
+=== FISANOUA.txtNrCard  [Text]
+  props: ControlSource = "ThisForm.oRecord.NrCard" | Name = "txtNrCard"
+
+=== FISANOUA.txtSucursala  [Text]
+  props: ControlSource = "ThisForm.oRecord.Suc" | Name = "txtSucursala"
+
+=== FISANOUA.Eticheta12  [Eticheta]
+  props: Caption = "Numar card:" | Name = "Eticheta12"
+
+=== FISANOUA.Eticheta13  [Eticheta]
+  props: Caption = "Banca / Suc:" | Name = "Eticheta13"
+
+=== FISANOUA.cboSursa_Fin  [Combo]
+  props: RowSourceType = 6 | RowSource = "Surse_Finantare.Denumire" | ControlSource = "ThisForm.oRecord.Sursa_Fin" | Name = "cboSursa_Fin"
+
+=== FISANOUA.Eticheta14  [Eticheta]
+  props: Caption = "Sursa finantare:" | Name = "Eticheta14"

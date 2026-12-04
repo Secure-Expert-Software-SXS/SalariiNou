@@ -1,0 +1,38 @@
+### reports/bonuri_masa_c.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj8]  :: "Pagina "+alltrim(str(_pageno))+" din " +alltrim(str (_pagetotal))
+[obj8]  :: NrBonuriDrept
+[obj8]  :: "TOTAL general : "
+[obj8]  :: DenLocM
+[obj8]  :: NrBonuri
+[obj8]  :: Nr_Crt
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Litera"
+[obj5]  :: "Numar bonuri"
+[obj8]  :: Dtoc(Date()) + " / " + Left(Time(),5)
+[obj8]  :: pcSubtitlu
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Centralizator bonuri de masa"
+[obj8]  :: Litera
+[obj8]  :: NrBonuriDrept
+[obj5]  :: "Sectia"
+[obj5]  :: "Numar bonuriefectiv"
+[obj8]  :: NrBonuri
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj18] Nr_Crt :: 0
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

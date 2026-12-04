@@ -1,0 +1,158 @@
+### reports/Centralizator_Salarii_Sectii_75.LBX
+ORIENTATION=0
+PAPERSIZE=9
+COLOR=2
+
+
+
+"Centralizator Institut pentru luna  " + Lunacuv(dDataInceput) + ' ' + alltrim(Str(year(dDataInceput)))
+cRaport_DenumireSpital
+cRaport_AdresaSpital
+"Sal. baza"
+SalBaza
+"Spor vechime"
+Sp8a
+"Spor titlu"
+SpTitlu
+"Indemn. conducere"
+IndCond
+"Sal. merit"
+SalMerit
+"Spor 8a"
+SpVec
+"Spor 8b"
+Sp8b
+"Alte sporuri"
+SpAlte + ValDiverse
+"Ore Suplimentare"
+ValSupl
+"Duble"
+ValDuble
+"Garzi"
+ValGarzi
+"Spor ture"
+Val3Ture
+"Nopti"
+ValNoapte
+"Concedii odihna"
+ValCO
+"Prime"
+Prime
+"Diferente"
+Dif
+"Venit brut 1"
+VenBr1_i
+"Conc. med. unitate"
+CMSoc
+"Conc med. asigurari"
+CMAsig
+"Venit brut 2"
+VenBr2_i
+"CAS"
+CAS
+"CASS"
+CASS
+"Somaj"
+Somaj
+"Impozit"
+Impozit
+"Avansuri"
+Avans
+"Avansuri CO"
+AvansCO
+"Chirii"
+Chirii
+"Rate"
+Rate
+"Case"
+Imobil
+"CEC"
+CEC
+"Popriri"
+Popriri
+"Pensii alimentare"
+PensM + PensC
+"C.A.R."
+CAR
+"Sindicat"
+Sindicat
+"OAMR"
+OAMR
+"Cotizatie medici"
+CotMedici
+"Cotizatie dentisti"
+Dentisti
+"Cotizatie biologi"
+Bio
+"Impozit tichete masa 16%"
+ImpBonuri
+"Salariu pe card"
+SumaCard
+"Salariu casierie"
+RestPlata
+"Ajutoare deces"
+Deces
+"Somaj Unitate (1%)"
+SomajUI
+"Fond Risc"
+FdRiscUI
+"CASS Unitate (5,5%)"
+SanatateUI
+"CAS Unitate (19,5%)"
+CAS_CN_VI + CAS_CD_VI + CAS_CS_VI
+"Indemn+CM (0,85%)"
+Indemn_CMI
+"Fond acc. (0,694%)"
+FA_VI
+"Sectia:  " + ALLTRIM(Denumire) + "  (" + ALLTRIM(Cod_LocM) + ")"
+
+pcData
+
+"Brut1 + CMU"
+VenBr1_i + CMSoc
+"Venit brut 2 diminuat"
+VenBr2
+"Diminuare Brut2 cu 25%"
+VenBr2_i - VenBr2
+"Somaj Unitate (1%)"
+SomajU
+"Fond Risc"
+FdRiscU
+"CASS Unitate (5,5%)"
+SanatateU
+"CAS Unitate (19,5%)"
+CAS_CN_V + CAS_CD_V + CAS_CS_V
+"Indemn+CM (0,85%)"
+Indemn_CM
+"Fond acc. (0,694%)"
+FA_V
+FdRiscUI - FdRiscU
+(CAS_CN_VI + CAS_CD_VI + CAS_CS_VI) - (CAS_CN_V + CAS_CD_V + CAS_CS_V)
+SanatateUI - SanatateU
+Indemn_CMI - Indemn_CM
+SomajUI - SomajU
+FA_VI - FA_V
+"Contributii unitate 100%"
+"Contributii unitate 75% / 25%"
+"Alte retineri"
+AlteRet
+"FSMAPR"
+Fsmapr
+"Indemnizatie clinica"
+IndClinica
+
+
+
+
+
+
+
+
+
+
+Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

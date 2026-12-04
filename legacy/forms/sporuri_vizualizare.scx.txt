@@ -1,0 +1,365 @@
+### forms/sporuri_vizualizare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== frmSporuri_vizualizare  [forma]
+  props: Caption = "Sporuri" | Name = "frmSporuri_vizualizare"
+PROCEDURE get_data
+Local llSuccess, lnId, lcFiltru, lcFiltruSpor
+llSuccess = DoDefault()
+
+Store "" To lcFiltru, lcFiltruSpor
+If llSuccess
+	lcFiltru = "Where (fp.Activ)"
+	If Thisform.cboTipAngajati.ListIndex = 1
+		lcFiltru = lcFiltru + " And (Iif(Empty(fp.DataIncetare), dDataSfarsit, fp.DataIncetare) > dDataInceput)"
+	Endif
+	If Thisform.chkTip.Value = 0
+		lnId = Val(Thisform.cboSpor.Value)
+		lcFiltruSpor = " And (s.Id = lnId) "
+	Else
+		lnId = crsSporuri.Tip
+		lcFiltruSpor = " And (s.Tip = lnId) "
+	Endif
+	lcFiltruSpor = lcFiltruSpor + " And (Between(Left(Dtos(dDataInceput), 6), Left(Dtos(sa.De_La_Data), 6), Left(Dtos(sa.Pana_La_Da), 6)))"
+	Use In Select("crsRaportData")
+	Do Case
+		Case lnId = -2		&&	Suma compensatorie - februarie 2018
+			lcFiltru  = lcFiltru + " And (fp.SumCmp1802 # 0)"
+			lcDenumireSpor = Alltrim(Nvl(crsSporuri.Denumire, ""))
+			Select fp.Marca, fp.Nume, fp.Prenume, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, fp.DenLocM, fp.SumCmp1802 As Val_lc, lcDenumireSpor As Denumire ;
+				From FisPers fp ;
+				&lcFiltru ;
+				Order By fp.Nume, fp.Prenume ;
+				Into Cursor crsRaportData Readwrite
+		Otherwise
+			lcFiltru = lcFiltru + lcFiltruSpor
+			Select sa.Marca, fp.Nume, fp.Prenume, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, fp.DenLocM, sa.Val_lc, s.Denumire ;
+				From SpAng sa ;
+					Left Join FisPers fp On sa.Marca = fp.Marca ;
+					Left Join Sporuri s On sa.Id = s.Id ;
+				&lcFiltru ;
+				Order By fp.Nume, fp.Prenume ;
+				Into Cursor crsRaportData Readwrite
+	Endcase
+	If Not Used("crsRaportData")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaportData")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaportData
+	Thisform.Tabel.RecordSource = "crsRaportData"
+	Thisform.Tabel.Column1.ControlSource = "NumePrenume"
+	Thisform.Tabel.Column2.ControlSource = "Denumire"
+	Thisform.Tabel.Column3.ControlSource = "Val_lc"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsRaportData")
+Use In Select("crsSporuri")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Declare Integer GetSysColor In Win32api Integer
+	Thisform.btnAfiseaza.Click()
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsSporuri_Ini")
+	Select Id, Denumire, Tip, Abreviere From Sporuri Order By Denumire Into Cursor crsSporuri_Ini Readwrite
+	If Not Used("crsSporuri_Ini")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Insert Into crsSporuri_Ini (Id, Denumire, Tip, Abreviere) Values (-2, "SUMA COMPENSATORIE (FEBRUARIE 2018)", -2, "Suma_Compensatorie")
+	Use In Select("crsSporuri")
+	Select Id, Denumire, Tip, Abreviere From crsSporuri_Ini Order By Denumire Into Cursor crsSporuri Readwrite
+	If Not Used("crsSporuri")
+		llSuccess = .F.
+	Endif
+Endif
+Use In Select("crsSporuri_Ini")
+
+Return llSuccess
+ENDPROC
+
+=== frmSporuri_vizualizare.btnListare  [buton]
+  props: Caption = "   Listare" | Name = "btnListare"
+PROCEDURE Click
+Local llSuccess, lcAlias
+Public pcTitluRaport, plAfisareSalIncadrare, pcLuna, pcAnul, pcTitlu
+llSuccess = DoDefault()
+
+lcAlias = Alias()
+pcTitluRaport = "SPORURI"
+pcLuna = Lunacuv(dDataInceput)
+pcAnul = Alltrim(Str(Year(dDataInceput)))
+pcTitlu = Iif(Thisform.chkTip.Value = 1, "TIP ", "") + Alltrim(Thisform.cboSpor.DisplayValue)
+plAfisareSalIncadrare = .F.
+If llSuccess
+	Use In Select("crsRaportAfis")
+	Select Space(10) As Stare, Marca, Nume, Prenume, DenLocM, Val_lc As Val1, 0 As Comision1, 0 As Comision2, 0 As SalTarifar ;
+		From crsRaportData ;
+		Order By Nume, Prenume ;
+		Into Cursor crsRaportAfis
+	If Not Used("crsRaportAfis")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaportAfis
+	Report Form Listare_Retineri To Printer Prompt Preview
+	Use In Select("crsRaportAfis")
+Endif
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+Release pcTitluRaport, plAfisareSalIncadrare, pcLuna, pcAnul, pcTitlu
+
+Return llSuccess
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmSporuri_vizualizare.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmSporuri_vizualizare.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmSporuri_vizualizare.Tabel  [tabel]
+  props: ColumnCount = 3 | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmSporuri_vizualizare.Tabel.Column1.Header1  [header]
+  props: Caption = "Nume si prenume" | Name = "Header1"
+
+=== frmSporuri_vizualizare.Tabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSporuri_vizualizare.Tabel.Column2.Header1  [header]
+  props: Caption = "Spor" | Name = "Header1"
+
+=== frmSporuri_vizualizare.Tabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSporuri_vizualizare.Tabel.Column3.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== frmSporuri_vizualizare.Tabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSporuri_vizualizare.cboSpor  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsSporuri.Denumire),Id" | Name = "cboSpor"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== frmSporuri_vizualizare.btnAfiseaza  [buton]
+  props: Caption = "Afiseaza" | Name = "btnAfiseaza"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Tabel.RecordSource = ""
+ThisForm.Get_Data()
+SELECT crsRaportData 
+SUM Val_lc TO ThisForm.txtValoare.Value 
+GO TOP 
+ThisForm.FormatareGrid()
+ThisForm.Refresh 
+ENDPROC
+
+=== frmSporuri_vizualizare.Eticheta1  [eticheta]
+  props: Caption = "Spor" | Name = "Eticheta1"
+
+=== frmSporuri_vizualizare.chkTip  [bife]
+  props: Caption = "Acelasi tip" | Name = "chkTip"
+
+=== frmSporuri_vizualizare.txtValoare  [text]
+  props: Value = 0 | InputMask = "999,999,999,999" | Name = "txtValoare"
+
+=== frmSporuri_vizualizare.Label1  [eticheta]
+  props: Caption = "TOTAL" | Name = "Label1"
+
+=== frmSporuri_vizualizare.cboTipAngajati  [combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Doar persoanele angajate,Si cei plecati - al XIII-lea salariu" | Name = "cboTipAngajati"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	This.ListIndex = 1
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmSporuri_vizualizare.Buton1  [buton]
+  props: Caption = "     Excel" | Name = "Buton1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcAlias, lnNrSheets, lnLungimeSectie
+Local loExcel As "Excel.Application"
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+lcAlias = Alias()
+lnLungimeSectie = Get_setare_Id(69)
+lnLungimeSectie = Iif(Vartype(lnLungimeSectie) = "N", lnLungimeSectie, 5)
+lnLungimeSectie = Iif(lnLungimeSectie < 3, 5, lnLungimeSectie)
+If llSuccess
+	Use In Select("crsRaport")
+	Select * From crsRaportData Into Cursor crsRaport
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Try
+		loExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti excelul instalat."
+	Endtry
+Endif
+If llSuccess
+	lnNrSheets = loExcel.SheetsInNewWorkBook
+	loExcel.SheetsInNewWorkBook = 1
+	loExcel.Workbooks.Add
+	loExcel.SheetsInNewWorkBook = lnNrSheets
+	loExcel.ActiveWorkbook.ActiveSheet.Name = "Sporuri_Angajati"
+	loExcel.ActiveSheet.Range("A1:F1").MergeCells = .T.
+	loExcel.Cells(1,1).HorizontalAlignment = 2
+	loExcel.Cells(1,1).Font.Bold = .T.
+	loExcel.Cells(1,1).Value = oApp.Raport.NumeUnitate
+	loExcel.ActiveSheet.Range("A2:F2").MergeCells = .T.
+	loExcel.Cells(2,1).HorizontalAlignment = 2
+	loExcel.Cells(2,1).Font.Bold = .T.
+	loExcel.Cells(2,1).Value = oApp.Raport.AdresaUnitate
+	loExcel.ActiveSheet.Range("A4:F4").MergeCells = .T.
+	loExcel.Cells(4,1).HorizontalAlignment = 3
+	loExcel.Cells(4,1).Font.Bold = .T.
+	loExcel.Cells(4,1).Value = "SPORURI ANGAJATI"
+	loExcel.ActiveSheet.Range("A6:F6").MergeCells = .T.
+	loExcel.Cells(6,1).HorizontalAlignment = 2
+	loExcel.Cells(6,1).Font.Bold = .T.
+	loExcel.Cells(6,1).Value = "Pentru luna " + Lower(Lunacuv(dDataInceput)) + " " + Alltrim(Str(Year(dDataInceput)))
+	loExcel.ActiveSheet.Range("A7:F7").MergeCells = .T.
+	loExcel.Cells(7,1).HorizontalAlignment = 2
+	loExcel.Cells(7,1).Font.Bold = .T.
+	loExcel.Cells(7,1).Value = Iif(Thisform.chkTip.Value = 1, "TIP ", "") + Alltrim(Thisform.cboSpor.DisplayValue)
+	Select crsRaport
+	lnMax = Reccount()
+	lnCrt = 0
+	lnCol = 8
+	lcColStart = Alltrim(Str(lnCol))
+	loExcel.Cells(lnCol, 1) = "Nr. crt"
+	loExcel.Cells(lnCol, 2) = "Marca"
+	loExcel.Cells(lnCol, 3) = "Nume si prenume angajat"
+	loExcel.Cells(lnCol, 4) = "Loc munca"
+	loExcel.Cells(lnCol, 5) = "Valoare"
+	loExcel.Cells(lnCol, 6) = "Spor"
+	loExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":F" + Alltrim(Str(lnCol))).Columns.Font.Bold = .T.
+	Go Top
+	Scan
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		loExcel.Cells(lnCol, 1) = Alltrim(Str(lnCrt))
+		loExcel.Cells(lnCol, 2) = Alltrim(Str(crsRaport.Marca))
+		loExcel.Cells(lnCol, 3) = Alltrim(crsRaport.NumePrenume)
+		*loExcel.Cells(lnCol, 4) = Left(Alltrim(crsRaport.DenLocM), lnLungimeSectie)
+		loExcel.Cells(lnCol, 4) = Alltrim(crsRaport.DenLocM)
+		loExcel.Cells(lnCol, 5) = Alltrim(Str(crsRaport.Val_Lc))
+		loExcel.Cells(lnCol, 6) = Alltrim(crsRaport.Denumire)
+	Endscan
+	loExcel.ActiveSheet.Columns(5).HorizontalAlignment = 1
+	loExcel.ActiveSheet.Columns(5).Columns.NumberFormat = "#,##0"
+	loExcel.ActiveSheet.Range("A" + lcColStart + ":F" +  Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	loExcel.ActiveSheet.Range("A1:F" + Alltrim(Str(lnCol))).Columns.AutoFit()
+	loExcel.Cells(1,1).Activate()
+	loExcel.Visible=.T.
+	loExcel.WindowState = -4140
+	loExcel.WindowState = -4137
+Endif
+Use In Select("crsRaport")
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC

@@ -1,0 +1,312 @@
+### forms/rap_personalangajatplecatperioada.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== frmRap_PersonalAngajatPlecatPerioada  [forma]
+  props: Caption = "Personal angajat / plecat in perioada" | Name = "frmRap_PersonalAngajatPlecatPerioada"
+PROCEDURE getdata
+PARAMETERS plfaraDate
+LOCAL llSuccess, lcFiltru, lcModAfisare, lcFiltruA, lcFiltruP, ldDataS, ldDataE, lnRecno, lcOrdine
+
+lcModAfisare = ALLTRIM(TRANSFORM(NVL(ThisForm.cboModAfisare.Value, "")))
+ldDataS = ThisForm.txtDataS.Value
+ldDataE = ThisForm.txtDataE.Value
+lcFiltru = "Where ((Not DELETED())"
+IF plFaraDate
+	lcFiltru = lcFiltru + " And (.f.)"
+ENDIF 
+lcFiltruA = ""
+lcFiltruP = ""
+IF OCCURS("Angajat", lcModAfisare) > 0
+	lcFiltruA = "(BETWEEN(fp.DataContractM, ldDataS, ldDataE))"
+ENDIF 
+IF OCCURS("Plecat", lcModAfisare) > 0
+	lcFiltruP = "(BETWEEN(fp.DataIncetare, ldDataS, ldDataE))"
+ENDIF 
+IF NOT EMPTY(lcFiltruA) AND NOT EMPTY(lcFiltruP)
+	lcFiltru = lcFiltru + " AND (" + lcFiltruA + " OR " + lcFiltruP + ")"
+ELSE 
+	lcFiltru = lcFiltru + " AND " + lcFiltruA + lcFiltruP
+ENDIF 
+lcFiltru = lcFiltru + ")"
+SELECT fp.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) As "Nume", ALLTRIM(STR(fp.Cnp, 13)) As "Cnp", ;
+	fp.FuncAng As "Functie", fp.DenLocM As "Sectie", fp.Ordine, ;
+	IIF(NVL(f.Conducere, 0) = 1, Grade.Denumire, Gradatii.Denumire) As "GradGradatie", ;
+	fp.DataContractM As "DataAngajare", fp.DataIncetare As "DataPlecare" ;
+	FROM FisPers fp ;
+		LEFT JOIN Functii f ON fp.FuncAng == f.Denumire ;
+		LEFT JOIN Grade ON fp.GradId = Grade.iId ;
+		LEFT JOIN Gradatii ON fp.GradatieId = Gradatii.iId ;
+	&lcFiltru ;
+	ORDER BY fp.Ordine ;
+	INTO CURSOR crsRaport READWRITE 
+lcOrdine = ALLTRIM(TRANSFORM(NVL(ThisForm.cboOrdineDate.Value, "")))
+IF NOT EMPTY(lcOrdine)
+	TRY 
+		SELECT * FROM crsRaport ORDER BY &lcOrdine INTO CURSOR crsRaport READWRITE 
+	CATCH 
+	ENDTRY 
+ENDIF 
+SELECT crsRaport 
+IF NOT plFaraDate
+	COUNT TO lnRecno
+	GO TOP 
+	IF lnRecno = 1
+		ThisForm.cInfo = "O persoana indeplineste conditiile date"
+	ELSE 
+		ThisForm.cInfo = ALLTRIM(STR(lnRecno)) + " persoane indeplinesc conditiile date"
+	ENDIF 
+ELSE 
+	ThisForm.cInfo = ""
+ENDIF 
+ENDPROC
+PROCEDURE Unload
+USE IN SELECT("crsRaport")
+USE IN SELECT("crsModAfisare")
+DODEFAULT()
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.txtDataS.Value = dDataInceput
+ThisForm.txtDataE.Value = dDataSfarsit
+ThisForm.cboModAfisare.Value = "PlecatAngajat"
+ThisForm.cboOrdineDate.Value = "Ordine"
+ThisForm.cmdCalcul.Click(.t.)
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+
+CREATE CURSOR crsModAfisare (Denumire C(100), cId C(15))
+INSERT INTO crsModAfisare (Denumire, cId) VALUES ("Personal plecat sau angajat", "PlecatAngajat")
+INSERT INTO crsModAfisare (Denumire, cId) VALUES ("Personal plecat", "Plecat")
+INSERT INTO crsModAfisare (Denumire, cId) VALUES ("Personal angajat", "Angajat")
+
+CREATE CURSOR crsOrdine (Denumire C(100), cId C(100))
+INSERT INTO crsOrdine (Denumire, cId) VALUES ("Ordine state plata", "Ordine")
+INSERT INTO crsOrdine (Denumire, cId) VALUES ("Ordine alfabetica angajati", "Nume")
+INSERT INTO crsOrdine (Denumire, cId) VALUES ("Ordine sectie", "Sectie, Nume")
+INSERT INTO crsOrdine (Denumire, cId) VALUES ("Ordine functie", "Functie, Nume")
+INSERT INTO crsOrdine (Denumire, cId) VALUES ("Ordine data angajare", "DataAngajare, Nume")
+INSERT INTO crsOrdine (Denumire, cId) VALUES ("Ordine data plecare", "DataPlecare, Nume")
+
+ENDPROC
+
+=== frmRap_PersonalAngajatPlecatPerioada.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel  [tabel]
+  props: ColumnCount = 8 | Name = "grdTabel"
+PROCEDURE formataregrid
+This.RecordSource = "crsRaport"
+This.Column1.ControlSource = "Marca"
+This.Column2.ControlSource = "Nume"
+This.Column3.ControlSource = "CNP"
+This.Column4.ControlSource = "Functie"
+This.Column5.ControlSource = "sectie"
+This.Column6.ControlSource = "GradGradatie"
+This.Column7.ControlSource = "DataAngajare"
+This.Column8.ControlSource = "DataPlecare"
+ENDPROC
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column1.Header1  [header]
+  props: Caption = " Marca" | Name = "Header1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column2.Header1  [header]
+  props: Caption = " Nume" | Name = "Header1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column3.Header1  [header]
+  props: Caption = " CNP" | Name = "Header1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column4.Header1  [header]
+  props: Caption = " Functie" | Name = "Header1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column5.Header1  [header]
+  props: Caption = " Sectie" | Name = "Header1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column6.Header1  [header]
+  props: Caption = " Grad / Gradatie" | Name = "Header1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column7.Header1  [header]
+  props: Caption = "Data angajare" | Name = "Header1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column8.Header1  [header]
+  props: Caption = "Data plecare" | Name = "Header1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+DODEFAULT()
+LOCAL i, NrSheets, llEroare, lnCrt, lcTitlu
+LOCAL oExcel AS "excel.application"
+
+SELECT crsRaport 
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+lcTitlu = "Personal"
+lcTitluA = ""
+lcTitluP = ""
+IF OCCURS("Angajat", ThisForm.cboModAfisare.Value) > 0
+	lcTitluA = " angajat"
+ENDIF 
+IF OCCURS("Plecat", ThisForm.cboModAfisare.Value) > 0
+	lcTitluP = " plecat"
+ENDIF 
+IF NOT EMPTY(lcTitluA) AND NOT EMPTY(lcTitluP)
+	lcTitluA = lcTitluA + " /"
+ENDIF 
+lcTitlu = lcTitlu + lcTitluA + lcTitluP + " in perioada " + DTOC(ThisForm.txtDataS.Value) + " - " + DTOC(ThisForm.txtDataE.Value)
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Situatie personal"
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Cells(1,9).HorizontalAlignment = -4152
+oExcel.Cells(2,1).Value = UPPER(ALLTRIM(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = lcTitlu
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Range("A4:I4").MergeCells = .t.
+SELECT crsRaport
+lnMax = RECCOUNT()
+lnCrt = 0
+lnCol = 6
+oExcel.Cells(lnCol, 1) = "Nr crt"
+oExcel.Cells(lnCol, 2) = "Marca"
+oExcel.Cells(lnCol, 3) = "Nume"
+oExcel.Cells(lnCol, 4) = "CNP"
+oExcel.Cells(lnCol, 5) = "Functie"
+oExcel.Cells(lnCol, 6) = "Sectie"
+oExcel.Cells(lnCol, 7) = "Grad / Gradatie"
+oExcel.Cells(lnCol, 8) = "Data angajare"
+oExcel.Cells(lnCol, 9) = "Data plecare"
+oExcel.Activesheet.RANGE("A6:I6").COLUMNS.Font.Bold = .t.
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	oExcel.Cells(lnCol, 1) = lnCrt
+	oExcel.Cells(lnCol, 2) = crsRaport.Marca
+	oExcel.Cells(lnCol, 3) = ALLTRIM(crsRaport.Nume)
+	oExcel.Cells(lnCol, 4) = ALLTRIM(crsRaport.CNP)
+	oExcel.Cells(lnCol, 5) = ALLTRIM(crsRaport.Functie)
+	oExcel.Cells(lnCol, 6) = ALLTRIM(crsRaport.Sectie)
+	oExcel.Cells(lnCol, 7) = ALLTRIM(crsRaport.GradGradatie)
+	oExcel.Cells(lnCol, 8) = IIF(EMPTY(crsRaport.DataAngajare), "", crsRaport.DataAngajare)
+	oExcel.Cells(lnCol, 9) = IIF(EMPTY(crsRaport.DataPlecare), "", crsRaport.DataPlecare)
+ENDSCAN 
+WAIT WINDOW "Formatez fisier rezultat..." NOWAIT 
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.Columns(2).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Rows.AutoFit()
+oExcel.Columns.AutoFit()
+oExcel.Columns(1).ColumnWidth = 6
+oExcel.Columns(2).ColumnWidth = 6
+*!*	oExcel.Columns(3).ColumnWidth = 45
+*!*	oExcel.Columns(5).ColumnWidth = 45
+oExcel.Columns(4).NumberFormat = "####################"
+oExcel.Columns(4).HorizontalAlignment = 2
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Activesheet.RANGE("A6:I" + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+WAIT CLEAR 
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== frmRap_PersonalAngajatPlecatPerioada.cboModAfisare  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsModAfisare.Denumire),cId" | Name = "cboModAfisare"
+
+=== frmRap_PersonalAngajatPlecatPerioada.cmdCalcul  [buton]
+  props: Caption = "Calcul" | Name = "cmdCalcul"
+PROCEDURE Click
+PARAMETERS plFaraDate
+LOCAL lnMarca
+
+lnMarca = 0
+IF USED("crsRaport")
+	lnMarca = NVL(crsRaport.Marca, 0)
+ENDIF 
+ThisForm.grdTabel.RecordSource = ""
+ThisForm.GetData(plFaraDate)
+SELECT crsRaport 
+ThisForm.grdTabel.FormatareGrid()
+GO TOP 
+ThisForm.Refresh()
+IF lnMarca # 0
+	LOCATE FOR Marca = lnMarca
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+
+=== frmRap_PersonalAngajatPlecatPerioada.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== frmRap_PersonalAngajatPlecatPerioada.txtDataS  [text]
+  props: Name = "txtDataS"
+
+=== frmRap_PersonalAngajatPlecatPerioada.txtDataE  [text]
+  props: Name = "txtDataE"
+
+=== frmRap_PersonalAngajatPlecatPerioada.cboOrdineDate  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsOrdine.Denumire),cId" | Name = "cboOrdineDate"
+
+=== frmRap_PersonalAngajatPlecatPerioada.txtInfo  [text]
+  props: ControlSource = "ThisForm.cInfo" | Name = "txtInfo"

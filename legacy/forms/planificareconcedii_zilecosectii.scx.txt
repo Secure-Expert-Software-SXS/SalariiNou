@@ -1,0 +1,150 @@
+### forms/planificareconcedii_zilecosectii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== PLANIFICARECONCEDII_ZILECOSECTII  [forma]
+  props: Caption = "Zile concediu odihna suplimentar - sectii unitate" | Name = "PLANIFICARECONCEDII_ZILECOSECTII"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ErrMesaj = ""
+ThisForm.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+If llSuccess
+	Thisform.Refresh()
+Else
+	If Not Empty(Thisform.ErrMesaj)
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsCatalog")
+	Select tb.Id As iId, tb.Text As Denumire, tb.Zile_Conc As Zile_Concediu ;
+		From Struct tb ;
+		Order By tb.Text, tb.Id ;
+		Into Cursor crsCatalog
+	If Not Used("crsCatalog")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== PLANIFICARECONCEDII_ZILECOSECTII.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_ZILECOSECTII.cmdEdit  [buton]
+  props: Caption = "\<Modificare" | Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, llSucceed, loRecord, lnId
+llSuccess = DoDefault()
+
+lnId = 0
+llSucceed = .f.
+Thisform.ErrMesaj = ""
+If llSuccess And Not Used("crsCatalog")
+	llSuccess = .F.
+	Thisform.ErrMesaj = "Lista cu vechimea in munca nu este generata !!!"
+Endif
+If llSuccess
+	lnId = Nvl(crsCatalog.iId, 0)
+	If lnId = 0
+		llSuccess = .F.
+		Thisform.ErrMesaj = "Nu aveti nici-o pozitie selectata pentru a fi modificata !!!"
+	Endif
+Endif
+If llSuccess
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "iId", lnId)
+	AddProperty(loRecord, "Action", "Edit")
+
+	Do Form PlanificareConcedii_ZileCoSectii_Edit With loRecord To llSucceed
+
+	If llSucceed
+		Thisform.grdTabel.RecordSource = ""
+		llSuccess = llSuccess And Thisform.GetData()
+		llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+		Thisform.Refresh()
+		If llSuccess
+			Thisform.Refresh()
+			Select crsCatalog
+			Go Top
+			Locate For iId = lnId
+			If Not Found()
+				Go Top
+			Endif
+			Thisform.grdTabel.Refresh()
+		Endif
+		llSuccess = llSuccess And llSucceed
+	Endif
+Endif
+Thisform.grdTabel.SetFocus()
+If Not llSuccess And Not Empty(Thisform.ErrMesaj)
+	Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_ZILECOSECTII.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsCatalog")
+	llSuccess = .F.
+Endif
+If llSuccess
+	This.RecordSource = "crsCatalog"
+	This.Column1.ControlSource = "Denumire"
+	This.Column2.ControlSource = "Zile_Concediu"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Thisform.cmdEdit.Enabled And Thisform.cmdEdit.Visible
+	Thisform.cmdEdit.Click()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_ZILECOSECTII.grdTabel.Column1.Header1  [header]
+  props: Caption = "Sectie" | Name = "Header1"
+
+=== PLANIFICARECONCEDII_ZILECOSECTII.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== PLANIFICARECONCEDII_ZILECOSECTII.grdTabel.Column2.Header1  [header]
+  props: Caption = "Nr. zile concediu odihna suplimentar" | Name = "Header1"
+
+=== PLANIFICARECONCEDII_ZILECOSECTII.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"

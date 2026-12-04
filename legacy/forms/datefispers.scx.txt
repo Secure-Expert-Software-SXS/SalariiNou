@@ -1,0 +1,131 @@
+### forms/datefispers.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmDatefispers  [forma]
+  props: Caption = "Completare date fise fiscale " | Name = "frmDatefispers"
+PROCEDURE incarc
+DODEFAULT()
+Select fp 
+Scatter memo memvar 
+Select fisefiscale
+zap
+Index on luna tag luna 
+Set Order To luna 
+
+Append From Dbf("istoric") for marca = fp.marca and Between(luna,"200701","200707")
+
+Select fisefiscale 
+Replace all nume with fp.nume
+replace all prenume with fp.prenume 
+Replace all marca with fp.marca 
+replace all cnp with fp.cnp 
+replace all activ with .t. 
+
+
+For i = 1 to 7
+	Locate for luna = "2007"+Padl(Alltrim(Str(i)),2,"0")
+	If !Found()
+		Select fisefiscale 
+		Append Blank
+		Replace luna with "2007"+Padl(Alltrim(Str(i)),2,"0")
+		Replace marca with fp.marca 
+	EndIf 
+EndFor 
+Select fisefiscale 
+Go top 
+
+
+thisform.refresh 
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+
+
+this.Caption= Alltrim(fp.nume)+" "+Alltrim(fp.prenume)
+
+thisform.incarc 
+
+
+thisform.Refresh 
+
+
+ENDPROC
+
+=== grila_garzi.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== grila_garzi.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== grila_garzi.lblTitlu  [Eticheta]
+  props: Caption = "completare date pentru fisele fiscale" | Name = "lblTitlu"
+
+=== grila_garzi.Command1  [Buton]
+  props: Caption = "Iesire" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+thisform.Release 
+ENDPROC
+
+=== grila_garzi.Command2  [Buton]
+  props: Caption = "Salvare " | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+If MessageBox("Salvez datele?",4+32+256)=6
+	Select istoric 
+	Delete For marca = fp.marca and Between(Val(luna),200701,200707)
+	Append From Dbf("fisefiscale") for dedpers+r_sindic+bazaimp+impozit>0
+	thisform.release 
+EndIf 
+
+ENDPROC
+
+=== grila_garzi.Command3  [Buton]
+  props: Caption = "Reincarcare" | Name = "Command3"
+PROCEDURE Click
+DODEFAULT()
+thisform.incarc 
+
+ENDPROC
+
+=== grila_garzi.Grid1  [Tabel]
+  props: ColumnCount = 5 | RecordSource = "fisefiscale" | Name = "Grid1"
+
+=== grila_garzi.Grid1.Column1.Header1  [header]
+  props: Caption = "Luna" | Name = "Header1"
+
+=== grila_garzi.Grid1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_garzi.Grid1.Column2.Header1  [header]
+  props: Caption = "Dedpers" | Name = "Header1"
+
+=== grila_garzi.Grid1.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_garzi.Grid1.Column3.Header1  [header]
+  props: Caption = "Alteded" | Name = "Header1"
+
+=== grila_garzi.Grid1.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_garzi.Grid1.Column4.Header1  [header]
+  props: Caption = "Bazaimp" | Name = "Header1"
+
+=== grila_garzi.Grid1.Column4.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_garzi.Grid1.Column5.Header1  [header]
+  props: Caption = "Impozit" | Name = "Header1"
+
+=== grila_garzi.Grid1.Column5.Text1  [Text]
+  props: Name = "Text1"

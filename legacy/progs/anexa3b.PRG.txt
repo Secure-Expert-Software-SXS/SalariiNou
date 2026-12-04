@@ -1,0 +1,47 @@
+SELECT anexa3b
+DELETE ALL 
+PACK 
+SELECT dedang 
+SET FILTER TO 
+*SET STEP ON 
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	lcdata = LEFT(ALLTRIM(STR(m.cnp, 13)),7)
+	lninitiala = VAL(LEFT(lcdata,1))
+	IF lninitiala > 3
+		lcanul = "20"
+	ELSE 
+		lcanul = "19"
+	ENDIF 
+	lcanul = lcanul + SUBSTR(lcdata, 2, 2)
+	lcluna = PADL(ALLTRIM(SUBSTR(lcdata, 4,2)), 2, "0")
+	lcziua = PADL(ALLTRIM(SUBSTR(lcdata, 6,2)), 2, "0")
+	lddatan = CTOD(lcziua + "." + lcluna + "." + lcanul)
+	IF GOMONTH(lddatan, 18*12) > ddatasfarsit
+		IF UPPER(LEFT(ALLTRIM(m.tip),1)) == "C"
+			m.tipc = "P"
+		ELSE 
+			m.tipc = "S"
+		ENDIF 
+		m.an = 2007
+		m.ln = 5
+		m.cf = 4505332
+		SELECT fispers 
+		GO TOP 
+		LOCATE FOR dedang.marca = marca
+		IF FOUND()
+			m.cnp = fispers.cnp
+		ELSE 
+			m.cnp = 0
+		ENDIF 
+		SELECT dedang 
+		m.cnpc = dedang.cnp
+		m.numec = LEFT(ALLTRIM(m.nume), at(" ", m.nume) - 1)
+		m.prenumec = RIGHT(ALLTRIM(m.nume), LEN(ALLTRIM(m.nume)) - at(" ", m.nume) )
+		SELECT anexa3b
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	SELECT dedang 
+ENDSCAN 

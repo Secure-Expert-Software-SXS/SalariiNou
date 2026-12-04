@@ -1,0 +1,57 @@
+### reports/prima_2lasuta_gomoiu.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj9]  :: sursa_fin
+[obj9]  :: denlocm
+[obj8]  :: alltrim(nume)+" "+alltrim(prenume)
+[obj8]  :: funcang
+[obj8]  :: brut
+[obj8]  :: val_95
+[obj8]  :: val_65
+[obj8]  :: impozit
+[obj8]  :: net
+[obj8]  :: "Sectia "+ denlocm
+[obj8]  :: nrcrt
+[obj8]  :: marca
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Marca"
+[obj5]  :: "Numele si prenumele "
+[obj5]  :: "Prima"
+[obj5]  :: "9,5%"
+[obj5]  :: "6,5%"
+[obj5]  :: "Impozit"
+[obj5]  :: "Net"
+[obj5]  :: "Functie"
+[obj5]  :: "Semnatura"
+[obj5]  :: "PRIMA 2%  - 2007 -"
+[obj8]  :: "Filtru " + lcsir
+[obj8]  :: plata_prin
+[obj8]  :: brut
+[obj8]  :: val_95
+[obj8]  :: val_65
+[obj8]  :: impozit
+[obj8]  :: net
+[obj8]  :: "Total "+plata_prin
+[obj8]  :: upper("Sursa de finantare "+ sursa_fin)
+[obj8]  :: brut
+[obj8]  :: val_95
+[obj8]  :: val_65
+[obj8]  :: impozit
+[obj8]  :: net
+[obj8]  :: "Total "+plata_prin + "  -  " +sursa_fin
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj18] nrcrt :: 0
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

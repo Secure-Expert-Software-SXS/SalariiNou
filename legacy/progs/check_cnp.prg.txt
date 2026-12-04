@@ -1,0 +1,93 @@
+PARAMETERS pcCNP
+
+LOCAL lcMesaj_Eroare, llOk, lcAlias
+
+STORE '' TO lcMesaj_Eroare
+STORE .t. TO llOk
+lcAlias = ALIAS()
+
+pcCNP = ALLTRIM(pcCNP)
+IF LEN(pcCNP) # 13
+	lcMesaj_Eroare = lcMesaj_Eroare + 'Lungime Invalida (13 caractere)'
+	llOk = .f.
+ENDIF 
+IF llOk = .t.
+	IF ((LEFT(pcCNP, 1) # '1') AND (LEFT(pcCNP, 1) # '2') ;
+		AND (LEFT(pcCNP, 1) # '5') AND (LEFT(pcCNP, 1) # '6') AND ;
+		(LEFT(pcCNP, 1) # '9'))
+		llOk = .f.
+	ENDIF 
+ENDIF 
+IF llOk = .t.
+	IF LEFT(pcCNP, 1) = '1' OR LEFT(pcCNP,1) = '2'
+		lcAn = '19'
+	ELSE 
+		lcAn = '20'
+	ENDIF 
+	lcData = SUBSTR(pcCNP, 6, 2) + '.' + SUBSTR(pcCNP, 4, 2) + '.' + ;
+		lcAn + SUBSTR(pcCNP,2, 2)
+	IF EMPTY(EVALUATE("CTOD(lcData)"))
+		llOk = .f.
+	ENDIF 
+ENDIF 
+IF llOk = .t.
+	IF VAL(SUBSTR(pcCNP, 8, 2)) = 0
+		llOk = .f.
+	ENDIF 
+ENDIF 
+IF llOk = .t.
+	IF VAL(SUBSTR(pcCNP, 10, 3)) = 0
+		llOk = .f.
+	ENDIF 
+ENDIF 
+IF llOk = .t.
+	DIMENSION laCoef(12)
+	laCoef(1) = 2
+	laCoef(2) = 7
+	laCoef(3) = 9
+	laCoef(4) = 1
+	laCoef(5) = 4
+	laCoef(6) = 6
+	laCoef(7) = 3
+	laCoef(8) = 5
+	laCoef(9) = 8
+	laCoef(10) = 2
+	laCoef(11) = 7
+	laCoef(12) = 9
+	lnControl = 0
+	FOR i = 1 TO 12
+		lnControl = lnControl + VAL(SUBSTR(pcCNP, i, 1)) * laCoef(i)
+	ENDFOR 
+	lnControl = lnControl - INT(lnControl / 11) * 11
+	IF lnControl = 10
+		lnControl = 1
+	ENDIF 
+	IF VAL(SUBSTR(pcCNP, 13, 1)) # lnControl
+		llOk = .f.
+		lcMesaj_Eroare = 'Cifra de control gresita'
+	ENDIF 
+ENDIF 
+IF llOk = .t.
+	SELECT * FROM FP WHERE cnp = VAL(pcCNP) INTO CURSOR cTemp_CNP
+	SELECT cTemp_CNP
+	IF RECCOUNT() > 0
+		GO TOP 
+		lcMesaj_Eroare = 'CNP-ul introdus exista deja - ' + ;
+			ALLTRIM(cTemp_CNP.Nume) + ' ' + ALLTRIM(cTemp_CNP.Prenume) + ;
+			" (" + ALLTRIM(STR(cTemp_CNP.Marca)) + ")"
+		lcMesaj_Eroare = ''
+		llOk = .t.
+	ENDIF 
+	IF USED('cTemp_CNP')
+		USE IN cTemp_CNP
+	ENDIF 
+ENDIF 
+IF llOk = .f.
+	IF EMPTY(lcMesaj_Eroare)
+		lcMesaj_Eroare = 'CNP Gresit'
+	ENDIF 
+ENDIF 
+IF NOT EMPTY(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+RETURN lcMesaj_Eroare

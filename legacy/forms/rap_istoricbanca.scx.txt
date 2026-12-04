@@ -1,0 +1,491 @@
+### forms/rap_istoricbanca.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== RAP_ISTORICBANCA  [forma]
+  props: Caption = "Istoric angajat - banca" | Name = "RAP_ISTORICBANCA"
+PROCEDURE creaza_cursor_raport
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsRaport")
+	Create Cursor crsRaport (iId I(4), Luna C(7), Luna_Afis C(25), VenitBrut N(10, 0), VenitNet N(10, 0), TicheteMasa N(10), ;
+		Deduceri N(10), BazaImpozit N(10), Impozit N(10), Impozit_Salar N(10), Impozit_Bonuri N(10), SalariuNet N(10), DePlata N(10), TotalVenit N(10), lSuma L(1))
+	Select crsRaport
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE umple_cursor_raport
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	lnLuna = 0
+	ldDataS = Date(Thisform.spnAnulS.Value, Int(Val(Alltrim(Transform(Nvl(Thisform.cboLunaS.Value, 0))))), 1)
+	ldDataE = Date(Thisform.spnAnulE.Value, Int(Val(Alltrim(Transform(Nvl(Thisform.cboLunaE.Value, 0))))), 1)
+	ldDataE = Gomonth(ldDataE, 1) - 1
+	Do While Gomonth(ldDataS, lnLuna) < ldDataE
+		ldData = Gomonth(ldDataS, lnLuna)
+		lcLuna = Left(Dtos(ldData), 6)
+		Insert Into crsRaport (iId, Luna, Luna_Afis, VenitBrut, VenitNet, TicheteMasa, Deduceri, Bazaimpozit, Impozit, Impozit_Salar, Impozit_Bonuri, ;
+				SalariuNet, DePlata, TotalVenit, lSuma) Values ;
+			(lnLuna + 1, lcLuna, Left(lcLuna, 4) + " - " + LunaCuv(ldData), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .F.)
+		lnLuna = lnLuna + 1
+	Enddo
+	Insert Into crsRaport (iId, Luna, Luna_Afis, VenitBrut, VenitNet, lSuma) Values ;
+		(lnLuna + 1, "", "TOTAL", 0, 0, .T.)
+	Select crsRaport
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE valori_cursor_raport
+Local llSuccess, llSucceed, lcLuna, lcLunaDir, lnMarca, lnVenitBrut, lnVenitNet, lnSalariuNet, lnDePlata, lnTotalVenitNet, lcMesajErr, lcMesajErr_LuniFaraDate
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcMesajErr_LuniFaraDate = ""
+If Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+lnMarca = Int(Val(Alltrim(Transform(Nvl(Thisform.cboAngajati.Value, 0)))))
+If llSuccess And lnMarca = 0
+	lcMesajErr = lcMesajErr + Chr(13) + "trebuie specificat un angajat."
+Endif
+If llSuccess
+	Select crsRaport
+	Go Top
+	Scan For Not lSuma
+		llSucceed = .T.
+		Store 0 To lnVenitBrut, lnVenitNet, lnValBonuri, lnDeduceri, lnBazaImpozit, lnImpozit, lnImpozitBM, lnSalariuNet, lnDePlata, lnTotalVenitNet
+		lcLuna = Alltrim(Transform(crsRaport.Luna))
+		ldData = Date(Val(Left(lcLuna, 4)), Val(Right(lcLuna, 2)), 1)
+		lcLunaDir = Right(lcLuna, 2) + Left(lcLuna, 4)
+		lcLunaDir = Addbs(Strtran(Fullpath(Curdir()), "CURENT\", "")) + "ISTORIC\" + Addbs(lcLunaDir) + "DATA\MODEL\"
+		Set Database To
+		If Not Directory(lcLunaDir)
+			llSucceed = .F.
+		Endif
+		If llSucceed And Not File(lcLunaDir + "Luna.dbc")
+			llSucceed = .F.
+		Endif
+		If llSucceed
+			Try
+				Open Database (lcLunaDir + "Luna.dbc") Shared
+			Catch
+				llSucceed = .F.
+			Endtry
+		Endif
+		If llSucceed
+			Use FisPers In 0 Shared Alias FisPers_Ist
+			lcFValBonuri = ", ValBonuri"
+			lcVValBonuri = ", lnValBonuri"
+			lnValBonuri = 0
+			lcFImpBonuri = ", ImpBonuri"
+			lcvImpBonuri = ", lnImpBonuri"
+			lnImpBonuri = 0
+			lcFImpBmSupl = ", ImpBmSupl"
+			lcVImpBmSupl = ", lnImpBmSupl"
+			lnImpBmSupl = 0
+			Try
+				lvTemp = FisPers_Ist.ValBonuri
+			Catch
+				lcFValBonuri = ""
+				lcVValBonuri = ""
+			Endtry
+			Try
+				lvTemp = FisPers_Ist.ImpBonuri
+			Catch
+				lcFImpBonuri = ""
+				lcvImpBonuri = ""
+			Endtry
+			Try
+				lnTemp = FisPers_Ist.ImpBmSupl
+			Catch
+				lcFImpBmSupl = ""
+				lcVImpBmSupl = ""
+			Endtry
+			Select FisPers_Ist
+			Sum VenitBrut, VenitNet &lcFValBonuri, DedPers, BazaImp, Impozit &lcFImpBonuri &lcFImpBmSupl, SalNetReal, SumaCard + RestPlata To ;
+					lnVenitBrut, lnVenitNet &lcVValBonuri, lnDeduceri, lnBazaImpozit, lnImpozit &lcvImpBonuri &lcVImpBmSupl, lnSalariuNet, lnDePlata ;
+				For Marca = lnMarca
+			lnImpozitBM = lnImpBonuri + lnImpBmSupl
+			lnTotalVenitNet = lnValBonuri + lnDePlata
+			Use In Select("FisPers_Ist")
+			Close Databases
+		Endif
+		Set Database To Luna
+		If Not llSucceed
+			lcMesajErr_LuniFaraDate = lcMesajErr_LuniFaraDate + Iif(Empty(lcMesajErr_LuniFaraDate), "", "; ") + LunaCuv(ldData) + " " + Left(lcLuna, 4)
+		Endif
+		lnVenitBrut = Max(lnVenitBrut, 0)
+		lnVenitNet = Max(lnVenitNet, 0)
+		Select crsRaport
+		Replace VenitBrut With lnVenitBrut, VenitNet With lnVenitNet, TicheteMasa With lnValBonuri, Deduceri With lnDeduceri, ;
+			BazaImpozit With lnBazaImpozit, Impozit With lnImpozit + lnImpozitBM, Impozit_Salar With lnImpozit, Impozit_Bonuri With lnImpozitBM, ;
+			SalariuNet With lnSalariuNet, DePlata WITH lnDePlata, TotalVenit With lnTotalVenitNet
+	Endscan
+	Select crsRaport
+	Sum VenitBrut, VenitNet, TicheteMasa, Deduceri, BazaImpozit, Impozit_Salar, Impozit_Bonuri, SalariuNet, DePlata, TotalVenit ;
+		For Not lSuma ;
+		To lnVenitBrut, lnVenitNet, lnValBonuri, lnDeduceri, lnBazaImpozit, lnImpozit, lnImpozitBM, lnSalariuNet, lnDePlata, lnTotalVenitNet
+	Update crsRaport Set VenitBrut = lnVenitBrut, VenitNet = lnVenitNet, TicheteMasa = lnValBonuri, Deduceri =  lnDeduceri, ;
+		BazaImpozit = lnBazaImpozit, Impozit = lnImpozit + lnImpozitBM, Impozit_Salar = lnImpozit, Impozit_Bonuri = lnImpozitBM, ;
+		SalariuNet = lnSalariuNet, DePlata = lnDePlata, TotalVenit = lnTotalVenitNet ;
+		Where lSuma
+	Go Top
+	If Not Empty(lcMesajErr_LuniFaraDate)
+		lcMesajErr = lcMesajErr + Chr(13) + "Nu am putut accesa datele pentru una sau mai multe luni (" + lcMesajErr_LuniFaraDate + ")"
+		llSuccess = .F.
+	Endif
+Endif
+If Not llSuccess
+	If Empty(lcMesajErr)
+		lcMesajErr = "Eroare la generarea sumelor."
+	Endif
+	Thisform.cMesajEroare = Thisform.cMesajEroare + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Creaza_Cursor_Luni("crsLuniS", Set("Datasession"))
+llSuccess = llSuccess And Creaza_Cursor_Luni("crsLuniE", Set("Datasession"))
+Select Alltrim(Nume) + " " + Alltrim(Prenume) + " (" + Alltrim(Str(Marca)) + "); " + Alltrim(Str(Cnp, 13)) As Angajat, Marca ;
+	From FisPers ;
+	Order By Nume, Prenume, Marca ;
+	Into Cursor crsAngajati
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+*!*	USE IN SELECT("crsRaport")
+*!*	USE IN SELECT("crsAngajati")
+*!*	USE IN SELECT("crsLuniS")
+*!*	USE IN SELECT("crsLuniE")
+*!*	USE IN SELECT("Zile")
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Select crsAngajati
+	Go Top
+
+	Thisform.cboLunaS.RowSource = "ALLTRIM(crsLuniS.cDenumire),cNumar"
+	Thisform.cboLunaS.Value = "01"
+	Thisform.spnAnulS.Value = Year(dDataInceput) - 1
+
+	Thisform.cboLunaE.RowSource = "ALLTRIM(crsLuniS.cDenumire),cNumar"
+	Thisform.cboLunaE.Value = "12"
+	Thisform.spnAnulE.Value = Year(dDataInceput) - 1
+
+	Thisform.cboAngajati.RowSource = "ALLTRIM(crsAngajati.Angajat),Marca"
+	Thisform.cboAngajati.Value = Nvl(crsAngajati.Marca, 0)
+
+	Thisform.grdTabel.RecordSource = ""
+	Thisform.grdTabel.SetAll("DynamicFontBold", "IIF(lSuma, .t., .f.)", "Column")
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== RAP_ISTORICBANCA.grdTabel  [tabel]
+  props: ColumnCount = 12 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "Luna_Afis"
+	This.Column2.ControlSource = "VenitBrut"
+	This.Column3.ControlSource = "VenitNet"
+	This.Column4.ControlSource = "TicheteMasa"
+	This.Column5.ControlSource = "Deduceri"
+	This.Column6.ControlSource = "BazaImpozit"
+	This.Column7.ControlSource = "Impozit"
+	This.Column8.ControlSource = "Impozit_Salar"
+	This.Column9.ControlSource = "Impozit_Bonuri"
+	This.Column10.ControlSource = "SalariuNet"
+	This.Column11.ControlSource = "DePlata"
+	This.Column12.ControlSource = "TotalVenit"
+	This.Column2.InputMask = "999,999,999,999"
+	This.Column3.InputMask = "999,999,999,999"
+	This.Column4.InputMask = "999,999,999,999"
+	This.Column5.InputMask = "999,999,999,999"
+	This.Column6.InputMask = "999,999,999,999"
+	This.Column7.InputMask = "999,999,999,999"
+	This.Column8.InputMask = "999,999,999,999"
+	This.Column9.InputMask = "999,999,999,999"
+	This.Column10.InputMask = "999,999,999,999"
+	This.Column11.InputMask = "999,999,999,999"
+	This.Column12.InputMask = "999,999,999,999"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== RAP_ISTORICBANCA.grdTabel.Column1.Header1  [header]
+  props: Caption = " Luna" | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column2.Header1  [header]
+  props: Caption = "Venit brut  " | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column3.Header1  [header]
+  props: Caption = "Venit net  " | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column4.Header1  [header]
+  props: Caption = "Valoare tichete" | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column5.Header1  [header]
+  props: Caption = "Deduceri  " | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column6.Header1  [header]
+  props: Caption = "Baza impozit" | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column7.Header1  [header]
+  props: Caption = "Impozit TOTAL" | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column8.Header1  [header]
+  props: Caption = "Impozit salariu" | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column9.Header1  [header]
+  props: Caption = "Impozit tichete" | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column10.Header1  [header]
+  props: Caption = "Salariu net  " | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column10.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column11.Header1  [header]
+  props: Caption = "De plata  " | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column11.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column12.Header1  [header]
+  props: Caption = "Total venit  " | Name = "Header1"
+
+=== RAP_ISTORICBANCA.grdTabel.Column12.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_ISTORICBANCA.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+LOCAL i, NrSheets, llEroare
+LOCAL oExcel AS "Excel.Application"
+DODEFAULT()
+
+IF NOT USED("crsRaport")
+	lcMesaj = "Eroare interna (nu este pregatita lista angajatilor)."
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+	RETURN 0
+ENDIF 
+SELECT crsRaport
+lnRecno = RECNO()
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("Excel.Application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Istoric_sume_angajat"
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Range("A1:M1").MergeCells = .t.
+oExcel.Cells(2,1).Value = UPPER(ALLTRIM(Date_Soc.Adresa_Soc))
+oExcel.Range("A2:M2").MergeCells = .t.
+oExcel.Cells(4,1).Value = "Istoric sume angajat"
+oExcel.Cells(4,1).WrapText = .t.
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Range("A4:M4").MergeCells = .t.
+oExcel.Range("A4:A4").HorizontalAlignment = 2
+oExcel.Cells(6,1).Value = "Angajat: " + ThisForm.cAngajatRaport
+oExcel.Range("A6:M6").MergeCells = .t.
+oExcel.Cells(7,1).Value = "Perioada: " + ThisForm.cPerioadaRaport
+oExcel.Range("A7:M7").MergeCells = .t.
+oExcel.Cells(8, 1) = "Luna"
+oExcel.Cells(8, 2) = "Venit brut"
+oExcel.Cells(8, 3) = "Venit net"
+oExcel.Cells(8, 4) = "Valoare tichete masa"
+oExcel.Cells(8, 5) = "Deduceri"
+oExcel.Cells(8, 6) = "Baza impozit"
+oExcel.Cells(8, 7) = "Impozit - TOTAL"
+oExcel.Cells(8, 8) = "Impozit - Salariu"
+oExcel.Cells(8, 9) = "Impozit - Tichete masa"
+oExcel.Cells(8, 10) = "Salariu net"
+oExcel.Cells(8, 11) = "Retineri"
+oExcel.Cells(8, 12) = "De plata"
+oExcel.Cells(8, 13) = "Total venit"
+oExcel.RANGE("A8:M8").Columns.Font.Bold = .t.
+lnCol = 8
+lnColStart = lnCol
+lnCrt = 0
+SELECT crsRaport
+COUNT TO lnMax
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	oExcel.Cells(lnCol, 1) = ALLTRIM(crsRaport.Luna_Afis)
+	oExcel.Cells(lnCol, 2) = crsRaport.VenitBrut
+	oExcel.Cells(lnCol, 3) = crsRaport.VenitNet
+	oExcel.Cells(lnCol, 4) = crsRaport.TicheteMasa
+	oExcel.Cells(lnCol, 5) = crsRaport.Deduceri
+	oExcel.Cells(lnCol, 6) = crsRaport.BazaImpozit
+	oExcel.Cells(lnCol, 7) = crsRaport.Impozit
+	oExcel.Cells(lnCol, 8) = crsRaport.Impozit_Salar
+	oExcel.Cells(lnCol, 9) = crsRaport.Impozit_Bonuri
+	oExcel.Cells(lnCol, 10) = crsRaport.SalariuNet
+	oExcel.Cells(lnCol, 11) = crsRaport.SalariuNet - crsRaport.DePlata
+	oExcel.Cells(lnCol, 12) = crsRaport.DePlata
+	oExcel.Cells(lnCol, 13) = crsRaport.TotalVenit
+	IF crsRaport.lSuma
+		oExcel.RANGE("A" + ALLTRIM(STR(lnCol)) + ":M" + ALLTRIM(STR(lnCol))).Columns.Font.Bold = .t.
+	ENDIF 
+ENDSCAN 
+WAIT WINDOW "Formatez fisier rezultat..." NOWAIT 
+FOR lnI = 2 TO 13
+	oExcel.Columns(lnI).NumberFormat = '#,##0'
+	oExcel.Columns(lnI).HorizontalAlignment = -4152
+ENDFOR 
+oExcel.Columns.AutoFit()
+oExcel.Rows.AutoFit()
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Activesheet.RANGE("A" + ALLTRIM(STR(lnColStart)) + ":M" + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+WAIT CLEAR 
+SELECT crsRaport 
+IF lnRecno <= RECCOUNT()
+	GO RECORD lnRecno 
+ELSE 
+	GO TOP 
+ENDIF 
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== RAP_ISTORICBANCA.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== RAP_ISTORICBANCA.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+ThisForm.grdTabel.RecordSource = ""
+ThisForm.cMesajEroare = ""
+USE IN SELECT("crsRaport")
+ThisForm.cAngajatRaport = ThisForm.cboAngajati.DisplayValue
+ThisForm.cPerioadaRaport = ALLTRIM(ThisForm.cboLunaS.DisplayValue) + " " + ALLTRIM(TRANSFORM(ThisForm.spnAnulS.Value)) + " - " + ;
+	ALLTRIM(ThisForm.cboLunaE.DisplayValue) + " " + ALLTRIM(TRANSFORM(ThisForm.spnAnulE.Value))
+llSuccess = llSuccess And ThisForm.Creaza_Cursor_Raport()
+llSuccess = llSuccess And ThisForm.Umple_Cursor_Raport()
+llsuccess = llsuccess And ThisForm.Valori_Cursor_Raport()
+
+IF USED("crsRaport")
+	SELECT crsRaport 
+	GO TOP 
+ENDIF 
+ThisForm.grdTabel.FormatareGrid()
+ThisForm.Refresh()
+ThisForm.grdTabel.SetFocus()
+IF NOT llSuccess
+	ThisForm.cMesajEroare = "A aparut o eroare la generarea datelor..." + CHR(13) + ThisForm.cMesajEroare
+	MESSAGEBOX(ThisForm.cMesajEroare, 48, _Screen.Caption)
+ENDIF 
+
+RETURN llSuccess	
+ENDPROC
+
+=== RAP_ISTORICBANCA.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== RAP_ISTORICBANCA.cboLunaS  [combo]
+  props: RowSourceType = 6 | Name = "cboLunaS"
+
+=== RAP_ISTORICBANCA.spnAnulS  [contoar]
+  props: Name = "spnAnulS"
+
+=== RAP_ISTORICBANCA.cboLunaE  [combo]
+  props: RowSourceType = 6 | Name = "cboLunaE"
+
+=== RAP_ISTORICBANCA.spnAnulE  [contoar]
+  props: Name = "spnAnulE"
+
+=== RAP_ISTORICBANCA.cboAngajati  [combo]
+  props: RowSourceType = 6 | Name = "cboAngajati"
+
+=== RAP_ISTORICBANCA.Eticheta2  [eticheta]
+  props: Caption = "Angajat" | Name = "Eticheta2"

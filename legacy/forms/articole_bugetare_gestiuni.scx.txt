@@ -1,0 +1,120 @@
+### forms/articole_bugetare_gestiuni.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmArticole_bugetare_gestiuni  [forma]
+  props: Caption = "Configurare sectii - gestiuni" | Name = "frmArticole_bugetare_gestiuni"
+PROCEDURE get_data
+DODEFAULT()
+LOCAL lnId
+lnId = 0
+IF USED("cStruct")
+	lnId = cStruct.Id
+	USE IN SELECT('cStruct')
+ENDIF 
+SELECT Id, Text, Ordine, Gestiune, Gestiune as "Gestiune_Initial" FROM Struct ORDER BY Text INTO CURSOR cStruct READWRITE 
+SELECT cStruct 
+LOCATE FOR Id = lnId
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ENDPROC
+PROCEDURE formataregrid
+DODEFAULT()
+ThisForm.Tabel.RecordSource = "cStruct"
+ThisForm.Tabel.Column1.ControlSource = "Text"
+ThisForm.Tabel.Column2.ControlSource = "Ordine"
+ThisForm.Tabel.Column3.ControlSource = "Gestiune"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Get_Data()
+ThisForm.FormatareGrid()
+ThisForm.Refresh 
+ENDPROC
+
+=== frmArticole_Bugetare_Gestiuni.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnModificari, lcMesaj, lnRaspuns, llIesire, lnPozitie
+llIesire = .t.
+SELECT cStruct 
+lnPozitie = RECNO()
+COUNT TO lnModificari FOR NOT ALLTRIM(Gestiune) == ALLTRIM(Gestiune_Initial)
+GO RECORD lnPozitie
+IF lnModificari > 0
+	lcMesaj = "Nu ati salvat modificarile facute." + CHR(13) + "Iesiti fara a face salvarea ?"
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+	IF lnRaspuns # 6
+		llIesire = .f.
+	ENDIF 
+	ThisForm.Tabel.Column3.SetFocus 
+ENDIF 
+IF llIesire = .t.
+	ThisForm.Release 
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmArticole_Bugetare_Gestiuni.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmArticole_Bugetare_Gestiuni.Buton1  [buton]
+  props: Caption = "Salvare Modificari" | Name = "Buton1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId, lcGestiune, lnPozitie
+ThisForm.Tabel.RecordSource = ""
+SELECT cStruct 
+lnPozitie = RECNO()
+GO TOP 
+SCAN FOR NOT ALLTRIM(Gestiune) == ALLTRIM(Gestiune_Initial)
+	SCATTER FIELDS Id, Gestiune MEMVAR 
+	lnId = cStruct.Id
+	lcGestiune = ALLTRIM(cStruct.Gestiune)
+	UPDATE Struct SET Gestiune = lcGestiune WHERE Id = lnId
+ENDSCAN
+SELECT cStruct 
+GO RECORD lnPozitie
+ThisForm.Get_Data()
+ThisForm.FormatareGrid()
+ThisForm.Refresh 
+ThisForm.Tabel.Column3.SetFocus 
+MESSAGEBOX("Salvare terminata.", 64, "")
+ENDPROC
+
+=== frmArticole_Bugetare_Gestiuni.Tabel  [tabel]
+  props: ColumnCount = 3 | Name = "Tabel"
+
+=== frmArticole_Bugetare_Gestiuni.Tabel.Column1.Header1  [header]
+  props: Caption = "Sectie" | Name = "Header1"
+
+=== frmArticole_Bugetare_Gestiuni.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmArticole_Bugetare_Gestiuni.Tabel.Column2.Header1  [header]
+  props: Caption = "Ordine" | Name = "Header1"
+
+=== frmArticole_Bugetare_Gestiuni.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmArticole_Bugetare_Gestiuni.Tabel.Column3.Header1  [header]
+  props: Caption = "Gestiune" | Name = "Header1"
+
+=== frmArticole_Bugetare_Gestiuni.Tabel.Column3.Text1  [text]
+  props: ControlSource = "Gestiune" | Name = "Text1"

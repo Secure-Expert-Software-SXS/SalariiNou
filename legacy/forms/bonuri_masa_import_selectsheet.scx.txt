@@ -1,0 +1,79 @@
+### forms/bonuri_masa_import_selectsheet.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== frmBonuri_Masa_Import  [forma]
+  props: Caption = "Import tichete de masa - Excel" | Name = "frmBonuri_Masa_Import"
+PROCEDURE formataregrid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsSheets"
+ThisForm.grdTabel.Column1.ControlSource = "cNume"
+ENDPROC
+PROCEDURE Init
+PARAMETERS pcFisierExcel
+LOCAL lnRecords
+DODEFAULT()
+
+IF VARTYPE(pcFisierExcel) = "C" AND NOT EMPTY(ALLTRIM(pcFisierExcel))
+	ThisForm.txtFisierExcel.Value = ALLTRIM(pcFisierExcel)
+ENDIF 
+SELECT crsSheets
+GO TOP 
+ThisForm.FormatareGrid()
+ThisForm.nSheetId = 0
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+RETURN ThisForm.nSheetId
+ENDPROC
+
+=== frmBonuri_Masa_Import.grdTabel  [tabel]
+  props: ColumnCount = 1 | Name = "grdTabel"
+PROCEDURE DblClick
+ThisForm.cmdSelect.Click()
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+IF nKeyCode = 13
+	This.DblClick()
+ENDIF 
+ENDPROC
+
+=== frmBonuri_Masa_Import.grdTabel.Column1.Header1  [header]
+  props: Caption = " Sectie" | Name = "Header1"
+
+=== frmBonuri_Masa_Import.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Import.cmdSelect  [buton]
+  props: Caption = "Selectie" | Name = "cmdSelect"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.nSheetId = NVL(crsSheets.iId, 0)
+ThisForm.Release()
+ENDPROC
+
+=== frmBonuri_Masa_Import.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmBonuri_Masa_Import.txtFisierExcel  [text]
+  props: Name = "txtFisierExcel"

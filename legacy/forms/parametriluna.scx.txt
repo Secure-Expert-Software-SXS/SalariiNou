@@ -1,0 +1,144 @@
+### forms/parametriluna.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== PARAMETRILUNA  [forma]
+  props: Caption = "Configurare parametri lunari" | Name = "PARAMETRILUNA"
+PROCEDURE Init
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Thisform.grdTabel.RecordSource = ""
+Thisform.cNumeCursorParametri = "crsParametri_ConfigurareParametriLunari"
+llSuccess = llSuccess And GetParametriLuna(Thisform.cNumeCursorParametri)
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+If llSuccess
+	Thisform.Refresh()
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select(Thisform.cNumeCursorParametri)
+SetObjectParametriLuna()
+
+Return llSuccess
+ENDPROC
+
+=== PARAMETRILUNA.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== PARAMETRILUNA.cmdEdit  [buton]
+  props: Caption = "\<Modificare" | Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, llSucceed, loRecord, lnId
+llSuccess = DoDefault()
+
+Store .T. To llSucceed
+Store "" To lcMesajErr
+Store 0 To lnId
+If llSuccess
+	lnId = Nvl(Evaluate(Thisform.cNumeCursorParametri + ".iId"), 0)
+	If lnId = 0
+		llSuccess = .F.
+		lcMesajErr = "Selectati mai intai o pozitie..."
+	Endif
+Endif
+If llSuccess
+	Select (Thisform.cNumeCursorParametri)
+	Scatter Name loRecord Memo
+	llSucceed = .F.
+
+	Do Form ParametriLuna_Edit With loRecord To llSucceed
+
+	If llSucceed
+		ThisForm.grdTabel.RecordSource = ""
+		llSuccess = llSuccess And GetParametriLuna(Thisform.cNumeCursorParametri)
+		ThisForm.grdTabel.FormatareGrid()
+		Thisform.grdTabel.Refresh()
+		Locate For iId = lnId
+		If Not Found()
+			Go Top
+		Endif
+	Endif
+Endif
+Thisform.Refresh()
+Thisform.grdTabel.SetFocus()
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesaj, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PARAMETRILUNA.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used(Thisform.cNumeCursorParametri)
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select (Thisform.cNumeCursorParametri)
+	This.RecordSource = Thisform.cNumeCursorParametri
+
+	This.Column1.ControlSource = "Denumire"
+	This.Column2.ControlSource = "Valoare"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Thisform.cmdEdit.Enabled And Thisform.cmdEdit.Visible
+	Thisform.cmdEdit.Click()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE KeyPress
+Lparameters nKeyCode, nShiftAltCtrl
+Local llSuccess
+llSuccess = DoDefault(nKeyCode, nShiftAltCtrl)
+
+If llSuccess And Inlist(nKeyCode, 13, 32)
+	This.DblClick()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PARAMETRILUNA.grdTabel.Column1.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== PARAMETRILUNA.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== PARAMETRILUNA.grdTabel.Column2.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== PARAMETRILUNA.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"

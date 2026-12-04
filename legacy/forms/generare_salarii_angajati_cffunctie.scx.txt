@@ -1,0 +1,948 @@
+### forms/generare_salarii_angajati_cffunctie.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor13  [cursor]
+  props: Name = "Cursor13"
+
+=== Generare_Salarii_Angajati_CfFunctie  [forma]
+  props: Caption = "Generare salarii incadrare angajati conform sumelor aferente functiei" | Name = "Generare_Salarii_Angajati_CfFunctie"
+PROCEDURE getdata
+Local llSuccess, lcMesajErr, lcFiltru, lcOrdine, lcSubTitlu
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcSubTitlu = ""
+ThisForm.cFiltruDate = ""
+lcFiltru = "Where ((fp.Activ)"
+lcConditie = Alltrim(Transform(Nvl(Thisform.cboSectii.Value, "")))
+lcSubTitlu = "Luna curenta: " + LunaCuv(dDataInceput) + " " + Alltrim(Str(Year(dDataInceput)))
+If Not Empty(lcConditie)
+	lcFiltru = lcFiltru + " And (Alltrim(fp.DenLocM) == '" + lcConditie + "')"
+	lcSubTitlu = lcSubTitlu + Chr(13) + "O sectie: " + lcConditie
+Endif
+lcConditie = Alltrim(Transform(Nvl(Thisform.cboFunctii.Value, "")))
+If Not Empty(lcConditie)
+	lcFiltru = lcFiltru + " And (Alltrim(fp.FuncAng) == '" + lcConditie + "')"
+	lcSubTitlu = lcSubTitlu + Chr(13) + "O functie: " + lcConditie
+Endif
+lcConditie = Int(Val(Alltrim(Transform(Nvl(Thisform.cboGrupaFunctii.Value, 0)))))
+If lcConditie # 0
+	lcFiltru = lcFiltru + " And (fc.Id In (Select FunctieId From Grupe_Functii_Config Where GrupaId = " + Alltrim(Str(lcConditie)) + " And lAcces))"
+	lcSubTitlu = lcSubTitlu + Chr(13) + "O grupa de functii: " + Alltrim(ThisForm.cboGrupaFunctii.DisplayValue)
+Endif
+lcConditie = Alltrim(Transform(Nvl(Thisform.cboProfesii.Value, "")))
+If Not Empty(lcConditie)
+	lcFiltru = lcFiltru + " And (Alltrim(fp.Specialit) == '" + lcConditie + "')"
+	lcSubTitlu = lcSubTitlu + Chr(13) + "O profesie: " + lcConditie
+Endif
+lcFiltru = lcFiltru + ")"
+lcOrdine = "Order By fp.Ordine, fp.Nume, fp.Prenume, fp.Marca"
+If llSuccess
+	Use In Select("crsSalariiTarifareAngajatiIni")
+	Select sal.Id, sal.Marca, sal.De_La As DataStart, sal.Pana_La As DataEnd, sal.Pana_La, sal.SalTarifar ;
+		From SalariiTarifare sal ;
+		Into Cursor crsSalariiTarifareAngajatiIni Readwrite
+	If Not Used("crsSalariiTarifareAngajatiIni")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Update crsSalariiTarifareAngajatiIni Set DataStart = dDataInceput - 1 Where Empty(DataStart)
+	Update crsSalariiTarifareAngajatiIni Set DataEnd = dDataSfarsit + 1 Where Empty(DataEnd)
+	Go Top
+	Use In Select("crsSalariiTarifareAngajati")
+	Select Max(sal.Id) As MaxId, sal.Marca, Max(sal.SalTarifar) As SalTarifar, Min(DataStart) As DataStart, Max(sal.Pana_La) As Pana_La, Count(sal.Marca) As Numar ;
+		From crsSalariiTarifareAngajatiIni sal ;
+		Where Between(dDataSfarsit, sal.DataStart, sal.DataEnd) ;
+		Group By sal.Marca ;
+		Into Cursor crsSalariiTarifareAngajati Readwrite
+	If Not Used("crsSalariiTarifareAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsSalariiTarifareAngajati_EditSalTarifar")
+	Select Max(sal.Id) As MaxId, sal.Marca, Max(sal.Pana_La) As Pana_La ;
+		From crsSalariiTarifareAngajatiIni sal ;
+		Where sal.DataEnd < dDataInceput ;
+		Group By sal.Marca ;
+		Into Cursor crsSalariiTarifareAngajati_EditSalTarifar Readwrite
+	If Not Used("crsSalariiTarifareAngajati_EditSalTarifar")
+		llSucess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsConcediiFaraPlataAngajati")
+	Select ca.Id_Pozitie, ca.Marca, ca.Id As ConcediuId, cc.Denumire, cc.Tip As TipConcediuId, ct.Denumire As TipConcediu, ;
+			ct.Tip As TipConcediuUniqueId, ca.De_La As DataStart, ca.Pana_La As DataEnd, ca.NrZileLuc ;
+		From ConcAng ca ;
+			Left Join Concedii cc On ca.Id = cc.Id ;
+			Left Join Concedii_Tip ct On cc.Tip = ct.iId ;
+		Where ((Alltrim(ct.Tip) == "FaraPlata") And (ca.De_La <= dDataInceput) And (ca.Pana_La > dDataSfarsit)) ;
+		Into Cursor crsConcediiFaraPlataAngajati
+	If Not Used("crsConcediiFaraPlataAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaportIni")
+	Select fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, fp.Cnp, fp.DenLocM As Sectie, fp.FuncAng As Functie, ;
+			fp.Specialit As Profesie, Nvl(Iif(fc.Conducere = 1, Grade.Denumire, Gradatii.Denumire), Space(50)) As Grad, ;
+			Nvl(Iif(fc.Conducere = 1, Grade.nGrad, Gradatii.nGradatie), 00) As nGrad, Iif(fp.Sal_8_Ore, 1.0, 0.5) As NormaAngajat, ;
+			Nvl(st.SalTarifar, 0000000000.00) As SalTarifarAngajat, 0000000000 As SaltarifarFunctie, 0 As Bifa, " " As xBifa, fp.Ordine, ;
+			Nvl(fc.SalGr0, 0000000000.00) As SalGradatie0, Nvl(fc.SalGr1, 0000000000.00) As SalGradatie1, ;
+			Nvl(fc.SalGr2, 0000000000.00) As SalGradatie2, Nvl(fc.SalGr3, 0000000000.00) As SalGradatie3, ;
+			Nvl(fc.SalGr4, 0000000000.00) As SalGradatie4, Nvl(fc.SalGr5, 0000000000.00) As SalGradatie5, ;
+			Nvl(st.MaxId, 0000000) As SalTarifarId, Nvl(st.DataStart, {}) As SalTarifar_DataStart, ;
+			Nvl(st.Pana_La, {}) As SalTarifar_DataEnd, Iif(Nvl(cfp.Marca, 0) # 0, 1, 0) As nSuspendat ;
+		From FisPers fp ;
+			Left Join Functii fc On fp.FuncAng == fc.Denumire ;
+			Left Join Grade On fp.GradId = Grade.iId ;
+			Left Join Gradatii On fp.GradatieId = Gradatii.iId ;
+			Left Join crsSalariiTarifareAngajati st On fp.Marca = st.Marca ;
+			Left Join crsConcediiFaraPlataAngajati cfp On fp.Marca = cfp.Marca ;
+		&lcFiltru ;
+		&lcOrdine ;
+		Into Cursor crsRaportIni Readwrite
+	If Not Used("crsRaportIni")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaportIni
+	Update crsRaportIni Set SalTarifarAngajat = 2 * SalTarifarAngajat Where NormaAngajat = 0.5
+	Update crsRaportIni Set SaltarifarFunctie = Round(SalGradatie0, 0) Where nGrad = 0
+	Update crsRaportIni Set SaltarifarFunctie = Round(SalGradatie1, 0) Where nGrad = 1
+	Update crsRaportIni Set SaltarifarFunctie = Round(SalGradatie2, 0) Where nGrad = 2
+	Update crsRaportIni Set SaltarifarFunctie = Round(SalGradatie3, 0) Where nGrad = 3
+	Update crsRaportIni Set SaltarifarFunctie = Round(SalGradatie4, 0) Where nGrad = 4
+	Update crsRaportIni Set SaltarifarFunctie = Round(SalGradatie5, 0) Where nGrad = 5
+	Go Top
+Endif
+If llSuccess
+	lcFiltru = ""
+	If Thisform.chkAfisezSuspendati.Value # 1
+		lcFiltru = lcFiltru + Iif(Empty(lcFiltru), "", " And ") + "(fp.nSuspendat = 0)"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Fara angajatii suspendati"
+	Endif
+	If Thisform.chkDoarAngajatiiCuSalDiferitDeSalFunc.Value = 1
+		lcFiltru = lcFiltru + Iif(Empty(lcFiltru), "", " And ") + "(fp.SalTarifarAngajat # fp.SalTarifarFunctie)"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Doar angajatii cu salariul diferit de cel al functiei"
+	Endif
+	If Thisform.chkDoarangajatiiCuSalMaiMicDecatSalFunc.Value = 1
+		lcFiltru = lcFiltru + Iif(Empty(lcFiltru), "", " And ") + "(fp.SalTarifarAngajat < fp.SalTarifarFunctie)"
+		lcSubTitlu = lcSubTitlu + Chr(13) + "Doar angajatii cu salariul mai mic decat cel al functiei"
+	Endif
+	lcFiltru = Iif(Empty(lcFiltru), "", "Where (" + lcFiltru + ")")
+	lcOrdine = ""
+	lcOrdineValoare = Alltrim(Transform(Nvl(Thisform.cboordineAfisareDate.Value, "")))
+	Do Case
+		Case lcOrdineValoare = "OrdineNume"
+			lcOrdine = "fp.NumePrenume, fp.Marca"
+		Case lcOrdineValoare = "OrdineFunctieGradNume"
+			lcOrdine = "fp.Functie, fp.nGrad Desc, fp.NumePrenume, fp.Marca"
+		Case lcOrdineValoare = "OrdineFunctieNume"
+			lcOrdine = "fp.Functie, fp.NumePrenume, fp.Marca"
+		Case lcOrdineValoare = "OrdineSectieFunctieGradNume"
+			lcOrdine = "fp.Sectie, fp.Functie, fp.nGrad Desc, fp.NumePrenume, fp.Marca"
+		Case lcOrdineValoare = "OrdineSectieFunctieNume"
+			lcOrdine = "fp.Sectie, fp.Functie, fp.NumePrenume, fp.Marca"
+		Case lcOrdineValoare = "OrdineSectieGradNume"
+			lcOrdine = "fp.Sectie, fp.nGrad Desc, fp.NumePrenume, fp.Marca"
+		Case lcOrdineValoare = "OrdineSectieNume"
+			lcOrdine = "fp.Sectie, fp.NumePrenume, fp.Marca"
+		Otherwise
+			lcOrdine = "fp.Ordine, fp.NumePrenume, fp.Marca"
+	Endcase
+	If Thisform.chkAfisezSuspendatiInceput.Value = 1
+		lcOrdine = "fp.nSuspendat Desc, " + lcOrdine
+	Endif
+	lcOrdine = "Order By " + lcOrdine
+	Use In Select("crsRaport")
+	Select * From crsRaportIni fp &lcFiltru &lcOrdine Into Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	If Thisform.chkEvidentiazaAngajatiiSuspendati.Value = 1
+		Update crsRaport Set NumePrenume = "Suspendat; " + Alltrim(NumePrenume) Where nSuspendat = 1
+	Endif
+	Go Top
+Endif
+ThisForm.cFiltruDate = lcSubTitlu
+Use In Select("crsSalariiTarifareAngajatiIni")
+Use In Select("crsSalariiTarifareAngajati")
+Use In Select("crsSalariiTarifareAngajati_EditSalTarifar")
+Use In Select("crsConcediiFaraPlataAngajati")
+Use In Select("crsRaportIni")
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsSectii")
+Use In Select("crsFunctii")
+Use In Select("crsGrupeFunctii")
+Use In Select("crsProfesii")
+Use In Select("crsOrdineAfisareAngajati")
+Use In Select("crsRaport")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+ThisForm.cFiltruDate = ""
+If llSuccess
+	Use In Select("crsSectii")
+	Select st.Id, st.Text As cId, st.Text As Denumire From Struct st Order By st.Text Into Cursor crsSectii
+	If Not Used("crsSectii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsFunctii")
+	Select fc.Id, fc.Denumire As cId, fc.Denumire From Functii fc Order By fc.Denumire Into Cursor crsFunctii
+	If Not Used("crsFunctii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsGrupeFunctii")
+	Select gf.iId, gf.Denumire From Grupe_Functii gf Order By gf.Denumire Into Cursor crsGrupeFunctii
+	If Not Used("crsGrupeFunctii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsProfesii")
+	Select pr.Id, pr.Denumire As cId, pr.Denumire From Profesii pr Order By pr.Denumire Into Cursor crsProfesii
+	If Not Used("crsProfesii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsOrdineAfisareAngajati")
+	Create Cursor crsOrdineAfisareAngajati (iId I(4) Autoinc, Denumire C(200), UniqueId C(75))
+	If Not Used("crsOrdineAfisareAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Insert Into crsOrdineAfisareAngajati (UniqueId, Denumire) Values ("OrdineStatePlata", "Ordine state plata")
+	Insert Into crsOrdineAfisareAngajati (UniqueId, Denumire) Values ("OrdineNume", "Ordine alfabetica angajati")
+	Insert Into crsOrdineAfisareAngajati (UniqueId, Denumire) Values ("OrdineFunctieGradNume", "Ordine functie, grad, nume")
+	Insert Into crsOrdineAfisareAngajati (UniqueId, Denumire) Values ("OrdineFunctieNume", "Ordine functie, nume")
+	Insert Into crsOrdineAfisareAngajati (UniqueId, Denumire) Values ("OrdineSectieFunctieGradNume", "Ordine sectie, functie, grad, nume")
+	Insert Into crsOrdineAfisareAngajati (UniqueId, Denumire) Values ("OrdineSectieFunctieNume", "Ordine sectie, functie, nume")
+	Insert Into crsOrdineAfisareAngajati (UniqueId, Denumire) Values ("OrdineSectieGradNume", "Ordine sectie, grad, nume")
+	Insert Into crsOrdineAfisareAngajati (UniqueId, Denumire) Values ("OrdineSectieNume", "Ordine sectie, nume")
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Thisform.grdTabel.RecordSource = ""
+If llSuccess
+	Thisform.cboSectii.RowSource = "Alltrim(crsSectii.Denumire),cId"
+	Thisform.cboFunctii.RowSource = "Alltrim(crsFunctii.Denumire),cId"
+	Thisform.cboGrupaFunctii.RowSource = "Alltrim(crsGrupeFunctii.Denumire),iId"
+	Thisform.cboProfesii.RowSource = "Alltrim(crsProfesii.Denumire),cId"
+	ThisForm.cboOrdineAfisareDate.RowSource = "Alltrim(crsOrdineAfisareAngajati.Denumire),UniqueId"
+	ThisForm.cboOrdineAfisareDate.Value = "OrdineStatePlata"
+Endif
+llSuccess = llSuccess And Thisform.cmdToateLiterele.Click()
+If llSuccess
+	Thisform.cboSectii.SetFocus()
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdExportExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExportExcel"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcAlias, lnI, lnNrSheets
+Local oExcel As "excel.application"
+llSuccess = DoDefault()
+
+lcAlias = Alias()
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+	lcMesajErr = "Nu aveti generata lista angajatilor !!!"
+Endif
+If llSuccess
+	Use In Select("crsRaport_ListaAngajatiSalarii")
+	Select 000000 As NrCrt, Ordine, Marca, NumePrenume, Cnp, Sectie, Functie, Profesie, Grad, NormaAngajat, nSuspendat, SalTarifarAngajat, SalTarifarFunctie ;
+		From crsRaport ;
+		Into Cursor crsRaport_ListaAngajatiSalarii Readwrite
+	If Not Used("crsRaport_ListaAngajatiSalarii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport_ListaAngajatiSalarii
+	Replace All NrCrt With Recno()
+	Go Top
+	Try
+		oExcel = Createobject("excel.application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la instantierea obiectului <Excel> !!!" + Chr(13) + Chr(13) + "Verificati sa aveti Excelul instalat."
+	Endtry
+Endif
+If llSuccess
+	lnNrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = lnNrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Lista salarii angajati"
+	oExcel.ActiveSheet.Range("A1:M1").MergeCells = .T.
+	oExcel.Cells(1,1).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Range("A3:M3").MergeCells = .T.
+	oExcel.Cells(3,1).HorizontalAlignment = 3
+	oExcel.Cells(1,1).Value = Alltrim(oApp.Raport.NumeUnitate)
+	oExcel.Cells(3,1).Value = "LISTA SALARII ANGAJATI"
+	oExcel.Cells(1,1).Font.Bold = .T.
+	oExcel.Cells(3,1).Font.Bold = .T.
+	lnNrColoana = 4
+	lcSubTitlu = Thisform.cFiltruDate
+	Dimension laSubtitlu[1]
+	lnSubTitlu = Alines(laSubtitlu, lcSubTitlu, 1, Chr(13))
+	For lnI = 1 To lnSubTitlu
+		lnNrColoana = lnNrColoana + 1
+		oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnNrColoana)) + ":L" + Alltrim(Str(lnNrColoana))).MergeCells = .T.
+		oExcel.Cells(lnNrColoana, 1).Value = laSubtitlu[lnI]
+	Endfor
+	Select crsRaport_ListaAngajatiSalarii
+	lnMax = Reccount()
+	lnCrt = 0
+	lnCol = lnNrColoana + 1
+	lcColStart = Alltrim(Str(lnCol))
+	oExcel.Cells(lnCol, 1) = "Nr crt"
+	oExcel.Cells(lnCol, 2) = "Ordine"
+	oExcel.Cells(lnCol, 3) = "Marca"
+	oExcel.Cells(lnCol, 4) = "Nume si prenume"
+	oExcel.Cells(lnCol, 5) = "CNP"
+	oExcel.Cells(lnCol, 6) = "Sectie"
+	oExcel.Cells(lnCol, 7) = "Functie"
+	oExcel.Cells(lnCol, 8) = "Profesie"
+	oExcel.Cells(lnCol, 9) = "Grad/Gradatie"
+	oExcel.Cells(lnCol, 10) = "Norma"
+	oExcel.Cells(lnCol, 11) = "Suspendat"
+	oExcel.Cells(lnCol, 12) = "Sal. tarifar angajat"
+	oExcel.Cells(lnCol, 13) = "Sal. tarifar functie"
+	oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":M" + Alltrim(Str(lnCol))).Columns.Font.Bold = .T.
+	oExcel.ActiveSheet.Range("A" + Alltrim(Str(lnCol)) + ":M" + Alltrim(Str(lnCol))).Columns.HorizontalAlignment = 3
+	Go Top
+	Scan
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		oExcel.Cells(lnCol, 1) = Alltrim(Str(crsRaport_ListaAngajatiSalarii.NrCrt, 10, 0))
+		oExcel.Cells(lnCol, 2) = Alltrim(crsRaport_ListaAngajatiSalarii.Ordine)
+		oExcel.Cells(lnCol, 3) = Alltrim(Str(crsRaport_ListaAngajatiSalarii.Marca))
+		oExcel.Cells(lnCol, 4) = Alltrim(crsRaport_ListaAngajatiSalarii.NumePrenume)
+		oExcel.Cells(lnCol, 5) = Alltrim(Str(crsRaport_ListaAngajatiSalarii.Cnp, 13, 0))
+		oExcel.Cells(lnCol, 6) = Alltrim(crsRaport_ListaAngajatiSalarii.Sectie)
+		oExcel.Cells(lnCol, 7) = Alltrim(crsRaport_ListaAngajatiSalarii.Functie)
+		oExcel.Cells(lnCol, 8) = Alltrim(crsRaport_ListaAngajatiSalarii.Profesie)
+		oExcel.Cells(lnCol, 9) = Alltrim(crsRaport_ListaAngajatiSalarii.Grad)
+		oExcel.Cells(lnCol, 10) = Alltrim(Str(crsRaport_ListaAngajatiSalarii.NormaAngajat, 10, 1))
+		oExcel.Cells(lnCol, 11) = Iif(crsRaport_ListaAngajatiSalarii.nSuspendat = 1, "X", " ")
+		oExcel.Cells(lnCol, 12) = Alltrim(Str(crsRaport_ListaAngajatiSalarii.SalTarifarAngajat, 12, 0))
+		oExcel.Cells(lnCol, 13) = Alltrim(Str(crsRaport_ListaAngajatiSalarii.SalTarifarFunctie, 12, 0))
+	Endscan
+	oExcel.ActiveSheet.Columns(5).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Columns(5).Columns.NumberFormat = "#0"
+	For lnI = 12 To 13
+		oExcel.ActiveSheet.Columns(lnI).HorizontalAlignment = 1
+		oExcel.ActiveSheet.Columns(lnI).Columns.NumberFormat = "#,##0"
+	Endfor
+	oExcel.ActiveSheet.Range("A" + lcColStart + ":M" +  Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	oExcel.ActiveSheet.Range("A1:M" + Alltrim(Str(lnCol))).Columns.AutoFit()
+	oExcel.ActiveSheet.Range("A1:M" + Alltrim(Str(lnCol))).Columns.VerticalAlignment = 2
+	oExcel.Cells(1,1).Activate()
+	oExcel.Visible=.T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+Use In Select("crsRaport_ListaAngajatiSalarii")
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdAfisareDate  [buton]
+  props: Caption = "Afiseaza lista angajati" | Name = "cmdAfisareDate"
+PROCEDURE Click
+Local llSuccess, lnMarca
+llSuccess = DoDefault()
+
+Thisform.ErrMesaj = ""
+lnMarca = 0
+If llSuccess And Used("crsRaport")
+	lnMarca = Nvl(crsRaport.Marca, 0)
+Endif
+ThisForm.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+If llSuccess
+	Select crsRaport
+	Go Top
+	Thisform.Refresh()
+	If lnMarca # 0
+		Locate For Marca = lnMarca
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.grdTabel.Refresh()
+	Endif
+Endif
+ThisForm.grdTabel.SetFocus()
+
+If Not llSuccess And Not Empty(Thisform.ErrMesaj)
+	Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cboFunctii  [combo]
+  props: RowSourceType = 6 | Name = "cboFunctii"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cboSectii  [combo]
+  props: RowSourceType = 6 | Name = "cboSectii"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel  [tabel]
+  props: ColumnCount = 8 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "Marca"
+	This.Column2.ControlSource = "NumePrenume"
+	This.Column3.ControlSource = "Sectie"
+	This.Column4.ControlSource = "Functie"
+	This.Column5.ControlSource = "Grad"
+	This.Column6.ControlSource = "SalTarifarAngajat"
+	This.Column7.ControlSource = "SalTarifarFunctie"
+	This.Column8.ControlSource = "xBifa"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	This.Column6.InputMask = "999,999,999,999,999"
+	This.Column7.InputMask = "999,999,999,999,999"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Thisform.cmdSchimbaSelectia.Enabled And Thisform.cmdSchimbaSelectia.Visible
+	Thisform.cmdSchimbaSelectia.Click()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE KeyPress
+Lparameters nKeyCode, nShiftAltCtrl
+Local llSuccess
+llSuccess = DoDefault(nKeyCode, nShiftAltCtrl)
+
+If llSuccess And Inlist(nKeyCode, 13, 32)
+	This.DblClick()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column1.Header1  [header]
+  props: Caption = "Marca" | Name = "Header1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column2.Header1  [header]
+  props: Caption = "Nume si prenume" | Name = "Header1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column3.Header1  [header]
+  props: Caption = "Sectie" | Name = "Header1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column4.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column5.Header1  [header]
+  props: Caption = "Grad" | Name = "Header1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column6.Header1  [header]
+  props: Caption = "Sal. angajat" | Name = "Header1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column7.Header1  [header]
+  props: Caption = "Sal. functie" | Name = "Header1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column8.Header1  [header]
+  props: Caption = "Actualizez" | Name = "Header1"
+
+=== Generare_Salarii_Angajati_CfFunctie.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Generare_Salarii_Angajati_CfFunctie.Eticheta1  [eticheta]
+  props: Caption = "Functie" | Name = "Eticheta1"
+
+=== Generare_Salarii_Angajati_CfFunctie.Eticheta2  [eticheta]
+  props: Caption = "Sectie" | Name = "Eticheta2"
+
+=== Generare_Salarii_Angajati_CfFunctie.txtLitere  [text]
+  props: Name = "txtLitere"
+
+=== Generare_Salarii_Angajati_CfFunctie.Eticheta3  [eticheta]
+  props: Caption = "Litere sectie" | Name = "Eticheta3"
+
+=== Generare_Salarii_Angajati_CfFunctie.cboProfesii  [combo]
+  props: RowSourceType = 6 | Name = "cboProfesii"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.Eticheta4  [eticheta]
+  props: Caption = "Profesie" | Name = "Eticheta4"
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdToateLiterele  [buton]
+  props: Caption = "Toate" | Name = "cmdToateLiterele"
+PROCEDURE Click
+Local llSuccess, lcSir
+llSuccess = DoDefault()
+
+If llSuccess
+	lcSir = ""
+	For i = 65 To 90
+		lcSir = lcSir + Chr(i)
+	Endfor
+	Thisform.txtLitere.Value = lcSir
+	Thisform.txtLitere.Refresh()
+	ThisForm.txtLitere.SetFocus()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdSchimbaSelectia  [buton]
+  props: Caption = "Schimba selectia" | Name = "cmdSchimbaSelectia"
+PROCEDURE Click
+Local llSuccess, lcAlias, lnRecno, lnMarca, lnBifaCurent, lnBifaNou, lcBifa
+llSuccess = DoDefault()
+
+lcAlias = Alias()
+If llSuccess
+	lnRecno = Recno("crsRaport")
+	lnMarca = Nvl(crsRaport.Marca, 0)
+	If lnMarca = 0
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lnBifaCurent = Nvl(crsRaport.Bifa, 0)
+	lnBifaNou = Iif(lnBifaCurent = 0, 1, 0)
+	lcBifa = Iif(lnBifaCurent = 0, "X", " ")
+	Update crsRaport Set Bifa = lnBifaNou, xBifa = lcBifa Where Marca = lnMarca
+	Select crsRaport
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+ThisForm.grdTabel.SetFocus()
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdSelecteaza_TotiAngajatii  [buton]
+  props: Caption = "Selecteaza - toti angajatii" | Name = "cmdSelecteaza_TotiAngajatii"
+PROCEDURE Click
+Local llSuccess, lcAlias, lnRecno, lnBifaNou, lcBifa
+llSuccess = DoDefault()
+
+lcAlias = Alias()
+If llSuccess
+	lnRecno = Recno("crsRaport")
+	lnBifaNou = 1
+	lcBifa = "X"
+	Update crsRaport Set Bifa = lnBifaNou, xBifa = lcBifa
+	Select crsRaport
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+ThisForm.grdTabel.SetFocus()
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdSelecteaza_NiciunAngajat  [buton]
+  props: Caption = "Selecteaza - niciun angajat" | Name = "cmdSelecteaza_NiciunAngajat"
+PROCEDURE Click
+Local llSuccess, lcAlias, lnRecno, lnBifaNou, lcBifa
+llSuccess = DoDefault()
+
+lcAlias = Alias()
+If llSuccess
+	lnRecno = Recno("crsRaport")
+	lnBifaNou = 0
+	lcBifa = " "
+	Update crsRaport Set Bifa = lnBifaNou, xBifa = lcBifa
+	Select crsRaport
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+ThisForm.grdTabel.SetFocus()
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.Buton1  [buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	ThisForm.cboSectii.Value = ""
+	ThisForm.cboSectii.Refresh()
+	ThisForm.cboSectii.SetFocus()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.Buton2  [buton]
+  props: Caption = "Toate" | Name = "Buton2"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	ThisForm.cboFunctii.Value = ""
+	ThisForm.cboFunctii.Refresh()
+	ThisForm.cboFunctii.SetFocus()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.Buton3  [buton]
+  props: Caption = "Toate" | Name = "Buton3"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	ThisForm.cboProfesii.Value = ""
+	ThisForm.cboProfesii.Refresh()
+	ThisForm.cboProfesii.SetFocus()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cboOrdineAfisareDate  [combo]
+  props: RowSourceType = 6 | Name = "cboOrdineAfisareDate"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.Eticheta5  [eticheta]
+  props: Caption = "Ordine afisare angajati" | Name = "Eticheta5"
+
+=== Generare_Salarii_Angajati_CfFunctie.chkAfisezSuspendati  [bife]
+  props: Caption = "Afisez si angajatii suspendati" | Name = "chkAfisezSuspendati"
+
+=== Generare_Salarii_Angajati_CfFunctie.chkAfisezSuspendatiInceput  [bife]
+  props: Caption = "Afisez angajatii suspendati primii" | Value = 1 | Name = "chkAfisezSuspendatiInceput"
+
+=== Generare_Salarii_Angajati_CfFunctie.chkEvidentiazaAngajatiiSuspendati  [bife]
+  props: Caption = "Evidentiaza angajatii suspendati" | Value = 1 | Name = "chkEvidentiazaAngajatiiSuspendati"
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdSelecteaza_AngajatiiCuSalMaiMicDecatSalFunc  [buton]
+  props: Caption = "Selecteaza - toti angajatii cu salariu sub cel din functie" | Name = "cmdSelecteaza_AngajatiiCuSalMaiMicDecatSalFunc"
+PROCEDURE Click
+Local llSuccess, lcAlias, lnRecno, lnBifaNou, lcBifa
+llSuccess = DoDefault()
+
+lcAlias = Alias()
+If llSuccess
+	lnRecno = Recno("crsRaport")
+	lnBifaNou = 1
+	lcBifa = "X"
+	Update crsRaport Set Bifa = lnBifaNou, xBifa = lcBifa Where SalTarifarAngajat < SalTarifarFunctie
+	Select crsRaport
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+ThisForm.grdTabel.SetFocus()
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdSelecteaza_AngajatiiCuSalDiferitDeSalFunc  [buton]
+  props: Caption = "Selecteaza - toti angajatii cu salariu diferit de cel din functie" | Name = "cmdSelecteaza_AngajatiiCuSalDiferitDeSalFunc"
+PROCEDURE Click
+Local llSuccess, lcAlias, lnRecno, lnBifaNou, lcBifa
+llSuccess = DoDefault()
+
+lcAlias = Alias()
+If llSuccess
+	lnRecno = Recno("crsRaport")
+	lnBifaNou = 1
+	lcBifa = "X"
+	Update crsRaport Set Bifa = lnBifaNou, xBifa = lcBifa Where SalTarifarAngajat # SalTarifarFunctie
+	Select crsRaport
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+ThisForm.grdTabel.SetFocus()
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.chkDoarAngajatiiCuSalMaiMicDecatSalFunc  [bife]
+  props: Caption = "Afiseaza doar angajatii cu salariul mai mic decat cel al functiei" | Value = 0 | Name = "chkDoarAngajatiiCuSalMaiMicDecatSalFunc"
+
+=== Generare_Salarii_Angajati_CfFunctie.chkDoarAngajatiiCuSalDiferitDeSalFunc  [bife]
+  props: Caption = "Afiseaza doar angajatii cu salariul diferit decat cel al functiei" | Value = 1 | Name = "chkDoarAngajatiiCuSalDiferitDeSalFunc"
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdSalvareDate  [buton]
+  props: Caption = "Salvare salarii angajati" | Name = "cmdSalvareDate"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcAlias, lnSalTarifarId, lcWaitWindow, lnNrCrt, lnNrMax
+llSuccess = DoDefault()
+
+lcAlias = Alias()
+lcWaitWindow = "Salvare salarii angajati in baza de date." + Chr(13)
+Wait Window Nowait lcWaitWindow + "Operatii pregatitoare..."
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+	lcMesajErr = "Nu aveti generata lista angajatilor !!!"
+Endif
+If llSuccess
+	Use In Select("crsRaport_ListaAngajatiModificSalariu")
+	Select 000000 As NrCrt, Marca, NumePrenume, NormaAngajat, SalTarifarAngajat, SalTarifarFunctie, ;
+		SalTarifarId, SalTarifar_DataStart, SalTarifar_DataEnd ;
+		From crsRaport ;
+		Where ((Bifa = 1) And (SalTarifarAngajat # SalTarifarFunctie)) ;
+		Into Cursor crsRaport_ListaAngajatiModificSalariu Readwrite
+	If Not Used("crsRaport_ListaAngajatiModificSalariu")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select SalariiTarifare
+	Calculate Max(Id) To lnSalTarifarId
+	lnSalTarifarId = Iif(Vartype(lnSalTarifarId) = "N", lnSalTarifarId, 0)
+	Select crsRaport_ListaAngajatiModificSalariu
+	Replace All NrCrt With Recno()
+	Count To lnNrMax
+	lnNrCrt = 0
+	Go Top
+	Scan
+		lnNrCrt = lnNrCrt + 1
+		Wait Window Nowait lcWaitWindow + "Procesez - " + Alltrim(Str(lnNrCrt / lnNrMax * 100)) + "%"
+		Scatter Name loRecno
+		loRecno.SalTarifarFunctie = Round(loRecno.SalTarifarFunctie * loRecno.NormaAngajat, 0)
+		If loRecno.SalTarifar_DataStart >= dDataInceput
+			Update SalariiTarifare Set De_La = dDataInceput, SalTarifar = loRecno.SalTarifarFunctie Where Id = loRecno.SalTarifarId
+		Else
+			Update SalariiTarifare Set Pana_La = dDataInceput - 1 Where Id = loRecno.SalTarifarId
+			lnSalTarifarId = lnSalTarifarId + 1
+			Insert Into SalariiTarifare (Id, Marca, De_La, Pana_La, SalTarifar) ;
+				Values (lnSalTarifarId, loRecno.Marca, dDataInceput, loRecno.SalTarifar_DataEnd, loRecno.SalTarifarFunctie)
+			Update FisPers Set SalTarifar = loRecno.SalTarifarFunctie Where Marca = loRecno.Marca
+		Endif
+		Select crsRaport_ListaAngajatiModificSalariu
+	Endscan
+Endif
+Wait Clear
+Use In Select("crsRaport_ListaAngajatiModificSalariu")
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+If llSuccess
+	lcMesajErr = "Finalizat salvare date in baza de date."
+	Messagebox(lcMesajErr, 64, _Screen.Caption)
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.cboGrupaFunctii  [combo]
+  props: RowSourceType = 6 | Name = "cboGrupaFunctii"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== Generare_Salarii_Angajati_CfFunctie.Eticheta6  [eticheta]
+  props: Caption = "Grupa functii" | Name = "Eticheta6"
+
+=== Generare_Salarii_Angajati_CfFunctie.cmdGrupaFunctii  [buton]
+  props: Caption = "Toate" | Name = "cmdGrupaFunctii"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	ThisForm.cboGrupaFunctii.Value = ""
+	ThisForm.cboGrupaFunctii.Refresh()
+	ThisForm.cboGrupaFunctii.SetFocus()
+Endif
+
+Return llSuccess
+ENDPROC

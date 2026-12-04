@@ -1,0 +1,105 @@
+### forms/grimp_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.ret  [cursor]
+  props: Name = "ret"
+
+=== frmGrimp_edit  [forma]
+  props: Caption = "Grila de impozitare" | Name = "frmGrimp_edit"
+PROCEDURE validari
+PARAMETERS plAfiseazaMesaj
+DODEFAULT(plAfiseazaMesaj)
+LOCAL lcMesaj, llSuccess
+
+lcMesaj = ""
+llSuccess = .t.
+IF ThisForm.oPozitie.De_La < 0
+	lcMesaj = lcMesaj + CHR(13) + " - Valoarea 'de la' trebuie sa fie pozitiva"
+ENDIF 
+IF ThisForm.oPozitie.Pana_La < 0
+	lcMesaj = lcMesaj + CHR(13) + " - Valoarea 'pana la' trebuie sa fie pozitiva"
+ENDIF 
+IF ThisForm.oPozitie.Suma_Fixa < 0
+	lcMesaj = lcMesaj + CHR(13) + " - Valoarea 'Suma fixa' trebuie sa fie pozitiva"
+ENDIF 
+IF NOT BETWEEN(ThisForm.oPozitie.Procent, 0, 100)
+	lcMesaj = lcMesaj + CHR(13) + " - Procentul trebuie sa fie intre 0 si 100"
+ENDIF 
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = "Sunt erori la introducerea datelor" + lcMesaj
+	llSuccess = .f.
+	IF plAfiseazaMesaj
+		MESSAGEBOX(lcMesaj, 48, "")
+	ENDIF 
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oPozitie
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+
+ThisForm.oPozitie = poPozitie
+DO CASE 
+	CASE ThisForm.oPozitie.Action = "New"
+		ThisForm.Caption = "Adaugare impozitare"
+	CASE ThisForm.oPozitie.Action = "Edit"
+		ThisForm.Caption = "Modificare impozitare"
+	OTHERWISE 
+		ThisForm.Caption = "Vizualizare impozitare"
+		ThisForm.cmdSave.Enabled = .f.
+ENDCASE 
+ENDPROC
+
+=== frmGrimp_edit.Container1  [container]
+  props: Name = "Container1"
+
+=== frmGrimp_edit.cmdSave  [buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+DODEFAULT()
+IF ThisForm.Validari(.t.)
+	ThisForm.oPozitie.lSalvat = .t.
+	ThisForm.cmdCancel.Click()
+ENDIF 
+ENDPROC
+
+=== frmGrimp_edit.cmdCancel  [buton]
+  props: Caption = "Renuntare" | Name = "cmdCancel"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmGrimp_edit.txtDe_La  [text]
+  props: ControlSource = "ThisForm.oPozitie.De_la" | InputMask = "999,999,999,999" | Name = "txtDe_La"
+
+=== frmGrimp_edit.txtId  [text]
+  props: ControlSource = "ThisForm.oPozitie.Id" | Name = "txtId"
+
+=== frmGrimp_edit.txtProcent  [text]
+  props: ControlSource = "ThisForm.oPozitie.Procent" | InputMask = "999.99%" | Name = "txtProcent"
+
+=== frmGrimp_edit.Eticheta6  [eticheta]
+  props: Caption = "Procent" | Name = "Eticheta6"
+
+=== frmGrimp_edit.txtPana_La  [text]
+  props: ControlSource = "ThisForm.oPozitie.Pana_la" | InputMask = "999,999,999,999" | Name = "txtPana_La"
+
+=== frmGrimp_edit.txtSuma_Fixa  [text]
+  props: ControlSource = "ThisForm.oPozitie.Suma_Fixa" | InputMask = "999,999,999" | Name = "txtSuma_Fixa"
+
+=== frmGrimp_edit.Eticheta3  [eticheta]
+  props: Caption = "Suma fixa" | Name = "Eticheta3"
+
+=== frmGrimp_edit.Eticheta1  [eticheta]
+  props: Caption = "Pana la" | Name = "Eticheta1"
+
+=== frmGrimp_edit.Eticheta2  [eticheta]
+  props: Caption = "De la" | Name = "Eticheta2"

@@ -1,0 +1,64 @@
+### forms/grupe_functii_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmGrupe_functii_edit  [forma]
+  props: Caption = "Editare grupa functii" | Name = "frmGrupe_functii_edit"
+PROCEDURE validari
+DODEFAULT()
+LOCAL lcMesajEroare
+
+lcMesajEroare = ""
+
+IF EMPTY(ALLTRIM(ThisForm.oPozitie.Denumire))
+	lcMesajEroare = lcMesajEroare + CHR(13) + "- numele trebuie introdus"
+ENDIF 
+
+IF NOT EMPTY(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la introducerea datelor." + CHR(13) + lcMesajEroare
+ENDIF 
+
+RETURN lcMesajEroare
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.oPozitie = poPozitie
+ThisForm.oPozitie.lSalvat = .f.
+ThisForm.Caption = "Editare grupa functii (Nr. " + ALLTRIM(STR(ThisForm.oPozitie.iId)) + ")"
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oPozitie
+ENDPROC
+
+=== Grupe_Functii_Edit.Container1  [container]
+  props: Name = "Container1"
+
+=== Grupe_Functii_Edit.btnNou  [Buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj
+lcMesaj = ThisForm.Validari()
+IF NOT EMPTY(lcMesaj)
+	MESSAGEBOX(lcMesaj, 16, "")
+ELSE 
+	ThisForm.oPozitie.lSalvat = .t.
+	ThisForm.btnIesire.Click()
+ENDIF 
+ENDPROC
+
+=== Grupe_Functii_Edit.btnIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== Grupe_Functii_Edit.txtDenumire  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | InputMask = "" | Name = "txtDenumire"
+
+=== Grupe_Functii_Edit.Eticheta2  [Eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"

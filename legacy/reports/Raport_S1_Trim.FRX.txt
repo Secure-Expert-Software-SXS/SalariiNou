@@ -1,0 +1,45 @@
+### reports/Raport_S1_Trim.FRX
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9
+COLOR=2 :: 
+[obj5]  :: "RAPORTARE LUNARA"
+[obj8]  :: Den_Afis
+[obj8]  :: Sal_Baza
+[obj8]  :: Nr_Crt
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Categorii de personal"
+[obj5]  :: "Fd salarii debaza realizat"
+[obj5]  :: "Nr. posturiocupate"
+[obj8]  :: Posturi
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: Dtoc(Date()) + " / " + Left(Time(),5)
+[obj8]  :: pcSubtitlu
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Privind numarul de posturi ocupate si fondul de salarii realizat"
+[obj8]  :: Fond_Sal
+[obj5]  :: "Total fondde salarii"
+[obj8]  :: Altele
+[obj5]  :: "Fd salarii aferentore garda,ore supl,ore in zile de sarbatoare"
+[obj8]  :: Sporuri
+[obj5]  :: "Fd de salarii realizataferent altordrepturi salariale"
+[obj8]  :: "Total general"
+[obj8]  :: Sal_Baza
+[obj8]  :: Fond_Sal
+[obj8]  :: Altele
+[obj8]  :: Sporuri
+[obj18] v :: 0
+[obj25] dataenvironment :: Top = 33
+Left = 99
+Width = 402
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

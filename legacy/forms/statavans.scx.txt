@@ -1,0 +1,372 @@
+### forms/statavans.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmStatavans  [forma]
+  props: Caption = "Stat Avansuri / Avans CO" | Name = "frmStatavans"
+PROCEDURE avans
+DODEFAULT()
+*!*	SELECT * From FisPers INTO CURSOR Tmp ORDER BY Nume, Prenume
+*!*	SELECT Tmp
+*!*	REPO FORM avansuri_complet NOCO TO PRINTER PROMPT PREVIEW
+*!*	SELECT Tmp
+*!*	USE 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cConcedii
+USE
+SELECT cFisPers
+USE 
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC OldListIndex, Filtru1, Filtru2, MarcaAngajat
+WAIT WINDOW 'Va rog asteptati...' + CHR(13) + 'Pregatesc datele.' NOWAIT 
+OldListIndex = 1
+MarcaAngajat = 0
+STORE '' TO Filtru1, Filtru2
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED
+ENDIF 
+IF NOT USED('ConcAng')
+	USE ConcAng IN 0 SHARED 
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED
+ENDIF
+SELECT Marca, (ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume)) as 'Nume', Avans, ;
+	IndCO, AvansCO ;
+	FROM FisPers ;
+	WHERE Activ = .t. ;
+	INTO CURSOR cFisPers ;
+	ORDER BY Nume
+SELECT cFisPers
+CREATE CURSOR cConcedii (Marca N(15), Nume C(50), De_la D(8), Pana_la D(8), ;
+	Avans N(15,2), AvansCO N(15,2), Stare C(2))
+*!*	SELECT cConcedii
+*!*	SELECT * From cConcedii INTO CURSOR tmpConcedii
+SELECT cFisPers
+GO TOP 
+SCAN
+	SCATTER FIELDS Marca, Nume, Avans MEMVAR 
+	m.De_la = dDataInceput
+	m.Pana_la = dDataSfarsit
+	m.AvansCO = 0
+	m.Stare = 'AV'
+	SELECT cConcedii
+	APPEND BLANK 
+	GATHER MEMVAR 
+	SELECT cFisPers
+ENDSCAN
+m.Avans = 0
+m.Stare = 'CO'
+SELECT ConcAng
+GO TOP 
+SCAN FOR Id = 2
+	SCATTER FIELDS Marca, De_la, Pana_la MEMVAR 
+	IF m.De_la > dDataSfarsit
+		LOOP
+	ENDIF 
+	IF m.Pana_la < dDataInceput
+		LOOP
+	ENDIF 
+	SELECT cFisPers
+	LOCATE FOR Marca = m.Marca
+	IF FOUND()
+		SCATTER FIELDS Nume, AvansCO MEMVAR 
+	ELSE
+		SELECT ConcAng
+		LOOP 
+	ENDIF 
+	IF m.Pana_la < dDataSfarsit 
+		SELECT cConcedii
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ELSE 
+		SELECT cFisPers 
+		IF cFisPers.AvansCO > cFisPers.IndCO
+			Valoare = cFisPers.IndCO
+			RestPlata = cFisPers.AvansCO - cFisPers.IndCO
+		ELSE
+			Valoare = cFisPers.AvansCO
+			RestPlata = 0
+		ENDIF 
+		SELECT cConcedii 
+		APPEND BLANK 
+		GATHER MEMVAR 
+		REPLACE Pana_la WITH dDataSfarsit
+		REPLACE AvansCO WITH Valoare
+		APPEND BLANK
+		GATHER MEMVAR 
+		REPLACE De_la WITH GOMONTH(dDataInceput, 1)
+		REPLACE AvansCO WITH RestPlata
+	ENDIF 
+	SELECT ConcAng 
+ENDSCAN 
+SELECT cFisPers
+m.Avans = 0
+m.Stare = 'CO'
+GO TOP 
+SCAN
+	SCATTER FIELDS Marca, Nume, IndCO, AvansCO MEMVAR 
+	SELECT cConcedii
+	SELECT * From cConcedii ;
+	WHERE ((Marca = m.Marca) AND ;
+		(BETWEEN(MONTH(dDataInceput), MONTH(De_la), MONTH(Pana_la))) AND ;
+		(Stare = 'CO')) ;
+		INTO CURSOR tmpConcedii READWRITE 
+	SELECT tmpConcedii
+	DO CASE 
+		CASE RECCOUNT() = 0
+			m.AvansCO = 0
+			STORE {} TO m.De_la, m.Pana_la
+			m.Avans = 0
+			m.Stare = 'CO'
+			SELECT cFisPers
+			LOCATE FOR Marca = m.Marca
+			IF (FOUND() AND (cFisPers.AvansCO # 0))
+				SCATTER FIELDS AvansCO MEMVAR 
+			ENDIF 
+			SELECT cConcedii
+			APPEND BLANK 
+			GATHER MEMVAR 
+		CASE RECCOUNT() > 1
+			SELECT tmpConcedii
+			NrZile = 0
+			GO TOP 
+			SCAN 
+				SCATTER FIELDS De_la, Pana_la MEMVAR 
+				FOR i = 0 TO (m.Pana_la - m.De_la)
+					IF ZiLucratoare(m.De_la + i)
+						NrZile = NrZile + 1
+					ENDIF 
+				ENDFOR 
+			ENDSCAN 
+			IF m.AvansCO > m.IndCO
+				Valoare = cFisPers.IndCO
+			ELSE
+				Valoare = cFisPers.AvansCO
+			ENDIF 
+			IF NrZile > 0
+				Valoare = Valoare / NrZile
+			ELSE
+				Valoare = 0
+			ENDIF 
+			SELECT cConcedii
+			DELETE ALL FOR ((Marca = m.Marca) AND ;
+				(BETWEEN(MONTH(dDataInceput), MONTH(De_la), MONTH(Pana_la))) AND ;
+				(Stare = 'CO'))
+			SELECT TmpConcedii
+			GO top
+			SCAN 
+				SCATTER FIELDS De_la, Pana_la MEMVAR 
+				NrZile = 0
+				FOR i = 0 TO (m.Pana_la - m.De_la)
+					IF ZiLucratoare(m.De_la + i)
+						NrZile = NrZile + 1
+					ENDIF 
+				ENDFOR 
+				REPLACE AvansCO WITH ROUND(Valoare * NrZile, 0)
+			ENDSCAN 
+			SELECT tmpConcedii
+			GO TOP 
+			SCAN 
+				SCATTER MEMVAR 
+				m.Avans = 0
+				m.Stare = 'CO'
+				SELECT cConcedii
+				APPEND BLANK 
+				GATHER MEMVAR 
+				SELECT tmpConcedii
+			ENDSCAN 
+	ENDCASE 
+	SELECT tmpConcedii
+	USE 
+	SELECT cFisPers
+ENDSCAN 
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+SELECT cConcedii
+INDEX ON (ALLTRIM(Nume) + DTOS(De_la)) TAG NumeData
+SET ORDER TO Tag NumeData
+GO TOP 
+ThisForm.Optiongroup1.Click 
+ThisForm.Optiongroup2.Click 
+WAIT CLEAR 
+ENDPROC
+
+=== STATAVANS.Container1  [container]
+  props: Name = "Container1"
+
+=== STATAVANS.Container2  [container]
+  props: Name = "Container2"
+
+=== STATAVANS.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== STATAVANS.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== STATAVANS.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== STATAVANS.lblTitlu  [Eticheta]
+  props: Caption = "Listare Stat Avans / Avans CO" | Name = "lblTitlu"
+
+=== STATAVANS.btnIesire  [Buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== STATAVANS.btnListare  [Buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL tmpFiltru
+
+tmpFiltru = ''
+IF ThisForm.Optiongroup1.Value = 1
+	tmpFiltru = ' (STARE = "AV")'
+ELSE
+	tmpFiltru = ' (STARE = "CO")'
+ENDIF 
+DO CASE 
+	CASE ThisForm.Optiongroup2.Value = 1		&&	Toti angajatii
+		***		Nu fac nimic
+	CASE ThisForm.Optiongroup2.Value = 2		&&	Doar cei cu Valoare
+		IF ThisForm.Optiongroup1.Value = 1		&&	Calculez avansurile
+			tmpFiltru = tmpFiltru + ' AND (Avans # 0)'
+		ELSE									&&	Calculez avansurile CO
+			tmpFiltru = tmpFiltru + ' AND (AvansCO # 0)'
+		ENDIF 
+	CASE ThisForm.Optiongroup2.Value = 3		&&	Doar un Angajat
+		tmpFiltru = tmpFiltru + ' AND (Marca = ' + ALLTRIM(STR(MarcaAngajat)) + ')'
+ENDCASE 
+SELECT cConcedii
+SELECT * From cConcedii WHERE &tmpFiltru ;
+	INTO CURSOR Tmp ORDER BY Nume, De_la
+SELECT Tmp
+IF RECCOUNT() = 0
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(txtMesaj, 48, 'Terminat ...')
+ELSE
+	IF ThisForm.Optiongroup1.Value = 1
+		REPORT FORM StatAvans TO PRINTER PROMPT PREVIEW 
+	ELSE
+		REPORT FORM StatAvansCO TO PRINTER PROMPT PREVIEW 
+	ENDIF 
+ENDIF 
+SELECT Tmp
+USE 
+SELECT cConcedii
+ThisForm.btnIesire.SetFocus 
+ENDPROC
+
+=== STATAVANS.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+PROCEDURE Click
+DODEFAULT()
+LOCAL tmpMarca
+tmpMarca = cConcedii.Marca
+IF This.Value = 1		&&	Stat Avansuri
+	ThisForm.lblTitlu.Caption = 'Stat Avansuri'
+	ThisForm.grdTabel.Column4.Visible = .t.
+	ThisForm.grdTabel.Column5.Visible = .f.
+	Filtru1 = 'STARE = "AV"'
+ELSE
+	ThisForm.lblTitlu.Caption = 'Stat Avansuri CO'
+	*ThisForm.grdTabel.Column4.Header1.Caption = 'Avans CO '
+	ThisForm.grdTabel.Column4.Visible = .f.
+	ThisForm.grdTabel.Column5.Visible = .t.
+	Filtru1 = 'STARE = "CO"'
+ENDIF 
+SELECT cConcedii
+Filtru = 'SET FILTER TO ' + Filtru1 + Filtru1
+&Filtru
+LOCATE FOR Marca = tmpMarca
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ThisForm.Refresh 
+ENDPROC
+
+=== STATAVANS.Optiongroup2  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+SELECT cFisPers 
+IF This.Value = 3		&&	Stat Avansuri
+	ThisForm.cboAngajat.Enabled = .t.
+	ThisForm.cboAngajat.ListIndex = OldListIndex
+ELSE
+	ThisForm.cboAngajat.Enabled = .f.
+	ThisForm.cboAngajat.ListIndex = 0
+ENDIF 
+MarcaAngajat = cFisPers.Marca
+ThisForm.Refresh 
+ENDPROC
+
+=== STATAVANS.Eticheta1  [Eticheta]
+  props: Caption = "Angajat:" | Name = "Eticheta1"
+
+=== STATAVANS.cboAngajat  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cFisPers.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = cFisPers.Marca
+ENDPROC
+
+=== STATAVANS.grdTabel  [Tabel]
+  props: ColumnCount = 5 | RecordSource = "cConcedii" | Name = "grdTabel"
+
+=== STATAVANS.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== STATAVANS.grdTabel.Column1.Text1  [Text]
+  props: ControlSource = "Nume" | Name = "Text1"
+
+=== STATAVANS.grdTabel.Column2.Header1  [header]
+  props: Caption = "De la data" | Name = "Header1"
+
+=== STATAVANS.grdTabel.Column2.Text1  [Text]
+  props: ControlSource = "De_la" | Name = "Text1"
+
+=== STATAVANS.grdTabel.Column3.Header1  [header]
+  props: Caption = "Pana la data" | Name = "Header1"
+
+=== STATAVANS.grdTabel.Column3.Text1  [Text]
+  props: ControlSource = "Pana_la" | Name = "Text1"
+
+=== STATAVANS.grdTabel.Column4.Header1  [header]
+  props: Caption = "Avans  " | Name = "Header1"
+
+=== STATAVANS.grdTabel.Column4.Text1  [Text]
+  props: ControlSource = "Avans" | InputMask = "999,999,999" | Name = "Text1"
+
+=== STATAVANS.grdTabel.Column5.Header1  [header]
+  props: Caption = "Avans CO  " | Name = "Header1"
+
+=== STATAVANS.grdTabel.Column5.Text1  [Text]
+  props: ControlSource = "AvansCO" | InputMask = "999,999,999" | Name = "Text1"
+
+=== STATAVANS.Eticheta2  [Eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"

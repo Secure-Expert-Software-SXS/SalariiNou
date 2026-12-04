@@ -1,0 +1,32 @@
+### reports/tichete_masa_centralizat.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=128
+COLOR=2 :: 
+[obj8]  :: alltrim(sectie)
+[obj8]  :: bonuri_plus
+[obj8]  :: litera
+[obj8]  :: bonuri_plus
+[obj8]  :: "TOTAL NUMAR DE BONURI"
+[obj5]  :: "LITERA"
+[obj5]  :: "SECTIA"
+[obj5]  :: "Nr.Bonuri efectiv"
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: "CENTRALIZATOR BONURI DE MASA luna "+alltrim(str(month(ddatainceput)))+" anul "+alltrim(str(year(ddatainceput)))
+[obj8]  :: bonuri
+[obj8]  :: bonuri
+[obj5]  :: "Nr.Bonuri"
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj18] _nrcrt :: 0
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

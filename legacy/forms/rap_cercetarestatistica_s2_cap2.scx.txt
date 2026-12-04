@@ -1,0 +1,298 @@
+### forms/rap_cercetarestatistica_s2_cap2.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmRap_CercetareStatistica_S2_Cap1  [forma]
+  props: Caption = "Cercetare statistica S2 - Cap. 2 (varianta 1)" | Name = "frmRap_CercetareStatistica_S2_Cap1"
+PROCEDURE getdata
+LOCAL lnCod, lnI, lcConditie, lnZileLuna
+DODEFAULT()
+
+lnCod = 39
+lnI = 0
+lcComanda = ""
+lcConditie = ""
+lnZileLuna = ZileLuc1(dDataInceput)
+SELECT fp.Marca, fp.Sex, LEFT(ALLTRIM(STR(fp.Cnp)), 1) As "Cnp", f.CORCod, ;
+		ROUND(VAL(LEFT(ALLTRIM(f.CORCod), 1)), 0) As "Cor", fp.Sal_8_Ore, ;
+		fp.Cnp As "Cnp_Angajat", fp.TipLocM, OreLucrate, Ore_CmFp ;
+	FROM FisPers fp ;
+		LEFT JOIN Functii f ON fp.FuncAng == f.Denumire ;
+	WHERE ((fp.Activ) AND (NOT LEFT(fp.DenLocM, 1) == "D")) ;
+	INTO CURSOR crsFisPers READWRITE 
+SELECT Marca, Cnp, Nume, Prenume, TipContractM, TipLocM, FuncAng, DenLocM, .t. As lElimin ;
+	FROM FisPers ;
+	WHERE UPPER(ALLTRIM(TipLocM)) == "SECUNDAR" AND Activ ;
+	ORDER BY TipContractM ;
+	INTO CURSOR crsEliminati READWRITE 
+SELECT crsEliminati
+GO TOP 
+SCAN 
+	SCATTER NAME loAngajat
+	SELECT crsFisPers
+	LOCATE FOR Cnp_Angajat = loAngajat.Cnp AND UPPER(ALLTRIM(TipLocM)) == "PRINCIPAL"
+	IF FOUND()
+		loAngajat.lElimin = .f.
+	ENDIF 
+	SELECT crsEliminati
+	GATHER FIELDS lElimin NAME loAngajat 
+ENDSCAN 
+SELECT * FROM crsEliminati WHERE lElimin INTO CURSOR crsEliminati
+SELECT * FROM crsFisPers ;
+	WHERE ((Ore_CmFp # lnZileLuna) AND (NOT Marca IN (SELECT Marca FROM crsEliminati))) ;
+	INTO CURSOR crsFisPers READWRITE 
+SELECT crsFisPers
+REPLACE ALL Sex WITH "M"
+REPLACE ALL Sex WITH "F" FOR INLIST(LEFT(ALLTRIM(Cnp), 1), "2", "4", "6", "8")
+FOR lnI = 0 TO 9
+	lcColoana = "Gm_" + ALLTRIM(STR(lnI))
+	lcComanda = lcComanda + ", " + lcColoana + " I(4)"
+ENDFOR 
+CREATE CURSOR crsRaport (Rand I(4), Efectivul_Salariatilor C(150), Total I(4) &lcComanda)
+SELECT crsRaport
+SCATTER NAME loRaport BLANK 
+loRaport.Rand = 1
+loRaport.Efectivul_Salariatilor = "Efectivul salariatilor (inclusiv cei cu contract de munca  / raport de serviciu suspendat) la " + DTOC(dDataSfarsit) + " - persoane total, din care:"
+SELECT crsFisPers
+COUNT TO loRaport.Total
+FOR i = 0 TO 9 
+	lcColoana = "loRaport.Gm_" + ALLTRIM(STR(i))
+	COUNT TO &lcColoana FOR Cor = i
+ENDFOR 
+SELECT crsRaport
+INSERT INTO crsRaport FROM NAME loRaport
+
+SELECT crsRaport
+SCATTER NAME loRaport BLANK 
+loRaport.Rand = 2
+loRaport.Efectivul_Salariatilor = "   - femei"
+lcConditie = "ALLTRIM(Sex) == 'F'"
+SELECT crsFisPers
+COUNT TO loRaport.Total FOR &lcConditie
+FOR i = 0 TO 9 
+	lcColoana = "loRaport.Gm_" + ALLTRIM(STR(i))
+	COUNT TO &lcColoana FOR Cor = i AND &lcConditie
+ENDFOR 
+SELECT crsRaport
+INSERT INTO crsRaport FROM NAME loRaport
+
+SELECT crsRaport
+SCATTER NAME loRaport BLANK 
+loRaport.Rand = 3
+loRaport.Efectivul_Salariatilor = "   - barbati"
+lcConditie = "ALLTRIM(Sex) == 'M'"
+SELECT crsFisPers
+COUNT TO loRaport.Total FOR &lcConditie
+FOR i = 0 TO 9 
+	lcColoana = "loRaport.Gm_" + ALLTRIM(STR(i))
+	COUNT TO &lcColoana FOR Cor = i AND &lcConditie
+ENDFOR 
+SELECT crsRaport
+INSERT INTO crsRaport FROM NAME loRaport
+
+SELECT crsRaport
+SCATTER NAME loRaport BLANK 
+loRaport.Rand = 4
+loRaport.Efectivul_Salariatilor = "din rd. 1 - in timp complet:"
+lcConditie = "Sal_8_Ore"
+SELECT crsFisPers
+COUNT TO loRaport.Total FOR &lcConditie
+FOR i = 0 TO 9 
+	lcColoana = "loRaport.Gm_" + ALLTRIM(STR(i))
+	COUNT TO &lcColoana FOR Cor = i AND &lcConditie
+ENDFOR 
+SELECT crsRaport
+INSERT INTO crsRaport FROM NAME loRaport
+
+SELECT crsRaport
+SCATTER NAME loRaport BLANK 
+loRaport.Rand = 5
+loRaport.Efectivul_Salariatilor = "din rd. 1 - in timp partial:"
+lcConditie = "NOT Sal_8_Ore"
+SELECT crsFisPers
+COUNT TO loRaport.Total FOR &lcConditie
+FOR i = 0 TO 9 
+	lcColoana = "loRaport.Gm_" + ALLTRIM(STR(i))
+	COUNT TO &lcColoana FOR Cor = i AND &lcConditie
+ENDFOR 
+SELECT crsRaport
+INSERT INTO crsRaport FROM NAME loRaport
+
+USE IN SELECT("crsFisPers")
+USE IN SELECT("crsEliminati")
+SELECT crsRaport
+GO TOP 
+ENDPROC
+PROCEDURE initializaredate
+LOCAL lnId
+DODEFAULT()
+
+lnId = 0
+IF USED("crsRaport")
+	lnid = NVL(crsRaport.Nr_Crt, 0)
+ENDIF 
+ThisForm.grdTabel.RecordSource = ""
+ThisForm.GetData()
+SELECT crsRaport 
+GO TOP 
+ThisForm.grdTabel.FormatareGrid()
+ThisForm.Refresh()
+IF lnId > 0
+	LOCATE FOR Nr_Crt = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+PROCEDURE Unload
+USE IN SELECT("crsRaport")
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.InitializareDate()
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel  [tabel]
+  props: ColumnCount = 1 | Name = "grdTabel"
+PROCEDURE formataregrid
+LOCAL lnFields, vFields, lnI, lnHeader, lcColoana, lnStart
+DODEFAULT()
+DIMENSION vFields(1)
+This.RecordSource = "crsRaport"
+SELECT crsRaport 
+lnFields = AFIELDS(vFields, "crsRaport")
+This.ColumnCount = lnFields
+FOR lnI = 1 TO lnFields
+	DO CASE 
+		CASE lnI = 1
+			lnLungime = 32
+		CASE lnI = 2
+			lnLungime = 200
+		OTHERWISE 
+			lnLungime = 60
+	ENDCASE 
+	lcComanda = "This.Column" + ALLTRIM(STR(lnI)) + ".Width = " + ALLTRIM(STR(lnLungime))
+	&lcComanda
+	lcHeader = PROPER(STRTRAN(vFields[lnI, 1], "_", " "))
+	lcComanda = "This.Column" + ALLTRIM(STR(lnI)) + ".Header1.Caption = '" + lcHeader + "'"
+	&lcComanda
+	lcComanda = "This.Column" + ALLTRIM(STR(lnI)) + ".ControlSource = '" + vFields[lnI, 1] + "'"
+	&lcComanda
+	IF ((vFields[lnI, 2] = "I") OR (vFields[lnI, 2] = "N"))
+		lcComanda = "This.Column" + ALLTRIM(STR(lnI)) + ".Header1.Alignment = 1"
+		&lcComanda
+		lcComanda = "This.Column" + ALLTRIM(STR(lnI)) + ".Alignment = 1"
+		&lcComanda
+		lcComanda = "This.Column" + ALLTRIM(STR(lnI)) + ".InputMask = '999,999,999,999'"
+		&lcComanda
+	ENDIF 
+ENDFOR 
+*!*	This.Column1.Header1.WordWrap = .t.
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column1.Header1  [header]
+  props: Caption = "Header1" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+LOCAL i, NrSheets, llEroare, lnColoane, vFields, lcColoanaEnd
+LOCAL oExcel AS "excel.application"
+DODEFAULT()
+
+DIMENSION vFields[1]
+SELECT crsRaport 
+lnColoane = AFIELDS(vFields, "crsRaport")
+lcColoanaEnd = CHR(64 + lnColoane)
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Cercetare statistica S2"
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = UPPER(ALLTRIM(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = "Cercetare statistica S2 - Efectivul salariatilor la " + ALLTRIM(STR(DAY(dDataSfarsit))) + " " + ;
+	LunaCuv(dDataInceput) + " " + ALLTRIM(STR(YEAR(dDataInceput))) + ", pe grupe majore de ocupatii"
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Range("A4:" + lcColoanaEnd + "4").MergeCells = .t.
+SELECT crsRaport
+lnMax = RECCOUNT()
+lnCrt = 0
+lnCol = 6
+lcCol = ALLTRIM(STR(lnCol))
+FOR lnI = 1 TO lnColoane
+	lcHeader = "ThisForm.grdTabel.Column" + ALLTRIM(STR(lnI)) + ".Header1.Caption"
+	lcHeader = &lcHeader
+	oExcel.Cells(lnCol, lnI) = lcHeader
+ENDFOR 
+oExcel.Activesheet.RANGE("A" + lcCol + ":" + lcColoanaEnd + lcCol).Columns.Font.Bold = .t.
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	FOR lnI = 1 TO lnColoane
+		lcColoana = "crsRaport." + vFields[lnI, 1]
+		lcValoare = RTRIM(TRANSFORM(&lcColoana))
+		oExcel.Cells(lnCol, lnI) = lcValoare
+	ENDFOR 
+ENDSCAN 
+WAIT WINDOW "Formatez fisier rezultat..." NOWAIT 
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Cells(6,1).WrapText = .t.
+oExcel.Activesheet.Range("A6:F" + ALLTRIM(STR(lnCol))).WrapText = .t.
+oExcel.Columns(1).ColumnWidth = 6
+oExcel.Columns(2).ColumnWidth = 60
+oExcel.Columns(3).ColumnWidth = 5
+FOR lnI = 6 TO lnColoane
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").ColumnWidth = 10"
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").NumberFormat = '#,##0'"
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").HorizontalAlignment = -4152"
+ENDFOR 
+oExcel.Columns(2).WrapText = .t.
+oExcel.Columns.AutoFit()
+oExcel.Rows.AutoFit()
+oExcel.Columns(1).ColumnWidth = 6
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Activesheet.RANGE("A6:" + lcColoanaEnd + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+oExcel.ActiveSheet.PageSetup.Orientation = 2
+oExcel.ActiveSheet.PageSetup.LeftMargin = 30
+oExcel.ActiveSheet.PageSetup.RightMargin = 30
+WAIT CLEAR 
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Cap1.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC

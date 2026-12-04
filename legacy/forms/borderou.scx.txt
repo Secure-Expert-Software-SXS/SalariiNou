@@ -1,0 +1,69 @@
+### forms/borderou.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmBorderou  [forma]
+  props: Caption = "Borderou ordine de plata" | Name = "frmBorderou"
+
+=== Form1.grdBorderou  [Tabel]
+  props: ColumnCount = 5 | RecordSource = "borderou" | RecordSourceType = 1 | Name = "grdBorderou"
+
+=== Form1.grdBorderou.Column2.Header1  [header]
+  props: Caption = "Nr. Disp." | Name = "Header1"
+
+=== Form1.grdBorderou.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== Form1.grdBorderou.Column3.Header1  [header]
+  props: Caption = "Beneficiar" | Name = "Header1"
+
+=== Form1.grdBorderou.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== Form1.grdBorderou.Column4.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== Form1.grdBorderou.Column4.Text1  [Text]
+  props: Name = "Text1"
+
+=== Form1.grdBorderou.Column5.Header1  [header]
+  props: Caption = "Banca" | Name = "Header1"
+
+=== Form1.grdBorderou.Column5.Text1  [Text]
+  props: Name = "Text1"
+
+=== Form1.grdBorderou.Column1.Header1  [header]
+  props: Caption = "Observatii" | Name = "Header1"
+
+=== Form1.grdBorderou.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== Form1.Buton1  [Buton]
+  props: Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+select borderou
+append blank
+repla data with ddatasfarsit
+ThisForm.grdBorderou.Setfocus
+ENDPROC
+
+=== Form1.Buton2  [Buton]
+  props: Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+select borderou
+delete
+ThisForm.grdBorderou.Setfocus
+ENDPROC
+
+=== Form1.Buton3  [Buton]
+  props: Caption = "Iesire" | Name = "Buton3"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC

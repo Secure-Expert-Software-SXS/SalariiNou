@@ -1,0 +1,273 @@
+### forms/functii_angajati.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== frmFunctii_Angajati  [forma]
+  props: Caption = "Lista angajati / functii" | Name = "frmFunctii_Angajati"
+PROCEDURE getdata
+LOCAL lcFiltru
+DODEFAULT()
+lcFiltru = "WHERE ((FuncAng Like '" + ThisForm.cFunctie + "')"
+IF ThisForm.chkActiv.Value = 1
+	lcFiltru = lcFiltru + " AND (fp.Activ)"
+ENDIF 
+lcFiltru = lcFiltru + ")"
+ThisForm.Tabel.RecordSource = ""
+SELECT fp.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) + " - " + STR(CNP, 13) As "Nume", ;
+		ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) As "NumeAngajat", ALLTRIM(STR(CNP, 13)) As "CNPAngajat", ;
+		fp.DataContractM As "DataAngajare", ;
+		fp.DataIncetare As "DataPlecare", DenLocM As "Sectie", FuncAng As "FunctieAngajat", fp.SalTarifar ;
+	FROM Fispers fp ;
+	ORDER BY fp.Nume, fp.Prenume ;
+	&lcFiltru ;
+	INTO CURSOR crsAngajatiFunctii
+SELECT crsAngajatiFunctii
+ThisForm.FormatareGrid()
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE formataregrid
+
+ThisForm.Tabel.RecordSource = "crsAngajatiFunctii"
+ThisForm.Tabel.column1.ControlSource = "Marca"
+ThisForm.Tabel.Column2.ControlSource = "Nume"
+ThisForm.Tabel.Column3.ControlSource = "DataAngajare"
+ThisForm.Tabel.Column4.ControlSource = "DataPlecare"
+ThisForm.Tabel.Column5.ControlSource = "Sectie"
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsAngajatiFunctii")
+USE IN SELECT("crsFunctiiAngajati")
+ENDPROC
+PROCEDURE Init
+PARAMETERS pcFunctie
+DODEFAULT()
+ThisForm.cFunctie = ""
+IF VARTYPE(pcFunctie) = "C"
+	ThisForm.cFunctie = ALLTRIM(pcFunctie)
+ENDIF 
+SELECT Id, Denumire, ALLTRIM(Denumire) + " - " + ALLTRIM(CORCod) As "DenumireCOR" ;
+	FROM Functii ;
+	ORDER BY Denumire ;
+	INTO CURSOR crsFunctiiAngajati READWRITE 
+INSERT INTO crsFunctiiAngajati (Id, Denumire, DenumireCOR) VALUES (0, "%", " TOATE")
+SELECT * FROM crsFunctiiAngajati ORDER BY DenumireCOR INTO CURSOR crsFunctiiAngajati
+SELECT crsFunctiiAngajati
+LOCATE FOR ALLTRIM(Denumire) == ThisForm.cFunctie
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ThisForm.cboFunctii.Value = crsFunctiiAngajati.Denumire
+ThisForm.cmdAfisare.Click()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmFunctii_Angajati.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmFunctii_Angajati.Tabel  [tabel]
+  props: ColumnCount = 5 | Name = "Tabel"
+PROCEDURE AfterRowColChange
+LPARAMETERS nColIndex
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== frmFunctii_Angajati.Tabel.Column1.Header1  [header]
+  props: Caption = "Marca" | Name = "Header1"
+
+=== frmFunctii_Angajati.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFunctii_Angajati.Tabel.Column2.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== frmFunctii_Angajati.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFunctii_Angajati.Tabel.Column3.Header1  [header]
+  props: Caption = "Data angajare" | Name = "Header1"
+
+=== frmFunctii_Angajati.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFunctii_Angajati.Tabel.Column4.Header1  [header]
+  props: Caption = "Data plecare" | Name = "Header1"
+
+=== frmFunctii_Angajati.Tabel.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFunctii_Angajati.Tabel.Column5.Header1  [header]
+  props: Caption = "Sectie" | Name = "Header1"
+
+=== frmFunctii_Angajati.Tabel.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFunctii_Angajati.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmFunctii_Angajati.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+DODEFAULT()
+LOCAL pcSubtitlu, i, NrSheets, llEroare, llSuccess
+LOCAL oExcel AS "excel.application"
+
+llSuccess = .t.
+pcSubtitlu = "Lista angajati" + IIF(ThisForm.cFunctie # "%", " - " + ThisForm.cFunctie, "")
+SELECT af.*, IIF(f.Conducere = 1, Grade.Denumire, Gradatii.Denumire) As "Grad", ;
+		NVL(nc.CORCod, "Nespecificat" + SPACE(100)) As "CORCod", ;
+		NVL(nc.CORDenum, "Nespecificat" + SPACE(100)) As "CORDenum", ;
+		NVL(axf.Anexa, "Nespecificat" + SPACE(100)) As "Anexa", ;
+		NVL(axf.Denumire, "Nespecificat" + SPACE(100)) As "DenumireAnexa" ;
+	FROM crsAngajatiFunctii af ;
+		LEFT JOIN Fispers fp ON af.Marca = fp.Marca ;
+		LEFT JOIN Functii f ON af.FunctieAngajat == f.Denumire ;
+		LEFT JOIN Gradatii ON fp.GradatieId = Gradatii.iId ;
+		LEFT JOIN Grade ON fp.GradId = Grade.iId ;
+		LEFT JOIN NomCor nc ON f.CORCod = nc.CORCod ;
+		LEFT JOIN Anexe_Functii axf ON f.AnexaId == axf.Id ;
+	ORDER BY af.Nume ;
+	INTO CURSOR crsRaport 
+SELECT crsRaport 
+GO TOP 
+IF llSuccess
+	llEroare = .f.
+	TRY 
+		oExcel = CreateObject("excel.application")
+	CATCH 
+		llEroare = .t.
+	ENDTRY 
+	IF llEroare = .t.
+		lcMesaj = "Nu aveti excelul instalat."
+		MESSAGEBOX(lcMesaj, 48, "")
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess
+	NrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = NrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = 'Functii_Angajati'
+	oExcel.ActiveSheet.Range("A1:M1").MergeCells = .t.
+	oExcel.Cells(1,1).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Range("A2:M2").MergeCells = .t.
+	oExcel.Cells(2,1).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Range("A4:M4").MergeCells = .t.
+	oExcel.Cells(4,1).HorizontalAlignment = 2
+	oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+	oExcel.Cells(2,1).Value = "LUNA " + PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0") + "." + ;
+		PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0")
+	oExcel.Cells(4,1).Value = IIF(ThisForm.cFunctie = "%", "", "O functie: " + PROPER(ThisForm.cFunctie))
+	oExcel.Cells(1,1).Font.Bold = .t.
+	oExcel.Cells(2,1).Font.Bold = .t.
+	SELECT crsRaport
+	lnMax = RECCOUNT()
+	lnCrt = 0
+	lnCol = 5
+	lcColStart = ALLTRIM(STR(lnCol))
+	oExcel.Cells(lnCol, 1) = "Marca"
+	oExcel.Cells(lnCol, 2) = "Nume angajat"
+	oExcel.Cells(lnCol, 3) = "CNP"
+	oExcel.Cells(lnCol, 4) = "Data angajare"
+	oExcel.Cells(lnCol, 5) = "Data plecare"
+	oExcel.Cells(lnCol, 6) = "Sectie"
+	oExcel.Cells(lnCol, 7) = "Functie"
+	oExcel.Cells(lnCol, 8) = "Grad/Gradatie"
+	oExcel.Cells(lnCol, 9) = "Sal. tarifar"
+	oExcel.Cells(lnCol, 10) = "Cod COR"
+	oExcel.Cells(lnCol, 11) = "Nume functie COR"
+	oExcel.Cells(lnCol, 12) = "Anexa"
+	oExcel.Cells(lnCol, 13) = "Nume functie anexa"
+	oExcel.Activesheet.RANGE("A5:M5").COLUMNS.Font.Bold = .t.
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+		oExcel.Cells(lnCol, 1) = ALLTRIM(STR(crsraport.Marca))
+		oExcel.Cells(lnCol, 2) = ALLTRIM(crsRaport.NumeAngajat)
+		oExcel.Cells(lnCol, 3) = ALLTRIM(crsRaport.CNPAngajat)
+		oExcel.Cells(lnCol, 4) = crsRaport.DataAngajare
+		IF NOT EMPTY(crsRaport.DataPlecare)
+			oExcel.Cells(lnCol, 5) = crsRaport.DataPlecare
+		ENDIF 
+		oExcel.Cells(lnCol, 6) = ALLTRIM(crsRaport.Sectie)
+		oExcel.Cells(lnCol, 7) = ALLTRIM(crsRaport.FunctieAngajat)
+		oExcel.Cells(lnCol, 8) = ALLTRIM(crsRaport.Grad)
+		oExcel.Cells(lnCol, 9) = ALLTRIM(STR(crsRaport.SalTarifar))
+		oExcel.Cells(lnCol, 10) = ALLTRIM(crsRaport.CORCod)
+		oExcel.Cells(lnCol, 11) = ALLTRIM(crsRaport.CORDenum)
+		oExcel.Cells(lnCol, 12) = ALLTRIM(crsRaport.Anexa)
+		oExcel.Cells(lnCol, 13) = ALLTRIM(crsRaport.DenumireAnexa)
+	ENDSCAN 
+	oExcel.ActiveSheet.Columns(3).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Columns(3).Columns.NumberFormat = "#0"
+	oExcel.ActiveSheet.Columns(9).HorizontalAlignment = 1
+	oExcel.ActiveSheet.Columns(9).Columns.NumberFormat = "#,##0"
+	oExcel.ActiveSheet.Columns(10).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Columns(10).Columns.NumberFormat = "@"
+	oExcel.Activesheet.RANGE("A" + lcColStart + ":M" +  ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+	oExcel.Activesheet.RANGE("A1:M" + ALLTRIM(STR(lnCol))).COLUMNS.AUTOFIT()
+	oExcel.Cells(1,1).Activate()
+	oExcel.Visible=.T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+ENDIF 
+USE IN SELECT("crsRaport")
+ENDPROC
+
+=== frmFunctii_Angajati.cboFunctii  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsFunctiiAngajati.DenumireCOR),Denumire" | Name = "cboFunctii"
+
+=== frmFunctii_Angajati.cmdAfisare  [buton]
+  props: Caption = "Afisare" | Name = "cmdAfisare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.cFunctie = ALLTRIM(ThisForm.cboFunctii.Value)
+ThisForm.GetData()
+ENDPROC
+
+=== frmFunctii_Angajati.chkActiv  [bife]
+  props: Caption = "Doar angajatii activi" | Name = "chkActiv"

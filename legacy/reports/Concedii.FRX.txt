@@ -1,0 +1,41 @@
+### reports/Concedii.FRX
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9
+COLOR=2 :: 
+[obj5]  :: "CONCEDII"
+[obj8]  :: Nume
+[obj8]  :: Nrc
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Nrcrt"
+[obj5]  :: "Nume"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: pcSubtitlu
+[obj8]  :: ALLTRIM(STR(Marca))
+[obj5]  :: "Marca"
+[obj8]  :: Denumire
+[obj5]  :: "Zile cal"
+[obj5]  :: "Zile luc"
+[obj8]  :: Zile_Cal
+[obj8]  :: Zile_luc
+[obj5]  :: "Concediu"
+[obj8]  :: Perioada
+[obj5]  :: "Perioada"
+[obj8]  :: Zile_Cal
+[obj8]  :: Zile_luc
+[obj18] NrC :: 0
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

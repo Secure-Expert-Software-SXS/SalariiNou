@@ -1,0 +1,32 @@
+### reports/list_pers_floreasca.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9 :: 
+[obj9]  :: denlocm
+[obj9]  :: funcang
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "LISTARE PERSONAL"
+[obj8]  :: marca
+[obj8]  :: alltrim(nume)+" "+alltrim(prenume)
+[obj8]  :: alltrim(funcang)
+[obj5]  :: "Marca"
+[obj5]  :: "Numele si prenumele "
+[obj5]  :: "Functia "
+[obj5]  :: "Nr.crt."
+[obj8]  :: "Pagina "+alltrim(str(_pageno))
+[obj8]  :: _nr
+[obj8]  :: datetime()
+[obj8]  :: "SECTIA - "+alltrim(denlocm)
+[obj8]  :: "FUNCTIA - "+alltrim(funcang)
+[obj8]  :: "Numar angajati pe functia "+alltrim(funcang)+": "+alltrim(str(totalfunctie))+" persoane"
+[obj8]  :: "Numar angajati in sectia "+alltrim(denlocm)+": "+alltrim(str(totalsectie))+" persoane"
+[obj18] _nr :: 0
+[obj18] totalfunctie :: 0
+[obj18] totalsectie :: 0
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

@@ -1,0 +1,536 @@
+### forms/sumecompensatorii_export.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== SumeCompensatorii_Import  [forma]
+  props: Caption = "Generare simulare sume compensatorii angajati" | Name = "SumeCompensatorii_Import"
+PROCEDURE generaresimulare_duplicarefolder
+Local llSuccess, lcMesajErr, lnSuccess, lcDirectorSimulare, lcDirectorCurent, lcLuna, lcCaleShortcut, lcLunaSh, lcFileShortcut
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcLuna = LunaCuv(dDataInceput) + " " + Alltrim(Str(Year(dDataInceput)))
+lcDirectorSimulare = Thisform.cFolderSimulare
+lcDirectorCurent = Alltrim(Fullpath(Curdir()))
+Do While Right(lcDirectorCurent, 1) == "\"
+	lcDirectorCurent = Left(lcDirectorCurent, Len(lcDirectorCurent) - 1)
+Enddo
+If llSuccess And _vfp.StartMode = 0
+	lcDirectorCurent = lcDirectorCurent + "Sal"
+Endif
+If llSuccess
+	Wait Window Nowait "Asteptati, generez simularea lunii " + Lower(lcLuna) + " pentru generarea sumelor compensatorii..."
+	ThisForm.CopyFolder(lcDirectorCurent, lcDirectorSimulare)
+*!*		Try
+*!*			loFso  = Createobject("Scripting.FileSystemObject")
+*!*			loFso.CopyFolder(lcDirectorCurent, lcDirectorSimulare, .T.)
+*!*			loFso = .Null.
+*!*		Catch
+*!*			llSuccess = .F.
+*!*			lcMesajErr = "S-a generat eroate la incercarea de duplicare a directorului existent pentru generarea simularii !!!" + Chr(13) + Chr(13) + "Numar eroare: " + GetEroare("Numar") + Chr(13) + GetEroare("Mesaj")
+*!*		Endtry
+	Wait Clear
+Endif
+If llSuccess
+	SaveToIni(Addbs(lcDirectorSimulare) + "Caption.ini", "AppCaption", "Caption_Add", " - Simulare [generare salarii angajati in conditiile lunii februarie 2018]")
+	lcCaleShortcut = Get_Setare_Id(130)
+	lcCaleShortcut = Iif(Vartype(lcCaleShortcut) = "C", Alltrim(lcCaleShortcut), "")
+	lcLunaSh = Padl(Alltrim(Str(Year(dDataInceput))), 4, "0") + " " + Padl(Alltrim(Str(Month(dDataInceput))), 2, "0")		&& + " " + LunaCuv(dDataInceput)
+	lcFileShortcut = "Simulare salarii " + lcLunaSh + " - salarii anagjati in conditiile lunii februarie 2018"
+	If Not Empty(lcCaleShortcut) And Directory(lcCaleShortcut)
+		lcCaleShortcut = Addbs(lcCaleShortcut)
+		If File(lcCaleShortcut + lcFileShortcut + ".lnk")
+			loFso  = Createobject("Scripting.FileSystemObject")
+			loFso.DeleteFile(lcCaleShortcut + lcFileShortcut + ".lnk")
+			loFso = .Null.
+		Endif
+		loWSShell = Createobject("WScript.Shell")
+		*loDesktopPath = loWSShell.SpecialFolders("Desktop")
+		loMyShortcut = loWSShell.CreateShortcut(lcCaleShortcut + lcFileShortcut + ".lnk")
+		loMyShortcut.TargetPath = Addbs(lcDirectorSimulare) + "Salarii.exe"
+		loMyShortcut.WorkingDirectory = Addbs(lcDirectorSimulare)
+		loMyShortcut.WindowStyle = 4
+		loMyShortcut.IconLocation = Addbs(lcDirectorSimulare) + "Salarii.exe" + ",0"
+		loMyShortcut.Save()
+	Endif
+Endif
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE generaresimulare_updatesalariutarifar
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcLunaSimulare = "201802"
+lcDirectorSimulare = Addbs(Thisform.cFolderSimulare) + "Data\Model\"
+If Thisform.chkGenerareSimulare_UpdateSalariiTarifare.Value = 1
+	If llSuccess
+		Use In Select("FisPers")
+		Use In Select("SalariiTarifare")
+		Try
+			Use (lcDirectorSimulare + "FisPers.dbf") In 0 Shared
+			Use (lcDirectorSimulare + "SalariiTarifare.dbf") In 0 Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu lista angajatilor pentru a actualiza salariile acestora !!!"
+		Endtry
+	Endif
+	If llSuccess
+		Use In Select("crsSalariiTarifareAll")
+		Select * From SalariiTarifare Into Cursor crsSalariiTarifareAll Readwrite
+		If Not Used("crsSalariiTarifareAll")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select crsSalariiTarifareAll
+		Update crsSalariiTarifareAll Set De_La = Date(2000, 1, 1) Where Empty(De_La)
+		Update crsSalariiTarifareAll Set Pana_La = Date(2099, 12, 31) Where Empty(Pana_La)
+		Go Top
+		Use In Select("crsSalariiTarifare")
+		Select Nvl(st.Id, 000000000) As Id, fp.Marca, Nvl(st.De_La, dDataInceput) As De_La, Nvl(st.Pana_La, dDataSfarsit) As Pana_La, ;
+				Nvl(st.SalTarifar, 000000000) As SalExistent, fp.SalT201803 As SalTarifar, fp.Nume, fp.Prenume ;
+			From FisPers fp ;
+				Left Join crsSalariiTarifareAll st On st.Marca = fp.Marca  And (Between(lcLunaSimulare, Left(Dtos(De_La), 6), Left(Dtos(Pana_La), 6))) ;
+			Where ((fp.Activ)) ;
+			Order By fp.marca, st.De_La ;
+			Into Cursor crsSalariiTarifare Readwrite
+		If Not Used("crsSalariiTarifare")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select crsSalariiTarifare
+		Calculate Max(Id) To lnMaxId
+		Update crsSalariiTarifare Set Pana_La = Date(2099, 12, 31) Where Pana_La < dDataSfarsit
+		Update crsSalariiTarifare Set SalTarifar = SalExistent Where Nvl(SalTarifar, 0) = 0
+		Select crsSalariiTarifare
+		Go Top
+		Scan For Id = 0
+			lnMaxId = lnMaxId + 1
+			Replace Id With lnMaxId
+		EndScan
+		Go Top
+		Select SalariiTarifare
+		Delete From SalariiTarifare
+		Select crsSalariiTarifare
+		Go Top
+		Scan
+			Scatter Name loRecno
+			Insert Into SalariiTarifare (Id, Marca, De_La, Pana_La, SalTarifar) ;
+				Values (loRecno.Id, loRecno.Marca, loRecno.De_La, loRecno.Pana_La, loRecno.SalTarifar)
+			Update FisPers Set SalTarifar = loRecno.SalTarifar Where Marca = loRecno.Marca
+			Select crsSalariiTarifare
+		Endscan
+	Endif
+	Use In Select("crsSalariiTarifareAll")
+	Use In Select("crsSalariiTarifare")
+	Use In Select("FisPers")
+	Use In Select("SalariiTarifare")
+Endif
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE generaresimulare_updateprocentegarzi
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcDirectorSimulare = Addbs(Thisform.cFolderSimulare) + "Data\Model\"
+If Thisform.chkGenerareSimulare_UpdateProcenteGarzi.Value = 1
+	If llSuccess
+		Use In Select("Garzi")
+		Try
+			Use (lcDirectorSimulare + "Garzi.dbf") In 0 Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu lista garzilor pentru a actualiza procentele acestora !!!"
+		Endtry
+	Endif
+	If llSuccess
+		Update Garzi Set Procent = 125 Where Id = 1
+		Update Garzi Set Procent = 150 Where Id = 2
+		Update Garzi Set Procent = 100 Where Id = 7
+		Update Garzi Set Procent = 100 Where Id = 8
+	Endif
+	Use In Select("Garzi")
+Endif
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+ENDIF
+
+Return llSuccess
+ENDPROC
+PROCEDURE generaresimulare_updateprocentduble
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcDirectorSimulare = Addbs(Thisform.cFolderSimulare) + "Data\Model\"
+If Thisform.chkGenerareSimulare_UpdateProcenteGarzi.Value = 1
+	If llSuccess
+		Use In Select("Setari")
+		Try
+			Use (lcDirectorSimulare + "Setari.dbf") In 0 Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu setarile unitatii pentru a actualiza procentul orelor duble !!!"
+		Endtry
+	Endif
+	If llSuccess
+		Update Setari Set Val_c = "100,00" Where Id = 128
+	Endif
+	Use In Select("Setari")
+Endif
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+ENDIF
+
+Return llSuccess
+ENDPROC
+PROCEDURE generaresimulare_updatesporuri
+Local llSuccess, lcMesajErr, lcLunaSimulare, lcDirectorSimulare, lcSporConditiiUniqueId
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcLunaSimulare = "201802"
+lcSporConditiiUniqueId = "SpConditii"
+lcDirectorSimulare = Addbs(Thisform.cFolderSimulare) + "Data\Model\"
+If Thisform.chkGenerareSimulare_UpdateSporuri.Value = 1
+	If llSuccess
+		Use In Select("FisPers")
+		Use In Select("Sporuri")
+		Use In Select("SpAng")
+		Try
+			Use (lcDirectorSimulare + "FisPers.dbf") In 0 Shared
+			Use (lcDirectorSimulare + "SpAng.dbf") In 0 Shared
+			Use (lcDirectorSimulare + "Sporuri.dbf") In 0 Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu lista angajatilor pentru a actualiza salariile acestora !!!"
+		Endtry
+	Endif
+	If llSuccess
+		Use In Select("crsSporuriAngAll")
+		Select * From SpAng Into Cursor crsSporuriAngAll Readwrite
+		If Not Used("crsSporuriAngAll")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select crsSporuriAngAll
+		Update crsSporuriAngAll Set De_La_Data = Date(2000, 1, 1) Where Empty(De_La_Data)
+		Update crsSporuriAngAll Set Pana_La_Da = Date(2099, 12, 31) Where Empty(Pana_La_Da)
+		Go Top
+		Use In Select("crsSporuriAng")
+		Select Nvl(sa.Id_Spor, 000000000) As Id_Spor, fp.Marca, Nvl(sa.Id, 00000000) As SporId, ;
+				Nvl(sp.ModCalcul, "Suma fixa" + Space(20)) As ModCalcul, Nvl(sp.Procent_M5, 000.00) As ProcentSpor, ;
+				Nvl(sp.Abreviere, Space(100)) As TipSpor, ;
+				Nvl(sa.De_La_Data, dDataInceput) As De_La, Nvl(sa.Pana_La_Da, dDataSfarsit) As Pana_La, ;
+				Nvl(sa.Valoare, 000000000) As SporExistent, 000000000 As ValoareSpor, fp.Saltarifar As SalTarifar, ;
+				fp.Nume, fp.Prenume, sa.NrTure_M5 ;
+			From crsSporuriAngAll sa ;
+				Left Join FisPers fp On sa.Marca = fp.Marca ;
+				Left Join Sporuri sp On sa.Id = sp.Id ;
+			Where ((fp.Activ) And (Between(lcLunaSimulare, Left(Dtos(sa.De_La_Data), 6), Left(Dtos(sa.Pana_La_Da), 6)))) ;
+			Order By fp.Marca, sa.De_La_Data ;
+			Into Cursor crsSporuriAng Readwrite
+		If Not Used("crsSporuriAng")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select crsSporuriAng
+		Update crsSporuriAng Set Pana_La = Date(2099, 12, 31) Where Pana_La < dDataSfarsit
+		Update crsSporuriAng Set ValoareSpor = Sporexistent Where Not Alltrim(TipSpor) == lcSporConditiiUniqueId
+		Update crsSporuriAng Set ValoareSpor = Round(SalTarifar * Procentspor / 100, 0) Where Alltrim(TipSpor) == lcSporConditiiUniqueId
+		Select SpAng
+		Delete From SpAng
+		Select crsSporuriAng
+		Go Top
+		Scan
+			Scatter Name loRecno
+			Insert Into SpAng (Marca, Id, De_La_Data, Pana_La_Da, Val_Lc, Valoare, NrTure_M5) ;
+				Values (loRecno.Marca, loRecno.SporId, loRecno.De_La, loRecno.Pana_La, 0, loRecno.ValoareSpor, loRecno.NrTure_M5)
+			Select crsSporuriAng
+		Endscan
+	Endif
+	Use In Select("crsSporuriAngAll")
+	Use In Select("crsSporuriAng")
+	Use In Select("FisPers")
+	Use In Select("Sporuri")
+	Use In Select("SpAng")
+Endif
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE copyfolder
+PARAMETERS parCaleDirectorExistent, parCaleDirectorNou
+Local llSuccess, lnI, lcCurDir, lcData, lcMesajWait, lnCrt, lnMax, vError, lcLuna
+llSuccess = DODEFAULT()
+
+parCaleDirectorExistent = IIF(VARTYPE(parCaleDirectorExistent) = "C", ALLTRIM(parCaleDirectorExistent), "")
+parCaleDirectorNou = IIF(VARTYPE(parCaleDirectorNou) = "C", ALLTRIM(parCaleDirectorNou), "")
+lcLuna = LunaCuv(dDataInceput) + " " + Alltrim(Str(Year(dDataInceput)))
+Dimension vError[1]
+Use In Select("crsErori")
+Create Cursor crsErori (Fisier C(100))
+Declare Integer CopyFile In kernel32 String  lpExistingFileName, String  lpNewFileName, Integer bFailIfExists
+Declare Integer CreateDirectory In kernel32 String lpExistingName, Integer lpAttribute
+If llSuccess And (Empty(parCaleDirectorExistent) Or Empty(parCaleDirectorNou))
+	llSuccess = .F.
+	lcMesajErr = "Parametri primiti incorecti (fara nume director) !!!"
+Endif
+If llSuccess
+	lcMesajWait = "Asteptati, generez simularea lunii " + Lower(lcLuna) + " pentru generarea sumelor compensatorii..."
+	Wait Window Nowait lcMesajWait + "Operatii pregatitoare..."
+	lcCurDir = Addbs(Fullpath(parCaleDirectorExistent))
+	lcNewDir = Addbs(Fullpath(parCaleDirectorNou))
+	Use In Select("crsFiles")
+	GetDirectory(lcCurDir)
+	If Not Used("crsFiles")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lcDirector = Alltrim(Transform(lcNewDir))
+	Do While Right(lcDirector, 1) == "\"
+		lcDirector = Left(lcDirector, Len(lcDirector) - 1)
+	Enddo
+	lnRaspuns = CreateDirectory(lcDirector, 0)
+	If lnRaspuns = 0
+		Insert Into crsErori (Fisier) Values (lcCale)
+	Endif
+	Select crsFiles
+	Go Top
+	Scan For cTip = "D"
+		lcDirector = Proper(Alltrim(crsFiles.cFilepathNew))
+		If Not Empty(lcDirector)
+			lcCale = lcNewDir + lcDirector
+			If Not Directory(lcCale)
+				lnRaspuns = CreateDirectory(lcCale, 0)
+				If lnRaspuns = 0
+					Insert Into crsErori (Fisier) Values (lcCale)
+				Endif
+			Endif
+		Endif
+	Endscan
+	lnCrt = 0
+	Count For cTip = "F" To lnMax
+	Go Top
+	Scan For cTip = "F"
+		llSuccess = .T.
+		lnCrt = lnCrt + 1
+		lcDirector = Addbs(Alltrim(crsFiles.cFilepathNew))
+		lcFileName = Proper(Alltrim(crsFiles.cFileName))
+		Wait Window Nowait lcMesajWait + "Transfer date, " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" + Chr(13) + lcFileName
+		lnRaspuns = CopyFile(lcCurDir + lcDirector + lcFileName, lcNewDir + lcDirector + lcFileName, 0)
+		If lnRaspuns = 0
+			Insert Into crsErori (Fisier) Values (lcCurDir + lcDirector + lcFileName)
+		Endif
+	Endscan
+	Select crsErori
+	Go Top
+	If Reccount() > 0
+		Wait Clear
+		lcMesaj = "Unele fisiere nu au putut fi copiate !!!"
+		Messagebox(lcMesaj, 48, _Screen.Caption)
+		Define Window wTemp From 0,0 To 1,1 System Title "Fisiere care nu au putut fi copiate" Close Float Grow Minimize Zoom
+		Activate Window wTemp
+		Zoom Window wTemp Max
+		Browse Noedit Nomenu In Window wTemp
+		Release Windows wTemp
+	Endif
+Endif
+Wait Clear
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE validaredate
+Local llSuccess, lcMesajErr, lnSuccess, lcDirectorSimulare, llStergFolderExistent, loFso
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+llStergFolderExistent = .F.
+lcDirectorSimulare = Thisform.txtDirectorSimulare.Value
+lcDirectorSimulare = Iif(Vartype(lcDirectorSimulare) = "C", Alltrim(lcDirectorSimulare), "")
+If llSuccess And Empty(lcDirectorSimulare)
+	llSuccess = .F.
+	lcMesajErr = "Nu ati specificat un director unde sa fec generarea datelor !!!"
+Endif
+If llSuccess
+	lcDirectorSimulare = Addbs(Fullpath(lcDirectorSimulare))
+	If Directory(lcDirectorSimulare)
+		lcMesaj = "Directorul specificat pentru generarea simularii exista deja !!!" + Chr(13) + Chr(13) + "Suprascriu ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+			llSuccess = .F.
+		Else
+			llStergFolderExistent = .T.
+		Endif
+	Endif
+Endif
+If llSuccess And llStergFolderExistent
+	Do While Right(lcDirectorSimulare, 1) == "\"
+		lcDirectorSimulare = Left(lcDirectorSimulare, Len(lcDirectorSimulare) - 1)
+	Enddo
+	lnSuccess = 1
+	Wait Window Nowait "Asteptati, incerc sa sterg directorul simularii existent..."
+	Try
+		loFso = Createobject('Scripting.FileSystemObject')
+		lnSuccess = loFso.DeleteFolder(lcDirectorSimulare, .T.)
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "S-a generat eroate la incercarea de stergere a directorului existent al simularii !!!" + Chr(13) + Chr(13) + "Numar eroare: " + GetEroare("Numar") + Chr(13) + GetEroare("Mesaj")
+	Endtry
+	Wait Clear
+	loFso = .Null.
+	If lnSuccess # 1
+		llSuccess = .F.
+		lcMesajErr = "S-a generat eroate la incercarea de stergere a directorului existent al simularii !!!"
+	Endif
+Endif
+Thisform.cFolderSimulare = Upper(Left(lcDirectorSimulare, 1)) + Lower(Right(lcDirectorSimulare, Len(lcDirectorSimulare) - 1))
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lcCaleDolderSimulare
+llSuccess = DoDefault()
+
+lcCaleDolderSimulare = ""
+If llSuccess
+	lcCaleDolderSimulare = Get_Setare_Id(129)
+	lcCaleDolderSimulare = Upper(Iif(Vartype(lcCaleDolderSimulare) = "C", Alltrim(lcCaleDolderSimulare), ""))
+	lcCaleDolderSimulare = Strtran(lcCaleDolderSimulare, "<AAAA>", Padl(Alltrim(Str(Year(dDataInceput))), 4, "0"))
+	lcCaleDolderSimulare = Strtran(lcCaleDolderSimulare, "<LL>", Padl(Alltrim(Str(Month(dDataInceput))), 2, "0"))
+Endif
+Thisform.txtDirectorSimulare.Value = lcCaleDolderSimulare
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.cmdEdit  [buton]
+  props: Caption = "Generare date" | Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, llDeschisBazaDateSimulare, lcCaleSimulare
+llSuccess = DoDefault()
+
+Thisform.ErrMesaj = ""
+llSuccess = llSuccess And Thisform.ValidareDate()
+llSuccess = llSuccess And Thisform.GenerareSimulare_DuplicareFolder()
+If llSuccess
+	lcCaleSimulare = Addbs(Thisform.cFolderSimulare) + "Data\Model\"
+	llDeschisBazaDateSimulare = .T.
+	Set Database To
+	Try
+		Open Database (lcCaleSimulare + "Luna.dbc")
+	Catch
+		llSuccess = .F.
+		llDeschisBazaDateSimulare = .F.
+		Thisform.ErrMesaj = "Eroare la deschiderea bazei de date pentru actualizarea informatiilor conform celor existente in luna februarie 2018 !!!" + Chr(13) + Chr(13) + "Numar eroare: " + GetEroare("Numar") + Chr(13) + GetEroare("Mesaj")
+	Endtry
+	llSuccess = llSuccess And Thisform.GenerareSimulare_UpdateSalariuTarifar()
+	llSuccess = llSuccess And Thisform.GenerareSimulare_UpdateProcenteGarzi()
+	llSuccess = llSuccess And Thisform.GenerareSimulare_UpdateProcentDuble()
+	llSuccess = llSuccess And Thisform.GenerareSimulare_UpdateSporuri()
+	If llDeschisBazaDateSimulare
+		Close Databases
+	Endif
+	Set Database To Luna
+Endif
+Thisform.Refresh()
+If llSuccess
+	lcMesaj = "Generarea sumelor compensatorii la angajati s-a finalizat cu success."
+	Messagebox(lcMesaj, 64, _Screen.Caption)
+Else
+	If Not Empty(Thisform.ErrMesaj)
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.Eticheta1  [eticheta]
+  props: Caption = "Cale director salarii (unde generez simularea)" | Name = "Eticheta1"
+
+=== SumeCompensatorii_Import.txtDirectorSimulare  [text]
+  props: Name = "txtDirectorSimulare"
+
+=== SumeCompensatorii_Import.Buton1  [buton]
+  props: Caption = "..." | Name = "Buton1"
+PROCEDURE Click
+Local llSuccess, lcCale
+llSuccess = DoDefault()
+
+If llSuccess
+	lcCale = Alltrim(Thisform.txtDirectorSimulare.Value)
+	lcCale = Getdir(lcCale, "Selectie cale director salarii simulare date februarie 2018", "Cale director salarii simulare")
+	If Not Empty(lcCale)
+		lcCale = Alltrim(lcCale)
+		If Right(lcCale, 1) == "\"
+			lcCale = Left(lcCale, Len(lcCale) - 1)
+		Endif
+		Thisform.txtDirectorSimulare.Value = lcCale
+		Thisform.txtDirectorSimulare.Refresh()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SumeCompensatorii_Import.chkGenerareSimulare_DuplicareFolderSalarii  [bife]
+  props: Caption = "Duplicare program pentru editare date" | Value = 1 | Name = "chkGenerareSimulare_DuplicareFolderSalarii"
+
+=== SumeCompensatorii_Import.chkGenerareSimulare_UpdateSalariiTarifare  [bife]
+  props: Caption = "Generare salariu tarifar conform celui existent in febriarie 2018 la toti angajatii ce au completat salariul 2018-02" | Value = 1 | Name = "chkGenerareSimulare_UpdateSalariiTarifare"
+
+=== SumeCompensatorii_Import.chkGenerareSimulare_UpdateProcenteGarzi  [bife]
+  props: Caption = "Actualizare procente calcul garzi conform celor existente in februarie 2018" | Value = 1 | Name = "chkGenerareSimulare_UpdateProcenteGarzi"
+
+=== SumeCompensatorii_Import.chkGenerareSimulare_UpdateProcentOreDuble  [bife]
+  props: Caption = "Actualizare procent ore duble conform celui din februarie 2018" | Value = 1 | Name = "chkGenerareSimulare_UpdateProcentOreDuble"
+
+=== SumeCompensatorii_Import.chkGenerareSimulare_UpdateSporuri  [bife]
+  props: Caption = "Restaurare spor conditii confom celui din februarie 2018" | Value = 1 | Name = "chkGenerareSimulare_UpdateSporuri"

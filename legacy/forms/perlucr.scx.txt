@@ -1,0 +1,825 @@
+### forms/perlucr.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmPerlucr  [forma]
+  props: Caption = "Initializare program" | Name = "frmPerlucr"
+PROCEDURE copiere_old
+parameters pdData
+DODEFAULT(pdData)
+
+local ntReturn
+ntReturn = 0
+
+close all
+set resource off
+
+local ctFolder
+ctFolder = padl( alltrim( str( month( pdData ) ) ), 2, '0' ) + ;
+  alltrim( str( year( pdData ) ) )
+
+ntReturn = Thisform.Copiere_Structura( ctFolder )
+
+return ntReturn
+
+ENDPROC
+PROCEDURE quit
+DODEFAULT()
+IF _VFP.STARTMODE<>4
+	CLEAR EVENTS
+	SET SYSMENU TO DEFAULT
+ELSE
+	QUIT
+ENDIF
+
+ENDPROC
+PROCEDURE copiere_structura
+Parameters pcFolder
+DoDefault()
+
+Local ntReturn
+ntReturn = 0
+
+Local ctFolder_Sursa, ctFolder_Destinatie, ctFolder_Istoric
+ctFolder_Sursa = ''
+ctFolder_Destinatie = ''
+ctFolder_Istoric = '..\Istoric\' + pcFolder
+
+If ntReturn = 0
+	ctFolder_Sursa = '.'
+	ctFolder_Destinatie = ctFolder_Istoric
+	ntReturn = Thisform.Copiere_Director( ctFolder_Sursa, ctFolder_Destinatie )
+Endif
+
+If ntReturn = 0
+	ctFolder_Sursa = '.\Data'
+	ctFolder_Destinatie = ctFolder_Istoric + '\Data'
+	ntReturn = Thisform.Copiere_Director( ctFolder_Sursa, ctFolder_Destinatie )
+Endif
+
+If ntReturn = 0
+	ctFolder_Sursa = '.\Data\Model'
+	ctFolder_Destinatie = ctFolder_Istoric + '\Data\Model'
+	ntReturn = Thisform.Copiere_Director( ctFolder_Sursa, ctFolder_Destinatie )
+Endif
+
+If ntReturn = 0
+	ctFolder_Sursa = '.\Forms'
+	ctFolder_Destinatie = ctFolder_Istoric + '\Forms'
+	ntReturn = Thisform.Copiere_Director( ctFolder_Sursa, ctFolder_Destinatie )
+Endif
+
+If ntReturn = 0
+	ctFolder_Sursa = '.\Graphics'
+	ctFolder_Destinatie = ctFolder_Istoric + '\Graphics'
+	ntReturn = Thisform.Copiere_Director( ctFolder_Sursa, ctFolder_Destinatie )
+Endif
+
+If ntReturn = 0
+	ctFolder_Sursa = '.\Libs'
+	ctFolder_Destinatie = ctFolder_Istoric + '\Libs'
+	ntReturn = Thisform.Copiere_Director( ctFolder_Sursa, ctFolder_Destinatie )
+Endif
+
+If ntReturn = 0
+	ctFolder_Sursa = '.\Menus'
+	ctFolder_Destinatie = ctFolder_Istoric + '\Menus'
+	ntReturn = Thisform.Copiere_Director( ctFolder_Sursa, ctFolder_Destinatie )
+Endif
+
+If ntReturn = 0
+	ctFolder_Sursa = '.\Progs'
+	ctFolder_Destinatie = ctFolder_Istoric + '\Progs'
+	ntReturn = Thisform.Copiere_Director( ctFolder_Sursa, ctFolder_Destinatie )
+Endif
+
+If ntReturn = 0
+	ctFolder_Sursa = '.\Reports'
+	ctFolder_Destinatie = ctFolder_Istoric + '\Reports'
+	ntReturn = Thisform.Copiere_Director( ctFolder_Sursa, ctFolder_Destinatie )
+Endif
+
+Return ntReturn
+
+ENDPROC
+PROCEDURE copiere_director
+Parameters pcFolder_Sursa, pcFolder_Destinatie
+Local ntReturn
+DoDefault()
+
+ntReturn = 0
+pcFolder_Sursa = Addbs( pcFolder_Sursa ) + '*.*'
+If Directory( pcFolder_Destinatie ) = .F.
+	Md ( pcFolder_Destinatie )
+Endif
+Local ctComanda
+ctComanda = '! copy ' + pcFolder_Sursa + ' ' + pcFolder_Destinatie
+&ctComanda
+
+Return ntReturn
+
+ENDPROC
+PROCEDURE pregatirefispers
+DoDefault()
+Select FisPers
+
+Replace All IndCond With 0
+Replace All SalMerit With 0
+Replace All SalBazaRlz With 0
+Replace All SalBazaZL With 0
+Replace All SalBaza With 0
+Replace All OreLucrate With 0
+Replace All Ores100 With 0
+Replace All SumOreSup With 0
+Replace All Ore150 With 0
+Replace All Ore200 With 0
+Replace All Ore300 With 0
+Replace All ValOre150 With 0
+Replace All ValOre200 With 0
+Replace All ValOre300 With 0
+Replace All OreNoapte With 0
+Replace All SumaNoapte With 0
+Replace All OrePen With 0
+Replace All SumaPen With 0
+Replace All OreCO With 0
+Replace All IndCO With 0
+Replace All OreCM With 0
+Replace All OreCMSoc With 0
+Replace All CMSoc With 0
+Replace All OreCMAsig With 0
+Replace All CMAsig With 0
+Replace All ZiCm_Cod10 With 0
+Replace All ZileCmAcc With 0
+Replace All CmAcc With 0
+Replace All SporVec With 0
+Replace All SporCfp With 0
+Replace All Spor2 With 0
+Replace All Ore_CMFP With 0
+Replace All OreAbs With 0
+Replace All ZAbsNem With 0
+Replace All VenitBrut With 0
+Replace All VenitBrut1 With 0
+Replace All Premii With 0
+Replace All Diferente With 0
+Replace All SumCmp1802 With 0
+Replace All Spor21 With 0
+
+Replace All prima2 With 0
+Replace All prime With 0
+
+Replace All BazaCASS With 0
+Replace All Suma7 With 0
+Replace All BazaCASNP With 0
+Replace All BazaCAS With 0
+Replace All BazaCASCM With 0
+Replace All Suma5 With 0
+Replace All BazaSom With 0
+Replace All Suma1 With 0
+Replace All VenitNet With 0
+Replace All DedPers With 0
+Replace All BazaImp With 0
+Replace All ImpozitDif With 0
+Replace All Impozit With 0
+Replace All SalNetReal With 0
+Replace All r_Sindic With 0
+Replace All Avans With 0
+Replace All AvansCO With 0
+Replace All ImpBonuri With 0
+Replace All ImpBmSupl With 0
+Replace All Retineri With 0
+Replace All SumaCard With 0
+Replace All RestPlata With 0
+
+Replace AlteSp With 0
+Replace All VenBr1 With 0
+Replace All ZileLucrat With 0
+
+Replace All co_platit With 0
+Replace All bonuri_masa  With 0
+Replace All garzi With 0
+Replace All oreduble With 0
+Replace All valduble With 0
+Replace All deces With 0
+Replace All difcmasig With 0
+Replace All difcmsoc With 0
+Replace All CalcSpVech With .F.
+Replace All BM_Manual With .F.
+Replace All NrBonuri With 0
+Replace All ValBonuri With 0
+Replace All ImpBonuri With 0
+Replace All NormaHrana With 0
+Replace All ImpNormaHr With 0
+Replace All ImpNhSupl With 0
+Replace All ImpNhTot With 0
+Replace All ImpBmSupl With 0
+
+Replace All ValBursa_C With 0
+Replace All ValBursa_D With 0
+Replace All ValBursa With 0
+
+Replace All VBr_DepMin With 0
+Replace All NormaHrana With 0
+Replace All ImpNormaHr With 0
+Replace All ImpNhSupl With 0
+Replace All ImpNhTot With 0
+Replace All DePlata With 0
+Replace All BazaCassUn With 0
+Replace All CassUnit With 0
+Replace All BazaCasUn With 0
+Replace All CasUnit With 0
+Replace All BazaCam With 0
+Replace All CassSbSMin With 0
+Replace All CasSbSMin With 0
+Replace All Casang_Sal With 0
+Replace All CasAngCmNp With 0
+Replace All CasAng_Cm With 0
+Replace All BazaCasCmN With 0
+
+ENDPROC
+PROCEDURE curataretabele_old
+DODEFAULT()
+IF USED('ConcAng')
+	SELECT ConcAng
+	USE
+ENDIF
+USE ConcAng IN 0 EXCLUSIVE
+SELECT ConcAng
+DELETE ALL FOR ((NOT EMPTY(Pana_la)) AND (Pana_la <= dDataSfarsit))
+PACK
+USE
+IF USED('ConcMAng')
+	SELECT ConcMAng
+	USE
+ENDIF
+USE ConcMAng IN 0 EXCLUSIVE
+SELECT ConcMAng
+DELETE ALL FOR ((NOT EMPTY(Pana_la)) AND (Pana_la <= dDataSfarsit))
+PACK
+USE
+IF USED('PrimeAng')
+	SELECT PrimeAng
+	USE
+ENDIF
+USE PrimeAng IN 0 EXCLUSIVE
+SELECT PrimeAng
+DELETE ALL FOR (Data <= dDataSfarsit)
+PACK
+USE
+IF USED('RetAng')
+	SELECT RetAng
+	USE
+ENDIF
+USE RetAng IN 0 EXCLUSIVE
+SELECT RetAng
+*DELETE ALL FOR (Data <= dDataSfarsit)
+DELETE ALL FOR (MONTH(dDataInceput) > MONTH(Pana_la))
+PACK
+USE
+IF USED('SpAng')
+	SELECT SpAng
+	USE
+ENDIF
+USE SpAng IN 0 EXCLUSIVE
+SELECT SpAng
+DELETE ALL FOR ((NOT EMPTY(Pana_la_da)) AND (Pana_la_da <= dDataSfarsit))
+PACK
+USE
+IF USED('OreSpeciale')
+	SELECT OreSpeciale
+	USE
+ENDIF
+USE OreSpeciale IN 0 EXCLUSIVE
+SELECT OreSpeciale
+DELETE ALL FOR ((NOT EMPTY(Pana_la)) AND (Pana_la <= dDataSfarsit))
+PACK
+USE 
+IF USED('OreSupl')
+	SELECT OreSupl
+	USE
+ENDIF 
+USE OreSupl IN 0 EXCLUSIVE 
+SELECT OreSupl
+ZAP
+USE
+
+ENDPROC
+PROCEDURE salvarevb1
+Parameters m.OreLucratoare, m.Luna
+DoDefault()
+Store .T. To Deschisfp, Deschisvb
+If Not Used('Istoric')
+	Use Istoric Again In 0 Exclusive
+	Deschisvb = .F.
+Endif
+Select Istoric
+Delete All For (Luna = m.Luna)
+Pack
+If Not Used('FisPers')
+	Use FisPers Again In 0 Shared
+	Deschisfp = .F.
+Endif
+Select FisPers
+Set Filter To
+Go Top
+Scan
+	Scatter Memvar
+	Select Istoric
+	Append Blank
+	Gather Memvar
+	Select FisPers
+Endscan
+If Deschisvb = .F.
+	Select Istoric
+	Use
+Endif
+If Deschisfp
+	Select FisPers
+	Use
+Endif
+ENDPROC
+PROCEDURE zilelucratoare
+DODEFAULT()
+LOCAL NrZiSaptamana, lnLuna, lnAnul, ZiLucr, ldData, Sir
+
+IF NOT USED('Zile')
+	USE Zile IN 0 SHARED
+ENDIF 
+lnLuna = ThisForm.cboLuna.ListIndex 
+lnAnul = ThisForm.cntAnul.Value 
+Sir = '01.' + PADL(ALLTRIM(STR(lnLuna)),2,'0') + '.' + ALLTRIM(STR(lnAnul))
+ldData = CTOD(Sir)
+ZiLucr = .t.
+
+SELECT Zile
+LOCATE FOR ((Anul = lnAnul) AND (Luna = lnLuna))
+IF NOT FOUND()
+	APPEND BLANK 
+	REPLACE Anul WITH lnAnul
+	REPLACE Luna WITH lnLuna
+ENDIF 
+FOR i = 0 TO ((GOMONTH(ldData, 1) - 1) - ldData)
+	ZiLucr = .t.
+	NrZiSaptamana = DOW(ldData + i, 2)
+	IF ((NrZiSaptamana = 6) OR (NrZiSaptamana = 7))
+		ZiLucr = .f.
+	ENDIF 
+	Sir = 'Zi' + ALLTRIM(STR(i+1))
+	REPLACE &Sir WITH ZiLucr
+ENDFOR
+i = i + 1
+FOR z = i TO 31
+	Sir = 'Zi' + ALLTRIM(STR(z))
+	REPLACE &Sir WITH .f.
+ENDFOR 
+SELECT Zile
+USE 
+ENDPROC
+PROCEDURE curataretabele
+DoDefault()
+If Used('ConcAng')
+	Select ConcAng
+	Use
+Endif
+Use ConcAng In 0 Exclusive
+Select ConcAng
+Pack
+Use
+If Used('ConcMAng')
+	Select ConcMAng
+	Use
+Endif
+Use ConcMAng In 0 Exclusive
+Select ConcMAng
+Pack
+Use
+If Used('PrimeAng')
+	Select PrimeAng
+	Use
+Endif
+Use PrimeAng In 0 Exclusive
+Select PrimeAng
+Pack
+Use
+If Used('RetAng')
+	Select RetAng
+	Use
+Endif
+Use RetAng In 0 Exclusive
+Select RetAng
+Pack
+Use
+If Used('SpAng')
+	Select SpAng
+	Use
+Endif
+Use SpAng In 0 Exclusive
+Select SpAng
+Pack
+Use
+If Used('OreSpeciale')
+	Select OreSpeciale
+	Use
+Endif
+Use OreSpeciale In 0 Exclusive
+Select OreSpeciale
+Pack
+Use
+If Used('OreSupl')
+	Select OreSupl
+	Use
+Endif
+Use OreSupl In 0 Exclusive
+Select OreSupl
+Zap
+Use
+
+Use In Select("ZileCalendaristiceLucrate")
+Try
+	Use ZileCalendaristiceLucrate In 0 Exclusive
+Catch
+Endtry
+If Used("ZileCalendaristiceLucrate")
+	Pack
+	Reindex
+Endif
+Use In Select("ZileCalendaristiceLucrate")
+
+
+
+ENDPROC
+PROCEDURE data2nr
+Parameters pdData
+Local lndata
+
+DoDefault()
+If Vartype(pdData) # "D"
+	pdData = dDataInceput
+Endif
+lndata = Val(Left(Dtos(pdData), 6))
+
+Return lndata
+ENDPROC
+PROCEDURE vechime
+Local llSuccess, loAngajat, lnZileLuna, lnZileSusp, lnZileVech
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("Garzi_Ang")
+	Try
+		Use Garzi_Ang In 0 Shared
+	Catch
+		llSuccess = .F.
+	Endtry
+Endif
+If llSuccess And Not Used("ConcAng")
+	Try
+		Use ConcAng In 0 Shared
+	Catch
+		llSuccess = .F.
+	Endtry
+Endif
+If llSuccess And Not Used("Concedii")
+	Try
+		Use Concedii In 0 Shared
+	Catch
+		llSuccess = .F.
+	Endtry
+Endif
+If llSuccess And Not Used("FisPers")
+	Try
+		Use FisPers In 0 Shared
+	Catch
+		llSuccess = .F.
+	Endtry
+Endif
+lnZileLuna = dDataSfarsit - dDataInceput + 1
+If llSuccess
+	Use In Select("crsGarziAngajati")
+	Select ga.Marca, Sum(ga.Nr_Ore) As Nr_Ore, Sum(ga.Valoare) As Valoare ;
+		From Garzi_Ang ga ;
+		Where ((Not Deleted()) And (Between(ga.Data, dDataInceput, dDataSfarsit)) And (ga.Nr_Ore > 0)) ;
+		Group By ga.Marca ;
+		Into Cursor crsGarziAngajati Readwrite
+	If Not Used("crsGarziAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsConcedii")
+	Select ca.id_Pozitie, ca.Marca, ca.Id, c.Denumire, ca.De_La, ca.pana_La, c.Scade_Vech, 000 As "NrZile" ;
+		From ConcAng ca ;
+		Left Join Concedii c On ca.Id = c.Id ;
+		Where ((Between(Left(Dtos(dDataInceput), 6), Left(Dtos(De_La), 6), Left(Dtos(pana_La), 6))) And (Not c.Scade_Vech)) ;
+		Into Cursor crsConcedii Readwrite
+	If Not Used("crsConcedii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsConcedii
+	Replace All De_La With Max(De_La, dDataInceput)
+	Replace All pana_La With Min(pana_La, dDataSfarsit)
+	Replace All NrZile With pana_La - De_La + 1
+	Use In Select("crsFisPers")
+	Select fp.Marca, fp.Nume, fp.Prenume, fp.OreRegLuc, fp.Vech_Ani, fp.Vech_Luni, fp.Vech_Zile, fp.Vech_Ore, fp.DataContractM, fp.DataIncetare, ;
+		Nvl(Sum(ca.NrZile), 00000) As NrZileSusp, Nvl(Sum(ga.Nr_Ore), 00000) As NrOreGarda ;
+		From FisPers fp ;
+		Left Join crsConcedii ca On fp.Marca = ca.Marca ;
+		Left Join crsGarziAngajati ga On fp.Marca = ga.Marca ;
+		Group By fp.Marca, fp.Nume, fp.Prenume, fp.OreRegLuc, fp.Vech_Ani, fp.Vech_Luni, fp.Vech_Zile, fp.Vech_Ore, fp.DataContractM, fp.DataIncetare ;
+		Into Cursor crsFisPers Readwrite
+	If Not Used("crsFisPers")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsFisPers
+	Go Top
+	Scan
+		Scatter Fields Marca, OreRegLuc, Vech_Ani, Vech_Luni, Vech_Zile, Vech_Ore, DataContractM, DataIncetare, NrZileSusp, NrOreGarda Name loAngajat
+		loAngajat.DataIncetare = Iif(Empty(loAngajat.DataIncetare), dDataSfarsit + 1, loAngajat.DataIncetare)
+		loAngajat.OreRegLuc = Iif(loAngajat.OreRegLuc = 0, 1, loAngajat.OreRegLuc)
+		If loAngajat.DataIncetare >= dDataInceput
+			lnZileSusp = loAngajat.NrZileSusp
+			If loAngajat.DataContractM > dDataInceput
+				lnZileSusp = lnZileSusp + (loAngajat.DataContractM - dDataInceput)
+			Endif
+			If loAngajat.DataIncetare <= dDataSfarsit
+				lnZileSusp = lnZileSusp + (dDataSfarsit - loAngajat.DataIncetare)
+			Endif
+			lnZileSusp = Min(lnZileSusp, lnZileLuna)
+			lnZileVech = loAngajat.Vech_Zile + (lnZileLuna - lnZileSusp)
+			loAngajat.Vech_Ore = loAngajat.Vech_Ore + loAngajat.NrOreGarda
+			lnZileGarda = Int(loAngajat.Vech_Ore / loAngajat.OreRegLuc)
+			If lnZileGarda > 0
+				lnZileVech = lnZileVech + lnZileGarda
+				loAngajat.Vech_Ore = loAngajat.Vech_Ore - Int(lnZileGarda * loAngajat.OreRegLuc)
+			Endif
+			loAngajat.Vech_Zile = lnZileVech
+			If loAngajat.Vech_Zile >= lnZileLuna
+				lnLuniPlus = Iif(lnZileLuna # 0, Int(loAngajat.Vech_Zile / lnZileLuna), 0)
+				loAngajat.Vech_Luni = loAngajat.Vech_Luni + lnLuniPlus
+				loAngajat.Vech_Zile = loAngajat.Vech_Zile - (lnLuniPlus * lnZileLuna)
+				loAngajat.Vech_Zile = Iif(Between(loAngajat.Vech_Zile, 0, lnZileLuna), loAngajat.Vech_Zile, 0)
+			Endif
+			If loAngajat.Vech_Luni > 11
+				lnAniPlus = Int(loAngajat.Vech_Luni / 12)
+				loAngajat.Vech_Luni = Max(0, loAngajat.Vech_Luni - (lnAniPlus * 12))
+				loAngajat.Vech_Ani = loAngajat.Vech_Ani + 1
+			Endif
+			Update FisPers Set Vech_Ani = loAngajat.Vech_Ani, Vech_Luni = loAngajat.Vech_Luni, Vech_Zile = loAngajat.Vech_Zile, Vech_Ore = loAngajat.Vech_Ore ;
+				Where Marca = loAngajat.Marca
+		Endif
+		Select crsFisPers
+	Endscan
+Endif
+Use In Select("crsConcedii")
+Use In Select("crsGarziAngajati")
+Use In Select("crsFisPers")
+ENDPROC
+PROCEDURE copiere
+Parameters pdData
+Local llSuccess, lnI, lcCurDir, lcData, lcMesajWait, lnCrt, lnMax, vError, lcNewDir, lcNewDir1, lcChar, llBs
+
+llSuccess = .T.
+Dimension vError[1]
+Declare Integer CopyFile In kernel32;
+	String  lpExistingFileName,;
+	String  lpNewFileName,;
+	Integer bFailIfExists
+Use In Select("crsErori")
+Create Cursor crsErori (Fisier C(100))
+If llSuccess
+	If Vartype(pdData) # "D"
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lcMesajWait = Dtos(pdData)
+	lcMesajWait = Substr(lcMesajWait, 5, 2) + "." + Left(lcMesajWait, 4)
+	lcMesajWait = "Asteptati..." + Chr(13) + "Pregatesc istoricul lunii " + lcMesajWait + Space(60) + Chr(13)
+	Wait Window Nowait lcMesajWait + "Operatii pregatitoare..."
+	lcData = Dtos(pdData)
+	lcData = Substr(lcData, 5, 2) + Left(lcData, 4) + "\"
+	lcCurDir = Addbs(Fullpath(Curdir()))
+	lcNewDir = Proper(Addbs(Fullpath(Curdir())))
+	lcNewDir = Strtran(Upper(lcNewDir), "CURENT\", "")
+	lcNewDir = Addbs(Proper(lcNewDir) + "Istoric\") + lcData
+	lnNewDir = Len(lcNewDir)
+	lcNewDir1 = ""
+	llBs = .F.
+	For lnI = 1 To lnNewDir
+		lcChar = Lower(Substr(lcNewDir, lnI, 1))
+		If Inlist(lcChar, "\", "_", " ")
+			llBs = .T.
+		Else
+			If llBs Or lnI = 1
+				lcChar = Upper(lcChar)
+				llBs = .F.
+			Endif
+		Endif
+		lcNewDir1 = lcNewDir1 + lcChar
+	Endfor
+	*lcNewDir = Addbs(Fullpath(Strtran(Addbs(Curdir()), "Curent\", ""))) + "Istoric\" + lcData
+	Use In Select("crsFiles")
+	GetDirectory(lcCurDir)
+	If Not Used("crsFiles")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsFiles
+	Go Top
+	Scan For cTip = "D"
+		lcDirector = Proper(Alltrim(crsFiles.cFilepathNew))
+		If Not Empty(lcDirector)
+			lcCale = lcNewDir + lcDirector
+			If Not Directory(lcCale)
+				Mkdir &lcCale
+			Endif
+		Endif
+	Endscan
+	lnCrt = 0
+	Count For cTip = "F" To lnMax
+	Go Top
+	Scan For cTip = "F"
+		llSuccess = .T.
+		lnCrt = lnCrt + 1
+		lcDirector = Addbs(Alltrim(crsFiles.cFilepathNew))
+		lcFileName = Proper(Alltrim(crsFiles.cFileName))
+		Wait Window Nowait lcMesajWait + "Transfer date, " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" + Chr(13) + lcFileName
+		lnRaspuns = CopyFile(lcCurDir + lcDirector + lcFileName, lcNewDir + lcDirector + lcFileName, 0)
+		If lnRaspuns = 0
+			Insert Into crsErori (Fisier) Values (lcCurDir + lcDirector + lcFileName)
+		Endif
+	Endscan
+	Select crsErori
+	Go Top
+	If Reccount() > 0
+		Wait Clear
+		lcMesaj = "Unele fisiere nu au putut fi copiate !!!"
+		Messagebox(lcMesaj, 48, _Screen.Caption)
+		Define Window wTemp From 0,0 To 1,1 System Title "Fisiere care nu au putut fi copiate" Close Float Grow Minimize Zoom
+		Activate Window wTemp
+		Zoom Window wTemp Max
+		Browse Noedit Nomenu In Window wTemp
+		Release Windows wTemp
+	Endif
+Endif
+Wait Clear
+ENDPROC
+PROCEDURE Init
+Local llSuccess, nLuna, nAnul
+llSuccess = DoDefault()
+
+nLuna = Month(dDataInceput)
+nAnul = Year(dDataInceput)
+If nLuna = 12
+	nLuna = 1
+	nAnul = nAnul + 1
+Else
+	nLuna = nLuna + 1
+Endif
+Thisform.cboLuna.ListIndex = nLuna
+Thisform.cntAnul.Value = nAnul
+
+Declare Integer GetSysColor In Win32api Integer
+Thisform.Chenar.BackColor=GetSysColor(5)
+Thisform.Refresh()
+
+Return llSuccess
+ENDPROC
+
+=== frmPerlucr.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== frmPerlucr.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmPerlucr.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmPerlucr.lblInitializareProgram  [eticheta]
+  props: Caption = "Data de inceput" | Name = "lblInitializareProgram"
+
+=== frmPerlucr.lblLuna  [eticheta]
+  props: Caption = "\<Luna:" | Name = "lblLuna"
+
+=== frmPerlucr.cboLuna  [combo]
+  props: RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "cboLuna"
+PROCEDURE Init
+DODEFAULT()
+*this.value=lunacuv(date())
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nbutton, nshift, nxcoord, nycoord
+DODEFAULT(nbutton, nshift, nxcoord, nycoord)
+THISFORM.efecte1.highlightme(THIS)
+
+
+ENDPROC
+PROCEDURE GotFocus
+DODEFAULT()
+THIS.STATUSBARTEXT='Selecta_i luna pentru care dori_i ini_ializarea programului.'
+ENDPROC
+
+=== frmPerlucr.txtAnul  [eticheta]
+  props: Caption = "\<Anul:" | Name = "txtAnul"
+
+=== frmPerlucr.cntAnul  [contoar]
+  props: Name = "cntAnul"
+PROCEDURE Init
+DODEFAULT()
+*THIS.VALUE=YEAR(DATE())
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.highlightme(THIS)
+
+ENDPROC
+PROCEDURE GotFocus
+DODEFAULT()
+THIS.STATUSBARTEXT='Selecta_i anul pentru care dori_i ini_ializarea programului.'
+ENDPROC
+
+=== frmPerlucr.btnAccepta  [buton]
+  props: Caption = "A\<ccepta" | Name = "btnAccepta"
+PROCEDURE GotFocus
+DODEFAULT()
+THIS.STATUSBARTEXT='Închidere fereastra cu validarea datelor introduse.'
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.highlightme(THIS)
+ENDPROC
+PROCEDURE Click
+Local dtDataCurenta, ntReturn_Copiere, lcBaza, OreLuc, NrLuna, lcMesajWait
+DoDefault()
+
+lcMesajWait = 'Asteptati... ' + Chr(13) + 'Pregatesc datele pentru luna ' + Alltrim(Thisform.cboLuna.Value) + ' - ' + Alltrim(Str(Thisform.cntAnul.Value))
+Wait Window Nowait lcMesajWait
+dtDataCurenta = ddatainceput
+lcBaza = Dbc()
+Close Tables All
+Close Databases
+
+If Not Thisform.Copiere(dtDataCurenta)
+	Messagebox("Eroare la salvarea lunii curente !!!", 48, _Screen.Caption)
+	Return .F.
+Endif
+
+Wait Window Nowait lcMesajWait
+Thisform.Zilelucratoare()
+
+Open Database &lcBaza
+Set Database To &lcBaza
+
+Do PROGS/Init
+_Screen.Visible=.T.
+
+OreLuc = ZileLuc1(ddatainceput)
+NrLuna = Alltrim(Str(Year(dtDataCurenta))) + Padl(Alltrim(Str(Month(dtDataCurenta))),2,'0')
+Thisform.SalvareVB1 (OreLuc, NrLuna)
+Thisform.CuratareTabele()
+Thisform.PregatireFisPers()
+Thisform.Vechime()
+Use InchLun
+m.data = Ctod("01."+Alltrim(Str(Thisform.cboLuna.ListIndex))+"."+Alltrim(Str(Thisform.cntAnul.Value)))
+Locate For Data = m.data
+If Not Found()
+	Append Blank
+	Gather Fields Data Memvar
+Endif
+Go Bott
+ddatainceput = m.data
+dDataSfarsit = Gomonth(ddatainceput, 1) - 1
+nrzile = ZileInLuna(ddatainceput)
+Use In Select("InchLun")
+Wait Clear
+txtMesaj = 'Initializare program pentru luna ' + ;
+	ALLTRIM(Thisform.cboLuna.Value) + ' - ' + Alltrim(Str(Thisform.cntAnul.Value)) + ;
+	' finalizata.' + Chr(13) + 'Va trebui sa reporniti aplicatia.'
+Messagebox(txtMesaj, 64, 'Terminat ...')
+Thisform.Quit()
+Thisform.Release
+Quit
+ENDPROC
+
+=== frmPerlucr.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE GotFocus
+DODEFAULT()
+THIS.STATUSBARTEXT='Închidere fereastra. Datele introduse nu sunt luate în considerare.'
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Thisform.release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.efecte1.highlightme(THIS)
+ENDPROC

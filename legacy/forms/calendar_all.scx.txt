@@ -1,0 +1,740 @@
+### forms/calendar_all.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmCalendar_all  [forma]
+  props: Caption = "Zile libere" | Name = "frmCalendar_all"
+PROCEDURE savedata
+DODEFAULT()
+LOCAL lnLuna, lnAnul
+lnLuna = VAL(RIGHT(ThisForm.Luna, 2))
+lnAnul = VAL(LEFT(ThisForm.Luna, 4))
+SELECT Zile
+LOCATE FOR ((Luna = lnLuna) AND (Anul = lnAnul))
+IF NOT FOUND()
+	APPEND BLANK 
+	REPLACE Luna WITH lnLuna, Anul WITH lnAnul
+	FOR i = 1 TO 31
+		lcComanda = "REPLACE Zi" + ALLTRIM(STR(i)) + " WITH .f."
+		&lcComanda
+	ENDFOR 
+ENDIF 
+FOR N=THISFORM.urmatoarea TO THISFORM.ziletotal+THISFORM.urmatoarea-1
+	obiect="ThisForm.buton"+ALLTRIM(STR(N))+"."
+	camp=FIELD(N-THISFORM.urmatoarea+3)
+	IF &obiect.FORECOLOR=RGB(255,0,0)
+		REPLA &camp WITH .F.
+	ELSE
+		REPLA &camp WITH .T.
+	ENDIF
+ENDFOR
+ENDPROC
+PROCEDURE getdata
+PARAMETERS pdDataS
+DODEFAULT(pdDataS)
+LOCAL ldDataStart
+IF VARTYPE(pdDataS) # "D"
+	pdDataS = dDataInceput
+ENDIF 
+ldDataStart = pdDataS
+FOR N=1 TO 42
+	obiect="ThisForm.buton"+ALLTRIM(STR(N))+"."
+	&obiect.VISIBLE=.T.
+ENDFOR
+SELECT zile
+ziletotal=zileinluna(ldDataStart)
+primazi=DOW(ldDataStart)
+DO CASE
+	CASE primazi=7
+		THISFORM.buton1.VISIBLE=.F.
+		THISFORM.buton2.VISIBLE=.F.
+		THISFORM.buton3.VISIBLE=.F.
+		THISFORM.buton4.VISIBLE=.F.
+		THISFORM.buton5.VISIBLE=.F.
+		urmatoarea=6
+	CASE primazi=1
+		THISFORM.buton1.VISIBLE=.F.
+		THISFORM.buton2.VISIBLE=.F.
+		THISFORM.buton3.VISIBLE=.F.
+		THISFORM.buton4.VISIBLE=.F.
+		THISFORM.buton5.VISIBLE=.F.
+		THISFORM.buton6.VISIBLE=.F.
+		urmatoarea=7
+	CASE primazi=2
+		urmatoarea=1
+	CASE primazi=3
+		THISFORM.buton1.VISIBLE=.F.
+		urmatoarea=2
+	CASE primazi=4
+		THISFORM.buton1.VISIBLE=.F.
+		THISFORM.buton2.VISIBLE=.F.
+		urmatoarea=3
+	CASE primazi=5
+		THISFORM.buton1.VISIBLE=.F.
+		THISFORM.buton2.VISIBLE=.F.
+		THISFORM.buton3.VISIBLE=.F.
+		urmatoarea=4
+	CASE primazi=6
+		THISFORM.buton1.VISIBLE=.F.
+		THISFORM.buton2.VISIBLE=.F.
+		THISFORM.buton3.VISIBLE=.F.
+		THISFORM.buton4.VISIBLE=.F.
+		urmatoarea=5
+ENDCASE
+FOR N=urmatoarea+ziletotal TO 42
+	obiect="ThisForm.buton"+ALLTRIM(STR(N))+"."
+	&obiect.VISIBLE=.F.
+ENDFOR
+titlu=1
+FOR N=urmatoarea TO ziletotal+urmatoarea
+	obiect="ThisForm.buton"+ALLTRIM(STR(N))+"."
+	&obiect.CAPTION=ALLTRIM(STR(titlu))
+	titlu=titlu+1
+ENDFOR
+SELECT zile
+LOCATE FOR luna=MONTH(ldDataStart) AND anul=YEAR(ldDataStart)
+IF FOUND()
+	FOR N=3 TO FCOUNT()
+		obiect="ThisForm.buton"+ALLTRIM(STR(N+urmatoarea-3))+"."
+		camp=FIELD(N)
+		IF &camp
+			&obiect.FORECOLOR=RGB(0,0,0)
+		ELSE
+			&obiect.FORECOLOR=RGB(255,0,0)
+		ENDIF
+	ENDFOR
+ELSE
+	APPEND BLANK
+	REPLA luna WITH MONTH(ldDataStart)
+	REPLA anul WITH YEAR(ldDataStart)
+	FOR N=3 TO FCOUNT()
+		camp=FIELD(N)
+		IF zilucratoare(ldDataStart+N-3)
+			REPLA &camp WITH .T.
+		ELSE
+			REPLA &camp WITH .F.
+		ENDIF
+	ENDFOR
+ENDIF
+THISFORM.urmatoarea=urmatoarea
+THISFORM.ziletotal=ziletotal
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.ZileDeschis = .t.
+IF NOT USED("Zile")
+	USE Zile IN 0 SHARED 
+	ThisForm.ZileDeschis = .f.
+ENDIF 
+ThisForm.Luna = LEFT(DTOS(dDataInceput), 6)
+ThisForm.cboLuna.ListIndex = MONTH(dDataInceput)
+ThisForm.spAnul.Value = YEAR(dDataSfarsit)
+ThisForm.GetData(dDataInceput)
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF NOT ThisForm.ZileDeschis
+	USE IN SELECT("Zile")
+ENDIF 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+CREATE CURSOR crsLuni (Numar C(2), Nume C(25))
+INSERT INTO crsLuni (Numar, Nume) VALUES ("01", "Ianuarie")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("02", "Februarie")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("03", "Martie")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("04", "Aprilie")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("05", "Mai")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("06", "Iunie")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("07", "Iulie")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("08", "August")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("09", "Septembrie")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("10", "Octombrie")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("11", "Noiembrie")
+INSERT INTO crsLuni (Numar, Nume) VALUES ("12", "Decembrie")
+ENDPROC
+
+=== frmCalendar_all.Chenar1  [chenar]
+  props: Name = "Chenar1"
+
+=== frmCalendar_all.Eticheta3  [eticheta]
+  props: Caption = "L" | Name = "Eticheta3"
+
+=== frmCalendar_all.Eticheta4  [eticheta]
+  props: Caption = "Ma" | Name = "Eticheta4"
+
+=== frmCalendar_all.Eticheta5  [eticheta]
+  props: Caption = "Mi" | Name = "Eticheta5"
+
+=== frmCalendar_all.Eticheta6  [eticheta]
+  props: Caption = "J" | Name = "Eticheta6"
+
+=== frmCalendar_all.Eticheta7  [eticheta]
+  props: Caption = "V" | Name = "Eticheta7"
+
+=== frmCalendar_all.Eticheta8  [eticheta]
+  props: Caption = "S" | Name = "Eticheta8"
+
+=== frmCalendar_all.Eticheta9  [eticheta]
+  props: Caption = "D" | Name = "Eticheta9"
+
+=== frmCalendar_all.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+FOR N=THISFORM.urmatoarea TO THISFORM.ziletotal+THISFORM.urmatoarea-1
+	obiect="ThisForm.buton"+ALLTRIM(STR(N))+"."
+	camp=FIELD(N-THISFORM.urmatoarea+3)
+	IF &obiect.FORECOLOR=RGB(255,0,0)
+		REPLA &camp WITH .F.
+	ELSE
+		REPLA &camp WITH .T.
+	ENDIF
+ENDFOR
+THISFORM.RELEASE
+
+ENDPROC
+
+=== frmCalendar_all.Buton1  [buton]
+  props: Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton2  [buton]
+  props: Caption = "" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton3  [buton]
+  props: Caption = "" | Name = "Buton3"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton4  [buton]
+  props: Caption = "" | Name = "Buton4"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton5  [buton]
+  props: Caption = "" | Name = "Buton5"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton6  [buton]
+  props: Caption = "" | Name = "Buton6"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton7  [buton]
+  props: Caption = "" | Name = "Buton7"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton8  [buton]
+  props: Caption = "" | Name = "Buton8"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton9  [buton]
+  props: Caption = "" | Name = "Buton9"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton10  [buton]
+  props: Caption = "" | Name = "Buton10"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton11  [buton]
+  props: Caption = "" | Name = "Buton11"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton12  [buton]
+  props: Caption = "" | Name = "Buton12"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton13  [buton]
+  props: Caption = "" | Name = "Buton13"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton14  [buton]
+  props: Caption = "" | Name = "Buton14"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton15  [buton]
+  props: Caption = "" | Name = "Buton15"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton16  [buton]
+  props: Caption = "" | Name = "Buton16"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton17  [buton]
+  props: Caption = "" | Name = "Buton17"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton18  [buton]
+  props: Caption = "" | Name = "Buton18"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton19  [buton]
+  props: Caption = "" | Name = "Buton19"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton20  [buton]
+  props: Caption = "" | Name = "Buton20"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton21  [buton]
+  props: Caption = "" | Name = "Buton21"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton22  [buton]
+  props: Caption = "" | Name = "Buton22"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton23  [buton]
+  props: Caption = "" | Name = "Buton23"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton24  [buton]
+  props: Caption = "" | Name = "Buton24"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton25  [buton]
+  props: Caption = "" | Name = "Buton25"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton26  [buton]
+  props: Caption = "" | Name = "Buton26"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton27  [buton]
+  props: Caption = "" | Name = "Buton27"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton28  [buton]
+  props: Caption = "" | Name = "Buton28"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton29  [buton]
+  props: Caption = "" | Name = "Buton29"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton30  [buton]
+  props: Caption = "" | Name = "Buton30"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton31  [buton]
+  props: Caption = "" | Name = "Buton31"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton32  [buton]
+  props: Caption = "" | Name = "Buton32"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton33  [buton]
+  props: Caption = "" | Name = "Buton33"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton34  [buton]
+  props: Caption = "" | Name = "Buton34"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton35  [buton]
+  props: Caption = "" | Name = "Buton35"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton36  [buton]
+  props: Caption = "" | Name = "Buton36"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton37  [buton]
+  props: Caption = "" | Name = "Buton37"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton38  [buton]
+  props: Caption = "" | Name = "Buton38"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton39  [buton]
+  props: Caption = "" | Name = "Buton39"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton40  [buton]
+  props: Caption = "" | Name = "Buton40"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton41  [buton]
+  props: Caption = "" | Name = "Buton41"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.Buton42  [buton]
+  props: Caption = "" | Name = "Buton42"
+PROCEDURE Click
+DODEFAULT()
+IF THIS.FORECOLOR=RGB(255,0,0)
+	THIS.FORECOLOR=RGB(0,0,0)
+ELSE
+	THIS.FORECOLOR=RGB(255,0,0)
+ENDIF
+
+ENDPROC
+
+=== frmCalendar_all.spAnul  [contoar]
+  props: Name = "spAnul"
+
+=== frmCalendar_all.btnAfiseaza  [buton]
+  props: Caption = "Afiseaza" | Name = "btnAfiseaza"
+PROCEDURE Click
+Local ldData
+DoDefault()
+
+ldData = Ctod("01." + Alltrim(Thisform.cboLuna.Value) + "." + Padl(Alltrim(Str(Thisform.spAnul.Value)), 4, "0"))
+
+Thisform.GetData(ldData)
+Thisform.Luna = Left(Dtos(ldData), 6)
+Thisform.Refresh()
+If ldData < dDataInceput
+	lcMesaj = "Luna anterioara lunii curente de lucru (" + Right(Dtoc(dDataInceput), 7) + ")"
+	Messagebox(lcMesaj, 48, "")
+	Thisform.btnSalveaza.Enabled = .F.
+Else
+	Thisform.btnSalveaza.Enabled = .T.
+Endif
+ENDPROC
+
+=== frmCalendar_all.Eticheta10  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta10"
+
+=== frmCalendar_all.btnSalveaza  [buton]
+  props: Caption = "Salveaza" | Name = "btnSalveaza"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.SaveData()
+MESSAGEBOX("Salvare terminata.", 64, "")
+ENDPROC
+
+=== frmCalendar_all.cboLuna  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsLuni.Nume),Numar" | Name = "cboLuna"

@@ -1,0 +1,81 @@
+### forms/expcard.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmExpcard  [forma]
+  props: Caption = "Export lista carduri" | Name = "frmExpcard"
+PROCEDURE export
+DODEFAULT()
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+SELECT FisPers
+SET ORDER to tag nume
+
+local ctFisier
+ctFisier = alltrim( putfile() )
+if len( ctFisier ) = 0
+  return
+endif
+
+local ntHandle
+ntHandle = fcreate( ctFisier )
+if ntHandle < 1
+  return
+endif
+
+local ctText
+ctText = ''
+
+local ntIndex
+ntIndex = 0
+
+select fispers
+goto top
+scan
+  ntIndex = ntIndex + 1
+  wait window nowait alltrim( str( ntIndex * 100 / reccount( 'fispers' ) ) )
+
+  ctText = '"' + ;
+    padr( alltrim( fispers.nume ) + ' ' + alltrim( fispers.prenume ), 25, ' ' ) + ;
+    '" "' + ;
+    padr( alltrim( str( fispers.cnp, 13, 0 ) ), 16, ' ' ) + ;
+    '"  "' + ;
+    padr( alltrim( fispers.nrcard ), 20, ' ' ) + ;
+    '" "' + ;
+    alltrim( str( fispers.sumacard ) ) + ;
+    '"'
+
+  = fputs( ntHandle, ctText )
+
+  select fispers
+endscan
+= fclose( ntHandle )
+WAIT CLEAR 
+txtMesaj = 'Export lista date card terminata...'
+MESSAGEBOX(txtMesaj, 64, 'TERMINAT !!!')
+ENDPROC
+
+=== frmExport.cmdExport  [Buton]
+  props: Caption = "Export" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+thisform.Export()
+ThisForm.cmdRenuntare.SetFocus
+
+ENDPROC
+
+=== frmExport.cmdRenuntare  [Buton]
+  props: Caption = "Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+thisform.release()
+
+ENDPROC
+
+=== frmExport.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmExport.lblTitlu  [Eticheta]
+  props: Caption = "Export lista carduri" | Name = "lblTitlu"

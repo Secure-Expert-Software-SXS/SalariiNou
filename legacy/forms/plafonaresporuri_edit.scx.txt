@@ -1,0 +1,455 @@
+### forms/plafonaresporuri_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== PLAFONARESPORURI_EDIT  [forma]
+  props: Caption = "Editare lista sporuri plafonate" | Name = "PLAFONARESPORURI_EDIT"
+PROCEDURE getdata
+Local llSuccess, lcMesajErr, lcFiltru, lnPlafonareId, lnAfisareDoarSporuriSelectate, lcAliasData
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcFiltru, lcAliasData
+Store 0 To lnPlafonareId, lnAfisareDoarSporuriSelectate
+
+lcAliasData = "crsPlafonarSporuri_ListaSporuri"
+lnPlafonareId = Thisform.nPlafonareId
+lnAfisareDoarSporuriSelectate = Thisform.chkAfisareSporuriSelectate.Value
+If llSuccess
+	Use In Select(Thisform.cAlias_Lista)
+	Try
+		Select iId, Denumire From Plafonari Into Cursor (Thisform.cAlias_Lista)
+	Catch
+	Endtry
+	If Used(Thisform.cAlias_Lista) And Reccount(Thisform.cAlias_Lista) > 0
+		Select (Thisform.cAlias_Lista)
+		Go Top
+		Thisform.cDenumirePlafonare = Alltrim(Transform(Nvl(Evaluate(Thisform.cAlias_Lista + ".Denumire"), "")))
+	Endif
+	lcFiltru = ""
+	If lnAfisareDoarSporuriSelectate = 1
+		lcFiltru = lcFiltru + Iif(Empty(lcFiltru), "", " And ") + "(Nvl(ps.iId, 0) # 0)"
+	Endif
+	lcFiltru = Iif(Empty(lcFiltru), "", "Where ") + lcFiltru
+	Use In Select(Thisform.cAlias_Lista)
+	Try
+		Select sp.Id As SporId, sp.Denumire As DenumireSpor, Nvl(ps.iId, 0000000000) As PlafonareSporId, ;
+				Iif(Nvl(ps.iId, 0) = 0, 0, 1) As nBifa, Iif(Nvl(ps.iId, 0) = 0, " ", "X") As xBifa, ;
+				Iif(Nvl(ps.iId, 0) = 0, 0, 1) As nBifaIni ;
+			From Sporuri sp ;
+				Left Join Plafonari_Cataloage ps On ps.PlafonId = lnPlafonareId And sp.Id = ps.CatalogId;
+			&lcFiltru ;
+			Order By sp.Denumire, sp.Id ;
+			Into Cursor (Thisform.cAlias_Lista) Readwrite
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "A aparut o eroare la preluarea listei cu sporurile de plafonat !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+	If llSuccess And Not Used(Thisform.cAlias_Lista)
+		llSuccess = .F.
+		lcMesajErr = "Lista cu sporurile de plafonat a fost generata, dar nu poate fi acecsata !!!"
+	Endif
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+ThisForm.cAlias_Lista = "crsPlafonarSporuri_ListaSporuriPlafonate"
+ThisForm.cDenumirePlafonare = ""
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters parPlafonareId
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If _vfp.StartMode = 0 And Vartype(parPlafonareId) # "N"
+	parPlafonareId = 1
+Endif
+Thisform.nPlafonareId = Iif(Vartype(parPlafonareId) = "N", parPlafonareId, 0)
+If llSuccess And Thisform.nPlafonareId = 0
+	llSuccess = .F.
+	lcMesajErr = "Parametru primit incorect !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+Endif
+If llSuccess
+	llSuccess = llSuccess And Thisform.GetData()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	Thisform.grdLista.FormatareGrid()
+	Thisform.Refresh()
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI_EDIT.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI_EDIT.grdLista  [tabel]
+  props: ColumnCount = 2 | Name = "grdLista"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used(Thisform.cAlias_Lista)
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select (Thisform.cAlias_Lista)
+	This.RecordSource = Thisform.cAlias_Lista
+	This.Column1.ControlSource = "DenumireSpor"
+	This.Column2.ControlSource = "xBifa"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	This.SetAll("DynamicFontBold", "iIf(nBifa = 1, .T., .F.)", "Column")
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Thisform.cmdSchimbaSelectia.Enabled And Thisform.cmdSchimbaSelectia.Visible
+	Thisform.cmdSchimbaSelectia.Click()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE KeyPress
+Lparameters nKeyCode, nShiftAltCtrl
+Local llSuccess
+llSuccess = DoDefault(nKeyCode, nShiftAltCtrl)
+
+If llSuccess And Inlist(nKeyCode, 13, 32)
+	This.DblClick()
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== PLAFONARESPORURI_EDIT.grdLista.Column1.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== PLAFONARESPORURI_EDIT.grdLista.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== PLAFONARESPORURI_EDIT.grdLista.Column2.Header1  [header]
+  props: Caption = "Select" | Name = "Header1"
+
+=== PLAFONARESPORURI_EDIT.grdLista.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== PLAFONARESPORURI_EDIT.cmdSelectAll  [buton]
+  props: Caption = "Selecteaza - toate" | Name = "cmdSelectAll"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcMesaj, lnRecno, lcAliasCurent
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcMesaj, lcAliasCurent
+Store 0 To lnRecno
+lcAliasCurent = Alias()
+
+If llSuccess And Not Used(Thisform.cAlias_Lista)
+	llSuccess = .F.
+	lcMesajErr = "Lista cu sporurile pentru plafonare nu ete generata !!!"
+Endif
+If llSuccess
+	lcMesaj = "Ati optat pentru selectia tutror sporurilor din lista." + Chr(13) + Chr(13) + "Confirmati ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption + " - Confirmare...") # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select (Thisform.cAlias_Lista)
+	lnRecno = Recno(Thisform.cAlias_Lista)
+	Update (Thisform.cAlias_Lista) Set nBifa = 1, xBifa = "X"
+	If lnRecno <= Reccount(Thisform.cAlias_Lista)
+		Go Record lnRecno
+	Else
+		Go Bottom
+	Endif
+	Thisform.grdLista.Refresh()
+Endif
+Thisform.grdLista.SetFocus()
+If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+	Select (lcAliasCurent)
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI_EDIT.cmdSelectNone  [buton]
+  props: Caption = "Selecteaza - niciunul" | Name = "cmdSelectNone"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcMesaj, lnRecno, lcAliasCurent
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcMesaj, lcAliasCurent
+Store 0 To lnRecno
+lcAliasCurent = Alias()
+
+If llSuccess And Not Used(Thisform.cAlias_Lista)
+	llSuccess = .F.
+	lcMesajErr = "Lista cu sporurile pentru plafonare nu ete generata !!!"
+Endif
+If llSuccess
+	lcMesaj = "Ati optat pentru deselectia tutror sporurilor din lista." + Chr(13) + Chr(13) + "Confirmati ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption + " - Confirmare...") # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select (Thisform.cAlias_Lista)
+	lnRecno = Recno(Thisform.cAlias_Lista)
+	Update (Thisform.cAlias_Lista) Set nBifa = 0, xBifa = " "
+	If lnRecno <= Reccount(Thisform.cAlias_Lista)
+		Go Record lnRecno
+	Else
+		Go Bottom
+	Endif
+	Thisform.grdLista.Refresh()
+Endif
+Thisform.grdLista.SetFocus()
+If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+	Select (lcAliasCurent)
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI_EDIT.cmdSchimbaSelectia  [buton]
+  props: Caption = "Schimba selectia spor curent" | Name = "cmdSchimbaSelectia"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnCurentId, lnSelect, lcAliasCurent
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcAliasCurent
+Store 0 To lnCurentId, lnSelect
+lcAliasCurent = Alias()
+
+If llSuccess And Not Used(Thisform.cAlias_Lista)
+	llSuccess = .F.
+	lcMesajErr = "Lista cu sporurile pentru plafonare nu ete generata !!!"
+Endif
+If llSuccess
+	lnCurentId = Int(Val(Alltrim(Transform(Nvl(Evaluate(Thisform.cAlias_Lista + ".SporId"), 0)))))
+	lnSelect = Int(Val(Alltrim(Transform(Nvl(Evaluate(Thisform.cAlias_Lista + ".nBifa"), 0)))))
+	If lnCurentId = 0
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti selectat nici-un spor pentru a-i schimba selectia !!!"
+	Endif
+Endif
+If llSuccess
+	Select (Thisform.cAlias_Lista)
+	Update (Thisform.cAlias_Lista) Set nBifa = Iif(lnSelect = 1, 0, 1), xBifa = Iif(lnSelect = 1, " ", "X") Where SporId = lnCurentId
+	Go Top
+	Locate For SporId = lnCurentId
+	If Not Found()
+		Go Top
+	Endif
+	Thisform.grdLista.Refresh()
+Endif
+Thisform.grdLista.SetFocus()
+If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+	Select (lcAliasCurent)
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI_EDIT.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+Parameters parnFaraMesajAvertizareModificari
+Local llSuccess, lcMesajErr, lnCurentId, lnNumar
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnCurentId, lnNumar
+parnFaraMesajAvertizareModificari = Iif(Vartype(parnFaraMesajAvertizareModificari) = "N" And Inlist(parnFaraMesajAvertizareModificari, 0, 1), parnFaraMesajAvertizareModificari, 0)
+
+If llSuccess
+	If Used(Thisform.cAlias_Lista)
+		Select (Thisform.cAlias_Lista)
+		lnCurentId = Int(Val(Alltrim(Transform(Nvl(Evaluate(Thisform.cAlias_Lista + ".SporId"), 0)))))
+		Count For nBifa # nBifaIni To lnNumar
+		Go Top
+		If lnCurentId # 0
+			Locate For SporId = lnCurentId
+			If Not Found()
+				Go Top
+			Endif
+		Endif
+	Endif
+	If lnNumar # 0 And parnFaraMesajAvertizareModificari # 1
+		lcMesaj = "Aveti modificari de selectie a sporurilor efectuate !!!" + Chr(13) + ;
+			"Afisarea datelor din baza de date presupune pierderea tututror modificarilor efectuate !!!" + Chr(13) + Chr(13) + ;
+			"Continuati ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption + " - Confirmare...") # 6
+			llSuccess = .F.
+		Endif
+	Endif
+Endif
+If llSuccess
+	Thisform.grdLista.RecordSource = ""
+	llSuccess = llSuccess And Thisform.GetData()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	Thisform.grdLista.FormatareGrid()
+	Select (Thisform.cAlias_Lista)
+	Go Top
+	If lnCurentId # 0
+		Thisform.grdLista.Refresh()
+		Locate For SporId = lnCurentId
+		If Not Found()
+			Go Top
+		Endif
+	Endif
+	Thisform.Refresh()
+Endif
+Thisform.grdLista.SetFocus()
+If llSuccess And parnFaraMesajAvertizareModificari # 1
+	Wait Window Nowait "Preluarea datelor din baza de date s-a finalizat cu success..."
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, _Screen.Caption + " - Eroare...")
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI_EDIT.cmdSave  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSave"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnCurentId, lnPlafonareId, lcAliasCurent, lcAliasSaveData
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcAliasCurent, lcAliasSaveData
+Store 0 To lnCurentId, lnPlafonareId
+lcAliasCurent = Alias()
+lcAliasSaveData = Thisform.cAlias_Lista + "_SaveData"
+lnPlafonareId = ThisForm.nPlafonareId
+
+If llSuccess And Not Used(Thisform.cAlias_Lista)
+	llSuccess = .F.
+	lcMesajErr = "Lista cu sporurile pentru plafonare nu ete generata !!!"
+Endif
+If llSuccess
+	lnCurentId = Int(Val(Alltrim(Transform(Nvl(Evaluate(Thisform.cAlias_Lista + ".SporId"), 0)))))
+	Use In Select(lcAliasSaveData)
+	Try
+		Select * From (Thisform.cAlias_Lista) Where nBifa # nBifaIni Order By SporId Into Cursor (lcAliasSaveData)
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "A aparut o eroare la generarea listei cu sporurile de plafonat editate !!!"
+	Endtry
+	If llSuccess And Not Used(lcAliasSaveData)
+		llSuccess = .F.
+		lcMesajErr = ""
+	Endif
+Endif
+If llSuccess And Reccount(lcAliasSaveData) = 0
+	llSuccess = .F.
+	lcMesajErr = "Nu aveti nici-o schimbare efectuata pentru a fi salvata in baza de date !!!"
+Endif
+If llSuccess
+	Select (lcAliasSaveData)
+	Go Top
+	Scan
+		Scatter Name loRecord
+		Select Plafonari_Cataloage
+		If loRecord.nBifa = 1
+			If loRecord.PlafonareSporId = 0
+				Insert Into Plafonari_Cataloage (PlafonId, CatalogId) Values (lnPlafonareId, loRecord.SporId)
+			Endif
+		Else
+			If loRecord.PlafonareSporId # 0
+				Delete From Plafonari_Cataloage Where iId = loRecord.PlafonareSporId
+			Endif
+		Endif
+		Select (lcAliasSaveData)
+	Endscan
+Endif
+Use In Select(lcAliasSaveData)
+Thisform.cmdAfisareDate.Click(1)
+If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+	Select (lcAliasCurent)
+Endif
+If llSuccess
+	lcMesajErr = "Salvarea sporurilor plafonate in baza de date s-a finalizat cu success."
+	Messagebox(lcMesajErr, 64, _Screen.Caption + " - Finalizat salvare date...")
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption + " - Eroare...")
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLAFONARESPORURI_EDIT.Eticheta1  [eticheta]
+  props: Caption = "Tabel - Schimbare selectie pozitie curenta: Mouse dublu click, Tastele <Spatiu> si <Enter>" | Name = "Eticheta1"
+
+=== PLAFONARESPORURI_EDIT.txtPlafonare  [text]
+  props: ControlSource = "Thisform.cDenumirePlafonare" | Name = "txtPlafonare"
+
+=== PLAFONARESPORURI_EDIT.Eticheta2  [eticheta]
+  props: Caption = "Plafonare" | Name = "Eticheta2"
+
+=== PLAFONARESPORURI_EDIT.chkAfisareSporuriSelectate  [bife]
+  props: Caption = "Afisare doar sporurile selectate" | Name = "chkAfisareSporuriSelectate"

@@ -1,0 +1,814 @@
+### forms/expcas.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmExpcas  [forma]
+  props: Caption = "Export CAS" | Name = "frmExpcas"
+PROCEDURE export_a11
+DODEFAULT()
+LOCAL ntLuna, ntAnul, ntCodFiscal, tmpMesaj, lnNrMax
+
+tmpMesaj = ''
+ntLuna = THISFORM.spnLuna.VALUE
+ntAnul = THISFORM.spnAnul.VALUE
+ntCodFiscal = VAL(Date_Soc.CodFiscal)
+STORE 0 TO lnNrMax
+ZileLunaL = ZileLuc1(dDataInceput)
+
+SELECT FisierA1
+ZAP
+LOCAL ntIndex, ntRJ, ntBrut, ntCAS, ntBrutCas, ntCM_1, ntCM_2, ntOre_1, ntOre_2
+STORE 0 TO ntIndex, ntBrut, ntCAS, ntBrutCas, ntCM_1, ntCM_2, ntOre_1, ntOre_2
+SELECT Date_Soc
+ntRJ = ALLTRIM(Date_Soc.RJ)
+*lcFiltruNume = '((OCCURS("MARTIE", PreNume) < 1) AND (OCCURS("APRILIE", PreNume) < 1))'
+lcFiltruNume = '((activ or (MONTH(ddatainceput)=12 and !EMPTY(avans))) and ((OCCURS("IANUARIE", PreNume) < 1)  AND (OCCURS("FEBRUARIE", PreNume) < 1)' + ;
+	' AND (OCCURS("MARTIE", PreNume) < 1) AND (OCCURS("APRILIE", PreNume) < 1)' + ;
+	' AND (OCCURS("(MAI)", PreNume) < 1) AND (OCCURS("IUNIE", PreNume) < 1)' + ;
+	' AND (OCCURS("IULIE", PreNume) < 1) AND (OCCURS("AUGUST", PreNume) < 1)' + ;
+	' AND (OCCURS("SEPTEMBRIE", PreNume) < 1) AND (OCCURS("OCTOMBRIE", PreNume) < 1)' + ;
+	' AND (OCCURS("NOIEMBRIE", PreNume) < 1) AND (OCCURS("DECEMBRIE", PreNume) < 1))) '
+	
+*!*	or (MONTH(ddatainceput)=12 and !EMPTY(avans))
+
+SELECT fispers
+SELECT DISTINCT CNP FROM FisPers WHERE  &lcFiltruNume INTO CURSOR cCNP
+*SET ORDER TO NUME
+SELECT cCNP
+COUNT TO lnNrMax
+GO TOP
+SCAN
+	ntIndex = ntIndex + 1
+	WAIT WINDOW NOWAIT 'Procesez - ' + ;
+		ALLTRIM(STR(ntIndex * 100 / lnNrMax)) + '% ...'
+	SCATTER MEMVAR 
+		
+	SELECT * FROM FisPers WHERE ((CNP = m.CNP) AND &lcFiltruNume) INTO CURSOR cFisPers READWRITE 
+	SELECT cFisPers
+	REPLACE ALL CmSoc WITH CmSoc, CmAsig WITH CmAsig
+*!*		IF cfispers.marca = 9
+*!*			SET STEP ON 
+*!*		ENDIF 
+	SELECT cFisPers
+	SUM Suma5 TO ntCAS
+	SUM VenitBrut - CMSoc - CMAsig TO ntBrut
+	*SUM VenitBrut - CMAsig TO ntBrut
+	SUM CMSoc + CMAsig TO lnCM
+	SUM OreCMSoc + OreCMAsig TO ntOre_2
+	ntOre_2n = 0
+	ntOre_2s = 0
+	ntOre_2d = 0
+	SUM ROUND((ParLun.SalMin * ntOre_2 / ZileLunaL), 0) TO lnBASS
+
+	SUM CMSoc + CMAsig TO ntCM_1
+	SUM CMAsig TO ntCM_2
+	SUM OreLucrate + OreCO + Ore_CE TO ntOre_1
+	GO TOP 
+	IF ntOre_1 > ZileLunaL
+		ntOre_1 = ZileLunaL
+	ENDIF 
+	SUM OreCMSoc + OreCMAsig TO ntOre_2
+	GO TOP 
+	IF ntOre_2 > ZileLunaL
+		ntOre2 = ZileLunaL
+	ENDIF 
+	IF ntOre_1 + ntOre_2 > ZileLunaL
+		ntOre_1 = ZileLunaL - ntOre_2
+	ENDIF 
+	IF ((ntOre_1 = 0) AND (ntBrut > 0) AND (ThisForm.chkNZL.Value = 1))
+		ntOre_1 = 1
+		If ntOre_1+ntOre_2>ZileLunaL
+			ntOre_2 = ntOre_2 - 1
+		EndIf 
+		IF ntOre_2 < 0
+			ntOre_2 = 0
+		ENDIF 
+	ENDIF 
+	GO TOP 
+	ntOre_1n = 0
+	ntOre_1d = 0
+	ntOre_1s = 0
+	DO CASE 
+		CASE cFisPers.Cas_Soc = 1
+			ntOre_1s = ntOre_1
+		CASE cFisPers.Cas_Soc = 2
+			ntOre_1d = ntOre_1
+		OTHERWISE 
+			ntOre_1n = ntOre_1
+	ENDCASE 
+	GO TOP 
+	ntBrutn = 0
+	ntBrutd = 0
+	ntBruts = 0
+	DO CASE 
+		CASE cFisPers.Cas_Soc = 1
+			ntBruts = ntBrut
+			ntOre_2s = ntOre_2
+		CASE cFisPers.Cas_Soc = 2
+			ntBrutd = ntBrut
+			ntOre_2d = ntOre_2
+		OTHERWISE 
+			ntBrutn = ntBrut
+			ntOre_2n = ntOre_2
+	ENDCASE 	
+	GO TOP 
+	llNormaI = .t.
+	nNorma = ROUND(cFisPers.OreRegLuc, 0)
+	nCm = 1
+	nCv = 0
+	IF nNorma < 6
+		nCm = 0
+		nCv = nNorma
+		nNorma = nNorma * 2
+		llNormaI = .f.
+	ENDIF 
+	IF nNorma > 8
+		nNorma = 8
+	ENDIF 
+	IF nNorma = 0
+		nNorma = 8
+	ENDIF 
+	nPe = 0
+	IF cFisPers.pensionar = .t.
+		nCm = 0
+		nCv = 0
+		IF llNormaI = .t.
+			nPe = 8
+		ELSE 
+			nPe = ROUND(cFisPers.oreregluc, 0)
+		ENDIF 
+		IF nPe < 4
+			nPe = 4
+		ENDIF 
+	ENDIF 
+	SELECT FisierA1
+	APPEND BLANK
+	REPLACE ;
+		an		WITH ntAnul ;
+		ln		WITH ntLuna ;
+		cf		WITH ntCodFiscal ;
+		rj		WITH LEFT(ntRJ,3) ;
+		rn		WITH VAL(SUBSTR(ntrj,5,5)) ;
+		ra		WITH VAL(RIGHT(ntrj,4)) ;
+		nume	WITH ALLTRIM(cfispers.nume) + ' ' + ALLTRIM(cfispers.prenume) ;
+		cnp		WITH cfispers.cnp ;
+		cm		WITH ncm ;
+		cv		WITH ncv ;
+		pe		WITH nPe ;
+		SOM		WITH 0 ;
+		tt		WITH ntOre_1 + ntOre_2 ;
+		nn		WITH ntOre_1n ;
+		dd		WITH ntOre_1d ;
+		ss 		WITH ntOre_1s ;
+		pp		WITH ntOre_2n ;
+		tv		WITH ntBrut ;
+		tvn		WITH ntBrutn ;
+		tvd		WITH ntBrutd ;
+		tvs		WITH ntBruts ;
+		casat	WITH ntCAS ;
+		castot	WITH lnBASS ;
+		bass	WITH lnBASS ;
+		norma	WITH nNorma ;
+		tipd	WITH ' ' ;
+		tipr	WITH ' ' ;
+		pps		WITH ntOre_2s ;
+		ppd		WITH ntOre_2d ;
+		ppfaambp WITH 0 ;
+		faambp	WITH 0 ;
+		ppcas WITH ntOre_2 ;
+		Nrc WITH ntIndex
+	IF USED('cFisPers')
+		USE IN cFisPers
+	ENDIF 
+	SELECT cCNP
+ENDSCAN
+
+WAIT clear
+
+tmpMesaj = 'Exportul pentru Anexa 11 s-a finalizat cu succes !!!'
+MESSAGEBOX(tmpMesaj, 64, 'SUCCES !!!')
+
+*!*	***		Afisare
+*!*	DEFINE WINDOW Temp FROM 0,0 TO 1,1
+*!*	ACTIVATE WINDOW temp
+*!*	ZOOM WINDOW temp max
+*!*	SELECT FisierA1
+*!*	BROWSE 
+*!*	RELEASE WINDOWS temp
+ENDPROC
+PROCEDURE terminare
+DODEFAULT()
+wait window nowait 'Export complet!'
+
+close databases all
+
+if _vfp.startmode<>4
+  clear events
+  set sysmenu to default
+  thisform.release()
+else
+  quit
+endif
+
+ENDPROC
+PROCEDURE export_old
+DODEFAULT()
+CLOSE DATABASES ALL
+
+LOCAL ntLuna, ntAnul
+ntLuna = THISFORM.spnLuna.VALUE
+ntAnul = THISFORM.spnAnul.VALUE
+
+LOCAL ntCodFiscal, nNrZileLucratoare, ntCoeficient_CAS
+ntCodFiscal = 4266413
+nNrZileLucratoare = 21
+ntCoeficient_CAS = 0.095
+
+SET STEP ON
+LOCAL ctFisier_fispers, ctFisier_anexa
+ctFisier_fispers = 'c:\anacreon\salarii\istoric\' + ;
+	PADL( ALLTRIM( STR( ntLuna ) ), 2, '0' ) + ;
+	ALLTRIM( STR( ntAnul ) ) + ;
+	'\data\model\fispers.dbf'
+ctFisier_anexa = 'c:\A11_A12\421\A1' + ;
+	PADL( ALLTRIM( STR( ntLuna ) ), 2, '0' ) + ;
+	ALLTRIM( STR( ntAnul ) ) + ;
+	'.421'
+IF FILE( ctFisier_anexa ) = .F.
+	= MESSAGEBOX( 'Initializati intai luna in cadrul programului ANEXE', 'Salarii' )
+	RETURN
+ENDIF
+
+USE ( ctFisier_fispers ) IN 0 SHARED
+USE ( ctFisier_anexa ) IN 0 EXCLUSIVE ALIAS anexa
+SELECT anexa
+ZAP IN anexa
+
+LOCAL ntIndex, ntBrut, ntCAS, ntBrutCas, ntCM_1, ntCM_2, ntOre_1, ntOre_2
+ntIndex = 0
+
+SELECT fispers
+GOTO TOP
+SCAN
+*!*	  if upper( fispers.nume ) = 'GRIGORE' and upper( fispers.prenume ) = 'ELENA'
+*!*	    set step on
+*!*	  endif
+
+	ntIndex = ntIndex + 1
+	WAIT WINDOW NOWAIT ALLTRIM( STR( ntIndex * 100 / RECCOUNT( 'fispers' ) ) )
+	IF ALLTRIM( fispers.tipcontractm ) != 'CONTRACT DE MUNCA' AND ;
+			ALLTRIM(fispers.tipcontractm) # "CONTR. TIMP PARTIAL"
+		LOOP
+	ENDIF
+
+	ntBrut = fispers.spor2+fispers.venbcf + fispers.venbrfs1+fispers.spor21 - fispers.cmsoc
+
+*!*		IF fispers.orelucrate = 0
+*!*			ntBrut = 0
+*!*		ENDIF
+*!*	  ntCAS = ( fispers.suma5 ) + ( fispers.suma51 )
+*!*	  if ntCAS = 0
+*!*	    ntCAS = ntBrut * ntCoeficient_CAS
+*!*	  endif
+
+	ntBrutCas = ntBrut
+	IF ntBrutCas > 34810000
+		ntBrutCas = 34810000
+	ENDIF
+	ntCAS = ROUND( ntBrutCas * ntCoeficient_CAS, 0 )
+
+	ntCM_1 = fispers.cmsoc + fispers.cmsoc1 + fispers.cmasig + fispers.cmasig1
+	ntCM_2 = fispers.cmasig + fispers.cmasig1
+	IF fispers.orecm = 0
+		ntCM_1 = 0
+		ntCM_2 = 0
+	ENDIF
+
+	ntOre_1 = IIF( ntBrut = 0, 0, fispers.orelucrate + fispers.oreco )
+	ntOre_2 = IIF( ntCM_1 + ntCM_2 = 0, 0, fispers.orecm )
+
+	IF fispers.tipcontractm = "CONTR. TIMP PARTIAL"
+		nNorma = 8
+		ncv = fispers.oreregluc
+		nCm = 0
+	ELSE
+		nNorma = fispers.oreregluc
+		nCm = 1
+		nCv = 0
+		lAngajatPartial = .F.
+	ENDIF
+
+	SELECT anexa
+	APPEND BLANK IN anexa
+	REPLACE ;
+		an		WITH ntAnul ;
+		ln		WITH ntLuna ;
+		cf		WITH ntCodFiscal ;
+		nrc		WITH fispers.marca ;
+		nume	WITH ALLTRIM( fispers.nume ) + ' ' + ALLTRIM( fispers.prenume ) ;
+		cnp		WITH fispers.cnp ;
+		codn	WITH 0 ;
+		cm		WITH ncm ;
+		cv		WITH ncv ;
+		pe		WITH 0 ;
+		SOM		WITH 0 ;
+		tt		WITH ntOre_1 + ntOre_2 ;
+		nn		WITH ntOre_1 ;
+		pp		WITH fispers.orecm ;
+		tv		WITH ntBrut ;
+		tvn		WITH ntBrut ;
+		tvd		WITH 0 ;
+		tvs		WITH 0 ;
+		casat	WITH ntCAS ;
+		castot	WITH ntCM_1 ;
+		bass	WITH ntCM_2 ;
+		nrc		WITH ntIndex ;
+		NORMA WITH nNorma ;
+		IN anexa
+
+	SELECT fispers
+ENDSCAN
+
+USE IN anexa
+THISFORM.Terminare()
+
+ENDPROC
+PROCEDURE export_a12
+DODEFAULT()
+LOCAL ntLuna, ntAnul, ntCodFiscal, tmpMesaj, ntDataSal, ntRJ, lcFiltru
+tmpMesaj = ''
+ntLuna = THISFORM.spnLuna.VALUE
+ntAnul = THISFORM.spnAnul.VALUE
+ntCodFiscal = VAL(Date_Soc.CodFiscal)
+ntDataSal = ThisForm.txtDataLichidare.Value 
+ntRJ = ALLTRIM(Date_Soc.RJ)
+lcFiltru = FILTER()
+SELECT FisPers
+SET FILTER TO 
+SET FILTER TO Activ = .t. OR (MONTH(ddatainceput)=12 and !EMPTY(avans))
+
+SELECT FisierA2
+
+***		Introducere Date Societate
+Replace an 		WITH ntAnul
+Replace ln		WITH ntLuna
+Replace dczz 	WITH DAY(ntDataSal)
+Replace dcll	WITH MONTH(ntDataSal)
+Replace dcaa	WITH YEAR(ntDataSal)
+Replace den		WITH Date_Soc.Nume_Soc
+Replace cf		WITH ntCodFiscal
+Replace rj		WITH LEFT(ntRJ,3)
+Replace	rn		WITH VAL(SUBSTR(ntrj,5,5))
+Replace	ra		WITH VAL(RIGHT(ntrj,4))
+***		Numar mediu asigurati
+LOCAL ntNrAngFull, ntNrAngCM, ntZileLucrateCM, ntZileLucratoare, ntNormaZi, ntNrAsig
+STORE 0 TO ntNrAngFull, ntNrAngCM, ntZileLucrateCM, ntZileLucratoare, ntNormaZi, ntNrAsig
+ntNormaZi = 8
+ntZileLucratoare = ZileLuc(dDataInceput)
+SELECT fispers
+SELECT marca, orelucrate + oreco as 'OreLucrate', (orecmsoc + orecmasig) as orecm ;
+	FROM fispers INTO CURSOR temp
+SELECT temp
+COUNT FOR orelucrate = ntZileLucratoare TO ntNrAngFull 
+COUNT FOR orelucrate < ntZileLucratoare TO ntNrAngCM 
+SUM orelucrate FOR orelucrate < ntZileLucratoare TO ntZileLucrateCM 
+SELECT FisierA2
+ntNrAsig = (((ntNrAngFull * ntNormaZi * ntZileLucratoare) + ;
+			 (ntNormaZi * ntZileLucrateCM)) / ;
+			 (ntZileLucratoare * ntNormaZi))
+Replace nrm WITH ROUND(ntNrAsig,2)
+SELECT Temp
+USE
+LOCAL suma
+***		Fondul de salarii brute
+suma = 0
+SELECT FisPers
+SUM VenitBrut1 TO suma
+SELECT FisierA2
+Replace fs WITH suma
+Replace fsn WITH Suma
+Replace fsd WITH 0
+Replace fss WITH 0
+***		CASS
+SELECT FisPers
+SUM suma5 TO suma
+SELECT FisierA2
+Replace cass WITH suma
+***		CASAN
+SELECT fispers
+*SUM cmsoc + cmasig TO suma
+SUM venitbrut1 TO suma
+suma = ROUND(suma * 0.22, 0)
+SELECT FisierA2
+Replace casan WITH suma
+***		BASS
+SELECT FisPers
+SUM cmasig TO suma
+SELECT FisierA2
+Replace bass WITH suma
+***		CASS145
+LOCAL suma01, suma02
+STORE 0 TO suma01, suma02
+SELECT fispers
+SUM orecmsoc + orecmasig TO suma01
+suma = 2 * parlun.salmin / zileluc(dDataInceput) * suma01 * parlun.casssal / 100
+SELECT FisierA2
+Replace cass145 WITH suma
+***		CASVIR
+SELECT FisierA2
+Replace casvir WITH casan - cass145 - bass
+***		CAAMBP
+LOCAL SalBr2
+SalBr2 = 0
+SELECT FisPers
+SUM SalBr1 + CMSoc TO SalBr2
+suma = Round(Salbr2 * 7 / 100,0)
+SELECT FisierA2
+Replace caambr WITH suma
+
+***************************************
+***		CONCEDII MEDICALE			***
+***************************************
+
+SELECT c.Marca, c.Id, c.De_La, c.Pana_La, c.Zile_Lc, c.Val_lc, cm.Exp_Cas, ;
+	cm.BASS, cm.FAAMBP ;
+	FROM ConcMAng c LEFT JOIN ConcMed cm ON c.Id = cm.Id ;
+	INTO CURSOR cConcAng ;
+	WHERE NOT ((De_La > dDataSfarsit) OR (Pana_la < dDataInceput))
+
+LOCAL lnCaz1, lnCaz2, lnCaz3, lnCaz4
+LOCAL lnZile1, lnZile2, lnZile3, lnZile4
+LOCAL lnSuma1, lnSuma2, lnSuma3, lnSuma4
+STORE 0 TO lnCaz1, lnCaz2, lnCaz3, lnCaz4
+STORE 0 TO lnZile1, lnZile2, lnZile3, lnZile4
+STORE 0 TO lnSuma1, lnSuma2, lnSuma3, lnSuma4
+
+***		Numar de cazuri concedii medicale
+SELECT DISTINCT Marca, Id, Exp_Cas FROM cConcAng INTO CURSOR cConcMAng
+SELECT cConcMAng
+COUNT FOR ((Exp_Cas = 1) AND (FAAMBP = .t.)) TO lnCaz1
+COUNT FOR ((Exp_Cas = 2) AND (FAAMBP = .t.)) TO lnCaz2
+COUNT FOR ((Exp_Cas = 3) AND (FAAMBP = .t.)) TO lnCaz3
+COUNT FOR ((Exp_Cas = 4) AND (FAAMBP = .t.)) TO lnCaz4
+SELECT FisierA2
+REPLACE NrCazit WITH lnCaz1
+REPLACE NrCaztt WITH lnCaz2
+REPLACE NrCazrt WITH lnCaz3
+REPLACE NrCazcc WITH lnCaz4
+
+***		Numar de zile lucratoare concedii medicale
+SELECT cConcAng 
+SUM Zile_Lc FOR ((Exp_Cas = 1) AND (FAAMBP = .t.)) TO lnZile1
+SUM Zile_Lc FOR ((Exp_Cas = 2) AND (FAAMBP = .t.)) TO lnZile2
+SUM Zile_Lc FOR ((Exp_Cas = 3) AND (FAAMBP = .t.)) TO lnZile3
+SUM Zile_Lc FOR ((Exp_Cas = 4) AND (FAAMBP = .t.)) TO lnZile4
+SELECT FisierA2
+REPLACE Nrppit WITH lnZile1
+REPLACE Nrpptt WITH lnZile2
+REPLACE Nrpprt WITH lnZile3
+REPLACE Nrppcc WITH lnZile4
+
+***		Valoare concedii medicale
+SELECT cConcAng 
+SUM Val_Lc FOR ((Exp_Cas = 1) AND (FAAMBP = .t.)) TO lnSuma1
+SUM Val_Lc FOR ((Exp_Cas = 2) AND (FAAMBP = .t.)) TO lnSuma2
+SUM Val_Lc FOR ((Exp_Cas = 3) AND (FAAMBP = .t.)) TO lnSuma3
+SUM Val_Lc FOR ((Exp_Cas = 4) AND (FAAMBP = .t.)) TO lnSuma4
+SELECT FisierA2
+REPLACE Sumait WITH lnSuma1
+REPLACE Sumatt WITH lnSuma2
+REPLACE Sumart WITH lnSuma3
+REPLACE Sumacc WITH lnSuma4
+REPLACE fambpv WITH caambp - pfaambp - cass145a
+
+***********************************************
+***		SFARSIT CONCEDII MEDICALE			***
+***********************************************
+*!*	SELECT FisierA2
+*!*	BROWSE FIELDS NrCazit, NrCaztt, NrCazrt, NrCazcc, ;
+*!*				  NrPpit, NrPptt, NrPprt, NrPpcc, ;
+*!*				  Sumait, Sumatt, Sumatt, Sumacc
+
+IF USED('cConcAng')
+	USE IN cConcAng
+ENDIF 
+IF USED('cConcMAng')
+	USE IN cConcMAng
+ENDIF 
+IF USED('Tmp')
+	USE IN Tmp
+ENDIF 
+IF USED('Temp')
+	USE IN Temp
+ENDIF 
+
+SELECT FisPers
+SET FILTER TO &LcFiltru
+WAIT CLEAR 
+tmpMesaj = 'Exportul pentru Anexa 12 s-a finalizat cu succes !!!'
+MESSAGEBOX(tmpMesaj, 64, 'SUCCES !!!')
+
+*!*	***		Afisare Temporara
+*!*	DEFINE WINDOW temp FROM 0,0 TO 1,1
+*!*	ACTIVATE WINDOW temp
+*!*	ZOOM WINDOW temp max
+*!*	SELECT FisierA2
+*!*	BROWSE
+*!*	RELEASE WINDOWS temp
+
+ENDPROC
+PROCEDURE concediimedicale
+PARAMETERS idconcmedical
+DODEFAULT(idconcmedical)
+
+LOCAL SumaConc
+STORE 0 TO SumaConc
+
+SELECT DISTINCT cm.Id, cm.Marca, cm.De_la, cm.Pana_la, cm.MediaBrut as 'Valoare', ;
+	cm.INrTotalZile as 'Zile', cm.INrTotalZile as 'Durata', ;
+	cm.INrZile as 'NrZile', cf.Procent ;
+	FROM ConcMAng cm LEFT JOIN ConfCM cf ;
+		ON cm.Id = cf.Id ;
+	WHERE (cm.id = idconcmedical) ;
+	INTO CURSOR Tmp
+SELECT Tmp
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	If m.de_la > m.pana_la
+		LOOP 
+	ENDIF
+	IF m.Pana_la < dDataInceput		&&	Perioada anterioara celei de lucru
+		LOOP
+	ENDIF 
+	IF m.De_la > dDataSfarsit		&&	Perioada urmatoare celei de lucru
+		LOOP
+	ENDIF 
+	IF m.De_la < dDataInceput
+		m.De_la = dDataInceput
+	ENDIF
+	IF m.Pana_la > dDataSfarsit
+		m.Pana_La = dDataSfarsit
+	ENDIF
+	nSuma00 = ROUND(m.Valoare / m.Zile, 2)
+	m.Durata = 0
+	FOR i = 0 TO (m.Pana_la - m.De_la)
+		IF ZiLucratoare1(m.De_la + i)
+			SELECT ConfCM
+			LOCATE FOR ((id = m.Id) AND BETWEEN(i, De_la, Pana_la))
+			IF FOUND()
+				SCATTER FIELDS Platit_de MEMVAR 
+				m.Platit_de = UPPER(LEFT(m.Platit_de,1))
+			ELSE
+				m.Platit_de = 'A'
+			ENDIF
+			IF m.Platit_de = 'A'
+				SumaConc = SumaConc + nSuma00 * m.Procent
+			ENDIF
+		ENDIF
+	ENDFOR
+	SumaConc = ROUND(SumaConc,0)
+ENDSCAN 
+RETURN SumaConc
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+*!*	PUBLIC old_Database
+*!*	old_Database = DBC()
+IF NOT USED('Parlun')
+	USE Parlun IN 0 SHARED
+ENDIF 
+IF NOT USED('ConfCM')
+	USE ConfCM IN 0 SHARED
+ENDIF 
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED
+ENDIF
+IF NOT USED('VechCM')
+	USE VechCM IN 0 SHARED
+ENDIF 
+IF not USED('ConcMAng')
+	USE ConcMAng IN 0 SHARED
+ENDIF 
+SELECT Date_Soc
+ThisForm.Refresh
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+*!*	CLOSE TABLES all
+*!*	SET DATABASE TO &old_Database
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.btnA11.Value = 1
+ThisForm.btnA12.Value = 1
+ThisForm.spnLuna.Value = MONTH(dDataInceput)
+ThisForm.spnAnul.Value = YEAR(dDataInceput)
+SELECT Date_Soc
+SCATTER FIELDS DataLichidare MEMVAR 
+m.DataLichidare = CTOD(PADL(ALLTRIM(STR(DAY(m.DataLichidare))), 2, '0') + '.' + ;
+	PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, '0') + '.' + ;
+	PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, '0'))
+GATHER FIELDS DataLichidare MEMVAR 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmExpcas.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmExpcas.lbAnul  [eticheta]
+  props: Caption = "Anul:" | Name = "lbAnul"
+
+=== frmExpcas.spnAnul  [contoar]
+  props: Value = 0 | Name = "spnAnul"
+
+=== frmExpcas.cmdExport  [buton]
+  props: Caption = "Export" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+IF ((ThisForm.btnA11.Value = 0) AND (ThisForm.btnA12.Value = 0))
+	MESSAGEBOX('Nu ati selectat nici un fisier pentru export !!!', 32, '')
+	RETURN 0
+ENDIF
+LOCAL ntLuna, ntAnul, cCaleFisier, cNumeFisier
+LOCAL cFis, tmpMesaj, tmpdirector, tmplung
+tmpdirector = SYS(5) + CURDIR()
+tmplung = LEN(tmpdirector) - 1
+tmpdirector = LEFT(tmpdirector, tmplung)
+FOR i = tmplung TO 1 STEP -1
+	IF RIGHT(tmpdirector,1) = '\'
+		EXIT
+	ENDIF
+	tmpdirector = LEFT(tmpdirector, i)
+ENDFOR 
+cFis = ALLTRIM(Date_Soc.FisCAS)
+tmpMesaj = ''
+ntLuna = THISFORM.spnLuna.VALUE
+ntAnul = THISFORM.spnAnul.VALUE
+
+***		Verific Existenta Fisierului
+cNumeFisier = PADL(ALLTRIM(STR(ntLuna)),2,'0') + ALLTRIM(STR(ntAnul)) + '.dbf'
+IF ((ThisForm.btnA11.Value = 1) AND (NOT FILE(cFis + 'A1' + cNumeFisier)))
+	tmpMesaj = tmpMesaj + '  * ' + cFis + 'A1' + cNumeFisier + CHR(13)
+ENDIF
+IF ((ThisForm.btnA12.Value = 1) AND (NOT FILE(cFis + 'A2' + cNumeFisier)))
+	tmpMesaj = tmpMesaj + '  * ' + cFis + 'A2' + cNumeFisier + CHR(13)
+ENDIF
+IF NOT EMPTY(tmpMesaj)
+	tmpMesaj = 'Nu au fost gasite unul sau mai multe fisiere la calea specificata' + ;
+		CHR(13) + CHR(13) + tmpMesaj + CHR(13) + 'Posibile cauze:' + CHR(13) + ;
+		'  * Calea specificata este incorecta;' + CHR(13) + ;
+		'  * Nu a fost facuta initializarea lunii in programul de CAS.' + CHR(13) + CHR(13) + ;
+		'Datele nu au fost exportate !!!'
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!')
+	RETURN 0
+ENDIF
+IF ((ntAnul = YEAR(dDataInceput)) AND (ntLuna = MONTH(dDataInceput)))	&&	Lucrez cu perioada curenta
+	cCaleFisier = SYS(5) + CURDIR() + 'Data\Model\'
+ELSE
+	cCaleFisier = tmpdirector + 'Istoric\' + PADL(ALLTRIM(STR(ntLuna)),2,'0') + ;
+		ALLTRIM(STR(ntAnul)) + '\Data\Model\'
+ENDIF
+IF ((NOT DIRECTORY(cCaleFisier)) OR (NOT FILE(cCaleFisier + 'FisPers.dbf')))
+	tmpMesaj = 'Nu au fost gasite datele din luna specificata !!!  (' + ;
+		PADL(ALLTRIM(STR(ntLuna)),2,'0') + '.' + ALLTRIM(STR(ntAnul)) + ')' + CHR(13) + ;
+		cCaleFisier + CHR(13) + CHR(13) + 'Datele nu au fost exportate !!!'
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+IF USED('Fispers')
+	SELECT Fispers
+	USE
+ENDIF 
+LOCAL tmpEroare
+tmpEroare = .f.
+tmpMesaj = 'Eroare la deschiderea a cel putin unui fisier din programul de anexe !!!' + ; 
+	CHR(13) + 'Datele nu au fost exportate !!!'
+ON ERROR 
+ON ERROR tmpEroare = .t.
+USE (cCaleFisier + 'FisPers.dbf') again IN 0 SHARED ALIAS FisPers
+IF tmpEroare = .t.
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+ON ERROR
+
+***		Export A11
+IF ThisForm.btnA11.Value = 1
+	tmpEroare = .f.
+	ON ERROR tmpEroare = .t.
+	IF USED('A1' + cNumeFisier)
+		SELECT ('A1' + cNumeFisier)
+		USE
+	ENDIF
+	USE (cFis + 'A1' + cNumeFisier) again IN 0 EXCLUSIVE ALIAS FisierA1
+	IF tmpEroare = .t.
+		MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!!')
+		SELECT FisPers
+		Use
+		ON ERROR 
+		RETURN 0
+	ENDIF
+	ThisForm.Export_A11
+	SELECT FisierA1
+	USE
+	ON ERROR 
+ENDIF
+
+***		Export A12
+IF ThisForm.btnA12.Value = 1
+	tmpEroare = .f.
+	ON ERROR tmpEroare = .t.
+	IF USED('A2' + cNumeFisier)
+		SELECT ('A2' + cNumeFisier)
+		USE
+	ENDIF
+	USE (cFis + 'A2' + cNumeFisier) again IN 0 EXCLUSIVE ALIAS FisierA2
+	IF tmpEroare = .t.
+		MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!!')
+		SELECT FisPers
+		USE 
+		ON ERROR 
+		RETURN 0
+	ENDIF
+	ThisForm.Export_A12 
+	SELECT FisierA2
+	USE
+	ON ERROR 
+ENDIF 
+SELECT FisPers
+USE
+ThisForm.cmdRenuntare.SetFocus 
+ENDPROC
+
+=== frmExpcas.cmdRenuntare  [buton]
+  props: Caption = "Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmExpcas.Label1  [eticheta]
+  props: Caption = "Luna:" | Name = "Label1"
+
+=== frmExpcas.spnLuna  [contoar]
+  props: Value = 0 | Name = "spnLuna"
+
+=== frmExpcas.Eticheta3  [eticheta]
+  props: Caption = "Director Declaratii Somaj:" | Name = "Eticheta3"
+
+=== frmExpcas.txtFisCAS  [text]
+  props: ControlSource = "Date_Soc.FisCAS" | Name = "txtFisCAS"
+
+=== frmExpcas.btnDirImport  [buton]
+  props: Caption = "..." | Name = "btnDirImport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL ctFolder, tmpMesaj
+tmpMesaj = ''
+ctFolder = ThisForm.txtFisCAS.Value 
+IF LEN(ALLTRIM(ctfolder)) = 0
+	ctFolder = 'C:\A11_A12\411\'
+ENDIF 
+ctFolder = ALLTRIM(GETDIR(ctFolder))
+IF LEN(ALLTRIM(ctFolder)) = 0
+	RETURN 0
+ENDIF
+IF DIRECTORY(ctFolder) = .F.
+	MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+ctFolder = ADDBS(ctFolder)
+SELECT Date_Soc
+Replace FisCas WITH ctFolder
+thisform.txtFisCas.Refresh
+
+ENDPROC
+
+=== frmExpcas.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== frmExpcas.Eticheta2  [eticheta]
+  props: Caption = "Export Date CAS Pentru" | Name = "Eticheta2"
+
+=== frmExpcas.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmExpcas.lblTitlu  [eticheta]
+  props: Caption = "Export CAS" | Name = "lblTitlu"
+
+=== frmExpcas.btnA11  [bife]
+  props: Caption = "Export A11" | Name = "btnA11"
+
+=== frmExpcas.btnA12  [bife]
+  props: Caption = "Export A12" | Name = "btnA12"
+
+=== frmExpcas.Eticheta1  [eticheta]
+  props: Caption = "Data lichidare drepturi salariale:" | Name = "Eticheta1"
+
+=== frmExpcas.txtDataLichidare  [text]
+  props: ControlSource = "Date_Soc.DataLichidare" | Name = "txtDataLichidare"
+
+=== frmExpcas.chkNZL  [bife]
+  props: Caption = "Daca exista venit si numar de zile lucrate este 0, atunci fac zile lucrate 1" | Value = 0 | Name = "chkNZL"

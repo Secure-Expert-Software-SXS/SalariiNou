@@ -1,0 +1,179 @@
+### forms/utilizatori_grupe.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Utilizatori_Grupe  [cursor]
+  props: Name = "Utilizatori_Grupe"
+
+=== Dataenvironment.Utilizatori  [cursor]
+  props: Name = "Utilizatori"
+
+=== frmUtilizatori_grupe  [forma]
+  props: Caption = "Grupe utilizatori" | Name = "frmUtilizatori_grupe"
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsGrupe"
+ThisForm.grdTabel.Column1.ControlSource = "Denumire"
+ThisForm.grdTabel.Column2.ControlSource = "cAdmin"
+ENDPROC
+PROCEDURE get_data
+DODEFAULT()
+SELECT iId, Denumire, lAdmin, IIF(lAdmin, "DA", "NU") As "cAdmin", lAuto FROM Utilizatori_Grupe INTO CURSOR crsGrupe
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsGrupe")
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Get_Data()
+SELECT crsGrupe
+GO TOP 
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmUtilizatori_Grupe.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+
+=== frmUtilizatori_Grupe.grdTabel.Column1.Header1  [header]
+  props: Caption = "Grupa utilizatori" | Name = "Header1"
+
+=== frmUtilizatori_Grupe.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmUtilizatori_Grupe.grdTabel.Column2.Header1  [header]
+  props: Caption = "Administratori" | Name = "Header1"
+
+=== frmUtilizatori_Grupe.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmUtilizatori_Grupe.cmdAdaugare  [buton]
+  props: Caption = "Adaugare" | Name = "cmdAdaugare"
+PROCEDURE Click
+LOCAL loRecord
+DODEFAULT()
+
+loRecord = NEWOBJECT("Empty")
+ADDPROPERTY(loRecord, "iId", 0)
+ADDPROPERTY(loRecord, "Denumire", "")
+ADDPROPERTY(loRecord, "lAdmin", "0")
+ADDPROPERTY(loRecord, "lAuto", .f.)
+ADDPROPERTY(loRecord, "Action", "New")
+ADDPROPERTY(loRecord, "lSalvat", .f.)
+
+DO FORM Utilizatori_Grupe_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat 
+	loRecord.lAdmin = IIF(loRecord.lAdmin = "1", .t., .f.)
+	SELECT Utilizatori_Grupe
+	INSERT INTO Utilizatori_Grupe (Denumire, lAdmin, lAuto) VALUES ;
+		(loRecord.Denumire, loRecord.lAdmin, loRecord.lAuto)
+	loRecord.iId = Utilizatori_Grupe.iId
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	SELECT crsGrupe
+	ThisForm.Formatare_Grid()
+	ThisForm.Refresh()
+	LOCATE FOR iId = loRecord.iId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+
+ENDPROC
+
+=== frmUtilizatori_Grupe.cmdStergere  [buton]
+  props: Caption = "Stergere" | Name = "cmdStergere"
+PROCEDURE Click
+LOCAL lnId, lnUseri
+DODEFAULT()
+
+lnId = NVL(crsGrupe.iId, 0)
+IF lnId = 0
+	lcMesaj = "Trebuie sa selectati o grupa de utilizatori pentru a o putea sterge."
+	MESSAGEBOX(lcMesaj, 48, "")
+ELSE 
+	SELECT Utilizatori
+	SELECT COUNT(iId) As "Numar" FROM Utilizatori WHERE (GrupaId = lnId) INTO CURSOR crsNumar
+	lnUseri = NVL(crsNumar.Numar, 0)
+	USE IN SELECT("crsNumar")
+	IF ((crsGrupe.lAuto) OR (lnUseri > 0))
+		lcMesaj = "Grupa de utilizatori nu poate fi stearsa."
+		MESSAGEBOX(lcMesaj, 48, "")
+	ELSE 
+		lcMesaj = "Sigur doriti stergearea inregistrarii ?"
+		IF MESSAGEBOX(lcMesaj, 4+32, "") = 6
+			DELETE FROM Utilizatori_Grupe WHERE iId = lnId
+			SELECT crsGrupe
+			lnRecno = RECNO()
+			ThisForm.grdTabel.RecordSource = ""
+			ThisForm.Get_Data()
+			SELECT crsGrupe
+			ThisForm.Formatare_Grid()
+			ThisForm.Refresh()
+			IF lnRecno <= RECCOUNT()
+				GO RECORD lnRecno
+			ELSE 
+				GO BOTTOM 
+			ENDIF 
+			ThisForm.Refresh()
+		ENDIF 
+	ENDIF 
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== frmUtilizatori_Grupe.cmdModificare  [buton]
+  props: Caption = "Modificare" | Name = "cmdModificare"
+PROCEDURE Click
+LOCAL loRecord, lnId
+DODEFAULT()
+
+lnId = NVL(crsGrupe.iId, 0)
+IF lnId = 0
+	lcMesaj = "Trebuie sa selectati o grupa de utilizatori pentru a o putea modifica."
+	MESSAGEBOX(lcMesaj, 48, "")
+ELSE 
+	IF crsGrupe.lAuto
+		lcMesaj = "Grupa de utilizatori nu poate fi modificata."
+		MESSAGEBOX(lcMesaj, 48, "")
+	ELSE 
+		loRecord = NEWOBJECT("Empty")
+		ADDPROPERTY(loRecord, "iId", crsGrupe.iId)
+		ADDPROPERTY(loRecord, "Denumire", crsGrupe.Denumire)
+		ADDPROPERTY(loRecord, "lAdmin", IIF(crsGrupe.lAdmin, "1", "0"))
+		ADDPROPERTY(loRecord, "lAuto", crsGrupe.lAuto)
+		ADDPROPERTY(loRecord, "Action", "Edit")
+		ADDPROPERTY(loRecord, "lSalvat", .f.)
+
+		DO FORM Utilizatori_Grupe_Edit WITH loRecord TO loRecord
+
+		IF loRecord.lSalvat 
+			loRecord.lAdmin = IIF(loRecord.lAdmin = "1", .t., .f.)
+			UPDATE Utilizatori_Grupe SET Denumire = loRecord.Denumire, lAdmin = loRecord.lAdmin ;
+				WHERE iId = lnId
+			ThisForm.grdTabel.RecordSource = ""
+			ThisForm.Get_Data()
+			SELECT crsGrupe
+			ThisForm.Formatare_Grid()
+			ThisForm.Refresh()
+			LOCATE FOR iId = loRecord.iId
+			IF NOT FOUND()
+				GO TOP 
+			ENDIF 
+			ThisForm.Refresh()
+		ENDIF 
+	ENDIF 
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== frmUtilizatori_Grupe.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC

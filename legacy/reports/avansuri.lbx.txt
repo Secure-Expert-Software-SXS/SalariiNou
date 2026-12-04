@@ -1,0 +1,51 @@
+### reports/avansuri.lbx
+DRIVER=winspool
+DEVICE=PDF995
+OUTPUT=PDF995PORT
+ORIENTATION=0
+PAPERSIZE=9
+SCALE=100
+ASCII=100
+COPIES=1
+DEFAULTSOURCE=7
+PRINTQUALITY=2400
+COLOR=1
+YRESOLUTION=2400
+TTOPTION=2
+COLLATE=0
+
+
+
+
+
+"Luna:"
+"Anul:"
+lunacuv(ddatainceput)
+year(ddatainceput)
+"Nr."
+v
+denlocm
+"SECTIA:"
+"NUME:"
+Nume
+"FUNCTIE:"
+funcang
+"AVANS:"
+avans
+"SEMNATURA: "
+
+
+
+cRaport_DenumireSpital
+cRaport_AdresaSpital
+0
+
+
+
+
+Top = 215
+Left = 48
+Width = 492
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

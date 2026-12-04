@@ -1,0 +1,667 @@
+### forms/planificareconcedii_raport.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== Dataenvironment.Cursor13  [cursor]
+  props: Name = "Cursor13"
+
+=== PLANIFICARECONCEDII_RAPORT  [forma]
+  props: Caption = "Planificare concedii" | Name = "PLANIFICARECONCEDII_RAPORT"
+PROCEDURE exportexcel
+Local llSuccess, lcMesajErr, lcAlias, lnNrSheets, lnLungimeSectie, lnColoanaCapTabel, lnColoanaSectieStart, loCompartiment
+LOCAL lnNrCrt, lnNrMax, lcWaitWindow, lcWaitWindowSectie, lcFiltruSectie
+Local loExcel As "Excel.Application"
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnCol, lnMax, lnCrt, lnColoanaCapTabel, lnColoanaSectieStart
+lcWaitWindow = "Export in Excel" + Space(100) + Chr(13)
+Wait Window Nowait lcWaitWindow + "Pregatire date..."
+lcAlias = Alias()
+lnLungimeSectie = Get_setare_Id(69)
+lnLungimeSectie = Iif(Vartype(lnLungimeSectie) = "N", lnLungimeSectie, 5)
+lnLungimeSectie = Iif(lnLungimeSectie < 3, 5, lnLungimeSectie)
+If llSuccess
+	Use In Select("crsRaportExportExcel")
+	Select rp.* ;
+		From crsRaport rp ;
+		Into Cursor crsRaportExportExcel Readwrite
+	If Not Used("crsRaportExportExcel")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaportSectiiExportExcel")
+	Select Distinct Compartiment_Grupare, CompartimentCod_Grupare, CompartimentDenumire_Grupare From crsRaportExportExcel Into Cursor crsRaportSectiiExportExcel Readwrite
+	If Not Used("crsRaportSectiiExportExcel")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaportExportExcel
+	If Reccount("crsRaportExportExcel") < 1
+		Insert Into crsRaportExportExcel (Compartiment_Grupare, CompartimentCod_Grupare, CompartimentDenumire_Grupare) Values ("Toate compartimentele", "_", "Toae compartimentele")
+	Endif
+	Go Top
+	Try
+		loExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la initializarea Excelului !!!" + Chr(13) + Chr(13) + "Probabil nu aveti excelul instalat."
+	Endtry
+Endif
+If llSuccess
+	lnNrSheets = loExcel.SheetsInNewWorkBook
+	loExcel.SheetsInNewWorkBook = 1
+	loExcel.Workbooks.Add
+	loExcel.SheetsInNewWorkBook = lnNrSheets
+	loExcel.ActiveWorkbook.ActiveSheet.Name = "Planificare concedii odihna"
+
+	For lnI = 4 To 24
+		loExcel.ActiveSheet.Columns(lnI).HorizontalAlignment = 1
+		loExcel.ActiveSheet.Columns(lnI).Columns.NumberFormat = "#,##0"
+	Endfor
+	lnCol = -2
+	Select crsRaportSectiiExportExcel
+	Count To lnNrMax
+	lnNrCrt = 0
+	Go Top
+	Scan
+		Scatter Name loCompartiment
+		lnColoanaSectieStart = lnCol + 3
+		lnColoanaCurenta = lnColoanaSectieStart
+		lnNrCrt = lnNrCrt + 1
+		lcWaitWindowSectie = lcWaitWindow + "Generare informatii sectii, " + ALLTRIM(STR(lnNrCrt / lnNrMax * 100)) + "%" + CHR(13) + ALLTRIM(loCompartiment.Compartiment_Grupare) + CHR(13)
+		WAIT WINDOW NOWAIT lcWaitWindowSectie + "Generare cap tabel..."
+		If Recno("crsRaportSectiiExportExcel") # 1
+			loExcel.Cells(lnColoanaCurenta,1).Activate()
+			loExcel.ActiveWindow.SelectedSheets.HPageBreaks.Add(loExcel.ActiveCell)
+		Endif
+		loExcel.ActiveSheet.Range("A" + ALLTRIM(STR(lnColoanaCurenta)) + ":X" + ALLTRIM(STR(lnColoanaCurenta))).MergeCells = .T.
+		loExcel.Cells(lnColoanaCurenta,1).HorizontalAlignment = 2
+		loExcel.Cells(lnColoanaCurenta,1).Font.Bold = .T.
+		loExcel.Cells(lnColoanaCurenta,1).Value = oApp.Raport.NumeUnitate
+		lnColoanaCurenta = lnColoanaCurenta + 1
+		loExcel.ActiveSheet.Range("A" + ALLTRIM(STR(lnColoanaCurenta)) + ":X" + ALLTRIM(STR(lnColoanaCurenta))).MergeCells = .T.
+		loExcel.Cells(lnColoanaCurenta,1).HorizontalAlignment = 2
+		loExcel.Cells(lnColoanaCurenta,1).Font.Bold = .T.
+		loExcel.Cells(lnColoanaCurenta,1).Value = oApp.Raport.AdresaUnitate
+		lnColoanaCurenta = lnColoanaCurenta + 1
+		loExcel.ActiveSheet.Range("A" + ALLTRIM(STR(lnColoanaCurenta)) + ":X" + ALLTRIM(STR(lnColoanaCurenta))).MergeCells = .T.
+		loExcel.Cells(lnColoanaCurenta,1).HorizontalAlignment = 2
+		loExcel.Cells(lnColoanaCurenta,1).Font.Bold = .T.
+		loExcel.Cells(lnColoanaCurenta,1).Value = "Compartiment: " + Alltrim(loCompartiment.CompartimentDenumire_Grupare)
+		lnColoanaCurenta = lnColoanaCurenta + 2
+		loExcel.ActiveSheet.Range("A" + ALLTRIM(STR(lnColoanaCurenta)) + ":X" + ALLTRIM(STR(lnColoanaCurenta))).MergeCells = .T.
+		loExcel.Cells(lnColoanaCurenta,1).HorizontalAlignment = 3
+		loExcel.Cells(lnColoanaCurenta,1).Font.Bold = .T.
+		loExcel.Cells(lnColoanaCurenta,1).Value = Thisform.cTitluRaport
+
+		lnColoanaCapTabel = lnColoanaCurenta + 2
+		For lnI = 1 To 3
+			loExcel.ActiveSheet.Range(Chr(64+lnI) + Alltrim(Str(lnColoanaCapTabel)) + ":" + Chr(64+lnI) + Alltrim(Str(lnColoanaCapTabel + 2))).Merge
+			loExcel.Cells(lnColoanaCapTabel, lnI).VerticalAlignment = 2
+			loExcel.Cells(lnColoanaCapTabel, lnI).HorizontalAlignment = 3
+		Endfor
+		loExcel.Cells(lnColoanaCapTabel, 1) = "Nr. crt"
+		loExcel.Cells(lnColoanaCapTabel, 2) = "Marca"
+		loExcel.Cells(lnColoanaCapTabel, 3) = "Nume si prenume angajat"
+
+		loExcel.ActiveSheet.Range("D" + Alltrim(Str(lnColoanaCapTabel)) + ":J" + Alltrim(Str(lnColoanaCapTabel))).Merge
+		loExcel.Cells(lnColoanaCapTabel, 4).VerticalAlignment = 2
+		loExcel.Cells(lnColoanaCapTabel, 4).HorizontalAlignment = 3
+		loExcel.Cells(lnColoanaCapTabel, 4) = "Numar zile concediu odihna"
+		loExcel.ActiveSheet.Range("D" + Alltrim(Str(lnColoanaCapTabel + 1)) + ":D" + Alltrim(Str(lnColoanaCapTabel + 2))).Merge
+		loExcel.Cells(lnColoanaCapTabel + 1, 4) = "Total," + Chr(13) + Chr(10) + "din care:"
+		loExcel.Cells(lnColoanaCapTabel + 1, 4).WrapText = .T.
+		loExcel.Cells(lnColoanaCapTabel + 1, 4).VerticalAlignment = 2
+		loExcel.Cells(lnColoanaCapTabel + 1, 4).HorizontalAlignment = 3
+		loExcel.ActiveSheet.Range("E" + Alltrim(Str(lnColoanaCapTabel + 1)) + ":E" + Alltrim(Str(lnColoanaCapTabel + 2))).Merge
+		loExcel.Cells(lnColoanaCapTabel + 1, 5) = "Normal"
+		loExcel.Cells(lnColoanaCapTabel + 1, 5).WrapText = .T.
+		loExcel.Cells(lnColoanaCapTabel + 1, 5).VerticalAlignment = 2
+		loExcel.Cells(lnColoanaCapTabel + 1, 5).HorizontalAlignment = 3
+		loExcel.ActiveSheet.Range("F" + Alltrim(Str(lnColoanaCapTabel + 1)) + ":F" + Alltrim(Str(lnColoanaCapTabel + 2))).Merge
+		loExcel.Cells(lnColoanaCapTabel + 1, 6) = "Suplimentar," + Chr(13) + Chr(10) + "din care:"
+		loExcel.Cells(lnColoanaCapTabel + 1, 6).ColumnWidth = 13
+		loExcel.Cells(lnColoanaCapTabel + 1, 6).WrapText = .T.
+		loExcel.Cells(lnColoanaCapTabel + 1, 6).VerticalAlignment = 2
+		loExcel.Cells(lnColoanaCapTabel + 1, 6).HorizontalAlignment = 3
+		For lnI = 7 To 9
+			loExcel.ActiveSheet.Range(Chr(64+lnI) + Alltrim(Str(lnColoanaCapTabel + 1)) + ":" + Chr(64+lnI) + Alltrim(Str(lnColoanaCapTabel + 2))).Merge
+			loExcel.Cells(lnColoanaCapTabel + 1, lnI).WrapText = .T.
+			loExcel.Cells(lnColoanaCapTabel + 1, lnI).VerticalAlignment = 2
+			loExcel.Cells(lnColoanaCapTabel + 1, lnI).HorizontalAlignment = 3
+		Endfor
+		loExcel.Cells(lnColoanaCapTabel + 1, 7) = "Sectie"
+		loExcel.Cells(lnColoanaCapTabel + 1, 8) = "Spor"
+		loExcel.Cells(lnColoanaCapTabel + 1, 9) = "Handicap"
+		loExcel.ActiveSheet.Range("J" + Alltrim(Str(lnColoanaCapTabel + 1)) + ":J" + Alltrim(Str(lnColoanaCapTabel + 2))).Merge
+		loExcel.Cells(lnColoanaCapTabel + 1, 10) = "Fidelitate"
+		loExcel.Cells(lnColoanaCapTabel + 1, 10).WrapText = .T.
+		loExcel.Cells(lnColoanaCapTabel + 1, 10).VerticalAlignment = 2
+		loExcel.Cells(lnColoanaCapTabel + 1, 10).HorizontalAlignment = 3
+
+		loExcel.ActiveSheet.Range("K" + Alltrim(Str(lnColoanaCapTabel)) + ":V" + Alltrim(Str(lnColoanaCapTabel))).Merge
+		loExcel.Cells(lnColoanaCapTabel, 11).VerticalAlignment = 2
+		loExcel.Cells(lnColoanaCapTabel, 11).HorizontalAlignment = 3
+		loExcel.Cells(lnColoanaCapTabel, 11) = "Repartitia pe luni a zilelor de concediu de odihna"
+		For lnI = 11 To 22
+			loExcel.ActiveSheet.Range(Chr(64+lnI) + Alltrim(Str(lnColoanaCapTabel + 1)) + ":" + Chr(64+lnI) + Alltrim(Str(lnColoanaCapTabel + 2))).Merge
+			loExcel.Cells(lnColoanaCapTabel + 1, lnI).VerticalAlignment = 2
+			loExcel.Cells(lnColoanaCapTabel + 1, lnI).HorizontalAlignment = 3
+		Endfor
+		loExcel.Cells(lnColoanaCapTabel + 1, 11) = "IAN"
+		loExcel.Cells(lnColoanaCapTabel + 1, 12) = "FEB"
+		loExcel.Cells(lnColoanaCapTabel + 1, 13) = "MAR"
+		loExcel.Cells(lnColoanaCapTabel + 1, 14) = "APR"
+		loExcel.Cells(lnColoanaCapTabel + 1, 15) = "MAI"
+		loExcel.Cells(lnColoanaCapTabel + 1, 16) = "IUN"
+		loExcel.Cells(lnColoanaCapTabel + 1, 17) = "IUL"
+		loExcel.Cells(lnColoanaCapTabel + 1, 18) = "AUG"
+		loExcel.Cells(lnColoanaCapTabel + 1, 19) = "SEP"
+		loExcel.Cells(lnColoanaCapTabel + 1, 20) = "OCT"
+		loExcel.Cells(lnColoanaCapTabel + 1, 21) = "NOI"
+		loExcel.Cells(lnColoanaCapTabel + 1, 22) = "DEC"
+
+		For lnI = 23 To 24
+			loExcel.ActiveSheet.Range(Chr(64+lnI) + Alltrim(Str(lnColoanaCapTabel)) + ":" + Chr(64+lnI) + Alltrim(Str(lnColoanaCapTabel + 2))).Merge
+			loExcel.Cells(lnColoanaCapTabel, lnI).VerticalAlignment = 2
+			loExcel.Cells(lnColoanaCapTabel, lnI).HorizontalAlignment = 3
+			loExcel.Cells(lnColoanaCapTabel, lnI).ColumnWidth = 15
+		Endfor
+		loExcel.Cells(lnColoanaCapTabel, 23) = "Total" + Chr(13) + Chr(10) + "zile CO" + Chr(13) + Chr(10) + "efectuate"
+		loExcel.Cells(lnColoanaCapTabel, 24) = "Zile CO" + Chr(13) + Chr(10) + "ramase" + Chr(13) + Chr(10) + "de efectuat"
+		
+		loExcel.Cells(lnColoanaCapTabel + 3, 4) = "4=5+6+10"
+		loExcel.Cells(lnColoanaCapTabel + 3, 6) = "6=7+8+9"
+		For lnI = 1 To 24
+			If Not Inlist(lnI, 4, 6)
+				loExcel.Cells(lnColoanaCapTabel + 3, lnI) = Alltrim(Str(lnI))
+			Endif
+			loExcel.Cells(lnColoanaCapTabel + 3, lnI).VerticalAlignment = 2
+			loExcel.Cells(lnColoanaCapTabel + 3, lnI).HorizontalAlignment = 3
+		Endfor
+		loExcel.ActiveSheet.Range("A" + Alltrim(Str(lnColoanaCapTabel)) + ":X" + Alltrim(Str(lnColoanaCapTabel + 3))).Columns.Font.Bold = .T.
+
+		lnCol = lnColoanaCapTabel + 3
+		lcFiltruSectie = "Alltrim(CompartimentCod_Grupare) == '" + Alltrim(loCompartiment.CompartimentCod_Grupare) + "'"
+		Select crsRaportExportExcel
+		COUNT FOR &lcFiltruSectie TO lnMax
+		lnCrt = 0
+		Go Top
+		Scan For &lcFiltruSectie
+			lnCrt = lnCrt + 1
+			lnCol = lnCol + 1
+			Wait Window lcWaitWindowSectie + "Export date sectie - " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+			loExcel.Cells(lnCol, 1) = Alltrim(Str(lnCrt))
+			loExcel.Cells(lnCol, 2) = Alltrim(Str(crsRaportExportExcel.Marca))
+			loExcel.Cells(lnCol, 3) = Alltrim(crsRaportExportExcel.NumePrenume)
+			loExcel.Cells(lnCol, 4) = Alltrim(Str(crsRaportExportExcel.ZileCo))
+			loExcel.Cells(lnCol, 5) = Iif(crsRaportExportExcel.ZileCo_Norm # 0, Alltrim(Str(crsRaportExportExcel.ZileCo_Norm)), "")
+			loExcel.Cells(lnCol, 6) = Iif(crsRaportExportExcel.ZileCo_Supl # 0, Alltrim(Str(crsRaportExportExcel.ZileCo_Supl)), "")
+			loExcel.Cells(lnCol, 7) = Iif(crsRaportExportExcel.ZileCo_SuplSc # 0, Alltrim(Str(crsRaportExportExcel.ZileCo_SuplSc)), "")
+			loExcel.Cells(lnCol, 8) = Iif(crsRaportExportExcel.ZileCo_SuplSp # 0, Alltrim(Str(crsRaportExportExcel.ZileCo_SuplSp)), "")
+			loExcel.Cells(lnCol, 9) = Iif(crsRaportExportExcel.ZileCo_SuplH # 0, Alltrim(Str(crsRaportExportExcel.ZileCo_SuplH)), "")
+			loExcel.Cells(lnCol, 10) = Iif(crsRaportExportExcel.ZileCo_Fid # 0, Alltrim(Str(crsRaportExportExcel.ZileCo_Fid)), "")
+			loExcel.Cells(lnCol, 11) = Iif(crsRaportExportExcel.ZileCoEf_01 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_01)), "")
+			loExcel.Cells(lnCol, 12) = Iif(crsRaportExportExcel.ZileCoEf_02 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_02)), "")
+			loExcel.Cells(lnCol, 13) = Iif(crsRaportExportExcel.ZileCoEf_03 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_03)), "")
+			loExcel.Cells(lnCol, 14) = Iif(crsRaportExportExcel.ZileCoEf_04 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_04)), "")
+			loExcel.Cells(lnCol, 15) = Iif(crsRaportExportExcel.ZileCoEf_05 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_05)), "")
+			loExcel.Cells(lnCol, 16) = Iif(crsRaportExportExcel.ZileCoEf_06 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_06)), "")
+			loExcel.Cells(lnCol, 17) = Iif(crsRaportExportExcel.ZileCoEf_07 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_07)), "")
+			loExcel.Cells(lnCol, 18) = Iif(crsRaportExportExcel.ZileCoEf_08 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_08)), "")
+			loExcel.Cells(lnCol, 19) = Iif(crsRaportExportExcel.ZileCoEf_09 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_09)), "")
+			loExcel.Cells(lnCol, 20) = Iif(crsRaportExportExcel.ZileCoEf_10 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_10)), "")
+			loExcel.Cells(lnCol, 21) = Iif(crsRaportExportExcel.ZileCoEf_11 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_11)), "")
+			loExcel.Cells(lnCol, 22) = Iif(crsRaportExportExcel.ZileCoEf_12 # 0, Alltrim(Str(crsRaportExportExcel.ZileCoEf_12)), "")
+			loExcel.Cells(lnCol, 23) = Alltrim(Str(crsRaportExportExcel.ZileCo_Efectuate))
+			loExcel.Cells(lnCol, 24) = Alltrim(Str(crsRaportExportExcel.ZileCo_Ramase))
+			loExcel.Cells(lnCol, 25) = Alltrim(crsRaportExportExcel.CompartimentCod)
+		Endscan
+		loExcel.ActiveSheet.Range("A" + Alltrim(Str(lnColoanaCapTabel)) + ":X" +  Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+		loExcel.ActiveSheet.Range("A1:X" + Alltrim(Str(lnCol))).Columns.AutoFit()
+		Select crsRaportSectiiExportExcel
+	Endscan
+
+	loExcel.ActiveSheet.PageSetup.Orientation = 2
+	loExcel.ActiveSheet.PageSetup.Papersize = 9
+	loExcel.ActiveSheet.PageSetup.Zoom = .F.
+	loExcel.ActiveSheet.PageSetup.FitToPagesWide = 1
+	loExcel.ActiveSheet.PageSetup.FitToPagesTall = .F.
+	*loExcel.ActiveSheet.PageSetup.LeftFooter = "Pagina &P din &N"
+	loexcel.Columns(25).Hidden = .t.
+
+	loExcel.Cells(1,1).Activate()
+	loExcel.Visible=.T.
+	loExcel.WindowState = -4140
+	loExcel.WindowState = -4137
+Endif
+Wait Clear
+Use In Select("crsRaportExportExcel")
+Use In Select("crsRaportSectiiExportExcel")
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE setconcediiodihnaangajati
+Local llSuccess, lnAnRaport, loRecno, lcLunaS, lcLunaE, lnI, ldDataSLuna, ldDataELuna, lcColoana
+llSuccess = DoDefault()
+
+lnAnRaport = Year(Thisform.dDataRaportare)
+If llSuccess And Thisform.chkGenerareZileCO.Value # 1
+	llSuccess = .F.
+Endif
+If llSuccess And Not Used("crsRaport_Ini")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsConcediiOdihnaAngajati")
+	Select ca.Id_Pozitie, ca.Marca, ca.Id, ca.De_La, ca.Pana_La, 00 As Luna, ca.NrZileLuc ;
+		From ConcAng ca ;
+			Left Join Concedii co On ca.Id = co.Id ;
+			Left Join Concedii_Tip ct On co.Tip = ct.iId ;
+		Where ((Alltrim(ct.Tip) == "Odihna") And (Between(lnAnRaport, Year(ca.De_La), Year(ca.Pana_La))) And (Not ca.Anul_Trecut) And ;
+			(ca.Marca In (Select Marca From crsRaport_Ini))) ;
+		Order By ca.Marca, ca.De_La, ca.Id_Pozitie ;
+		Into Cursor crsConcediiOdihnaAngajati
+	If Not Used("crsConcediiOdihnaAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsConcediiOdihnaAngajatiLuni")
+	Select rp.Id_Pozitie, rp.Marca, rp.De_La, rp.Pana_La, rp.Luna, rp.NrZileLuc From crsConcediiOdihnaAngajati rp Where .F. Into Cursor crsConcediiOdihnaAngajatiLuni Readwrite
+	If Not Used("crsConcediiOdihnaAngajatiLuni")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsConcediiOdihnaAngajati
+	Go Top
+	Scan
+		Scatter Name loRecno
+		lcLunaS = Left(Dtos(loRecno.De_La), 6)
+		lcLunaE = Left(Dtos(loRecno.Pana_La), 6)
+		lcLuna = Right(lcLunaS, 2)
+		If lcLunaS == lcLunaE
+			Insert Into crsConcediiOdihnaAngajatiLuni (Id_Pozitie, Marca, De_La, Pana_La, Luna, NrZileLuc) Values ;
+				(loRecno.Id_Pozitie, loRecno.Marca, loRecno.De_La, loRecno.Pana_La, Int(Val(lcLuna)), loRecno.NrZileLuc)
+			lcColoana = "ZileCoEf_" + lcLuna
+			lcComanda = "Update crsRaport_Ini Set " + lcColoana + " = " + lcColoana + " + " + Alltrim(Str(loRecno.NrZileLuc)) + " Where Marca = " + Alltrim(Str(loRecno.Marca))
+			&lcComanda
+		Else
+			lnLunaS = Int(Val(Right(lcLunaS, 2)))
+			lnLunaE = Int(Val(Right(lcLunaE, 2)))
+			For lnI = lnLunaS To lnLunaE
+				ldDataSLuna = Date(lnAnRaport, lnI, 1)
+				ldDataELuna = Gomonth(ldDataSLuna, 1) - 1
+				ldDataSCo = Max(loRecno.De_La, ldDataSLuna)
+				ldDataECo = Min(loRecno.Pana_La, ldDataELuna)
+				loRecno.NrZileLuc = ZileLucratoarePerioada(ldDataSCo, ldDataECo)
+				lcLuna = Padl(Alltrim(Str(lnI)), 2, "0")
+				Insert Into crsConcediiOdihnaAngajatiLuni (Id_Pozitie, Marca, De_La, Pana_La, Luna, NrZileLuc) Values ;
+					(loRecno.Id_Pozitie, loRecno.Marca, ldDataSCo, ldDataECo, lnI, loRecno.NrZileLuc)
+				lcColoana = "ZileCoEf_" + lcLuna
+				lcComanda = "Update crsRaport_Ini Set " + lcColoana + " = " + lcColoana + " + " + Alltrim(Str(loRecno.NrZileLuc)) + " Where Marca = " + Alltrim(Str(loRecno.Marca))
+				&lcComanda
+			Endfor
+		Endif
+		Select crsConcediiOdihnaAngajati
+	Endscan
+Endif
+If llSuccess
+	Select crsRaport_Ini
+	Update crsRaport_Ini Set ZileCo_Efectuate = ZileCoEf_01 + ZileCoEf_02 + ZileCoEf_03 + ZileCoEf_04 + ZileCoEf_05 + ZileCoEf_06 + ;
+		ZileCoEf_07 + ZileCoEf_08 + ZileCoEf_09 + ZileCoEf_10 + ZileCoEf_11 + ZileCoEf_12
+	Update crsRaport_Ini Set ZileCo_Ramase = ZileCo - ZileCo_Efectuate
+	Go Top
+Endif
+Use In Select("crsConcediiOdihnaAngajati")
+Use In Select("crsConcediiOdihnaAngajatiLuni")
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcFiltru, lcSubTitlu, ldDataRaport, lnNrCrt, loRecno, lnLungimeCodSectie, lcToateCompartimentele
+llSuccess = DoDefault()
+
+Store "" To lcSubTitlu, lcFiltru, lcConditie, ThisForm.cSubtitluRaport, ThisForm.cTitluRaport, ThisForm.cCompartimentGrup
+ldDataRaport = Thisform.txtDataRaport.Value
+ldDataRaport = Iif(Vartype(ldDataRaport) = "D", ldDataRaport, {})
+ldDataRaport = Iif(Empty(ldDataRaport), dDataInceput, ldDataRaport)
+ThisForm.dDataRaportare = ldDataRaport
+lnLungimeCodSectie = Get_Setare_Id(69)
+lnLungimeCodSectie = IIF(VARTYPE(lnLungimeCodSectie) = "N", lnLungimeCodSectie, -1)
+lnLungimeCodSectie = IIF(lnLungimeCodSectie < 0, 5, lnLungimeCodSectie)
+Use In Select("crsRaport")
+lcFiltru = "Where ((fp.Activ)"
+lcConditie = Alltrim(Thisform.txtLitere.Value)
+lcFiltru = lcFiltru + " And (Occurs(Left(Upper(Alltrim(fp.DenLocM)), 1), '" + lcConditie + "') > 0)"
+Do Case
+	Case Thisform.optSectii.Value = 2
+		lcConditie = Alltrim(Transform(Nvl(Thisform.cboSectie.Value, "")))
+		lcFiltru = lcFiltru + " And (fp.DenLocM == '" + lcConditie + "')"
+	Case Thisform.optSectii.Value = 3
+		lcConditie = Alltrim(Transform(Nvl(Thisform.cboGrupaSectii.Value, 0)))
+		lcFiltru = lcFiltru + " And (sc.Id In (Select SectieId From Grupe_Sectii_Config Where GrupaId = " + lcConditie + " And lAcces))"
+		ThisForm.cCompartimentGrup = "TOATE SECTIILE - " + Alltrim(Transform(Nvl(Thisform.cboGrupaSectii.DisplayValue, "")))
+Endcase
+lcFiltru = lcFiltru + ")"
+If llSuccess
+	Use In Select("crsZileCoSporuriAngajati")
+	Select sa.Marca, Sum(Nvl(sp.Zile_Conc, 00000)) As Zile_Conc ;
+		From SpAng sa ;
+			Left Join Sporuri sp On sa.Id = sp.Id ;
+		Where Between(Left(Dtos(ldDataRaport), 6), Left(Dtos(sa.De_La_Data), 6), Left(Dtos(sa.Pana_La_Da), 6)) ;
+		Group By sa.Marca ;
+		Into Cursor crsZileCoSporuriAngajati
+	If Not Used("crsZileCoSporuriAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaport_Ini")
+	Select 00000 As Nr_Crt, Left(Alltrim(fp.DenLocM) + Space(200), 200) As Compartiment, Space(15) As CompartimentCod, Space(200) As Compartimentdenumire, ;
+			fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, ;
+			00000 As ZileCO, 00000 As ZileCo_Norm, 00000 As ZileCo_Supl, 00000 As ZileCo_SuplH, ;
+			00000 As ZileCo_SuplSp, 00000 As ZileCo_SuplSc, 00000 As ZileCo_Fid, ;
+			00000 As ZileCo_Efectuate, 00000 As ZileCo_Ramase, ;
+			00 As ZileCoEf_01, 00 As ZileCoEf_02, 00 As ZileCoEf_03, 00 As ZileCoEf_04, 00 As ZileCoEf_05, 00 As ZileCoEf_06, ;
+			00 As ZileCoEf_07, 00 As ZileCoEf_08, 00 As ZileCoEf_09, 00 As ZileCoEf_10, 00 As ZileCoEf_11, 00 As ZileCoEf_12, ;
+			Iif(Empty(fp.DatAngUnit), fp.DataContractM, fp.DatAngUnit) As DatAngUnit, fp.Ordine, fp.Vech_Ani, 000 As VechAniLocMunca, ;
+			Sum(Nvl(vech.Zile_Conc, 00)) As ZileCo_Vech, Sum(Nvl(hg.Zile_Conc, 00)) As ZileCo_Hand, ;
+			Sum(Nvl(sp.Zile_Conc, 00)) As ZileCo_Spor, Sum(Nvl(sc.Zile_Conc, 00)) As ZileCo_Sectie ;
+		From FisPers fp ;
+			Left Join Struct sc On fp.DenLocM == sc.Text ;
+			Left Join Handicap_Grade hg On fp.HandicapId = hg.iId ;
+			Left Join crsZileCoSporuriAngajati sp On fp.Marca = sp.Marca ;
+			Left Join Planificare_Co_ZileCoVechime vech On Between(fp.Vech_Ani, vech.De_La, vech.Pana_La) ;
+		&lcFiltru ;
+		Group By fp.Marca, fp.Nume, fp.Prenume, fp.DenLocM, fp.DatAngUnit, fp.DataContractM, fp.Ordine, fp.Vech_Ani ;
+		Order By fp.DenLocM, fp.Ordine, fp.Nume, fp.Prenume, fp.Marca ;
+		Into Cursor crsRaport_Ini Readwrite
+	If Not Used("crsRaport_Ini")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lnNrCrt = 0
+	lcSectie = ""
+	Select crsRaport_Ini
+	Update crsRaport_Ini Set CompartimentCod = Left(Compartiment, lnLungimeCodSectie)
+	Update crsRaport_Ini Set CompartimentDenumire = Right(Alltrim(Compartiment), Max(Len(Alltrim(Compartiment)) - lnLungimeCodSectie - 1, 0))
+	Update crsRaport_Ini Set Compartiment = Alltrim(CompartimentDenumire) + " (" + Alltrim(CompartimentCod) + ")"
+	Go Top
+	Scan
+		Scatter Name loRecno
+		If Not Alltrim(loRecno.Compartiment) == lcSectie
+			lcSectie = Alltrim(loRecno.Compartiment)
+			lnNrCrt = 0
+		Endif
+		lnNrCrt = lnNrCrt + 1
+		loRecno.Nr_Crt = lnNrCrt
+		loRecno.VechAniLocMunca = AniIntreDate(loRecno.DatAngUnit, ldDataRaport)
+		lnTrepteVechimeLocMunca = Int(loRecno.VechAniLocMunca / 5)
+		loRecno.ZileCo_Norm = loRecno.ZileCo_Vech
+		loRecno.ZileCo_SuplH = loRecno.ZileCo_Hand
+		loRecno.ZileCo_SuplSp = loRecno.ZileCo_Spor
+		loRecno.ZileCo_SuplSc = loRecno.ZileCo_Sectie
+		loRecno.ZileCo_Supl = loRecno.ZileCo_SuplH + loRecno.ZileCo_SuplSp + loRecno.ZileCo_SuplSc
+		loRecno.ZileCo_Fid = lnTrepteVechimeLocMunca
+		loRecno.ZileCo = loRecno.ZileCo_Norm + loRecno.ZileCo_Supl + loRecno.ZileCo_Fid
+		Select crsRaport_Ini
+		Gather Fields Nr_Crt, VechAniLocMunca, ZileCo, ZileCo_Norm, ZileCo_Supl, ZileCo_SuplH, ZileCo_SuplSp, ZileCo_SuplSc, ZileCo_Fid Name loRecno
+		Gather Fields ZileCoEf_01, ZileCoEf_02, ZileCoEf_03, ZileCoEf_04, ZileCoEf_05, ZileCoEf_06, ZileCoEf_07, ZileCoEf_08, ZileCoEf_09, ZileCoEf_10, ZileCoEf_11, ZileCoEf_12 Name loRecno
+	Endscan
+Endif
+If llSuccess
+	Thisform.SetConcediiOdihnaAngajati()
+Endif
+If llSuccess
+	Use In Select("crsRaport")
+	Select Nr_Crt, Compartiment, CompartimentCod, CompartimentDenumire, ;
+			Marca, NumePrenume, ZileCo, ZileCo_Norm, ZileCo_Supl, ZileCo_SuplH, ZileCo_SuplSp, ZileCo_SuplSc, ZileCo_Fid, ;
+			ZileCo_Efectuate, ZileCo_Ramase, ZileCoEf_01, ZileCoEf_02, ZileCoEf_03, ZileCoEf_04, ZileCoEf_05, ZileCoEf_06, ;
+			ZileCoEf_07, ZileCoEf_08, ZileCoEf_09, ZileCoEf_10, ZileCoEf_11, ZileCoEf_12, ;
+			Compartiment As Compartiment_Grupare, CompartimentCod As CompartimentCod_Grupare, CompartimentDenumire As CompartimentDenumire_Grupare ;
+		From crsRaport_Ini ;
+		Into Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lcToateCompartimentele = Iif(Empty(Thisform.cCompartimentGrup), "Toate compartimentele", Thisform.cCompartimentGrup)
+	Select crsRaport
+	If Thisform.optFormatGrupareDate.Value = 1	&&	Format excel - lista simpla
+		Update crsRaport Set Compartiment_Grupare = lcToateCompartimentele, CompartimentCod_Grupare = "_", ;
+			CompartimentDenumire_Grupare = lcToateCompartimentele, Nr_Crt = Recno()
+		Go Top
+	Endif
+	Thisform.cTitluRaport = "GRAFIC PENTRU PROGRAMAREA CONCEDIILOR DE ODIHNA" + Chr(13) + "PENTRU ANUL " + Alltrim(Str(Year(ldDataRaport)))
+	Thisform.cSubtitluRaport = lcSubTitlu
+Endif
+Use In Select("crsZileCoSporuriAngajati")
+Use In Select("crsRaport_Ini")
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lcSir, lnPaginaNouaSectie
+llSuccess = DoDefault()
+
+lnPaginaNouaSectie = Get_Setare_Id(131)
+If Vartype(lnPaginaNouaSectie) = "N" And Inlist(lnPaginaNouaSectie, 1, 2)
+	Thisform.optFormatGrupareDate.Value = lnPaginaNouaSectie
+Endif
+If llSuccess
+	ThisForm.cboSectie.RowSource = "Alltrim(crsSectii_Raport.Denumire),Denumire"
+	ThisForm.cboGrupaSectii.RowSource = "Alltrim(crsGrupeSectii_Raport.Denumire),iId"
+
+	ThisForm.txtDataRaport.Value = dDataInceput
+	lcSir = ""
+	For i = 65 To 90
+		lcSir = lcSir + Chr(i)
+	Endfor
+	Thisform.txtLitere.Value = lcSir
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsSectii_Raport")
+	Select tb.Id As iId, tb.Text As Denumire From Struct tb Order By tb.Text, tb.Id Into Cursor crsSectii_Raport
+	If Not Used("crsSectii_Raport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsGrupeSectii_Raport")
+	Select tb.iId, tb.Denumire From Grupe_Sectii tb Order By tb.Denumire, tb.iId Into Cursor crsGrupeSectii_Raport
+	If Not Used("crsGrupeSectii_Raport")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsSectii_Raport")
+Use In Select("crsGrupeSectii_Raport")
+Use In Select("Setari")
+Use In Select("Zile")
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_RAPORT.btnListare  [buton]
+  props: Caption = "   Listare" | Name = "btnListare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsRaport")
+llSuccess = llSuccess And Thisform.GetData()
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	oApp.Raport.TitluRaport = Thisform.cTitluRaport
+	oApp.Raport.SubTitluRaport = Thisform.cSubtitluRaport
+	Select crsRaport
+	Report Form PlanificareConcediiOdihna To Printer Prompt Preview
+Endif
+*Use In Select("crsRaport")
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_RAPORT.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== PLANIFICARECONCEDII_RAPORT.cboSectie  [combo]
+  props: RowSourceType = 6 | Name = "cboSectie"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== PLANIFICARECONCEDII_RAPORT.optSectii  [butoaneradio]
+  props: Value = 1 | Name = "optSectii"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.cboSectie.Enabled = .F.
+Thisform.cboGrupaSectii.Enabled = .F.
+If llSuccess
+	Do Case
+		Case This.Value = 2
+			Thisform.cboSectie.Enabled = .T.
+			Thisform.cboSectie.SetFocus()
+		Case This.Value = 3
+			Thisform.cboGrupaSectii.Enabled = .T.
+			Thisform.cboGrupaSectii.SetFocus()
+	Endcase
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_RAPORT.txtLitere  [text]
+  props: Name = "txtLitere"
+
+=== PLANIFICARECONCEDII_RAPORT.cmdLitere  [buton]
+  props: Caption = "Toate" | Name = "cmdLitere"
+PROCEDURE Click
+Local llSuccess, lcSir
+llSuccess = DoDefault()
+
+If llSuccess
+	lcSir = ""
+	For i = 65 To 90
+		lcSir = lcSir + Chr(i)
+	Endfor
+	Thisform.txtLitere.Value = lcSir
+	Thisform.txtLitere.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_RAPORT.Eticheta1  [eticheta]
+  props: Caption = "Filele" | Name = "Eticheta1"
+
+=== PLANIFICARECONCEDII_RAPORT.chkGenerareZileCO  [bife]
+  props: Caption = "Generez si afisez zilele de concediu odihna" | Value = 1 | Name = "chkGenerareZileCO"
+PROCEDURE Click
+ThisForm.cboSectie.Enabled = This.Value
+ThisForm.cboSectie.Refresh()
+ENDPROC
+
+=== PLANIFICARECONCEDII_RAPORT.cboGrupaSectii  [combo]
+  props: RowSourceType = 6 | Name = "cboGrupaSectii"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== PLANIFICARECONCEDII_RAPORT.txtDataRaport  [text]
+  props: Name = "txtDataRaport"
+
+=== PLANIFICARECONCEDII_RAPORT.Eticheta2  [eticheta]
+  props: Caption = "Situatie la data" | Name = "Eticheta2"
+
+=== PLANIFICARECONCEDII_RAPORT.Buton1  [buton]
+  props: Caption = "    Excel" | Name = "Buton1"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsRaport")
+llSuccess = llSuccess And Thisform.GetData()
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+llSuccess = llSuccess and ThisForm.ExportExcel()
+*Use In Select("crsRaport")
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_RAPORT.optFormatGrupareDate  [butoaneradio]
+  props: Value = 1 | Name = "optFormatGrupareDate"

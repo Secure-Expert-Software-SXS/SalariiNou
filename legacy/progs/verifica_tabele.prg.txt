@@ -1,0 +1,103 @@
+Procedure Verifica_Tabele
+	Local llSuccess, lcMesajErr, llSucceed, lValoare
+
+	Store .T. To llSuccess, llSucceed
+	Store "" To lcMesajErr, lcCaleData
+	lcCaleData = Addbs(Fullpath(Curdir())) + "Data\Model\"
+
+	*********************************************************************************************
+	***		07.04.2021
+	***		ZileCalendaristiceLucrate
+	*********************************************************************************************
+	If llSuccess
+		If Not File(lcCaleData + "ZileCalendaristiceLucrate.dbf")
+			Try
+				Create Table (lcCaleData + "ZileCalendaristiceLucrate.dbf") (iId I(4) Autoinc, Luna C(15), Marca I(4), ;
+					Norma N(5, 2), DataIncep D(8), DataTermin D(8), ZileLuna I(4), ZileLucrat I(4), ZileNeAng I(4), ZileSusp I(4))
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "Eroare la crearea fisierului <ZileCalendaristiceLucrate.dbf> necesar pentru rularea programului !!!" + ;
+					Chr(13) + Chr(13) + GetEroare("Mesaj")
+			Endtry
+			If Used("ZileCalendaristiceLucrate")
+				Select ZileCalendaristiceLucrate
+				Index On iId Tag iId Additive
+				Index On Marca Tag Marca Additive
+			Endif
+			Use In Select("ZileCalendaristiceLucrate")
+		Endif
+	Endif
+	*********************************************************************************************
+	***		17.02.2023
+	***		FisaAngajat
+	*********************************************************************************************
+	If llSuccess
+		If Not File(lcCaleData + "FisaAngajat.dbf")
+			Try
+				Create Table (lcCaleData + "FisaAngajat.dbf") (iId I(4) Autoinc, Marca I(4), UniqueId C(75), Valoare N(15, 3), ValoareC C(200))
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "Eroare la crearea fisierului <FisaAngajat.dbf> necesar pentru rularea programului !!!" + ;
+					Chr(13) + Chr(13) + GetEroare("Mesaj")
+			Endtry
+			If Used("FisaAngajat")
+				Select FisaAngajat
+				Index On iId Tag iId Additive
+				Index On Marca Tag Marca Additive
+				Index On UniqueId Tag UniqueId Additive
+				Index On Padl(Alltrim(Str(Marca)), 15, "0") + Alltrim(UniqueId) Tag MarcaUId Additive
+			Endif
+			Use In Select("FisaAngajat")
+		Endif
+	Endif
+	*********************************************************************************************
+	***		05.08.2025
+	***		Plafonari
+	*********************************************************************************************
+	If llSuccess
+		If Not File(lcCaleData + "Plafonari.dbf")
+			Try
+				Create Table (lcCaleData + "Plafonari.dbf") (iId I(4) Autoinc, TipUId C(75), UniqueId C(75), Denumire C(200), DataStart D(8), DataEnd D(8), SumaBruta N(13, 2))
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "Eroare la crearea fisierului <Plafonari.dbf> necesar pentru rularea programului !!!" + ;
+					Chr(13) + Chr(13) + GetEroare("Mesaj")
+			Endtry
+			If Used("Plafonari")
+				Select Plafonari
+				Index On iId Tag iId Additive
+				Insert Into Plafonari (TipUId, UniqueId, Denumire, DataStart, DataEnd, SumaBruta) Values ("Sporuri", "PlafonareSpCondBrut300", "Plafonare spor conditii periculoase sau vatamatoare la valoare bruta de maxim de 300 lei", Date(2025, 7, 1), Date(2026, 12, 31), 300)
+				Go Top
+			Endif
+			Use In Select("Plafonari")
+		Endif
+	Endif
+	*********************************************************************************************
+	***		05.08.2025
+	***		Plafonari_Cataloage
+	*********************************************************************************************
+	If llSuccess
+		If Not File(lcCaleData + "Plafonari_Cataloage.dbf")
+			Try
+				Create Table (lcCaleData + "Plafonari_Cataloage.dbf") (iId I(4) Autoinc, PlafonId I(4), CatalogId I(4))
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "Eroare la crearea fisierului <Plafonari_Cataloage.dbf> necesar pentru rularea programului !!!" + ;
+					Chr(13) + Chr(13) + GetEroare("Mesaj")
+			Endtry
+			If Used("Plafonari_Cataloage")
+				Select Plafonari_Cataloage
+				Index On iId Tag iId Additive
+				Index On PlafonId Tag PlafonId Additive
+				Index On CatalogId Tag CatalogId Additive
+				Go Top
+			Endif
+			Use In Select("Plafonari_Cataloage")
+		Endif
+	Endif
+
+	If Not llSuccess And Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+
+	Return llSuccess

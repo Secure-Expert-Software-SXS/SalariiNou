@@ -1,0 +1,390 @@
+### forms/fp_sal2009.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmFp_Sal2009  [forma]
+  props: Caption = "Salarii angajat - decembrie 2009" | Name = "frmFp_Sal2009"
+PROCEDURE verificari
+DoDefault()
+Local lcMesajEroare, llSuccess
+
+lcMesajEroare = ""
+llSuccess = .T.
+If Thisform.oParametru.SalTar09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.IndCond09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.SalMerit09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.SalBaza09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.SpVec09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.SpPrev09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.SpDoc09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.PrimaStab09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.SporCFP09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.SpSalMin15 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.IndexSal15 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.ValClsSp09 < 0
+	llSuccess = .F.
+Endif
+If Thisform.oParametru.ValOg20_09 < 0
+	llSuccess = .F.
+Endif
+
+If Not llSuccess
+	lcMesajEroare = "Sumele introduse nu pot fi negative."
+Endif
+
+Return lcMesajEroare
+ENDPROC
+PROCEDURE calcul_salbaza
+ThisForm.oParametru.SalBaza09 = ThisForm.oParametru.SalTar09 + ThisForm.oParametru.IndCond09 + ThisForm.oParametru.SalMerit09
+ThisForm.txtSalBaza09.Refresh()
+ENDPROC
+PROCEDURE calcul_total
+ThisForm.oParametru.Total09 = ThisForm.oParametru.SalBaza09 + ThisForm.oParametru.SpVec09 + ;
+	ThisForm.oParametru.SpPrev09 + ThisForm.oParametru.SpDoc09 + ;
+	ThisForm.oParametru.PrimaStab09 + ThisForm.oParametru.SporCFP09 + ThisForm.oParametru.ValClsSp09 + ;
+	ThisForm.oParametru.SpAltDif09 + ThisForm.oParametru.SpVecDif09 + ;
+	ThisForm.oParametru.SpSalMin15 + ThisForm.oParametru.IndexSal15 + ThisForm.oParametru.ValOg20_09
+ThisForm.txtTotal09.Refresh()
+ENDPROC
+PROCEDURE formataregrid
+ThisForm.grdTabel.RecordSource = "crsProcente"
+
+ThisForm.grdTabel.Column1.ControlSource = "IndCondP"
+ThisForm.grdTabel.Column2.ControlSource = "SalMeritP"
+ThisForm.grdTabel.Column3.ControlSource = "SpVecP"
+ThisForm.grdTabel.Column4.ControlSource = "SpPrevP"
+ThisForm.grdTabel.Column5.ControlSource = "SpDocP"
+ThisForm.grdTabel.Column6.ControlSource = "SpCompP"
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsProcente")
+RETURN ThisForm.oParametru
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPersoana
+ThisForm.grdTabel.RecordSource = ""
+
+DODEFAULT(poPersoana)
+ThisForm.oParametru = poPersoana
+ThisForm.oParametru.lSalvat = .f.
+ThisForm.LineTotal.Left = 0
+ThisForm.LineTotal.Width = ThisForm.Width
+CREATE CURSOR crsProcente (IndCondP N(3), SalmeritP N(3), SpVecP N(3), ;
+	SpPrevP N(3), SpDocP N(3), SpCompP N(3))
+SELECT crsProcente
+APPEND BLANK 
+IF ThisForm.oParametru.SalTar09 # 0
+	REPLACE IndCondP WITH ROUND(ThisForm.oParametru.IndCond09 * 100 / ThisForm.oParametru.SalTar09, 0)
+	REPLACE SalMeritP WITH ROUND(ThisForm.oParametru.SalMerit09 * 100 / (ThisForm.oParametru.Saltar09 + ThisForm.oParametru.IndCond09), 0)
+	REPLACE SpVecP WITH ROUND(ThisForm.oParametru.SpVec09 * 100 / ThisForm.oParametru.SalBaza09, 0)
+	REPLACE SpPrevP WITH ROUND(ThisForm.oParametru.SpPrev09 * 100 / ThisForm.oParametru.SalBaza09, 0)
+	REPLACE SpDocP WITH ROUND(ThisForm.oParametru.SpDoc09 * 100 / ThisForm.oParametru.SalBaza09, 0)
+	REPLACE SpCompP WITH ROUND(ThisForm.oParametru.SporCFP09 * 100 / ThisForm.oParametru.SalBaza09, 0)
+ELSE 
+	REPLACE IndCondP WITH 0
+	REPLACE SalMeritP WITH 0
+	REPLACE SpVecP WITH 0
+	REPLACE SpPrevP WITH 0
+	REPLACE SpDocP WITH 0
+	REPLACE SpCompP WITH 0
+ENDIF 
+ThisForm.FormatareGrid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmFp_Sal2009.cmdSave  [buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+DODEFAULT()
+lcMesaj = ThisForm.Verificari()
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = "Sunt erori la salvarea datelor." + CHR(13) + lcMesaj + CHR(13) + CHR(13) + "Nu pot face salvarea datelor !!!"
+	MESSAGEBOX(lcMEsaj, 16, "")
+ELSE 
+	ThisForm.oParametru.lSalvat = .t.
+	ThisForm.cmdExit.Click 
+ENDIF 
+ENDPROC
+
+=== frmFp_Sal2009.cmdExit  [buton]
+  props: Caption = "Anulare" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmFp_Sal2009.txtSalTar09  [text]
+  props: ControlSource = "ThisForm.oParametru.SalTar09" | InputMask = "9,999,999,999" | Name = "txtSalTar09"
+PROCEDURE Valid
+ThisForm.Calcul_SalBaza()
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.txtAngajat  [text]
+  props: ControlSource = "ThisForm.oParametru.NumeAngajat" | Name = "txtAngajat"
+
+=== frmFp_Sal2009.Eticheta1  [eticheta]
+  props: Caption = "Angajat" | Name = "Eticheta1"
+
+=== frmFp_Sal2009.Eticheta11  [eticheta]
+  props: Caption = "Sal. tarifar" | Name = "Eticheta11"
+
+=== frmFp_Sal2009.Eticheta12  [eticheta]
+  props: Caption = "Ind. conducere" | Name = "Eticheta12"
+
+=== frmFp_Sal2009.Eticheta13  [eticheta]
+  props: Caption = "Sal. merit" | Name = "Eticheta13"
+
+=== frmFp_Sal2009.Eticheta14  [eticheta]
+  props: Caption = "Sal. baza" | Name = "Eticheta14"
+
+=== frmFp_Sal2009.Eticheta15  [eticheta]
+  props: Caption = "Spor vechime" | Name = "Eticheta15"
+
+=== frmFp_Sal2009.Eticheta16  [eticheta]
+  props: Caption = "Spor preventie" | Name = "Eticheta16"
+
+=== frmFp_Sal2009.Eticheta17  [eticheta]
+  props: Caption = "Prima stabilitate" | Name = "Eticheta17"
+
+=== frmFp_Sal2009.txtIndCond09  [text]
+  props: ControlSource = "ThisForm.oParametru.IndCond09" | InputMask = "9,999,999,999" | Name = "txtIndCond09"
+PROCEDURE Valid
+ThisForm.Calcul_SalBaza()
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.txtSalMerit09  [text]
+  props: ControlSource = "ThisForm.oParametru.SalMerit09" | InputMask = "9,999,999,999" | Name = "txtSalMerit09"
+PROCEDURE Valid
+ThisForm.Calcul_SalBaza()
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.txtSalBaza09  [text]
+  props: ControlSource = "ThisForm.oParametru.SalBaza09" | InputMask = "9,999,999,999" | Name = "txtSalBaza09"
+
+=== frmFp_Sal2009.txtSpVec09  [text]
+  props: ControlSource = "ThisForm.oParametru.SpVec09" | InputMask = "9,999,999,999" | Name = "txtSpVec09"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.txtSpPrev09  [text]
+  props: ControlSource = "ThisForm.oParametru.SpPrev09" | InputMask = "9,999,999,999" | Name = "txtSpPrev09"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.txtPrimaStab09  [text]
+  props: ControlSource = "ThisForm.oParametru.PrimaStab09" | InputMask = "9,999,999,999" | Name = "txtPrimaStab09"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.Eticheta2  [eticheta]
+  props: Caption = "Spor doctorat" | Name = "Eticheta2"
+
+=== frmFp_Sal2009.txtSpDoc09  [text]
+  props: ControlSource = "ThisForm.oParametru.SpDoc09" | InputMask = "9,999,999,999" | Name = "txtSpDoc09"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.Eticheta3  [eticheta]
+  props: Caption = "Spor complexitate" | Name = "Eticheta3"
+
+=== frmFp_Sal2009.txtSporCFP09  [text]
+  props: ControlSource = "ThisForm.oParametru.SporCFP09" | InputMask = "9,999,999,999" | Name = "txtSporCFP09"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.Eticheta4  [eticheta]
+  props: Caption = "Total" | Name = "Eticheta4"
+
+=== frmFp_Sal2009.txtTotal09  [text]
+  props: ControlSource = "ThisForm.oParametru.Total09" | InputMask = "9,999,999,999" | Name = "txtTotal09"
+
+=== frmFp_Sal2009.grdTabel  [tabel]
+  props: ColumnCount = 6 | Name = "grdTabel"
+
+=== frmFp_Sal2009.grdTabel.Column1.Header1  [header]
+  props: Caption = "Ind. Cond." | Name = "Header1"
+
+=== frmFp_Sal2009.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFp_Sal2009.grdTabel.Column2.Header1  [header]
+  props: Caption = "Sal merit" | Name = "Header1"
+
+=== frmFp_Sal2009.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFp_Sal2009.grdTabel.Column3.Header1  [header]
+  props: Caption = "Sp. vechime" | Name = "Header1"
+
+=== frmFp_Sal2009.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFp_Sal2009.grdTabel.Column4.Header1  [header]
+  props: Caption = "Sp. preventie" | Name = "Header1"
+
+=== frmFp_Sal2009.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFp_Sal2009.grdTabel.Column5.Header1  [header]
+  props: Caption = "Sp. doctorat" | Name = "Header1"
+
+=== frmFp_Sal2009.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFp_Sal2009.grdTabel.Column6.Header1  [header]
+  props: Caption = "Sp. complex" | Name = "Header1"
+
+=== frmFp_Sal2009.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmFp_Sal2009.cmdcalculValori  [buton]
+  props: Caption = "Calcul valori" | Name = "cmdcalculValori"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.oParametru.IndCond09 = ROUND(ThisForm.oParametru.SalTar09 * crsProcente.IndCondP / 100, 0)
+ThisForm.oParametru.SalMerit09 = ROUND((ThisForm.oParametru.SalTar09 + ThisForm.oParametru.IndCond09) * crsProcente.SalMeritP / 100, 0)
+ThisForm.Calcul_SalBaza()
+ThisForm.oParametru.SpVec09 = ROUND(ThisForm.oParametru.SalBaza09 * crsProcente.SpvecP / 100, 0)
+ThisForm.oParametru.SpPrev09 = ROUND(ThisForm.oParametru.SalBaza09 * crsProcente.SpPrevP / 100, 0)
+ThisForm.oParametru.SpDoc09 = ROUND(ThisForm.oParametru.SalBaza09 * crsProcente.SpDocP / 100, 0)
+ThisForm.oParametru.SporCFP09 = ROUND(ThisForm.oParametru.SalBaza09 * crsProcente.SpCompP / 100, 0)
+ThisForm.Calcul_Total()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmFp_Sal2009.Eticheta5  [eticheta]
+  props: Caption = "Diferenta spor vechime" | Name = "Eticheta5"
+
+=== frmFp_Sal2009.txtspVecDif09  [text]
+  props: ControlSource = "ThisForm.oParametru.SpVecDif09" | InputMask = "9,999,999,999" | Name = "txtspVecDif09"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.cmdSpVecPlus  [buton]
+  props: Caption = "Creste sporul de vechime" | Name = "cmdSpVecPlus"
+PROCEDURE Click
+Local lnSpVecPV, lnSpVecPN, lnClaseV, lnClaseN, lnClaseDif
+DoDefault()
+
+Store 0 To lnSpVecPV, lnSpVecPN, lnClaseV, lnClaseN, lnClaseDif
+If Not Used("SporVec")
+	Use SporVec In 0 Shared
+Endif
+Select * From SporVec Order By De_La Into Cursor crsSpVec
+Select crsSpVec
+lnSpVecP = Nvl(crsProcente.SpVecP, 0)
+Select crsSpVec
+Go Top
+Locate For Proc2009 = lnSpVecP
+If Found()
+	lnClaseV = crsSpVec.ClaseSupl
+	If Recno() < Reccount()
+		Skip
+		lnSpVecPN = crsSpVec.Proc2009
+		lnClaseN = crsSpVec.ClaseSupl
+		lnClaseDif = Max(0, lnClaseN - lnClaseV)
+	Endif
+Endif
+If lnClaseDif > 0
+	lnTotal = Thisform.oParametru.SalBazaZl + Round(Thisform.oParametru.SalBazaZl * 2.5 / 100 * lnClaseDif, 0)
+	Thisform.oParametru.SpvecDif09 = 0
+	Select crsProcente
+	Replace SpVecP With lnSpVecPN
+	Go Record Recno()
+	Thisform.cmdCalculValori.Click()
+	Thisform.oParametru.SpvecDif09 = lnTotal - Thisform.oParametru.Total09
+	Thisform.oParametru.Total09 = lnTotal
+	Thisform.Refresh()
+Endif
+ENDPROC
+
+=== frmFp_Sal2009.Eticheta6  [eticheta]
+  props: Caption = "Alte diferente" | Name = "Eticheta6"
+
+=== frmFp_Sal2009.txtSpAltDif09  [text]
+  props: ControlSource = "ThisForm.oParametru.SpAltDif09" | InputMask = "9,999,999,999" | Name = "txtSpAltDif09"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.Eticheta7  [eticheta]
+  props: Caption = "Plus sal. 2014 - Sal. minim" | Name = "Eticheta7"
+
+=== frmFp_Sal2009.txtSpSalMin15  [text]
+  props: ControlSource = "ThisForm.oParametru.SpSalMin15" | InputMask = "9,999,999,999" | Name = "txtSpSalMin15"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.Eticheta8  [eticheta]
+  props: Caption = "Plus sal. 2014" | Name = "Eticheta8"
+
+=== frmFp_Sal2009.txtIndexSal15  [text]
+  props: ControlSource = "ThisForm.oParametru.IndexSal15" | InputMask = "9,999,999,999" | Name = "txtIndexSal15"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.Eticheta9  [eticheta]
+  props: Caption = "Sal incadrare 2014" | Name = "Eticheta9"
+
+=== frmFp_Sal2009.txtSalIncad14  [text]
+  props: ControlSource = "ThisForm.oParametru.SalIncad14" | InputMask = "9,999,999,999" | Name = "txtSalIncad14"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.LineTotal  [line]
+  props: Name = "LineTotal"
+
+=== frmFp_Sal2009.Eticheta10  [eticheta]
+  props: Caption = "Val. clase suplim" | Name = "Eticheta10"
+
+=== frmFp_Sal2009.txtValClsSp09  [text]
+  props: ControlSource = "ThisForm.oParametru.ValClsSp09" | InputMask = "9,999,999,999" | Name = "txtValClsSp09"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC
+
+=== frmFp_Sal2009.Eticheta18  [eticheta]
+  props: Caption = "Plus sal. OUG 20/2016" | Name = "Eticheta18"
+
+=== frmFp_Sal2009.txtValOg20_09  [text]
+  props: ControlSource = "ThisForm.oParametru.ValOg20_09" | InputMask = "9,999,999,999" | Name = "txtValOg20_09"
+PROCEDURE Valid
+ThisForm.Calcul_Total()
+ENDPROC

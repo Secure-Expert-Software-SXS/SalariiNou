@@ -1,0 +1,141 @@
+Procedure GetSalariiAngajatiIstoric
+	Parameters parAnDate, parLunaDate, parSumeAngajat, parAliasRezultat, parAfisejMesajEroare
+	Local llSuccess, lcMesajErr, llDeschisBazaDate, lcCaleIstoric, lcLunaIstoric, lcCaleDateIstoric, lcListaFields, llDeschisSetari, lnSumeIstoric, laSumeIstoric, laFields
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcCaleIstoric, lcLunaIstoric, lcCaleDateIstoric, lcListaFields
+	Store .F. To llDeschisBazaDate
+	Store .T. To llDeschisSetari
+
+*!*		parAnDate = 2022
+*!*		parLunaDate = 1
+*!*		parSumeAngajat = "SalBazaZl SalbazaZl, SalBaza SalBaza, VenitBrut1 Brut1, Test1 Test1, Test3"
+*!*		parAliasRezultat = "crsFisPersIst"
+*!*		parAfisejMesajEroare = 1
+	Dimension laSumeIstoric[1]
+
+	parAnDate = Iif(Vartype(parAnDate) = "N", parAnDate, 0)
+	parLunaDate = Iif(Vartype(parLunaDate) = "N" And Between(parLunaDate, 1, 12), parLunaDate, 0)
+	parSumeAngajat = Iif(Vartype(parSumeAngajat) = "C", Alltrim(parSumeAngajat), "")
+	parAliasRezultat = Iif(Vartype(parAliasRezultat) = "C", Alltrim(parAliasRezultat), "")
+	parAliasRezultat = Iif(Empty(parAliasRezultat), "crsFisPersIst", parAliasRezultat)
+	parAfisejMesajEroare = Iif(Vartype(parAfisejMesajEroare) = "N" And Inlist(parAfisejMesajEroare, 0, 1), parAfisejMesajEroare, 1)
+	lcListaFields = parSumeAngajat
+	
+	lnSumeIstoric = Alines(laSumeIstoric, parSumeAngajat, 1, ",")
+	Dimension laFields[lnSumeIstoric, 2]
+	lcListaFields = ""
+	For lnI = 1 To lnSumeIstoric
+		lnSpatiu = 0
+		lcFieldAndName = laSumeIstoric[lnI]
+		lnSpatiu = At(" ", lcFieldAndName)
+		If lnSpatiu > 0
+			lcField = Alltrim(Left(lcFieldAndName, lnSpatiu))
+			lcName = Alltrim(Right(lcFieldAndName, Len(lcFieldAndName) - lnSpatiu))
+		Else
+			lcField = lcFieldAndName
+			lcName = ""
+		Endif
+		laFields[lnI, 1] = lcField
+		laFields[lnI, 2] = lcName
+	Endfor
+	If llSuccess And parAnDate <= 0
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (an istoric) !!!"
+	Endif
+	If llSuccess And parLunaDate <= 0
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (luna istoric) !!!"
+	Endif
+	If llSuccess And Not Used("Setari")
+		llDeschisSetari = .F.
+		Try
+			Use Setari In 0 Shared
+		Catch
+		Endtry
+	Endif
+	If llSuccess
+		lcCaleIstoric = Get_Setare_Id(138)
+		lcLunaIstoric = Padl(Alltrim(Str(parLunaDate)), 2, "0") + Padl(Alltrim(Str(parAnDate)), 4, "0")
+		lcCaleDateIstoric = Addbs(Addbs(Addbs(Alltrim(lcCaleIstoric)) + lcLunaIstoric) + "Data\Model")
+		If Not Directory(lcCaleDateIstoric)
+			llSuccess = .F.
+			lcMesajErr = "Directorul cu datele din istoric nu poate fi accesat !!!" + Chr(13) + lcCaleDateIstoric
+		Endif
+	Endif
+	If Not llDeschisSetari
+		Try
+			Use In Select("Setari")
+		Catch
+		Endtry
+	Endif
+	If llSuccess And Not File(lcCaleDateIstoric + "Luna.dbc")
+		llSuccess = .F.
+		lcMesajErr = "Baza de date a programului din istoric nu exista la calea specificata !!!" + Chr(13) + lcCaleDateIstoric
+	Endif
+	If llSuccess
+		Try
+			Set Database To
+			Open Database (lcCaleDateIstoric + "Luna.dbc") Shared
+			Set Database To Luna
+			llDeschisBazaDate = .T.
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea bazei de date istoric !!!" + Chr(13) + "Cale fisier: " + lcCaleDateIstoric + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If llSuccess
+		Try
+			Use FisPers In 0 Shared Alias FisPersIst
+			Use Grade In 0 Shared Alias GradeIst
+			Use Gradatii In 0 Shared Alias GradatiiIst
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu datele personale din baza de date istoric !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If llSuccess
+		lcListaFields = ""
+		For lnI = 1 TO lnSumeIstoric
+			lcField = laFields[lnI, 1]
+			lcAlias = laFields[lnI, 2]
+			Try
+				lValoare = Nvl(FisPersIst.&lcField, 0)
+			Catch
+				lcAlias = Iif(Empty(lcAlias), lcField, lcAlias)
+				lcField = "0000000000.00000"
+			Endtry
+			lcListaFields = lcListaFields + ", " + lcField + Iif(Not Empty(lcAlias), " As " + lcAlias, "")
+		Endfor
+		Use In Select(parAliasRezultat)
+		Select fpi.Marca, Alltrim(fpi.Nume) + " " + Alltrim(fpi.Prenume) As NumePrenume, fpi.Ordine, Alltrim(Str(fpi.Cnp, 13, 0)) As Cnp, fpi.DataContractM As DataAngajare, ;
+				GradatiiIst.nGradatie As Gradatie, GradeIst.nGrad As Grad, Iif(fpi.Sal_8_Ore, 1.0, 0.5) As Norma, fpi.DenLocM As Sectie, fpi.FuncAng As Functie ;
+				&lcListaFields ;
+			From FisPersIst fpi ;
+				Left Join GradatiiIst On fpi.GradatieId = GradatiiIst.iId ;
+				Left Join GradeIst On fpi.GradId = GradeIst.iId ;
+			Where (fpi.Activ) ;
+			Order By fpi.Ordine ;
+			Into Cursor (parAliasRezultat) Readwrite
+		If Not Used(parAliasRezultat)
+			llSuccess = .F.
+		Endif
+	Endif
+	Use In Select("FisPersIst")
+	Use In Select("GradeIst")
+	Use In Select("GradatiiIst")
+	If llDeschisBazaDate
+		Close Databases
+		Try
+			Set Database To Luna
+		Catch
+		Endtry
+	Endif
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+		If Not Empty(lcMesajErr) And parAfisejMesajEroare = 1
+			Messagebox(lcMesajErr, 48, _Screen.Caption + " - Eroare...")
+		Endif
+	Endif
+
+	Return llSuccess

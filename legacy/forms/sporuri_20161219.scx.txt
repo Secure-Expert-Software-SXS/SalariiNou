@@ -1,0 +1,160 @@
+### forms/sporuri_20161219.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.sp  [cursor]
+  props: Name = "sp"
+
+=== frmSporuri  [forma]
+  props: Caption = "Nomenclator sporuri" | Name = "frmSporuri"
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+
+=== frmSporuri.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmSporuri.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmSporuri.lblTitlu  [eticheta]
+  props: Caption = "Definire sporuri" | Name = "lblTitlu"
+
+=== frmSporuri.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== frmSporuri.txtNomenclatorSporuri  [eticheta]
+  props: Caption = "Nomeclator sporuri aplicate" | Name = "txtNomenclatorSporuri"
+
+=== frmSporuri.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+Thisform.release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+
+=== frmSporuri.Tabel  [tabel]
+  props: ColumnCount = 7 | RecordSource = "sp" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== frmSporuri.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmSporuri.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSporuri.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire spor" | Name = "Header1"
+
+=== frmSporuri.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSporuri.Tabel.Column3.Header1  [header]
+  props: Caption = "Mod calcul" | Name = "Header1"
+
+=== frmSporuri.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSporuri.Tabel.Column3.Combo1  [combo]
+  props: RowSourceType = 1 | RowSource = "Procent salar,Procent garzi,Suma fixa" | Name = "Combo1"
+
+=== frmSporuri.Tabel.Column4.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== frmSporuri.Tabel.Column4.Text1  [text]
+  props: InputMask = "999.99 %" | Name = "Text1"
+
+=== frmSporuri.Tabel.Column5.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== frmSporuri.Tabel.Column5.Text1  [text]
+  props: InputMask = "9,999,999 Lei" | Name = "Text1"
+
+=== frmSporuri.Tabel.Column6.Header1  [header]
+  props: Caption = "Tip" | Name = "Header1"
+
+=== frmSporuri.Tabel.Column6.Text1  [text]
+  props: ControlSource = "sp.tip" | Name = "Text1"
+
+=== frmSporuri.Tabel.Column7.Header1  [header]
+  props: Caption = "Abreviere" | Name = "Header1"
+
+=== frmSporuri.Tabel.Column7.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSporuri.btnNou  [buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+Select Max(id) as maxim from sp into cursor crmaxim
+Select sp
+Append Blank
+Repla id with crmaxim.maxim+1
+ThisForm.Tabel.SetFocus
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmSporuri.btnStergere  [buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+try_close("_xspa")
+
+Use spang In 0 Alias _xspa Again 
+Select _xspa  
+Count to a for id = sp.id 
+try_close("_xspa")
+Select sp
+If a > 0 
+	Wait WINDOW "Nu se poate sterge acest spot! Este asociat pe angajati!" NOWAIT 
+	Select sp 
+	Skip 
+Else 
+	Delete
+EndIf 
+ThisForm.Tabel.SetFocus
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC

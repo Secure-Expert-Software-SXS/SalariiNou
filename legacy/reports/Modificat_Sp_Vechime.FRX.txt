@@ -1,0 +1,39 @@
+### reports/Modificat_Sp_Vechime.FRX
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9
+COLOR=2 :: 
+[obj5]  :: "Lista angajati care au schimbat procentul sporului de vechime"
+[obj8]  :: NrCrt
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: Dtoc(Date()) + " / " + Left(Time(),5)
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Nrcrt"
+[obj5]  :: "Nume si Prenume (Marca)"
+[obj5]  :: "Sectie"
+[obj5]  :: "Functie"
+[obj5]  :: "Vechime"
+[obj8]  :: ALLTRIM(Nume) + " (" + ALLTRIM(STR(Marca)) + ")"
+[obj8]  :: DenLocM
+[obj8]  :: FuncAng
+[obj8]  :: ALLTRIM(STR(Vech_Ani)) + " ani"
+[obj5]  :: "CNP"
+[obj8]  :: CNP
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: Luna
+[obj5]  :: "In luna"
+[obj8]  :: pcSubTitlu
+[obj18] NrCrt :: 0
+[obj25] dataenvironment :: Top = 220
+Left = 1
+Width = 520
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

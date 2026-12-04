@@ -1,0 +1,221 @@
+### forms/grsporvec.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== frmSporvec  [forma]
+  props: Caption = "Grila spor vechime" | Name = "frmSporvec"
+PROCEDURE getdata
+DODEFAULT()
+
+ThisForm.grdTabel.RecordSource = ""
+SELECT sv.iId, sv.De_La, sv.Pana_La, sv.Procent, sv.Proc2009, sv.GradatieId, sv.GradId, ;
+		gradatie.Denumire As "Gradatie", grad.Denumire As "Grad", sv.ClaseSupl ;
+	FROM SporVec sv ;
+		LEFT JOIN Gradatii gradatie ON sv.GradatieId = gradatie.iId ;
+		LEFT JOIN Grade grad ON sv.GradId = grad.iId ;
+	ORDER BY De_la INTO CURSOR crsSporVechime
+ThisForm.FormatareGrid()
+ENDPROC
+PROCEDURE formataregrid
+ThisForm.grdTabel.RecordSource = "crsSporVechime"
+
+ThisForm.grdTabel.Column1.ControlSource = "De_La"
+ThisForm.grdTabel.Column2.ControlSource = "Pana_La"
+ThisForm.grdTabel.Column3.ControlSource = "Procent"
+ThisForm.grdTabel.Column4.ControlSource = "Proc2009"
+ThisForm.grdTabel.Column5.ControlSource = "Gradatie"
+ThisForm.grdTabel.Column6.ControlSource = "Grad"
+ThisForm.grdTabel.Column7.ControlSource = "ClaseSupl"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.GetData()
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsSporVechime")
+ENDPROC
+
+=== frmSporvec.grdTabel  [tabel]
+  props: ColumnCount = 7 | Name = "grdTabel"
+PROCEDURE DblClick
+ThisForm.cmdModificare.Click()
+ENDPROC
+
+=== frmSporvec.grdTabel.Column1.Header1  [header]
+  props: Caption = "De la" | Name = "Header1"
+
+=== frmSporvec.grdTabel.Column1.Text1  [text]
+  props: InputMask = "99" | Name = "Text1"
+
+=== frmSporvec.grdTabel.Column2.Header1  [header]
+  props: Caption = "Pana la" | Name = "Header1"
+
+=== frmSporvec.grdTabel.Column2.Text1  [text]
+  props: InputMask = "99" | Name = "Text1"
+
+=== frmSporvec.grdTabel.Column3.Header1  [header]
+  props: Caption = "Procent  " | Name = "Header1"
+
+=== frmSporvec.grdTabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSporvec.grdTabel.Column4.Header1  [header]
+  props: Caption = "Procent 2009  " | Name = "Header1"
+
+=== frmSporvec.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSporvec.grdTabel.Column5.Header1  [header]
+  props: Caption = "  Gradatie" | Name = "Header1"
+
+=== frmSporvec.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSporvec.grdTabel.Column6.Header1  [header]
+  props: Caption = "  Grad" | Name = "Header1"
+
+=== frmSporvec.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSporvec.grdTabel.Column7.Header1  [header]
+  props: Caption = "Clase suplimentare fata de baza" | Name = "Header1"
+
+=== frmSporvec.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSporvec.cmdAdaugare  [buton]
+  props: Name = "cmdAdaugare"
+PROCEDURE Click
+Local loRecord, lnMaxim, lcDelete
+DODEFAULT()
+
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "iId", 0)
+AddProperty(loRecord, "De_La", 0)
+AddProperty(loRecord, "Pana_La", 0)
+AddProperty(loRecord, "Procent", 0)
+AddProperty(loRecord, "Proc2009", 0)
+AddProperty(loRecord, "GradatieId", "0")
+AddProperty(loRecord, "GradId", "0")
+AddProperty(loRecord, "ClaseSupl", 0)
+AddProperty(loRecord, "Action", "New")
+AddProperty(loRecord, "lSalvat", .f.)
+
+DO FORM GrSporVec_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat
+	SELECT SporVec
+	lcDelete = SET("Deleted")
+	SET DELETED OFF 
+	CALCULATE MAX(iId) TO lnMaxim
+	SET DELETED &lcDelete
+	loRecord.iId = NVL(lnMaxim, 0) + 1
+	loRecord.GradatieId = ROUND(VAL(loRecord.GradatieId), 0)
+	loRecord.GradId = ROUND(VAL(loRecord.GradId), 0)
+	INSERT INTO SporVec (iId, De_La, Pana_La, Procent, Proc2009, GradatieId, GradId, ClaseSupl) VALUES ;
+		(loRecord.iId, loRecord.De_La, loRecord.Pana_La, loRecord.Procent, ;
+		loRecord.Proc2009, loRecord.GradatieId, loRecord.GradId, loRecord.ClaseSupl)
+	GO TOP 
+	ThisForm.GetData()
+	SELECT crsSporVechime
+	LOCATE FOR iId = loRecord.iId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+
+=== frmSporvec.cmdStergere  [buton]
+  props: Name = "cmdStergere"
+PROCEDURE Click
+LOCAL lnId, lnRecno
+DODEFAULT()
+
+SELECT crsSporVechime
+lnId = NVL(crsSporVechime.iId, 0)
+lnRecno = RECNO()
+IF lnId = 0
+	lcMesaj = "Nu aveti ce sterge."
+	MESSAGEBOX(lcMesaj, 48)
+ELSE 
+	lcMesaj = "Sigur doriti stergerea sporului de vechime selectat ?"
+	IF MESSAGEBOX(lcMesaj, 4+32+256) = 6
+		DELETE FROM SporVec WHERE iId = lnId
+		ThisForm.GetData()
+		SELECT crsSporVechime
+		IF lnRecno <= RECCOUNT()
+			GO RECORD lnRecno 
+		ELSE 
+			GO BOTTOM 
+		ENDIF 
+		ThisForm.Refresh()
+	ENDIF 
+ENDIF 
+		
+ENDPROC
+
+=== frmSporvec.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmSporvec.cmdModificare  [buton]
+  props: Name = "cmdModificare"
+PROCEDURE Click
+Local lnId, loRecord, lnMaxim, lcDelete
+DODEFAULT()
+
+SELECT crsSporVechime
+lnId = NVL(crsSporVechime.iId, 0)
+IF lnId = 0
+	lcMesaj = "Nu aveti ce modifica."
+	MESSAGEBOX(lcMesaj, 48)
+ELSE 
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "iId", crsSporVechime.iId)
+	AddProperty(loRecord, "De_La", crsSporVechime.De_La)
+	AddProperty(loRecord, "Pana_La", crsSporVechime.Pana_La)
+	AddProperty(loRecord, "Procent", crsSporVechime.Procent)
+	AddProperty(loRecord, "Proc2009", crsSporVechime.Proc2009)
+	AddProperty(loRecord, "GradatieId", ALLTRIM(STR(crsSporVechime.GradatieId)))
+	AddProperty(loRecord, "GradId", ALLTRIM(STR(crsSporVechime.GradId)))
+	AddProperty(loRecord, "ClaseSupl", crsSporVechime.ClaseSupl)
+	AddProperty(loRecord, "Action", "Edit")
+	AddProperty(loRecord, "lSalvat", .f.)
+
+	DO FORM GrSporVec_Edit WITH loRecord TO loRecord
+
+	IF loRecord.lSalvat
+		SELECT SporVec
+		loRecord.GradatieId = ROUND(VAL(loRecord.GradatieId), 0)
+		loRecord.GradId = ROUND(VAL(loRecord.GradId), 0)
+		UPDATE SporVec SET De_La = loRecord.De_La, Pana_La = loRecord.Pana_La, Procent = loRecord.Procent, ;
+				Proc2009 = loRecord.Proc2009, GradatieId = loRecord.GradatieId, GradId = loRecord.GradId, ;
+				ClaseSupl = loRecord.ClaseSupl ;
+			WHERE iId = lnId
+		GO TOP 
+		ThisForm.GetData()
+		SELECT crsSporVechime
+		LOCATE FOR iId = lnId
+		IF NOT FOUND()
+			GO TOP 
+		ENDIF 
+		ThisForm.Refresh()
+	ENDIF 
+ENDIF 
+ENDPROC

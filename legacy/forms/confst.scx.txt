@@ -1,0 +1,51 @@
+### forms/confst.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmConfst  [forma]
+  props: Caption = "Confirmare Stergere" | Name = "frmConfst"
+
+=== CONFST.Eticheta1  [Eticheta]
+  props: Caption = "Sunteti sigur ca doriti stergerea?" | Name = "Eticheta1"
+
+=== CONFST.Image1  [image]
+  props: Name = "Image1"
+
+=== CONFST.Buton1  [Buton]
+  props: Caption = "Da" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+select fp
+SCATTER FIELDS Marca MEMVAR 
+DELETE
+SELECT Sal
+DELETE ALL FOR marca = m.Marca
+SELECT concang
+DELETE ALL FOR Marca = m.Marca
+SELECT ConcmAng
+DELETE ALL FOR marca = m.Marca
+SELECT dedang
+DELETE ALL FOR marca = m.Marca
+SELECT orespeciale
+DELETE ALL FOR marca = m.Marca
+SELECT oresupl
+DELETE ALL FOR marca = m.Marca
+SELECT primeang
+DELETE ALL FOR marca = m.Marca
+SELECT retang
+DELETE ALL FOR marca = m.Marca
+SELECT spang
+DELETE ALL FOR marca = m.Marca
+SELECT garzi_ang 
+DELETE ALL FOR marca = m.Marca
+
+ThisForm.release
+ENDPROC
+
+=== CONFST.Buton2  [Buton]
+  props: Caption = "Anulare" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC

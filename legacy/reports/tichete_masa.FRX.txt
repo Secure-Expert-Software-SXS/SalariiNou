@@ -1,0 +1,26 @@
+### reports/tichete_masa.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=1 :: 
+[obj9]  :: denlocm
+[obj9]  :: funcang
+[obj8]  :: "SECTIA : "+alltrim(denlocm)
+[obj8]  :: _nrcrt
+[obj8]  :: marca
+[obj8]  :: numpren
+[obj8]  :: cnp
+[obj8]  :: zl
+[obj8]  :: iif(sal_8_ore,0,zl)
+[obj8]  :: drept
+[obj8]  :: orelucrate
+[obj8]  :: zl-orelucrate
+[obj8]  :: bonuri_masa
+[obj8]  :: drept-bonuri_masa
+[obj8]  :: "FUNCTIA : "+alltrim(funcang)
+[obj18] _nrcrt :: 0
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

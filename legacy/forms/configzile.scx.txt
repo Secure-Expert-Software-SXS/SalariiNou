@@ -1,0 +1,292 @@
+### forms/configzile.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmConfigzile  [forma]
+  props: Caption = "Introducere ore suplimentare" | Name = "frmConfigzile"
+PROCEDURE Init
+DODEFAULT()
+SELECT fp
+SCATTER MEMVAR FIELDS marca
+THISFORM.lblNumeAngajat.CAPTION = ALLTRIM(fp.nume) + " " + ALLTRIM(fp.prenume)
+SELECT oresupl
+LOCATE FOR marca=m.marca
+IF NOT FOUND()
+	APPEND BLANK
+	REPLA marca WITH m.marca
+ELSE
+	REPLA ore200 WITH 0
+	REPLA ore150 WITH 0
+	REPLACE ore300 WITH 0
+ENDIF
+*THISFORM.txtTotalOre.VALUE = THISFORM.txtOre75.VALUE + THISFORM.txtOre100.VALUE + THISFORM.txtOre150.VALUE
+thisform.Refresh 
+ThisForm.txtOre75.SetFocus 
+ENDPROC
+
+=== CONFIGZILE.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== CONFIGZILE.Eticheta1  [Eticheta]
+  props: Caption = "Introduceti numarul de ore suplimentare pentru" | Name = "Eticheta1"
+
+=== CONFIGZILE.txtzi1  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c1" | InputMask = "99" | Name = "txtzi1"
+
+=== CONFIGZILE.txtzi2  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c2" | InputMask = "99" | Name = "txtzi2"
+
+=== CONFIGZILE.txtzi3  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c3" | InputMask = "99" | Name = "txtzi3"
+
+=== CONFIGZILE.txtzi4  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c4" | InputMask = "99" | Name = "txtzi4"
+
+=== CONFIGZILE.txtzi5  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c5" | InputMask = "99" | Name = "txtzi5"
+
+=== CONFIGZILE.txtzi6  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c6" | InputMask = "99" | Name = "txtzi6"
+
+=== CONFIGZILE.txtzi7  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c7" | InputMask = "99" | Name = "txtzi7"
+
+=== CONFIGZILE.txtzi8  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c8" | InputMask = "99" | Name = "txtzi8"
+
+=== CONFIGZILE.txtzi9  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c9" | InputMask = "99" | Name = "txtzi9"
+
+=== CONFIGZILE.txtzi10  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c10" | InputMask = "99" | Name = "txtzi10"
+
+=== CONFIGZILE.txtzi11  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c11" | InputMask = "99" | Name = "txtzi11"
+
+=== CONFIGZILE.txtzi12  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c12" | InputMask = "99" | Name = "txtzi12"
+
+=== CONFIGZILE.txtzi13  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c13" | InputMask = "99" | Name = "txtzi13"
+
+=== CONFIGZILE.txtzi14  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c14" | InputMask = "99" | Name = "txtzi14"
+
+=== CONFIGZILE.txtzi15  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c15" | InputMask = "99" | Name = "txtzi15"
+
+=== CONFIGZILE.Eticheta2  [Eticheta]
+  props: Caption = "1" | Name = "Eticheta2"
+
+=== CONFIGZILE.Eticheta3  [Eticheta]
+  props: Caption = "2" | Name = "Eticheta3"
+
+=== CONFIGZILE.Eticheta4  [Eticheta]
+  props: Caption = "3" | Name = "Eticheta4"
+
+=== CONFIGZILE.Eticheta5  [Eticheta]
+  props: Caption = "4" | Name = "Eticheta5"
+
+=== CONFIGZILE.Eticheta6  [Eticheta]
+  props: Caption = "5" | Name = "Eticheta6"
+
+=== CONFIGZILE.Eticheta7  [Eticheta]
+  props: Caption = "6" | Name = "Eticheta7"
+
+=== CONFIGZILE.Eticheta8  [Eticheta]
+  props: Caption = "7" | Name = "Eticheta8"
+
+=== CONFIGZILE.Eticheta9  [Eticheta]
+  props: Caption = "8" | Name = "Eticheta9"
+
+=== CONFIGZILE.Eticheta10  [Eticheta]
+  props: Caption = "9" | Name = "Eticheta10"
+
+=== CONFIGZILE.Eticheta11  [Eticheta]
+  props: Caption = "10" | Name = "Eticheta11"
+
+=== CONFIGZILE.Eticheta12  [Eticheta]
+  props: Caption = "11" | Name = "Eticheta12"
+
+=== CONFIGZILE.Eticheta13  [Eticheta]
+  props: Caption = "12" | Name = "Eticheta13"
+
+=== CONFIGZILE.Eticheta14  [Eticheta]
+  props: Caption = "13" | Name = "Eticheta14"
+
+=== CONFIGZILE.Eticheta15  [Eticheta]
+  props: Caption = "14" | Name = "Eticheta15"
+
+=== CONFIGZILE.Eticheta16  [Eticheta]
+  props: Caption = "15" | Name = "Eticheta16"
+
+=== CONFIGZILE.txtzi16  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c16" | InputMask = "99" | Name = "txtzi16"
+
+=== CONFIGZILE.txtzi17  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c17" | InputMask = "99" | Name = "txtzi17"
+
+=== CONFIGZILE.txtzi18  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c18" | InputMask = "99" | Name = "txtzi18"
+
+=== CONFIGZILE.txtzi19  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c19" | InputMask = "99" | Name = "txtzi19"
+
+=== CONFIGZILE.txtzi20  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c20" | InputMask = "99" | Name = "txtzi20"
+
+=== CONFIGZILE.txtzi21  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c21" | InputMask = "99" | Name = "txtzi21"
+
+=== CONFIGZILE.txtzi22  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c22" | InputMask = "99" | Name = "txtzi22"
+
+=== CONFIGZILE.txtzi23  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c23" | InputMask = "99" | Name = "txtzi23"
+
+=== CONFIGZILE.txtzi24  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c24" | InputMask = "99" | Name = "txtzi24"
+
+=== CONFIGZILE.txtzi25  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c25" | InputMask = "99" | Name = "txtzi25"
+
+=== CONFIGZILE.txtzi26  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c26" | InputMask = "99" | Name = "txtzi26"
+
+=== CONFIGZILE.txtzi27  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c27" | InputMask = "99" | Name = "txtzi27"
+
+=== CONFIGZILE.txtzi28  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c28" | InputMask = "99" | Name = "txtzi28"
+
+=== CONFIGZILE.txtzi29  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c29" | InputMask = "99" | Name = "txtzi29"
+
+=== CONFIGZILE.txtzi30  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c30" | InputMask = "99" | Name = "txtzi30"
+
+=== CONFIGZILE.Eticheta17  [Eticheta]
+  props: Caption = "16" | Name = "Eticheta17"
+
+=== CONFIGZILE.Eticheta18  [Eticheta]
+  props: Caption = "17" | Name = "Eticheta18"
+
+=== CONFIGZILE.Eticheta19  [Eticheta]
+  props: Caption = "18" | Name = "Eticheta19"
+
+=== CONFIGZILE.Eticheta20  [Eticheta]
+  props: Caption = "19" | Name = "Eticheta20"
+
+=== CONFIGZILE.Eticheta21  [Eticheta]
+  props: Caption = "20" | Name = "Eticheta21"
+
+=== CONFIGZILE.Eticheta22  [Eticheta]
+  props: Caption = "21" | Name = "Eticheta22"
+
+=== CONFIGZILE.Eticheta23  [Eticheta]
+  props: Caption = "22" | Name = "Eticheta23"
+
+=== CONFIGZILE.Eticheta24  [Eticheta]
+  props: Caption = "23" | Name = "Eticheta24"
+
+=== CONFIGZILE.Eticheta25  [Eticheta]
+  props: Caption = "24" | Name = "Eticheta25"
+
+=== CONFIGZILE.Eticheta26  [Eticheta]
+  props: Caption = "25" | Name = "Eticheta26"
+
+=== CONFIGZILE.Eticheta27  [Eticheta]
+  props: Caption = "26" | Name = "Eticheta27"
+
+=== CONFIGZILE.Eticheta28  [Eticheta]
+  props: Caption = "27" | Name = "Eticheta28"
+
+=== CONFIGZILE.Eticheta29  [Eticheta]
+  props: Caption = "28" | Name = "Eticheta29"
+
+=== CONFIGZILE.Eticheta30  [Eticheta]
+  props: Caption = "29" | Name = "Eticheta30"
+
+=== CONFIGZILE.Eticheta31  [Eticheta]
+  props: Caption = "30" | Name = "Eticheta31"
+
+=== CONFIGZILE.txtzi31  [Text]
+  props: Value = 0 | ControlSource = "oresupl.c31" | InputMask = "99" | Name = "txtzi31"
+
+=== CONFIGZILE.Eticheta32  [Eticheta]
+  props: Caption = "31" | Name = "Eticheta32"
+
+=== CONFIGZILE.Chenar2  [chenar]
+  props: Name = "Chenar2"
+
+=== CONFIGZILE.btnInchidere  [Buton]
+  props: Caption = "Inchidere" | Name = "btnInchidere"
+PROCEDURE Click
+DODEFAULT()
+THISFORM.RELEASE
+
+ENDPROC
+
+=== CONFIGZILE.Eticheta33  [Eticheta]
+  props: Caption = "75%" | Name = "Eticheta33"
+
+=== CONFIGZILE.txtOre75  [Text]
+  props: Value = 0 | ControlSource = "fp.ore150" | Name = "txtOre75"
+
+=== CONFIGZILE.Eticheta34  [Eticheta]
+  props: Caption = "100%" | Name = "Eticheta34"
+
+=== CONFIGZILE.txtOre100  [Text]
+  props: Value = 0 | ControlSource = "fp.ore200" | Name = "txtOre100"
+
+=== CONFIGZILE.lblNumeAngajat  [Eticheta]
+  props: Caption = "a" | Name = "lblNumeAngajat"
+
+=== CONFIGZILE.Eticheta35  [Eticheta]
+  props: Caption = "Total" | Name = "Eticheta35"
+
+=== CONFIGZILE.txtOres100  [Text]
+  props: Value = 0 | ControlSource = "fp.ores100" | Name = "txtOres100"
+
+=== CONFIGZILE.btnCalcul  [Buton]
+  props: Caption = "Calcul" | Name = "btnCalcul"
+PROCEDURE Click
+DODEFAULT()
+LOCAL tmpsalorar, tmpzileluc
+tmpzileluc =zileluc (dDataInceput)
+SELECT fp
+REPLACE fp.ores100 WITH fp.ore150 + fp.ore200 + fp.ore300
+tmpsalorar = fp.salbazazl / tmpzileluc / 8
+REPLACE valore150 WITH fp.ore150 * tmpsalorar * (1.00 + 0.75)
+REPLACE valore200 WITH fp.ore200 * tmpsalorar * (1.00 + 1.00)
+REPLACE valore300 WITH fp.ore300 * tmpsalorar * (1.00 + 1.50)
+REPLACE sumoresup WITH fp.valore150 + fp.valore200 + fp.valore300
+Thisform.btnInchidere.SetFocus 
+ThisForm.Refresh 
+
+ENDPROC
+
+=== CONFIGZILE.Eticheta36  [Eticheta]
+  props: Caption = "150%" | Name = "Eticheta36"
+
+=== CONFIGZILE.txtOre150  [Text]
+  props: Value = 0 | ControlSource = "fp.ore300" | Name = "txtOre150"
+
+=== CONFIGZILE.Eticheta37  [Eticheta]
+  props: Caption = "Numar ore:" | Name = "Eticheta37"
+
+=== CONFIGZILE.txtValOre150  [Text]
+  props: Value = 0 | ControlSource = "fp.valore150" | InputMask = "99,999,999" | Name = "txtValOre150"
+
+=== CONFIGZILE.Eticheta38  [Eticheta]
+  props: Caption = "Valoare:" | Name = "Eticheta38"
+
+=== CONFIGZILE.txtValOre200  [Text]
+  props: Value = 0 | ControlSource = "fp.valore200" | InputMask = "99,999,999" | Name = "txtValOre200"
+
+=== CONFIGZILE.txtSumOreSup  [Text]
+  props: Value = 0 | ControlSource = "fp.sumoresup" | InputMask = "99,999,999" | Name = "txtSumOreSup"
+
+=== CONFIGZILE.txtValOre300  [Text]
+  props: Value = 0 | ControlSource = "fp.valore300" | InputMask = "99,999,999" | Name = "txtValOre300"

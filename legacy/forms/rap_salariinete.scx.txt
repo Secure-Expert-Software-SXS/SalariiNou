@@ -1,0 +1,389 @@
+### forms/rap_salariinete.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== frmRap_SalariiNete  [forma]
+  props: Caption = "Centralizator salarii nete angajati / grupe de functii" | Name = "frmRap_SalariiNete"
+PROCEDURE generareraport
+LOCAL llSuccess, lnLuni, ldDataS, ldDataE, lcColoane, lcTotal, lcOrdine, lcFiltru, lcFiltruFunctii
+
+DODEFAULT()
+
+llSuccess = .t.
+STORE "" TO lcColoane, lcTotal, lcFiltruFunctii, lcOrdine
+IF llSuccess
+	CREATE CURSOR crsFunctiiApar (iId I(4))
+	SELECT GrupaId, FunctieId FROM Grupe_Functii_Config ;
+		WHERE ((lAcces) AND (GrupaId IN (SELECT iId FROM crsGrupe_Functii WHERE cApareRaport == "DA"))) ;
+		INTO CURSOR crsFunctiiApar
+	ldDataS = DATE(ThisForm.spnAnulS.Value, ThisForm.cboLunaS.Value, 1)
+	ldDataE = DATE(ThisForm.spnAnulE.Value, ThisForm.cboLunaE.Value, 1)
+	lnLuni = 0
+	lnLuniMaxim = 100
+	DO WHILE ((GOMONTH(ldDataS, lnLuni) <= ldDataE) AND (lnLuni <= lnLuniMaxim))
+		IF NOT EMPTY(lcTotal)
+			lcTotal = lcTotal + "+"
+		ENDIF 
+		lcTotal = lcTotal + "SN_" + LEFT(DTOS(GOMONTH(ldDataS, lnLuni)), 6)
+		lcColoane = lcColoane + ",000000000 As 'SN_" + LEFT(DTOS(GOMONTH(ldDataS, lnLuni)), 6) + "'"
+		lnLuni = lnLuni + 1
+	ENDDO 
+	lcFiltru = "WHERE ((fp.Activ)"
+	lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(fp.DenLocM)),1), '" + UPPER(ALLTRIM(ThisForm.txtLitere.Value)) + "') > 0)"
+	lcFiltru = lcFiltru + " AND (f.Id IN (SELECT FunctieId FROM crsFunctiiApar))"
+	lcFiltru = lcFiltru + ")"
+	lcOrdine = ALLTRIM(ThisForm.cboOrdine.Value)
+	lcOrdine = "ORDER BY f.Grupa" + IIF(EMPTY(lcOrdine), ",fp.Nume,fp.Prenume", "," + lcOrdine)
+	SELECT gfc.FunctieId As "Id", f.Denumire, gf.Denumire As "Grupa" ;
+		FROM Grupe_Functii_Config gfc ;
+			LEFT JOIN Functii f ON gfc.FunctieId = f.Id ;
+			LEFT JOIN Grupe_Functii gf ON gfc.GrupaId = gf.iId ;
+		WHERE ((gfc.lAcces) AND (NOT ISNULL(f.Id)) AND (NOT ISNULL(gf.iId))) ;
+		ORDER BY f.Denumire ;
+		INTO CURSOR crsFunctii
+	SELECT f.Grupa, fp.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) As "Nume", ALLTRIM(STR(fp.CNP, 13)) As "CNP", ;
+			fp.Funcang As "Functie" &lcColoane, 000000000000000 As "Total", 0000000000 As "Medie_Lunara" ;
+		FROM FisPers fp ;
+			LEFT JOIN crsFunctii f ON fp.FuncAng == f.Denumire ;
+		&lcFiltru ;
+		&lcOrdine ;
+		INTO CURSOR crsRaport READWRITE 
+	USE IN SELECT("crsFunctii")
+	USE IN SELECT("crsFunctiiApar")
+	SELECT crsRaport 
+ENDIF 
+IF NOT USED("crsRaport")
+	llSuccess = .f.
+ENDIF 
+SELECT Marca, SPACE(9) As "Field", 0000000000 As "Valoare" FROM State_Plata WHERE .f. INTO CURSOR crsSumeAngajati READWRITE 
+IF llSuccess 
+	FOR i = 0 TO lnLuni - 1
+		ldData = GOMONTH(ldDataS, i)
+		lcLunaAL = LEFT(DTOS(ldData),6)
+		DO CASE 
+			CASE ldData = dDataInceput
+				SELECT Marca, "SN_" + lcLunaAL As "Field", SumaCard + RestPlata + Car + Rate As "Valoare" ;
+					FROM State_Plata ;
+					WHERE ((Activ) AND (Marca IN (SELECT Marca FROM crsRaport))) ;
+					INTO CURSOR crsSumeTemp 
+				SELECT crsSumeAngajati
+				APPEND FROM DBF("crsSumeTemp")
+				USE IN SELECT("crsSumeTemp")
+			CASE ldData < dDataInceput
+				lcCale = RIGHT(lcLunaAL, 2) + LEFT(lcLunaAL, 4)
+				lcCale = "'..\Istoric\" + lcCale + "\Data\Model\'"
+				lcCale = ADDBS(FULLPATH(&lcCale))
+				IF FILE(lcCale + "State_Plata.dbf")
+					SET DATABASE TO 
+					USE (lcCale + "State_Plata.dbf") IN 0 SHARED ALIAS crsState_Plata_Istoric
+					SET DATABASE TO Luna 
+					SELECT Marca, "SN_" + lcLunaAL As "Field", SumaCard + RestPlata + Car + Rate As "Valoare" ;
+						FROM crsState_Plata_Istoric ;
+						WHERE ((Activ) AND (Marca IN (SELECT Marca FROM crsRaport))) ;
+						INTO CURSOR crsSumeTemp 
+					USE IN SELECT("crsState_Plata_Istoric")
+					CLOSE DATABASES 
+					SELECT crsSumeAngajati
+					APPEND FROM DBF("crsSumeTemp")
+					USE IN SELECT("crsSumeTemp")
+				ENDIF 
+		ENDCASE 
+	ENDFOR 
+	SET DATABASE TO Luna 
+	SELECT crsSumeAngajati 
+	GO TOP 
+	SCAN 
+		lnMarca = crsSumeAngajati.Marca
+		lcField = crsSumeAngajati.Field
+		lnValoare = crsSumeAngajati.Valoare
+		SELECT crsRaport 
+		GO TOP 
+		LOCATE FOR Marca = lnMarca
+		IF FOUND()
+			lcComanda = "REPLACE " + lcField + " WITH " + ALLTRIM(STR(lnValoare))
+			TRY 
+				&lcComanda
+			CATCH 
+			ENDTRY 
+		ENDIF 
+		SELECT crsSumeAngajati 
+	ENDSCAN 
+	USE IN SELECT("crsSumeAngajati")
+ENDIF 
+IF llSuccess 
+	SELECT crsRaport 
+	REPLACE ALL Total WITH &lcTotal
+	IF lnLuni # 0
+		REPLACE ALL Medie_Lunara WITH ROUND(Total / lnLuni, 0)
+	ENDIF 
+	GO TOP 
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE exportexcel
+LOCAL llSuccess, lnRecno, i, j, NrSheets, lnFields, vFields, lcPerioada
+LOCAL oExcel AS "excel.application"
+
+DODEFAULT()
+
+DIMENSION vFields(1)
+llSuccess = .t.
+pcSubtitlu = "Pentru raportul S1 trimestrial"
+SELECT crsRaport 
+lnRecno = RECNO()
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llSuccess = .f.
+	ExportDbfToXls("crsRaport", "Centralizator_Salarii_Nete", 1)
+	*COPY TO c:\Centralizator_Salarii_Nete.xls TYPE XLS
+	lcCaleExport = Get_Setare_Id(135)
+	lcCaleExport = Iif(Vartype(lcCaleExport) = "C", Addbs(Fullpath(Addbs(Alltrim(lcCaleExport)))), "")
+	ThisForm.ErrMesaj = "Nu aveti 'Excel'-ul instalat. Totusi fisierul a fost creat: <" + lcCaleExport + "Centralizator_Salarii_Nete.xls>"
+ENDTRY 
+IF llSuccess 
+	IF ((ThisForm.cboLunaS.Value = ThisForm.cboLunaE.Value) AND (ThisForm.spnAnulS.Value = ThisForm.spnAnulE.Value))
+		lcPerioada = "Luna " + ThisForm.cboLunaS.DisplayValue + " " + ALLTRIM(STR(ThisForm.spnAnulS.Value))
+	ELSE 
+		lcPerioada = "Perioada " + ThisForm.cboLunaS.DisplayValue + " " + ALLTRIM(STR(ThisForm.spnAnulS.Value)) + " - " + ;
+			ThisForm.cboLunaE.DisplayValue + " " + ALLTRIM(STR(ThisForm.spnAnulE.Value))
+	ENDIF 
+	lnFields = AFIELDS(vFields)
+	NrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = NrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = 'Salarii_Nete_Angajati'
+	oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+	oExcel.Cells(3,1).Value = lcPerioada
+	oExcel.Cells(4,1).Value = "Filele: " + ALLTRIM(ThisForm.txtLitere.Value)
+	oExcel.Cells(1,1).Font.Bold = .t.
+	oExcel.Cells(3,1).Font.Bold = .t.
+	lnMax = RECCOUNT()
+	lnCrt = 0
+	lnCol = 6
+	lnColInitiala = lnCol
+	lcLinieFinala = CHR(64 + lnFields)
+	FOR j = 1 TO lnFields 
+		oExcel.Cells(lnCol, j) = PROPER(STRTRAN(STRTRAN(UPPER(vFields(j,1)), "_", " "), "SN", "Venit Net"))
+	ENDFOR 
+	lcRange = "A" + ALLTRIM(STR(lnCol)) + ":" + lcLinieFinala + ALLTRIM(STR(lnCol))
+	oExcel.Activesheet.RANGE(lcRange).COLUMNS.Font.Bold = .t.
+	oExcel.Activesheet.RANGE(lcRange).COLUMNS.WrapText = .t.
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+		FOR j = 1 TO lnFields 
+			lValoare = EVALUATE(vFields(j, 1))
+			IF VARTYPE(lValoare) = "C"
+				lValoare = ALLTRIM(lValoare)
+			ENDIF 
+			oExcel.Cells(lnCol, j) = lValoare
+		ENDFOR 
+	ENDSCAN 
+	lcRange = "A" + ALLTRIM(STR(lnColInitiala)) + ":" + lcLinieFinala + ALLTRIM(STR(lnCol))
+	oExcel.Activesheet.RANGE(lcRange).COLUMNS.AUTOFIT()
+	oExcel.Activesheet.RANGE(lcRange).Borders.LineStyle = 1
+	oExcel.Columns(4).NumberFormat = "###############"
+	FOR j = 6 TO lnFields
+		oExcel.Columns(j).NumberFormat = "#,##0"
+	ENDFOR 
+	oExcel.Visible=.T.
+	oExcel.Cells(1,1).Activate
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+USE IN SELECT("crsGrupe_Functii")
+USE IN SELECT("crsOrdonare")
+USE IN SELECT("crsLunaS")
+USE IN SELECT("crsLunaE")
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+
+ThisForm.cboLunaS.Value = MONTH(dDataInceput)
+ThisForm.spnAnulS.Value = YEAR(dDataInceput)
+ThisForm.cboLunaE.Value = MONTH(dDataInceput)
+ThisForm.spnAnulE.Value = YEAR(dDataInceput)
+ThisForm.cboOrdine.ListIndex = 1
+ThisForm.grdTabel.FormatareGrid()
+ThisForm.cmdLitere.Click()
+
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+
+Creaza_Cursor_Luni("crsLunaS")
+Creaza_Cursor_Luni("crsLunaE")
+CREATE CURSOR crsOrdonare (Denumire C(50), Ordine C(100))
+INSERT INTO crsOrdonare (Denumire, Ordine) VALUES ("Ordonare dupa nume", "fp.Nume, fp.Prenume")
+INSERT INTO crsOrdonare (Denumire, Ordine) VALUES ("Ordonare dupa sectie", "fp.Ordine")
+INSERT INTO crsOrdonare (Denumire, Ordine) VALUES ("Ordonare dupa functie", "fp.FuncAng,fp.Nume,fp.Prenume")
+SELECT iId, Denumire, SPACE(250) As "Functii", "DA" As "cApareRaport" FROM Grupe_Functii INTO CURSOR crsGrupe_Functii READWRITE 
+SELECT * FROM Grupe_Functii_Config WHERE lAcces INTO CURSOR crsGrupe_Functii_Config
+SELECT crsGrupe_Functii 
+SCAN 
+	SCATTER NAME loFunctie 
+	loFunctie.Functii = ""
+	SELECT crsGrupe_Functii_Config 
+	SCAN FOR GrupaId = loFunctie.iId
+		IF NOT EMPTY(loFunctie.Functii)
+			loFunctie.Functii = loFunctie.Functii + ","
+		ENDIF 
+		loFunctie.Functii = loFunctie.Functii + ALLTRIM(STR(crsGrupe_Functii_Config.FunctieId))
+	ENDSCAN 
+	SELECT crsGrupe_Functii
+	GATHER FIELDS Functii NAME loFunctie
+ENDSCAN 
+USE IN SELECT("crsGrupe_Functii_Config")
+SELECT crsGrupe_Functii
+GO TOP 
+ENDPROC
+
+=== frmRap_SalariiNete.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== frmRap_SalariiNete.cboLunaS  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsLunaS.cDenumire),nNumar" | Name = "cboLunaS"
+
+=== frmRap_SalariiNete.spnAnulS  [contoar]
+  props: Name = "spnAnulS"
+
+=== frmRap_SalariiNete.cboLunaE  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsLunaE.cDenumire),nNumar" | Name = "cboLunaE"
+
+=== frmRap_SalariiNete.spnAnulE  [contoar]
+  props: Name = "spnAnulE"
+
+=== frmRap_SalariiNete.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+PROCEDURE DblClick
+LOCAL lnId, lcApare
+
+DODEFAULT()
+
+lnId = NVL(crsGrupe_Functii.iId, 0)
+IF lnId # 0
+	SELECT crsGrupe_Functii
+	lcApare = ALLTRIM(NVL(crsGrupe_Functii.cApareraport, "DA"))
+	IF lcApare == "NU"
+		lcApare = "DA"
+	ELSE 
+		lcApare = "NU"
+	ENDIF 
+	REPLACE cApareRaport WITH lcApare
+	This.Refresh()
+ENDIF
+ENDPROC
+PROCEDURE formataregrid
+This.RecordSource = "crsGrupe_Functii"
+This.Column1.ControlSource = "Denumire"
+This.Column2.ControlSource = "cApareRaport"
+ENDPROC
+
+=== frmRap_SalariiNete.grdTabel.Column1.Header1  [header]
+  props: Caption = " Grupa functii" | Name = "Header1"
+
+=== frmRap_SalariiNete.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNete.grdTabel.Column2.Header1  [header]
+  props: Caption = " Apare in raport" | Name = "Header1"
+
+=== frmRap_SalariiNete.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNete.cmdRaport  [buton]
+  props: Caption = "Raport" | Name = "cmdRaport"
+PROCEDURE Click
+DODEFAULT()
+
+LOCAL llSuccess, ldDataS, ldDataE
+
+ThisForm.ErrNumar = 0
+ThisForm.ErrMesaj = ""
+llSuccess = .t.
+IF llSuccess 
+	ldDataS = DATE(ThisForm.spnAnulS.Value, ThisForm.cboLunaS.Value, 1)
+	ldDataE = DATE(ThisForm.spnAnulE.Value, ThisForm.cboLunaE.Value, 1)
+	IF ldDataS > ldDataE
+		ThisForm.ErrMesaj = ThisForm.ErrMesaj + CHR(13) + "Perioada ceruta este invalida."
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess
+	SELECT crsGrupe_Functii
+	SELECT COUNT(*) As "Numar" FROM crsGrupe_Functii WHERE cApareRaport == "DA" INTO CURSOR crsGrupe_Functii_Apar
+	lnNumar = NVL(crsGrupe_Functii_Apar.Numar, 0)
+	USE IN SELECT("crsGrupe_Functii_Apar")
+	IF lnNumar < 1
+		ThisForm.ErrMesaj = ThisForm.ErrMesaj + CHR(13) + "Trebuie sa selectati cel putin o grupa de functii care sa apara in raport."
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+llSuccess = llSuccess And ThisForm.GenerareRaport()
+llSuccess = llSuccess And ThisForm.ExportExcel()
+WAIT WINDOW NOWAIT "Terminat..."
+USE IN SELECT("crsRaport")
+IF NOT llSuccess
+	MESSAGEBOX(ThisForm.ErrMesaj, 48, "")
+ENDIF 
+ENDPROC
+
+=== frmRap_SalariiNete.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_SalariiNete.cboOrdine  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsOrdonare.Denumire),Ordine" | Name = "cboOrdine"
+
+=== frmRap_SalariiNete.Eticheta2  [eticheta]
+  props: Caption = "Ordine afisare" | Name = "Eticheta2"
+
+=== frmRap_SalariiNete.txtLitere  [text]
+  props: Name = "txtLitere"
+
+=== frmRap_SalariiNete.cmdLitere  [buton]
+  props: Caption = "Toate" | Name = "cmdLitere"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh()
+ENDPROC
+
+=== frmRap_SalariiNete.Eticheta3  [eticheta]
+  props: Caption = "Filele" | Name = "Eticheta3"

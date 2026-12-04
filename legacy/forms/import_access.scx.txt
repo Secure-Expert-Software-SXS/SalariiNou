@@ -1,0 +1,573 @@
+### forms/import_access.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmImport_access  [forma]
+  props: Caption = "Import Date Access..." | Name = "frmImport_access"
+PROCEDURE open_dbf
+DODEFAULT()
+*PARAMETERS lcMesaj
+LOCAL lcMesaj
+
+STORE '' TO lcMesaj
+
+***		FisPers			***
+IF USED('FisPers')
+	USE IN FisPers
+ENDIF 
+IF USED('fp')
+	USE IN fp
+ENDIF 
+TRY
+	USE FisPers IN 0 EXCLUSIVE 
+CATCH 
+	lcMesaj = lcMesaj + 'FISPERS,'
+ENDTRY 
+IF USED('FisPers')
+	SELECT FisPers
+	PACK 
+ENDIF 
+***************************
+
+***		DedAng			***
+IF USED('DedAng')
+	USE IN DedAng
+ENDIF 
+TRY
+	USE DedAng IN 0 EXCLUSIVE 
+CATCH 
+	lcMesaj = lcMesaj + 'DEDANG,'
+ENDTRY 
+IF USED('DedAng')
+	SELECT DedAng
+	PACK 
+ENDIF 
+***************************
+
+***		SalariiTarifare	***
+IF USED('SalariiTarifare')
+	USE IN SalariiTarifare
+ENDIF 
+TRY
+	USE SalariiTarifare IN 0 EXCLUSIVE 
+CATCH 
+	lcMesaj = lcMesaj + 'SALARIITARIFARE,'
+ENDTRY 
+IF USED('SalariiTarifare')
+	SELECT SalariiTarifare
+	PACK 
+ENDIF 
+***************************
+
+***		Dosare			***
+IF USED('Dosare')
+	USE IN Dosare
+ENDIF 
+TRY 
+	USE Dosare IN 0 EXCLUSIVE 
+CATCH 
+	lcMesaj = lcMesaj + 'DOSARE,'
+ENDTRY 
+IF USED('Dosare')
+	SELECT Dosare
+	PACK 
+ENDIF 
+***************************
+
+***		Certificate		***
+IF USED('Certificate')
+	USE IN Certificate
+ENDIF 
+TRY
+	USE Certificate IN 0 EXCLUSIVE 
+CATCH 
+	lcMesaj = lcMesaj + 'CERTIFICATE,'
+ENDTRY 
+IF USED('Certificate')
+	SELECT Certificate 
+	PACK 
+ENDIF 
+***************************
+
+***		Bolnavi			***
+IF USED('Bolnavi')
+	USE IN Bolnavi
+ENDIF 
+TRY 
+	USE Bolnavi IN 0 EXCLUSIVE 
+CATCH 
+	lcMesaj = lcMesaj + 'BOLNAVI,'
+ENDTRY 
+IF USED('Bolnavi')
+	SELECT Bolnavi
+	PACK 
+ENDIF 
+***************************
+
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = LEFT(lcMesaj, LEN(lcMesaj) - 1)
+ENDIF 
+RETURN lcMesaj
+ENDPROC
+PROCEDURE golire_baze
+DODEFAULT()
+SELECT Bolnavi
+DELETE ALL
+PACK 
+ALTER TABLE Bolnavi alter COLUMN Id_Bolnav I(4) AUTOINC NEXTVALUE 1
+SELECT Certificate
+DELETE ALL
+PACK 
+ALTER TABLE Certificate alter COLUMN Id_c I(4) AUTOINC NEXTVALUE 1
+SELECT FisPers
+DELETE ALL
+PACK 
+SELECT SalariiTarifare
+DELETE ALL
+PACK 
+SELECT Dosare 
+DELETE ALL
+PACK 
+ALTER TABLE Dosare alter COLUMN Id_Dosar I(4) AUTOINC NEXTVALUE 1
+SELECT DedAng
+DELETE ALL 
+PACK 
+ENDPROC
+PROCEDURE inchidere_dbf
+DODEFAULT()
+IF USED('cTemp')
+	USE IN cTemp 
+ENDIF 
+IF USED('cSalarii')
+	USE IN cSalarii
+ENDIF 
+IF USED('cInsotitori')
+	USE IN cInsotitori 
+ENDIF 
+IF USED('FisPers')
+	USE IN FisPers
+ENDIF 
+IF USED('Dosare')
+	USE IN Dosare
+ENDIF 
+IF USED('Certificate')
+	USE IN Certificate
+ENDIF 
+IF USED('Bolnavi')
+	USE IN Bolnavi
+ENDIF 
+IF USED('Salariitarifare')
+	USE IN Salariitarifare
+ENDIF 
+IF USED('Motive_s')
+	USE IN Motive_s
+ENDIF 
+IF USED('SporVec')
+	USE IN SporVec
+ENDIF 
+ENDPROC
+PROCEDURE import
+DODEFAULT()
+LOCAL lcNrcrt, lcNrMax
+STORE 0 TO lcNrcrt, lcNrMax
+SELECT FisPers
+SELECT MAX(Marca) as Marca FROM FisPers INTO CURSOR cMarca
+SELECT cMarca
+GO TOP 
+IF EOF()
+	m.Marca = 0
+ELSE 
+	SCATTER FIELDS Marca MEMVAR 
+ENDIF 
+SELECT cMarca
+USE 
+SELECT SalariiTarifare
+SELECT MAX(Id) as Id FROM SalariiTarifare INTO CURSOR cId
+SELECT cId
+GO TOP 
+IF EOF()
+	m.Id = 0
+ELSE 
+	SCATTER FIELDS Id MEMVAR 
+ENDIF 
+SELECT cId
+USE 
+SELECT cTemp
+lcNrMax = RECCOUNT()
+lcNrcrt = 0
+GO TOP 
+SCAN 
+	lcNrCrt = lcNrCrt + 1
+	WAIT WINDOW 'Asteptati, va rog...' + CHR(13) + ;
+		'Scriu datele (Dosare) - ' + ALLTRIM(STR(lcNrCrt / lcNrMax * 100)) + '%' NOWAIT 
+	SCATTER MEMVAR 
+	m.Nume_b = ALLTRIM(ctemp.Nume_b)
+	x = AT(' ', m.Nume_b, 1)
+	m.Prenume_b = RIGHT(m.Nume_b, LEN(Nume_b) - x)
+	m.Nume_b = LEFT(m.Nume_b, x - 1)
+	m.Loc_b = ALLTRIM(ctemp.Loc_b)
+	m.Strada_b = ALLTRIM(cTemp.Strada_b)
+	m.OfPostal_b = ALLTRIM(cTemp.OfPostal_b)
+	m.Judet_b = 'SECTOR ' + ALLTRIM(m.Sector_b) + ' - BUCURESTI'
+	SELECT Bolnavi 
+	APPEND BLANK 
+	GATHER FIELDS Nume_b, Prenume_b, CNP_b, Strada_b, Nr_b, Bloc_b, Scara_b, Etaj_b, Ap_b, ;
+		Loc_b, Judet_b, OfPostal_b MEMVAR 
+	SCATTER FIELDS Id_Bolnav MEMVAR 
+	SELECT ctemp 
+	m.Nr_c = ALLTRIM(m.Nr_c)
+	m.Data_Elib = CTOD(LEFT(DTOC(m.Data_Elib),10))
+	m.Diagnostic = ALLTRIM(ctemp.Diagnostic)
+	m.Cod = ALLTRIM(m.Cod)
+	IF UPPER(ALLTRIM(m.Tip)) = 'P'
+		m.Tip = 1
+	ELSE 
+		m.Tip = 2
+	ENDIF 
+	IF m.Valab_c > 9999
+		m.Valab_c = 9999
+	ENDIF 
+	m.Data_Exp = GOMONTH(m.Data_Elib, m.Valab_c)
+	m.Data_Pl = CTOD(LEFT(DTOC(m.Data_Pl),10))
+	m.Data_SfPl = CTOD(LEFT(DTOC(m.Data_SfPl),10))
+	IF m.Data_SfPl > m.Data_Exp
+		m.Data_SfPl = m.Data_Exp
+	ENDIF 
+	IF m.Data_SfPl > GOMONTH(dDataInceput,1)
+		m.Data_SfPl = {}
+	ENDIF 
+	m.Data_Act = CTOD(LEFT(DTOC(m.Actualiz),10))
+	SELECT Certificate 
+	APPEND BLANK 
+	GATHER FIELDS Nr_c, Data_Elib, Diagnostic, Cod, Tip, Valab_c, Data_Exp, Data_pl, ;
+		Data_SfPl, Data_Act, Id_Bolnav MEMVAR 
+	SCATTER FIELDS Id_c MEMVAR 
+	SELECT cTemp
+	m.Marca = m.Marca + 1
+	m.Nume = ALLTRIM(cTemp.Nume)
+	x = AT(' ', m.Nume, 1)
+	m.Prenume = RIGHT(m.Nume, LEN(Nume) - x)
+	m.Nume = LEFT(m.Nume, x - 1)
+	m.Cnp = VAL(m.Cnp)
+	m.Strada = ALLTRIM(cTemp.Strada)
+	m.Judet = 'SECTOR ' + ALLTRIM(m.Sector) + ' - BUCURESTI'
+	m.Loc = ALLTRIM(ctemp.Loc)
+	m.SpvProc = m.SporVech
+	SELECT SporVec
+	STORE 0 TO m.Vech_Ani, m.Vech_Luni, m.Vech_Zile
+	LOCATE FOR m.SpvProc = Procent
+	IF FOUND()
+		m.Vech_Ani = SporVec.De_La
+	ENDIF 
+	m.Nr_Legit = ALLTRIM(cTemp.Nr_Legit)
+	m.CasaAsigurari = 'CASMB'
+	m.Inspector = ALLTRIM(ctemp.Inspector)
+	STORE CTOD('01.01.1900') TO m.Old_DataCM, m.Old_DataSfCm
+	SELECT cSalarii 
+	LOCATE FOR ROUND(m.Nr_Dosar,0) = Nr_Dosar
+	IF FOUND()
+		SCATTER FIELDS SalTarifar MEMVAR 
+	ELSE 
+		m.SalTarifar = 0
+	ENDIF 
+	m.TipContractM = 'CONTRACT DE MUNCA'
+	m.RegLucDescr = 'REGIM DE 8 ORE'
+	m.OreRegLuc = 8
+	m.Sal_8_Ore = .t.
+	m.IdRegLuc = 1
+	m.DataContractM = m.Data_pl
+	m.DataIncetare = m.Data_SfPl
+	SELECT FisPers
+	APPEND BLANK 
+	GATHER MEMVAR 
+	m.De_la = CTOD('01.01.1900')
+	m.pana_la = {}
+	m.Id = m.Id + 1
+	SELECT SalariiTarifare 
+	APPEND BLANK 
+	GATHER MEMVAR 
+	m.Nr_Dosar = ALLTRIM(STR(m.Nr_Dosar))
+	m.Actualiz = CTOD(LEFT(DTOC(m.Actualiz),10))
+	m.Stare = 'A'
+	m.Nume_m = UPPER(ALLTRIM(cTemp.Nume_m))
+	m.Id_m = 0
+	IF NOT EMPTY(m.Nume_m)
+		SELECT Motive_s
+		LOCATE FOR ALLTRIM(Nume_m) = m.Nume_m
+		IF NOT FOUND()
+			APPEND BLANK 
+			GATHER FIELDS Nume_m MEMVAR 
+		ENDIF 
+		SCATTER FIELDS Id_m MEMVAR 
+	ENDIF 
+	m.Data_inreg = CTOD(LEFT(DTOC(m.Data_Inreg),10))
+	SELECT Dosare
+	APPEND BLANK 
+	GATHER FIELDS Nr_Dosar, Id_c, Marca, Actualiz, Stare, Id_m, Data_Inreg MEMVAR 
+ENDSCAN
+
+m.Id = 0
+SELECT DedAng
+SELECT MAX(Id) as Id FROM DedAng INTO CURSOR cId
+SELECT cId
+GO TOP 
+IF EOF()
+	m.Id = 0
+ELSE 
+	SCATTER FIELDS Id MEMVAR 
+ENDIF 
+SELECT cId
+USE 
+SELECT cInsotitori
+lcNrMax = RECCOUNT()
+lcNrcrt = 0
+GO TOP 
+SCAN 
+	lcNrCrt = lcNrCrt + 1
+	WAIT WINDOW 'Asteptati, va rog...' + CHR(13) + ;
+		'Scriu datele (Insotitori) - ' + ALLTRIM(STR(lcNrCrt / lcNrMax * 100)) + '%' NOWAIT 
+	m.Nume = ALLTRIM(cInsotitori.Nume)
+	m.CNP = ROUND(VAL(cInsotitori.CNP),0)
+	m.cnpInsot = ROUND(VAL(cInsotitori.CNPInsot),0)
+	SELECT FisPers
+	LOCATE FOR CNP = m.CNPInsot
+	IF FOUND()
+		SCATTER FIELDS Marca MEMVAR 
+		m.Id = m.Id + 1
+		SELECT DedAng
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	SELECT cInsotitori
+ENDSCAN 
+
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+RELEASE pcCurent_dir
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC pcCurent_dir
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.spnLuna.Value = MONTH(dDataInceput)
+ThisForm.spnAnul.Value = YEAR(dDataInceput)
+ThisForm.txtFisImport.Value = ''
+pcCurent_dir = CURDIR()
+ThisForm.Refresh 
+ENDPROC
+
+=== MODSALTARIFAR.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== MODSALTARIFAR.cmdSalvare  [Buton]
+  props: Caption = "Importa" | Name = "cmdSalvare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcFisImport, txtMesaj, lnLunaImport, lnAnulImport, llZap, lcString
+LOCAL lnConexiune, lcComanda, lnEroare, lcCale, lcDatabase, lcOldExcl
+STORE '' TO lcFisImport, txtMesaj, lcString, lcDatabase, lcOldExcl
+STORE 0 TO lnLunaImport, lnAnulImport, lnConexiune, lnEroare
+STORE .f. to llZap
+
+lcFisImport = UPPER(ALLTRIM(ThisForm.txtFisImport.Value))
+llZap = IIF(ThisForm.btnGolire_Baze.Value = 1, .t., .f.)
+lnLunaImport = ThisForm.spnLuna.Value 
+lnAnulImport = ThisForm.spnAnul.Value 
+lcCale = SYS(5) + pcCurent_dir + 'Data\Model\'
+
+WAIT WINDOW 'Asteptati, va rog...' + CHR(13) + 'Pregatesc Datele.' NOWAIT 
+txtMesaj = ''
+lcDatabase = DBC()
+CLOSE TABLES ALL 
+CLOSE DATABASES ALL 
+lcOldExcl = SET("Exclusive")
+SET EXCLUSIVE ON 
+TRY 
+	OPEN DATABASE (lcDatabase) EXCLUSIVE
+CATCH 
+	txtMesaj = 'Baza de date nu a putut fi deschisa exclusiv.'
+	OPEN DATABASE (lcDatabase) SHARED 
+ENDTRY 
+
+IF NOT EMPTY(txtMesaj)
+	txtMesaj = txtMesaj + CHR(13) + 'Inchideti programul de pe toate celelalte statii de lucru !!!' + CHR(13) + CHR(13) + ;
+		'Importul NU a fost efectuat...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE...')
+	RETURN 0
+ENDIF 
+
+IF NOT USED('Motive_s')
+	USE Motive_s IN 0 SHARED 
+ENDIF 
+IF NOT USED('SporVec')
+	USE SporVec IN 0 SHARED 
+ENDIF 
+IF EMPTY(lcFisImport)
+	txtMesaj = 'Trebuie specificat un fisier din care sa se poata face importul !!!'
+ELSE 
+	IF NOT FILE(lcFisImport)
+		txtMesaj = 'Fisierul specificat "' + lcFisImport + '" NU exista !!!'
+	ELSE 
+		IF RIGHT(lcFisImport,3) # 'MDB'
+			txtMesaj = 'Fisierul din care se face importul trebuie sa fie in format Access (*.MDB) !!!'
+		ENDIF 
+	ENDIF 
+ENDIF 
+IF NOT EMPTY(txtMesaj)
+	txtMesaj = txtMesaj + CHR(13) + 'CORECTATI !!!' + CHR(13) + CHR(13) + ;
+		'Importul NU a fost efectuat...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE...')
+	RETURN 0
+ENDIF 
+
+STORE '' TO txtMesaj
+txtMesaj = ThisForm.Open_Dbf ()
+IF NOT EMPTY(txtMesaj)
+	txtMesaj = 'Unul sau mai multe fisiere necesare nu au putut fi deschise:' + CHR(13) + ;
+		txtMesaj + CHR(13) + 'Contactati Administratorul !!!' + CHR(13) + CHR(13) + ;
+		'Importul NU a fost efectuat...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE...')
+	ThisForm.Inchidere_dbf 
+	RETURN 0
+ENDIF 
+ 
+lcString = 'DSN=MS Access Database;' + ;
+	'DBQ=' + lcFisImport + ';' + ;
+	'DriverId=281;' + ;
+	'FIL=MS Access;' + ;
+	'MaxBufferSize=2048;' + ;
+	'PageTimeout=5;' + ;
+	'UID=admin;'
+lnConexiune = SQLSTRINGCONNECT(lcString)
+STORE '' TO txtMesaj
+IF lnConexiune # 0
+	*lcComanda = 'Select * From Dosar'
+	lcComanda = "SELECT NrDosar as Nr_Dosar, DataInregistrariiDosarului as Data_Inreg, " + ;
+		"NumeBolnav as Nume_b, CNPBolnav as CNP_b, LocalitateBolnav as Loc_b, " + ;
+		"StradaBolnav as Strada_b, NrBolnav as Nr_b, BlocBolnav as Bloc_b, " + ;
+		"ScaraBolnav as Scara_b, EtajBolnav as Etaj_b, ApBolnav as Ap_b, " + ;
+		"OfPostalBolnav as OfPostal_b, SectorBolnav as Sector_b, JudetBolnav as Judet_b, " + ;
+		"NrCertificatMedical as Nr_c, Valabilitate as Tip, NrLuniValabilitate as Valab_c, " + ;
+		"DataEliberariiCertificatului as Data_Elib, AnulExpirarii as An_exp, " + ;
+		"LunaExpirarii as Luna_exp, Diagnostic, CodDiagnostic as Cod, " + ;
+		"DataExpirariiCertificatului as Data_Exp, NumeInsotitor as Nume, " + ;
+		"CNPInsotitor as CNP, LocalitateInsotitor as Loc, SectorInsotitor as Sector, " + ;
+		"StradaInsotitor as Strada, NrInsotitor as Nr, BlocInsotitor as Bloc, " + ;
+		"ScaraInsotitor as Scara, EtajInsotitor as Etaj, ApInsotitor as Ap, " + ;
+		"JudetInsotitor as Judet, OfPostalInsotitor as OfPostal, " + ;
+		"ScutireImpozit as nCalcImp, Pensionar, SporDeVechime as SporVech, " + ;
+		"Metrou, RATB, Telefon, Radio, TV, TaxeVamale, AreDreptBileteCFR as Are_drept, " + ;
+		"APrimitBileteCFR as A_Primit, BileteCFRRamaseDePrimit as Neprimit, " + ;
+		"NrLegitimatieCFR as Nr_Legit, CasaDeAsigurari as CasaAsigurari, " + ;
+		"InspectorSector as Inspector, Activ, MotivulScoateriiDinEvidenta as Nume_m, " + ;
+		"DataScoateriiDinEvidenta as Data_sfpl, InsotitorNou, " + ;
+		"DataUltimeiActualizari as Actualiz, DataIntrariiLaPlata as Data_pl FROM Dosar"
+
+	lnEroare = SQLEXEC(lnConexiune, lcComanda, 'cTemp')
+	IF lnEroare # 1
+		txtMesaj = 'Conexiune a fost realizata cu succes, ' + ;
+			'dar nu au putut fi extrase datele necesare (Dosare).'
+	ENDIF 
+	lcComanda = "SELECT NrDosar as Nr_Dosar, CNPInsotitor as CNP, SalariuTarifar as Saltarifar, " + ;
+		"Luna, Anul FROM Salariu " + ;
+		"WHERE Luna = " + ALLTRIM(STR(lnLunaImport)) + " AND Anul = " + ALLTRIM(STR(lnAnulImport))
+	lnEroare = SQLEXEC(lnConexiune, lcComanda, 'cSalarii')
+	IF lnEroare # 1
+		txtMesaj = 'Conexiune a fost realizata cu succes, ' + ;
+			'dar nu au putut fi extrase datele necesare (Salarii).'
+	ENDIF 
+	lcComanda = "SELECT NumeInsotitor AS NumeInsot, CNPInsotitor as CNPInsot, " + ;
+		"NumePersoanaInIntretinere AS Nume, CNP " + ;
+		"FROM persintret"
+	lnEroare = SQLEXEC(lnConexiune, lcComanda, 'cInsotitori')
+	IF lnEroare # 1
+		txtMesaj = 'Conexiune a fost realizata cu succes, ' + ;
+			'dar nu au putut fi extrase datele necesare (Insotitori).'
+	ENDIF 
+
+	SQLDISCONNECT(lnConexiune)
+ELSE
+	txtMesaj = 'Nu a putu fi stabilita conexiunea cu fisierul selectat.'
+ENDIF
+IF NOT EMPTY(txtMesaj)
+	txtMesaj = txtMesaj + CHR(13) + 'Contactati Administratorul !!!' + CHR(13) + CHR(13) + ;
+		'Importul NU a fost efectuat...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE...')
+	ThisForm.Inchidere_dbf 
+	RETURN 0
+ENDIF 
+IF llZap = .t.
+	ThisForm.Golire_Baze 
+ENDIF 
+ThisForm.Import 
+WAIT WINDOW 'Asteptati, va rog...' + CHR(13) + 'Operatiuni Finale.' NOWAIT 
+ThisForm.Inchidere_dbf 
+WAIT CLEAR 
+txtMesaj = 'Importul datelor s-a efectuat cu SUCCES !!!'
+MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+CLOSE DATABASES 
+IF NOT EMPTY(ALLTRIM(lcDataBase))
+	OPEN DATABASE (lcDatabase) SHARED 
+ENDIF 
+SET EXCLUSIVE &lcOldExcl
+ThisForm.Release 
+ENDPROC
+
+=== MODSALTARIFAR.Label1  [Eticheta]
+  props: Caption = "Luna" | Name = "Label1"
+
+=== MODSALTARIFAR.spnLuna  [Contoar]
+  props: Value = 0 | Name = "spnLuna"
+
+=== MODSALTARIFAR.btnGolire_Baze  [Bife]
+  props: Caption = "Golire baze de date" | Name = "btnGolire_Baze"
+
+=== MODSALTARIFAR.lblDomiciliuStabil  [Eticheta]
+  props: Caption = "Fisierul pentru importul datelor" | Name = "lblDomiciliuStabil"
+
+=== MODSALTARIFAR.txtFisImport  [Text]
+  props: ControlSource = "" | Name = "txtFisImport"
+
+=== MODSALTARIFAR.cmdSelectie  [Buton]
+  props: Caption = "..." | Name = "cmdSelectie"
+PROCEDURE Click
+DODEFAULT()
+LOCAL Cale
+Cale = ''
+
+Cale = GETFILE('MDB', 'Fisier...')
+Cale = ALLTRIM(Cale)
+IF EMPTY(Cale)
+	RETURN 0
+ENDIF 
+IF UPPER(RIGHT(Cale,3)) # 'MDB'
+	txtMesaj = 'Tipul fisierului selectat este incorect (*.MDB)'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE...')
+	RETURN 0
+ENDIF 
+IF NOT FILE(Cale)
+	txtMesaj = 'Fisierul specificat nu exista !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE...')
+	RETURN 0
+ENDIF 
+ThisForm.txtFisImport.Value = Cale
+ThisForm.txtFisImport.SetFocus 
+ThisForm.Refresh 
+
+
+ENDPROC
+
+=== MODSALTARIFAR.Label2  [Eticheta]
+  props: Caption = "Anul" | Name = "Label2"
+
+=== MODSALTARIFAR.spnAnul  [Contoar]
+  props: Value = 0 | Name = "spnAnul"

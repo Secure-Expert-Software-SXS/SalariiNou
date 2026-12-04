@@ -1,0 +1,280 @@
+### forms/grgarzi.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== frmGrgarzi  [forma]
+  props: Caption = "Grila garzi" | Name = "frmGrgarzi"
+PROCEDURE getmaxid
+LOCAL lcAlias, lnId, lcDelete
+DODEFAULT()
+
+lcDelete = SET("Deleted")
+lcAlias = ALIAS()
+lnId = 0
+SET DELETED OFF 
+SELECT MAX(Id) As MaxId FROM Garzi INTO CURSOR crsMaximId
+SET DELETED &lcDelete
+lnId = NVL(crsmaximId.MaxId, 0)
+USE IN SELECT("crsMaximId")
+IF NOT EMPTY(lcAlias) AND USED(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+
+RETURN lnId
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+USE IN SELECT("crsGarzi")
+*USE IN SELECT("crsBazeCalcul")
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.GetData()
+SELECT crsGarzi
+GO TOP 
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsBazeCalcul")
+	Create Cursor crsBazeCalcul (cId C(25), Denumire C(100))
+	If Not Used("crsBazeCalcul")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Insert Into crsBazeCalcul (cId, Denumire) Values ("NrMediuOreLucratoare", "Numar mediu legal de ore lucratoare lunar")
+	Insert Into crsBazeCalcul (cId, Denumire) Values ("NrEfectivOreLucratoare", "Numar efectiv de ore lucratoare din luna")
+Endif
+llSuccess = llSuccess And GetTipOreGarzi_M500("crsTipOreGarzi")
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+ThisForm.tabel.RecordSource = ""
+SELECT g.Id, g.Nume, g.Procent, g.Formula, g.TipId, gt.Denumire As "Tip", gt.UniqueId, ;
+		NVL(gobc.Denumire, "Nespecificat" + SPACE(90)) As "OreBC", g.OreBazauId, ;
+		g.TipOre, NVL(tog.Denumire, "Nespecificat ???" + SPACE(100)) As TipOreGarda ;
+	FROM Garzi g ;
+		LEFT JOIN Garzi_Tip gt ON g.TipId = gt.iId ;
+		LEFT JOIN crsBazeCalcul gobc ON g.OrebazauId = gobc.cId ;
+		LEFT JOIN crsTipOreGarzi tog ON g.TipOre = tog.cId ;
+	ORDER BY g.Nume INTO CURSOR crsGarzi 
+ThisForm.Tabel.FormatareGrid()
+ENDPROC
+
+=== frmGrgarzi.Tabel  [tabel]
+  props: ColumnCount = 7 | RecordSource = "crsGarzi" | Name = "Tabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsGarzi")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsGarzi
+	This.RecordSource = "crsGarzi"
+	This.Column1.ControlSource = "Id"
+	This.Column2.ControlSource = "Nume"
+	This.Column3.ControlSource = "Procent"
+	This.Column4.ControlSource = "Formula"
+	This.Column5.ControlSource = "Tip"
+	This.Column6.ControlSource = "OreBC"
+	This.Column7.ControlSource = "TipOreGarda"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE DblClick
+ThisForm.btnModific.Click()
+ENDPROC
+
+=== frmGrgarzi.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmGrgarzi.Tabel.Column1.Text1  [text]
+  props: ControlSource = "Garzi.Id" | Name = "Text1"
+
+=== frmGrgarzi.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire garda" | Name = "Header1"
+
+=== frmGrgarzi.Tabel.Column2.Text1  [text]
+  props: ControlSource = "Garzi.Nume" | Name = "Text1"
+
+=== frmGrgarzi.Tabel.Column3.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== frmGrgarzi.Tabel.Column3.Text1  [text]
+  props: ControlSource = "Garzi.Procent" | InputMask = "999.99 %" | Name = "Text1"
+
+=== frmGrgarzi.Tabel.Column4.Header1  [header]
+  props: Caption = "Formula calcul" | Name = "Header1"
+
+=== frmGrgarzi.Tabel.Column4.Text1  [text]
+  props: ControlSource = "Garzi.Formula" | Name = "Text1"
+
+=== frmGrgarzi.Tabel.Column5.Header1  [header]
+  props: Caption = " Tip" | Name = "Header1"
+
+=== frmGrgarzi.Tabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmGrgarzi.Tabel.Column6.Header1  [header]
+  props: Caption = "Ore lucratoare baza calcul" | Name = "Header1"
+
+=== frmGrgarzi.Tabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmGrgarzi.Tabel.Column7.Header1  [header]
+  props: Caption = " Tip ore" | Name = "Header1"
+
+=== frmGrgarzi.Tabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmGrgarzi.btnNou  [buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+Local loRecord, llSalvat, lnId
+DoDefault()
+loRecord = Createobject("Empty")
+AddProperty(loRecord, "Id", 0)
+AddProperty(loRecord, "Nume", "")
+AddProperty(loRecord, "Procent", 0)
+AddProperty(loRecord, "Formula", Alltrim(Nvl(crsGarzi.Formula, "")))
+AddProperty(loRecord, "TipId", 0)
+AddProperty(loRecord, "OreBazauId", "")
+AddProperty(loRecord, "TipOre", "")
+AddProperty(loRecord, "Action", "New")
+AddProperty(loRecord, "lSalvat", .F.)
+
+Do Form grGarzi_Edit With loRecord To loRecord
+
+If loRecord.lSalvat
+	loRecord.Id = Thisform.GetMaxId() + 1
+	Insert Into Garzi (Id, Nume, Procent, Formula, TipId, OreBazauId, TipOre) Values ;
+		(loRecord.Id, loRecord.Nume, loRecord.Procent, loRecord.Formula, loRecord.TipId, loRecord.OreBazauId, loRecord.TipOre)
+	Thisform.GetData()
+	Select crsGarzi
+	Thisform.Refresh()
+	Locate For Id = loRecord.Id
+	If Not Found()
+		Go Top
+	Endif
+	Thisform.Tabel.SetFocus
+	Thisform.Refresh()
+	Wait Window Nowait "Adaugare efectuata..."
+Endif
+ENDPROC
+
+=== frmGrgarzi.btnStergere  [buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+LOCAL loRecord, llSalvat, lnId, llSuccess, lnRecno
+DODEFAULT()
+
+llSuccess = .t.
+SELECT crsGarzi 
+lnRecno = RECNO()
+lnId = NVL(crsGarzi.Id, 0)
+IF lnId # 0
+	SELECT Garzi_Ang
+	COUNT FOR Id_Garda = lnId TO lnGasite
+	IF lnGasite > 0
+		lcMesaj = "Aveti abgajati cu acest tip de garda. NU pot gace stergerea."
+		MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+		llSuccess = .f.
+	ENDIF 
+ELSE 
+	lcMesaj = "Nu aveti ce sterge."
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+	llSuccess = .f.
+ENDIF 
+
+IF llSuccess
+	lcMesaj = 'Ati selectat pentru stergere garda "' + ;
+		ALLTRIM(crsGarzi.Nume) + '".' + CHR(13) + CHR(13) + ;
+		"Confirmati ?"
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+	IF lnRaspuns = 6
+		DELETE FROM Garzi WHERE Id = lnId
+		ThisForm.GetData()
+		SELECT crsGarzi 
+		ThisForm.Refresh()
+		IF lnRecno <= RECCOUNT()
+			GO RECORD lnRecno
+		ELSE 
+			GO BOTTOM 
+		ENDIF 
+		ThisForm.Refresh()
+		ThisForm.Tabel.SetFocus()
+		WAIT WINDOW NOWAIT "Stergere efectuata..."
+	ENDIF 
+ENDIF 
+ENDPROC
+
+=== frmGrgarzi.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmGrgarzi.btnModific  [buton]
+  props: Name = "btnModific"
+PROCEDURE Click
+Local loRecord, llSalvat, lnId
+DoDefault()
+
+Select crsGarzi
+lnId = Nvl(crsGarzi.Id, 0)
+If lnId # 0
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "Id", crsGarzi.Id)
+	AddProperty(loRecord, "Nume", crsGarzi.Nume)
+	AddProperty(loRecord, "Procent", crsGarzi.Procent)
+	AddProperty(loRecord, "Formula", crsGarzi.Formula)
+	AddProperty(loRecord, "TipId", crsGarzi.TipId)
+	AddProperty(loRecord, "OreBazauId", crsGarzi.OreBazauId)
+	AddProperty(loRecord, "TipOre", crsGarzi.TipOre)
+	AddProperty(loRecord, "Action", "Edit")
+	AddProperty(loRecord, "lSalvat", .F.)
+
+	Do Form grGarzi_Edit With loRecord To loRecord
+
+	If loRecord.lSalvat
+		Update Garzi Set Nume = loRecord.Nume, Procent = loRecord.Procent, Formula = loRecord.Formula, ;
+			TipId = loRecord.TipId, OreBazauId = loRecord.OreBazauId, TipOre = loRecord.TipOre ;
+			WHERE Id = lnId
+		Thisform.GetData()
+		Select crsGarzi
+		Thisform.Refresh()
+		Locate For Id = loRecord.Id
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.Tabel.SetFocus
+		Thisform.Refresh()
+		Wait Window Nowait "Modificare efectuata..."
+	Endif
+Else
+	lcMesaj = "Nu aveti ce modifica."
+	Messagebox(lcMesaj, 48, _Screen.Caption)
+Endif
+ENDPROC

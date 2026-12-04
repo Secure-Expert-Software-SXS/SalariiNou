@@ -1,0 +1,183 @@
+### forms/planificareconcedii_zilecovechimemunca_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT  [forma]
+  props: Caption = "Editare numar de zile concediu odihna" | Name = "PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT"
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ReturnValue = .F.
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters parParametru
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ErrMesaj = ""
+Thisform.oParametru = parParametru
+If llSuccess And Vartype(Thisform.oParametru) # "O"
+	llSuccess = .F.
+	Thisform.ErrMesaj = "Parametru primit incorect (tip) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+Endif
+llSuccess = llSuccess And Thisform.GetData()
+If llSuccess
+Else
+	If Not Empty(Thisform.ErrMesaj)
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+Store 0 To lnId
+lnId = ThisForm.oParametru.iId
+If llSuccess
+	Use In Select("crsCatalog_GetData_Edit")
+	Select ct.iId, ct.De_La, ct.Pana_La, ct.Zile_Conc ;
+		From Planificare_Co_ZileCoVechime ct ;
+		Where ct.iId = lnId ;
+		Into Cursor crsCatalog_GetData_Edit Readwrite
+	If Not Used("crsCatalog_GetData_Edit")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsCatalog_GetData_Edit
+	If Reccount("crsCatalog_GetData_Edit") < 1
+		Append Blank
+	Endif
+	Scatter Name Thisform.oRecord
+Endif
+Use In Select("crsCatalog_GetData_Edit")
+
+Return llSuccess
+ENDPROC
+PROCEDURE validaredate
+Local llSuccess, lcMesajErr, loRecord, lcMesaj
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If Not Between(Thisform.oRecord.De_La, 0, 99.99)
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - vechimea in munca poate fi doar in intervalul 0 - 99.99 ani"
+Endif
+If Not Between(Thisform.oRecord.Pana_La, 0, 99.99)
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - vechimea in munca poate fi doar in intervalul 0 - 99.99 ani"
+Endif
+If Thisform.oRecord.De_La > Thisform.oRecord.Pana_La
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - intervalul vechime in munca este incorect"
+Endif
+If Not Between(Thisform.oRecord.Zile_Conc, 0, 99.99)
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - numarul de zile de concediu de odihna incorect"
+Endif
+If llSuccess
+	lnPozitii = 0
+	loRecord = Thisform.oRecord
+	Use In Select("crsPlanificare_Co_ZileCoVechime_ValidareDateSuprapunereInterval")
+	Select Count(iId) As Numar From Planificare_Co_ZileCoVechime Where ((Not ((De_La > loRecord.Pana_La) Or (Pana_La < loRecord.De_La))) And (Not iId = loRecord.iId)) Into Cursor crsPlanificare_Co_ZileCoVechime_ValidareDateSuprapunereInterval
+	If Used("crsPlanificare_Co_ZileCoVechime_ValidareDateSuprapunereInterval")
+		lnPozitii = Nvl(crsPlanificare_Co_ZileCoVechime_ValidareDateSuprapunereInterval.Numar, 0)
+	Endif
+	Use In Select("crsPlanificare_Co_ZileCoVechime_ValidareDateSuprapunereInterval")
+	If lnPozitii > 0
+		lcMesaj = "Mai exista un interval de vechime in munca ce se suprapune cu inervalul specificat !!!" + Chr(13) + Chr(13) + "Continuati totusi cu datele introduse ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+			llSuccess = .F.
+			lcMesajErr = lcMesajErr + Chr(13) + "  - mai exista un interval de vechime in munca ce se suprapune cu inervalul specificat"
+		Endif
+	Endif
+Endif
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la validarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE salvaredate
+Local llSuccess, lcMesajErr, loRecord
+llSuccess = DoDefault()
+
+loRecord = Thisform.oRecord
+lcMesajErr = ""
+If llSuccess And Thisform.oParametru.Action = "New"
+	Insert Into Planificare_Co_ZileCoVechime (De_La, Pana_La, Zile_Conc) ;
+		Values (loRecord.De_La, loRecord.Pana_La, loRecord.Zile_Conc)
+	Select Planificare_Co_ZileCoVechime
+	Go Record Recno()
+	Thisform.oParametru.iId = Nvl(Planificare_Co_ZileCoVechime.iId, 0)
+Endif
+If llSuccess And Thisform.oParametru.Action = "Edit"
+	Update Planificare_Co_ZileCoVechime Set De_La = loRecord.De_La, Pana_La = loRecord.Pana_La, Zile_Conc = loRecord.Zile_Conc ;
+		Where iId = loRecord.iId
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la salvarea datelor !!!" + Chr(13) + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT.cmdSalvare  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ErrMesaj = ""
+llSuccess = llSuccess And Thisform.ValidareDate()
+llSuccess = llSuccess And Thisform.SalvareDate()
+If llSuccess
+	Thisform.ReturnValue = .T.
+	Thisform.Release()
+Else
+	If Not Empty(Thisform.ErrMesaj)
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DoDefault()
+Thisform.Release()
+ENDPROC
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT.txtId  [text_id]
+  props: ControlSource = "ThisForm.oRecord.iId" | Name = "txtId"
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT.Eticheta1  [eticheta]
+  props: Caption = "Vechime in munca (ani) - de la" | Name = "Eticheta1"
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT.Eticheta2  [eticheta]
+  props: Caption = "Vechime in munca (ani) - pana la" | Name = "Eticheta2"
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT.Eticheta3  [eticheta]
+  props: Caption = "Nr. zile concediu odihna" | Name = "Eticheta3"
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT.txtVechime_DeLa  [text]
+  props: ControlSource = "ThisForm.oRecord.De_La" | Name = "txtVechime_DeLa"
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT.txtVechime_PanaLa  [text]
+  props: ControlSource = "ThisForm.oRecord.Pana_La" | Name = "txtVechime_PanaLa"
+
+=== PLANIFICARECONCEDII_ZILECOVECHIMEMUNCA_EDIT.txtZileConcediu  [text]
+  props: ControlSource = "ThisForm.oRecord.Zile_Conc" | Name = "txtZileConcediu"

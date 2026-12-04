@@ -1,0 +1,53 @@
+### forms/rap_s1_config_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_s1_config_edit  [forma]
+  props: Caption = "Definire pozitie in raport S1" | Name = "frmRap_s1_config_edit"
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.lSalvat 
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.lSalvat = .f.
+ThisForm.oPozitie = poPozitie
+ENDPROC
+
+=== RAP_S1_CONFIG_EDIT.Container1  [container]
+  props: Name = "Container1"
+
+=== RAP_S1_CONFIG_EDIT.btnNou  [Buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== RAP_S1_CONFIG_EDIT.btnIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== RAP_S1_CONFIG_EDIT.txtDenumire  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Nr_Crt" | InputMask = "" | Name = "txtDenumire"
+
+=== RAP_S1_CONFIG_EDIT.Eticheta1  [Eticheta]
+  props: Caption = "Nr. Crt." | Name = "Eticheta1"
+
+=== RAP_S1_CONFIG_EDIT.txtProcent  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | InputMask = "" | Name = "txtProcent"
+
+=== RAP_S1_CONFIG_EDIT.txtFormula  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Den_Afis" | InputMask = "" | Name = "txtFormula"
+
+=== RAP_S1_CONFIG_EDIT.Eticheta3  [Eticheta]
+  props: Caption = "Denumire raportare" | Name = "Eticheta3"
+
+=== RAP_S1_CONFIG_EDIT.Eticheta2  [Eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"

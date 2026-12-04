@@ -1,0 +1,42 @@
+### forms/fp_cautangajat.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmFp_CautAngajat  [forma]
+  props: Caption = "Caut angajat" | Name = "frmFp_CautAngajat"
+PROCEDURE Init
+PARAMETERS poParametru
+DODEFAULT()
+
+ThisForm.oParametru = poParametru
+ThisForm.oParametru.lSalvat = .f.
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oParametru
+ENDPROC
+
+=== frmFp_CautAngajat.cmdSave  [buton]
+  props: Caption = "Cauta" | Name = "cmdSave"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.oParametru.lSalvat = .t.
+ThisForm.Release()
+ENDPROC
+
+=== frmFp_CautAngajat.cmdExit  [buton]
+  props: Caption = "Anulare" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmFp_CautAngajat.txtAngajat  [text]
+  props: ControlSource = "ThisForm.oParametru.Nume" | Name = "txtAngajat"
+
+=== frmFp_CautAngajat.Eticheta1  [eticheta]
+  props: Caption = "Nume" | Name = "Eticheta1"

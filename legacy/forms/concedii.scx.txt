@@ -1,0 +1,150 @@
+### forms/concedii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.co  [cursor]
+  props: Name = "co"
+
+=== frmConcedii  [forma]
+  props: Caption = "Nomenclator concedii" | Name = "frmConcedii"
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+
+=== frmConcedii.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmConcedii.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmConcedii.lblTitlu  [eticheta]
+  props: Caption = "Configurare nomenclator concedii" | Name = "lblTitlu"
+
+=== frmConcedii.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== frmConcedii.lblNomenclatorConcedii  [eticheta]
+  props: Caption = "Nomenclator concedii" | Name = "lblNomenclatorConcedii"
+
+=== frmConcedii.Tabel  [tabel]
+  props: ColumnCount = 5 | RecordSource = "co" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column4.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column5.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmConcedii.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmConcedii.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConcedii.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire concediu" | Name = "Header1"
+
+=== frmConcedii.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConcedii.Tabel.Column3.Header1  [header]
+  props: Caption = "Scade CO" | Name = "Header1"
+
+=== frmConcedii.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConcedii.Tabel.Column3.Bife1  [bife]
+  props: Name = "Bife1"
+
+=== frmConcedii.Tabel.Column4.Header1  [header]
+  props: Caption = "Scade vechime" | Name = "Header1"
+
+=== frmConcedii.Tabel.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConcedii.Tabel.Column4.Bife1  [bife]
+  props: Name = "Bife1"
+
+=== frmConcedii.Tabel.Column5.Header1  [header]
+  props: Caption = "Zile" | Name = "Header1"
+
+=== frmConcedii.Tabel.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConcedii.btnNou  [buton]
+  props: Name = "btnNou"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Select Max(id) as maxim from co into cursor crmaxim
+Select co
+Append Blank
+Repla id with crmaxim.maxim+1
+ThisForm.Tabel.SetFocus
+
+ENDPROC
+
+=== frmConcedii.btnStergere  [buton]
+  props: Name = "btnStergere"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Delete
+ThisForm.Tabel.SetFocus
+
+ENDPROC
+
+=== frmConcedii.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC

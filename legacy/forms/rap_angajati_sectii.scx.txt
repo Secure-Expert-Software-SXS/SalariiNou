@@ -1,0 +1,142 @@
+### forms/rap_angajati_sectii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_Angajati_Sectii  [forma]
+  props: Caption = "Numar angajati / sectii" | Name = "frmRap_Angajati_Sectii"
+PROCEDURE calcul_angajati
+ThisForm.grdTabel.RecordSource = ""
+SELECT fp.DenLocM As "Sectie", COUNT(fp.Marca) As "Numar" ;
+	FROM FisPers fp ;
+	WHERE (Activ) ;
+	GROUP BY fp.DenLocM ;
+	ORDER BY fp.DenLocM ;
+	INTO CURSOR crsSectiiAngajati READWRITE 
+SELECT crsSectiiAngajati
+SUM Numar TO lnNumar
+INSERT INTO crsSectiiAngajati (Sectie, Numar) VALUES ("TOTAL UNITATE", lnNumar)
+GO TOP 
+ENDPROC
+PROCEDURE formatare_grid
+ThisForm.grdTabel.RecordSource = "crsSectiiAngajati"
+ThisForm.grdTabel.Column1.ControlSource = "Sectie"
+ThisForm.grdTabel.Column2.ControlSource = "Numar"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Calcul_Angajati()
+SELECT crsSectiiAngajati
+GO TOP 
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+
+ENDPROC
+PROCEDURE Load
+IF NOT USED("FisPers")
+	USE FisPers IN 0 SHARED 
+ENDIF 
+SELECT FisPers 
+SET FILTER TO 
+IF NOT USED("Date_Soc")
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+ENDPROC
+PROCEDURE Unload
+USE IN SELECT("crsSectiiAngajati")
+ENDPROC
+
+=== frmRap_Angajati_Sectii.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_Angajati_Sectii.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+SELECT crsSectiiAngajati
+IF RECCOUNT() < 1
+	lcMesaj = "Nu sunt date conform selectiei."
+	MESSAGEBOX(lcMesaj, 64, "")
+ELSE 
+	REPORT FORM Sectii_Angajati TO PRINTER PROMPT PREVIEW 
+ENDIF 
+ENDPROC
+
+=== frmRap_Angajati_Sectii.Buton1  [buton]
+  props: Caption = "Excel" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcSubtitlu
+LOCAL i, NrSheets, llEroare
+LOCAL oExcel AS "excel.application"
+
+SELECT crsSectiiAngajati
+IF RECCOUNT() < 1
+	lcMesaj = "Nu sunt date conform selectiei."
+	MESSAGEBOX(lcMesaj, 64, "")
+ELSE 
+	llEroare = .f.
+	TRY 
+		oExcel = CreateObject("excel.application")
+	CATCH 
+		llEroare = .t.
+	ENDTRY 
+	IF llEroare = .t.
+		lcMesaj = "Nu aveti excelul instalat"
+		MESSAGEBOX(lcMesaj, 48, "")
+		RETURN 0
+	ENDIF 
+	NrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = NrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = 'Nr_Angajati_Sectii'
+	oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+	oExcel.Cells(3,1).Value = "Luna " + PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0") + "." + ;
+		PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0")
+	oExcel.Cells(1,1).Font.Bold = .t.
+	oExcel.Cells(3,1).Font.Bold = .t.
+	SELECT crsSectiiAngajati
+	lnMax = RECCOUNT()
+	lnCrt = 0
+	lnCol = 5
+	oExcel.Cells(lnCol, 1) = "Nr. crt."
+	oExcel.Cells(lnCol, 2) = "Sectie"
+	oExcel.Cells(lnCol, 3) = "Numar angajati"
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+		IF RECNO() # RECCOUNT()
+			oExcel.Cells(lnCol, 1) = ALLTRIM(STR(lnCrt))
+		ENDIF 
+		oExcel.Cells(lnCol, 2) = ALLTRIM(crsSectiiAngajati.Sectie)
+		oExcel.Cells(lnCol, 3) = ALLTRIM(STR(crsSectiiAngajati.Numar))
+	ENDSCAN 
+	oExcel.Activesheet.RANGE("B1:C" + ALLTRIM(STR(lnCol+1))).COLUMNS.AUTOFIT()
+	oExcel.Visible=.T.
+	oExcel.Cells(1,1).Activate
+ENDIF 
+
+ENDPROC
+
+=== frmRap_Angajati_Sectii.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+
+=== frmRap_Angajati_Sectii.grdTabel.Column1.Header1  [header]
+  props: Caption = " Sectie" | Name = "Header1"
+
+=== frmRap_Angajati_Sectii.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_Angajati_Sectii.grdTabel.Column2.Header1  [header]
+  props: Caption = "Numar angajati " | Name = "Header1"
+
+=== frmRap_Angajati_Sectii.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"

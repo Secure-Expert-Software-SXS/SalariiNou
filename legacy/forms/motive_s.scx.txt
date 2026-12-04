@@ -1,0 +1,128 @@
+### forms/motive_s.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmMotive_s  [forma]
+  props: Caption = "Motive Suspendare Dosare" | Name = "frmMotive_s"
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Dosare')
+	USE Dosare IN 0 SHARED 
+ENDIF 
+IF NOT USED('Motive_s')
+	USE Motive_s IN 0 SHARED 
+ENDIF 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+SELECT Motive_s
+SET ORDER TO NUME_M
+GO TOP 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmMotive_s.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmMotive_s.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmMotive_s.lblTitlu  [Eticheta]
+  props: Caption = "Nomenclator Motive Suspendare Dosare" | Name = "lblTitlu"
+
+=== frmMotive_s.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== frmMotive_s.Tabel  [Tabel]
+  props: ColumnCount = 2 | RecordSource = "Motive_s" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmMotive_s.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmMotive_s.Tabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmMotive_s.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== frmMotive_s.Tabel.Column2.Text1  [Text]
+  props: InputMask = "" | Name = "Text1"
+PROCEDURE Valid
+DODEFAULT()
+SELECT Motive_s
+SET ORDER TO NUME_M
+This.Refresh 
+ENDPROC
+
+=== frmMotive_s.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+Select Motive_s
+Append Blank
+ThisForm.Tabel.SetFocus
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmMotive_s.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+SELECT Motive_s
+SCATTER MEMVAR 
+SELECT Dosare 
+SELECT * from Dosare WHERE Id_m = m.Id_m INTO CURSOR cTemp
+SELECT cTemp
+IF RECCOUNT() > 0
+	txtMesaj = 'Nu pot efectua stergerea !!!' + CHR(13) + ;
+		'Exista ' + ALLTRIM(STR(RECCOUNT())) + ;
+		IIF(RECCOUNT() = 1, ' dosar', ' dosare') + ' in care apare acest motiv...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE...')
+ELSE 
+	SELECT Motive_s
+	DELETE
+ENDIF 
+SELECT ctemp
+USE 
+SELECT Motive_s
+ThisForm.Tabel.SetFocus
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmMotive_s.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC

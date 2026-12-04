@@ -1,0 +1,57 @@
+Procedure Update_Setari
+	Parameters parFaraAfisareMesaj
+	Local llSuccess, lcMesajErr, llSetariDeschis, lcCaleDate
+	llSuccess = .T.
+
+	lcMesajErr = ""
+	lcCaleDate = ""
+	llSetariDeschis = .T.
+	parFaraAfisareMesaj = Iif(Vartype(parFaraAfisareMesaj) = "N" And Inlist(parFaraAfisareMesaj, 0, 1), parFaraAfisareMesaj, 0)
+	*lcCaleDate = "D:\Proiecte\Salarii_Paulescu\Istoric\052026\Data\Model"
+	*lcCaleDate = "D:\Proiecte\Salarii_Paulescu\Istoric\082025\Data\Model"
+
+	lcCaleDate = Addbs(Fullpath(Addbs(Iif(Empty(Alltrim(lcCaleDate)), Addbs(Curdir()) + "Data\Model", lcCaleDate))))
+	If llSuccess And Not Directory(lcCaleDate)
+		llSuccess = .F.
+		lcMesajErr = "Directorul specificat pentru baza de date nu poate fi accesat (" + lcCaleDate + ") !!!"
+	Endif
+	Close Databases All
+	Close Tables All
+	If llSuccess
+		Try
+			Open Database (lcCaleDate + "Luna.dbc") Shared
+			Set Database To Luna
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea bazei de date (cale: " + lcCaleDate + ") !!!"
+		Endtry
+	Endif
+	If llSuccess
+		Try
+			Use (lcCaleDate + "Setari.dbf") In 0 Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Fisierul necesar prelucrarii datelor nu poate fi accesat <Setari.dbf> !!!"
+		Endtry
+	Endif
+	If llSuccess
+		Select Setari
+		Update Setari Set Val_c = "D:\Proiecte\ProCont_Aditionale\ProCont_BazeDate\Paul\" Where Id = 96
+		Update Setari Set Val_c = "D:\Proiecte\Salarii_Paulescu\ExportFisiereXlx" Where Id = 135
+		Update Setari Set Val_c = "D:\Proiecte\Salarii_Paulescu\Istoric" Where Id = 138
+		Update Setari Set Val_c = Strtran(Val_c, "\\192.168.0.250\Salarii\Simulare", "D:\Proiecte\Salarii_Paulescu\Simulare_Salarii")
+		Update Setari Set Val_c = Strtran(Val_c, "\\192.168.0.250\Salarii", "D:\Proiecte\Salarii_Paulescu")
+		Go Top
+	Endif
+	If llSuccess
+		If parFaraAfisareMesaj = 0
+			lcMesajErr = "Editare informatii finalizata cu success."
+			Messagebox(lcMesajErr, 64, _Screen.Caption)
+		Endif
+	Else
+		If Not Empty(lcMesajErr)
+			Messagebox(lcMesajErr, 48, _Screen.Caption)
+		Endif
+	Endif
+
+Endproc

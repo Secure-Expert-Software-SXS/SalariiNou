@@ -1,0 +1,109 @@
+### forms/sel_dosar.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmSel_dosar  [forma]
+  props: Caption = "Selectie Dosar" | Name = "frmSel_dosar"
+PROCEDURE selectie
+DODEFAULT()
+SELECT d.Id_Dosar, d.Nr_Dosar, d.Id_c, b.Id_Bolnav, b.Nume_b, b.Prenume_b, ;
+	ALLTRIM(b.Nume_b) + ' ' + ALLTRIM(b.Prenume_b) as 'Num_Bolnav', d.Marca, ;
+	fp.Nume, fp.Prenume, ALLTRIM(fp.Nume) + ' ' + ALLTRIM(fp.Prenume) as 'Num_Insotitor' ;
+	FROM Dosare d LEFT JOIN Certificate c ON d.Id_c = c.Id_c ;
+		LEFT JOIN Bolnavi b ON c.Id_Bolnav = b.Id_Bolnav ;
+		LEFT JOIN FisPers fp ON d.Marca = fp.Marca ;
+	INTO CURSOR cSelectie ;
+	ORDER BY Nr_Dosar
+ENDPROC
+PROCEDURE Init
+PARAMETERS pcParam
+DODEFAULT(pcParam)
+LOCAL lcEnable, lnParametri
+lcEnable = .f.
+lnParametri = 0
+lnParametri = PARAMETERS()
+IF lnParametri = 0
+	lcEnable = .t.
+ELSE 
+	lcEnable = pcParam
+ENDIF 
+IF lcEnable = .f.
+	ThisForm.cmdNomAng.Enabled = .f.
+ENDIF 
+
+ThisForm.cmdNomAng.Enabled = .f.
+ThisForm.Selectie 
+ThisForm.lstBolnavi.Requery 
+ThisForm.LstBolnavi.ListIndex = 1
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC Sir_Caut
+
+STORE '' TO Sir_Caut
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cSelectie
+USE 
+RELEASE Sir_Caut
+ENDPROC
+
+=== CERTIFICATE.lstBolnavi  [Lista]
+  props: ColumnCount = 3 | RowSourceType = 2 | RowSource = "cSelectie.Nr_Dosar,Num_Bolnav,Num_Insotitor" | Name = "lstBolnavi"
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.cmdSelectie.Click 
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+LOCAL lnLung, lcFiltru
+lnLung = 0
+IF nKeyCode = 13
+	ThisForm.cmdSelectie.Click 
+	RETURN 0
+ENDIF 
+*IF BETWEEN(nKeyCode, 49, 122)
+IF nKeyCode >= 32
+	IF nKeyCode = 127
+		Sir_Caut = LEFT(Sir_Caut, LEN(Sir_Caut) - 1)
+	ELSE 
+		Sir_Caut = Sir_Caut + UPPER(CHR(nKeyCode))
+	ENDIF 
+	lnLung = LEN(Sir_Caut)
+	SELECT cSelectie
+	lcFiltru = "SET FILTER TO LEFT(Nr_Dosar, " + ALLTRIM(STR(lnLung)) + ;
+		") == '" + (Sir_Caut) + "'"
+	&lcFiltru 
+	This.Requery 
+	This.ListIndex = 1
+	ThisForm.Refresh 
+ENDIF 
+ENDPROC
+
+=== CERTIFICATE.cmdSelectie  [Buton]
+  props: Caption = "Selectie" | Name = "cmdSelectie"
+PROCEDURE Click
+DODEFAULT()
+SELECT cSelectie
+SCATTER MEMVAR 
+ThisForm.Release 
+ENDPROC
+
+=== CERTIFICATE.cmdNomAng  [Buton]
+  props: Caption = "Dosar Nou..." | Name = "cmdNomAng"
+
+=== CERTIFICATE.txtCaut  [Text]
+  props: ControlSource = "Sir_Caut" | Name = "txtCaut"
+
+=== CERTIFICATE.Eticheta26  [Eticheta]
+  props: Caption = "Nume Bolnav" | Name = "Eticheta26"
+
+=== CERTIFICATE.Eticheta27  [Eticheta]
+  props: Caption = "Nr. Dosar" | Name = "Eticheta27"
+
+=== CERTIFICATE.Eticheta41  [Eticheta]
+  props: Caption = "Nume Insotitor" | Name = "Eticheta41"

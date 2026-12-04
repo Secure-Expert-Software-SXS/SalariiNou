@@ -1,0 +1,112 @@
+### forms/rap_dosare_noi.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_dosare_noi  [forma]
+  props: Caption = "Dosare noi" | Name = "frmRap_dosare_noi"
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Dosare')
+	USE Dosare IN 0 SHARED 
+ENDIF 
+IF NOT USED('Certificate')
+	USE Certificate IN 0 SHARED
+ENDIF 
+IF NOT USED('Bolnavi')
+	USE Bolnavi IN 0 SHARED 
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('Motive_s')
+	USE Motive_s IN 0 SHARED 
+ENDIF 
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.cboLuna.ListIndex = MONTH(dDataInceput)
+ThisForm.spnAnul.Value = YEAR(dDataInceput)
+ThisForm.Refresh
+ENDPROC
+
+=== frmRap_Dosare_Noi.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRap_Dosare_Noi.lblTitlu  [Eticheta]
+  props: Caption = "Dosare noi" | Name = "lblTitlu"
+
+=== frmRap_Dosare_Noi.Command1  [Buton]
+  props: Caption = "Iesire" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_Dosare_Noi.Command2  [Buton]
+  props: Caption = "Listare" | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcTitluRaport, pcTotal
+LOCAL lnLuna, lnAnul, lcFiltru
+
+lnLuna = ThisForm.cboLuna.ListIndex 
+lnAnul = ThisForm.spnAnul.Value 
+pcTitluRaport = 'Lista dosare noi in luna  ' + ;
+	ALLTRIM(ThisForm.cboLuna.Value) + ' ' + ALLTRIM(STR(ThisForm.spnAnul.Value))
+lcFiltru = 'WHERE ((MONTH(d.Data_Pl) = lnLuna) AND (YEAR(d.Data_Pl) = lnAnul))'
+SELECT d.Id_Dosar, d.Nr_Dosar, d.Id_c, d.Marca, d.Id_m, ;
+	c.Nr_c as 'Nr_Certificat', c.Data_Elib as 'Data_Eliberare', ;
+	c.Data_Exp as 'Data_Expirare', d.Data_pl, d.Data_SfPl, c.Id_Bolnav, ;
+	ALLTRIM(b.Nume_b) + ' ' + ALLTRIM(b.Prenume_b) as 'Nume_Bolnav', ;
+	ALLTRIM(fp.Nume) + ' ' + ALLTRIM(fp.Prenume) as 'Nume_Insotitor', ;
+	m.Nume_m as 'Motiv_s' ;
+	FROM Dosare d LEFT JOIN Certificate c ON d.Id_c = c.Id_c ;
+		LEFT JOIN Bolnavi b ON c.Id_Bolnav = b.Id_Bolnav ;
+		LEFT JOIN FisPers fp ON d.Marca = fp.Marca ;
+		LEFT JOIN Motive_s m ON d.Id_m = m.Id_m ;
+	&lcFiltru AND Nr_Dosar in (select Nr_Dosar FROM Dosare ;
+			WHERE (Nr_Dosar = d.Nr_Dosar) ;
+			GROUP BY Nr_Dosar ;
+			HAVING COUNT(Nr_Dosar) < 2) ;
+	INTO CURSOR cTemp ;
+	ORDER BY d.Nr_Dosar
+SELECT cTemp
+IF RECCOUNT() > 0
+	IF RECCOUNT() = 1
+		pcTotal = 'TOTAL: 1 Dosar Nou.'
+	ELSE 
+		pcTotal = 'TOTAL: ' + ALLTRIM(STR(RECCOUNT())) + ' Dosare Noi.'
+	ENDIF 
+	REPORT FORM Dosare_Expira_Luna TO PRINTER PROMPT PREVIEW 
+ELSE 
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDIF 
+USE 
+RELEASE pcTitluRaport, pcTotal
+ENDPROC
+
+=== frmRap_Dosare_Noi.Container1  [container]
+  props: Name = "Container1"
+
+=== frmRap_Dosare_Noi.Container2  [container]
+  props: Name = "Container2"
+
+=== frmRap_Dosare_Noi.Eticheta2  [Eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== frmRap_Dosare_Noi.cboLuna  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "Ianuarie,01,Februarie,02,Martie,03,Aprilie,04,Mai,05,Iunie,06,Iulie,07,August,08,Septembrie,09,Octombrie,10,Noiembrie,11,Decembrie,12" | Name = "cboLuna"
+
+=== frmRap_Dosare_Noi.spnAnul  [Contoar]
+  props: Name = "spnAnul"
+
+=== frmRap_Dosare_Noi.Eticheta1  [Eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== frmRap_Dosare_Noi.Eticheta3  [Eticheta]
+  props: Caption = "Anul" | Name = "Eticheta3"

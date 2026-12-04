@@ -1,0 +1,126 @@
+### forms/grprime_20090730.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.pr  [cursor]
+  props: Name = "pr"
+
+=== frmGrprime_20090730  [forma]
+  props: Caption = "Grila prime" | Name = "frmGrprime_20090730"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+
+=== grila_prime.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== grila_prime.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== grila_prime.lblTitlu  [Eticheta]
+  props: Caption = "Configurare grila de prime" | Name = "lblTitlu"
+
+=== grila_prime.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== grila_prime.lblGrilaRetineri  [Eticheta]
+  props: Caption = "Grila de prime" | Name = "lblGrilaRetineri"
+
+=== grila_prime.Tabel  [Tabel]
+  props: ColumnCount = 3 | RecordSource = "pr" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== grila_prime.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== grila_prime.Tabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_prime.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire prima" | Name = "Header1"
+
+=== grila_prime.Tabel.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_prime.Tabel.Column3.Header1  [header]
+  props: Caption = "Suma bruta" | Name = "Header1"
+
+=== grila_prime.Tabel.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_prime.Tabel.Column3.Bife1  [Bife]
+  props: Name = "Bife1"
+
+=== grila_prime.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+Select Max(id) as maxim from pr into cursor crmaxim
+Select pr
+Append Blank
+Repla id with crmaxim.maxim+1
+ThisForm.Tabel.SetFocus
+Thisform.Refresh
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== grila_prime.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+Delete
+ThisForm.Tabel.SetFocus
+ThisForm.Refresh
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== grila_prime.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC

@@ -1,0 +1,672 @@
+### forms/parlun.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmParlun  [forma]
+  props: Caption = "Parametri lunari" | Name = "frmParlun"
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Eticheta49.Visible = App_Dosare
+ThisForm.Eticheta50.Visible = App_Dosare
+ThisForm.Text24.Visible = App_Dosare
+ThisForm.Refresh 
+ENDPROC
+
+=== frmParlun.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== frmParlun.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== frmParlun.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmParlun.Chenar  [shape]
+  props: Name = "Chenar"
+PROCEDURE Init
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+
+=== frmParlun.lblTitlu  [eticheta]
+  props: Caption = "Definire parametri lunari de calcul" | Name = "lblTitlu"
+
+=== frmParlun.lblNomenclatorParametri  [eticheta]
+  props: Caption = "Parametri lunari" | Name = "lblNomenclatorParametri"
+
+=== frmParlun.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Thisform.release
+ENDPROC
+
+=== frmParlun.Eticheta1  [eticheta]
+  props: Caption = "Medie ore luna:" | Name = "Eticheta1"
+
+=== frmParlun.Text1  [text]
+  props: ControlSource = "pl.medieorel" | InputMask = "999" | Name = "Text1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta2  [eticheta]
+  props: Caption = "CO minim economie:" | Name = "Eticheta2"
+
+=== frmParlun.Text2  [text]
+  props: Value =  | ControlSource = "pl.zileco" | InputMask = "99" | Name = "Text2"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta3  [eticheta]
+  props: Caption = "Sal. min. economie:" | Name = "Eticheta3"
+
+=== frmParlun.Text3  [text]
+  props: ControlSource = "pl.salmin" | InputMask = "9,999,999,999" | Name = "Text3"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta4  [eticheta]
+  props: Caption = "Maxim retineri:" | Name = "Eticheta4"
+
+=== frmParlun.Text4  [text]
+  props: ControlSource = "pl.procret" | InputMask = "999" | Name = "Text4"
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta5  [eticheta]
+  props: Caption = "Spor noapte:" | Name = "Eticheta5"
+
+=== frmParlun.Text5  [text]
+  props: ControlSource = "pl.spornoapte" | InputMask = "999" | Name = "Text5"
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta6  [eticheta]
+  props: Caption = "Spor sarbatoare:" | Name = "Eticheta6"
+
+=== frmParlun.Text6  [text]
+  props: ControlSource = "pl.sporsarb" | InputMask = "999" | Name = "Text6"
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta7  [eticheta]
+  props: Caption = "Spor ore supl.:" | Name = "Eticheta7"
+
+=== frmParlun.Text7  [text]
+  props: ControlSource = "pl.sporesup" | InputMask = "999" | Name = "Text7"
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta8  [eticheta]
+  props: Caption = "Spor functie supl:" | Name = "Eticheta8"
+
+=== frmParlun.Text8  [text]
+  props: ControlSource = "pl.sporfuncs" | InputMask = "999" | Name = "Text8"
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta9  [eticheta]
+  props: Caption = "Procent avans:" | Name = "Eticheta9"
+
+=== frmParlun.Text9  [text]
+  props: ControlSource = "pl.procavans" | InputMask = "999" | Name = "Text9"
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta10  [eticheta]
+  props: Caption = "Proc. somaj angajat:" | Name = "Eticheta10"
+
+=== frmParlun.Text10  [text]
+  props: ControlSource = "pl.somajsal" | InputMask = "999.99" | Name = "Text10"
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta11  [eticheta]
+  props: Caption = "ore" | Name = "Eticheta11"
+
+=== frmParlun.Eticheta12  [eticheta]
+  props: Caption = "zile" | Name = "Eticheta12"
+
+=== frmParlun.Eticheta13  [eticheta]
+  props: Caption = "%" | Name = "Eticheta13"
+
+=== frmParlun.Eticheta14  [eticheta]
+  props: Caption = "%" | Name = "Eticheta14"
+
+=== frmParlun.Eticheta15  [eticheta]
+  props: Caption = "%" | Name = "Eticheta15"
+
+=== frmParlun.Eticheta16  [eticheta]
+  props: Caption = "%" | Name = "Eticheta16"
+
+=== frmParlun.Eticheta17  [eticheta]
+  props: Caption = "%" | Name = "Eticheta17"
+
+=== frmParlun.Eticheta18  [eticheta]
+  props: Caption = "%" | Name = "Eticheta18"
+
+=== frmParlun.Eticheta19  [eticheta]
+  props: Caption = "%" | Name = "Eticheta19"
+
+=== frmParlun.Eticheta20  [eticheta]
+  props: Caption = "Proc. CAS angajat:" | Name = "Eticheta20"
+
+=== frmParlun.Text11  [text]
+  props: ControlSource = "pl.penssal" | InputMask = "999.99" | Name = "Text11"
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta21  [eticheta]
+  props: Caption = "%" | Name = "Eticheta21"
+
+=== frmParlun.Eticheta22  [eticheta]
+  props: Caption = "Proc. CASS angajat:" | Name = "Eticheta22"
+
+=== frmParlun.Text12  [text]
+  props: ControlSource = "pl.casssal" | InputMask = "999.99" | Name = "Text12"
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta23  [eticheta]
+  props: Caption = "%" | Name = "Eticheta23"
+
+=== frmParlun.Eticheta24  [eticheta]
+  props: Caption = "lei" | Name = "Eticheta24"
+
+=== frmParlun.Eticheta25  [eticheta]
+  props: Caption = "Proc. somaj unitate:" | Name = "Eticheta25"
+
+=== frmParlun.Text13  [text]
+  props: ControlSource = "pl.SomCMSoc" | InputMask = "999.99" | Name = "Text13"
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta26  [eticheta]
+  props: Caption = "%" | Name = "Eticheta26"
+
+=== frmParlun.Eticheta29  [eticheta]
+  props: Caption = "Proc. invalizi societate:" | Name = "Eticheta29"
+
+=== frmParlun.Text15  [text]
+  props: ControlSource = "pl.handsoc" | InputMask = "999.99" | Name = "Text15"
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta30  [eticheta]
+  props: Caption = "%" | Name = "Eticheta30"
+
+=== frmParlun.Eticheta31  [eticheta]
+  props: Caption = "Proc. CASS unitate:" | Name = "Eticheta31"
+
+=== frmParlun.Text16  [text]
+  props: ControlSource = "pl.casssoc" | InputMask = "999.99" | Name = "Text16"
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent1
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta32  [eticheta]
+  props: Caption = "%" | Name = "Eticheta32"
+
+=== frmParlun.Eticheta33  [eticheta]
+  props: Caption = "Sal. med. economie:" | Name = "Eticheta33"
+
+=== frmParlun.Text17  [text]
+  props: ControlSource = "pl.salmed" | InputMask = "9,999,999,999" | Name = "Text17"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta34  [eticheta]
+  props: Caption = "lei" | Name = "Eticheta34"
+
+=== frmParlun.Eticheta35  [eticheta]
+  props: Caption = "Zile CM unitate:" | Name = "Eticheta35"
+
+=== frmParlun.Text18  [text]
+  props: Value =  | ControlSource = "pl.zilecmsoc" | InputMask = "99" | Name = "Text18"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta36  [eticheta]
+  props: Caption = "zile" | Name = "Eticheta36"
+
+=== frmParlun.Eticheta37  [eticheta]
+  props: Caption = "Proc. fond de risc:" | Name = "Eticheta37"
+
+=== frmParlun.Text19  [text]
+  props: ControlSource = "pl.fr" | InputMask = "99.999" | Name = "Text19"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent1
+ENDPROC
+
+=== frmParlun.Eticheta38  [eticheta]
+  props: Caption = "%" | Name = "Eticheta38"
+
+=== frmParlun.Eticheta39  [eticheta]
+  props: Caption = "Proc. taxe postale:" | Name = "Eticheta39"
+
+=== frmParlun.Text20  [text]
+  props: ControlSource = "pl.tp" | InputMask = "999.99" | Name = "Text20"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent1
+ENDPROC
+
+=== frmParlun.Eticheta40  [eticheta]
+  props: Caption = "%" | Name = "Eticheta40"
+
+=== frmParlun.Eticheta41  [eticheta]
+  props: Caption = "Proc. Camera de Munca:" | Name = "Eticheta41"
+
+=== frmParlun.Text21  [text]
+  props: ControlSource = "pl.cammunca" | InputMask = "9.99" | Name = "Text21"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,1)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent1
+ENDPROC
+
+=== frmParlun.Eticheta42  [eticheta]
+  props: Caption = "%" | Name = "Eticheta42"
+
+=== frmParlun.Eticheta43  [eticheta]
+  props: Caption = "Proc. contr. concedii si indemnizatii:" | Name = "Eticheta43"
+
+=== frmParlun.Text22  [text]
+  props: ControlSource = "pl.cci" | InputMask = "999.99" | Name = "Text22"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+
+=== frmParlun.Eticheta44  [eticheta]
+  props: Caption = "%" | Name = "Eticheta44"
+
+=== frmParlun.Eticheta45  [eticheta]
+  props: Caption = "Ore lucrate pe zi:" | Name = "Eticheta45"
+
+=== frmParlun.txtOreLucZi  [text]
+  props: ControlSource = "pl.OreLucZi" | InputMask = "99" | Name = "txtOreLucZi"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+
+=== frmParlun.Eticheta46  [eticheta]
+  props: Caption = "ore" | Name = "Eticheta46"
+
+=== frmParlun.Eticheta47  [eticheta]
+  props: Caption = "Fond de garantare:" | Name = "Eticheta47"
+
+=== frmParlun.Text23  [text]
+  props: ControlSource = "pl.fondrisc" | InputMask = "999.99" | Name = "Text23"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta48  [eticheta]
+  props: Caption = "%" | Name = "Eticheta48"
+
+=== frmParlun.Eticheta49  [eticheta]
+  props: Caption = "Sal. incadrare:" | Name = "Eticheta49"
+
+=== frmParlun.Text24  [text]
+  props: ControlSource = "pl.Salariu" | InputMask = "9,999,999,999" | Name = "Text24"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta50  [eticheta]
+  props: Caption = "lei" | Name = "Eticheta50"
+
+=== frmParlun.Eticheta51  [eticheta]
+  props: Caption = "Sal. incadrare:" | Name = "Eticheta51"
+
+=== frmParlun.Text25  [text]
+  props: ControlSource = "pl.Salariu" | InputMask = "9,999,999,999" | Name = "Text25"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta52  [eticheta]
+  props: Caption = "lei" | Name = "Eticheta52"
+
+=== frmParlun.Eticheta53  [eticheta]
+  props: Caption = "Proc. CAS unitate Gr I:" | Name = "Eticheta53"
+
+=== frmParlun.Text26  [text]
+  props: ControlSource = "pl.cassoc3" | InputMask = "999.99" | Name = "Text26"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+
+=== frmParlun.Eticheta54  [eticheta]
+  props: Caption = "%" | Name = "Eticheta54"
+
+=== frmParlun.Eticheta55  [eticheta]
+  props: Caption = "Proc. CAS unitate Gr II:" | Name = "Eticheta55"
+
+=== frmParlun.Text27  [text]
+  props: ControlSource = "pl.cassoc2" | InputMask = "999.99" | Name = "Text27"
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta56  [eticheta]
+  props: Caption = "%" | Name = "Eticheta56"
+
+=== frmParlun.Eticheta57  [eticheta]
+  props: Caption = "Proc. CAS unitate Gr. III:" | Name = "Eticheta57"
+
+=== frmParlun.Text28  [text]
+  props: ControlSource = "pl.cassoc1" | InputMask = "999.99" | Name = "Text28"
+PROCEDURE ErrorMessage
+DODEFAULT()
+do mesajprocent2
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+If not Between(This.value,0,100)
+return .F.
+endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta58  [eticheta]
+  props: Caption = "%" | Name = "Eticheta58"
+
+=== frmParlun.Eticheta27  [eticheta]
+  props: Caption = "Castigul salarial mediu brut utilizat la fundamentarea bugetului asigurarilor sociale de stat" | Name = "Eticheta27"
+
+=== frmParlun.Text14  [text]
+  props: ControlSource = "pl.SalBr_BASS" | InputMask = "9,999,999,999" | Name = "Text14"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta28  [eticheta]
+  props: Caption = "lei" | Name = "Eticheta28"
+
+=== frmParlun.Text29  [text]
+  props: ControlSource = "pl.Pr_CM_BASS" | InputMask = "999.99" | Name = "Text29"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmParlun.Eticheta59  [eticheta]
+  props: Caption = "Procent CAS angajat pentru CM" | Name = "Eticheta59"
+
+=== frmParlun.Eticheta60  [eticheta]
+  props: Caption = "%" | Name = "Eticheta60"

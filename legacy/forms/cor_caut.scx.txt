@@ -1,0 +1,114 @@
+### forms/cor_caut.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmCOR_Caut  [forma]
+  props: Caption = "Cautare cod COR" | Name = "frmCOR_Caut"
+PROCEDURE getdata
+LOCAL lcCorCod, lcCorDenum
+DODEFAULT()
+
+lcCorCod = LOWER(ALLTRIM(ThisForm.txtCorCod.Value)) + "%"
+lcCorDenum = LOWER(ALLTRIM(ThisForm.txtCorDenum.Value)) + "%"
+SELECT * FROM NomCor ;
+	WHERE ((LOWER(CorCod) Like lcCorCod) AND (LOWER(CorDenum) Like lcCorDenum)) ;
+	ORDER BY CorCod ;
+	INTO CURSOR crsNomCor 
+SELECT crsNomCor
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+RETURN ThisForm.CorCod
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+
+ThisForm.CorCod = ""
+ThisForm.cmdFiltru.Click()
+ENDPROC
+
+=== frmCOR_Caut.txtCorCod  [text]
+  props: Name = "txtCorCod"
+
+=== frmCOR_Caut.cmdFiltru  [buton]
+  props: Caption = "Cauta" | Name = "cmdFiltru"
+PROCEDURE Click
+LOCAL lcCorCod
+DODEFAULT()
+
+lcCorCod = ""
+IF USED("crsNomCor")
+	lcCorCod = NVL(crsNomCor.CorCod, "")
+ENDIF 
+ThisForm.grdTabel.RecordSource = ""
+ThisForm.GetData()
+SELECT crsNomCor
+ThisForm.grdTabel.FormatareGrid()
+ThisForm.Refresh()
+IF NOT EMPTY(lcCorCod)
+	LOCATE FOR ALLTRIM(CorCod) == lcCorCod
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.grdTabel.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== frmCOR_Caut.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+PROCEDURE formataregrid
+SELECT crsNomCor
+This.RecordSource = "crsNomCor"
+
+This.Column1.ControlSource = "CorCod"
+This.Column2.ControlSource = "CorDenum"
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+IF nKeyCode = 6		&&	Ctrl + F
+	ThisForm.txtCORCod.SetFocus()
+ENDIF 
+IF nKeyCode = 13	&&	Enter
+	ThisForm.cmdSelect.Click()
+ENDIF 
+ENDPROC
+
+=== frmCOR_Caut.grdTabel.Column1.Header1  [header]
+  props: Caption = " Cod COR" | Name = "Header1"
+
+=== frmCOR_Caut.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmCOR_Caut.grdTabel.Column2.Header1  [header]
+  props: Caption = " Denumire" | Name = "Header1"
+
+=== frmCOR_Caut.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmCOR_Caut.txtCorDenum  [text]
+  props: Name = "txtCorDenum"
+
+=== frmCOR_Caut.cmdSelect  [buton]
+  props: Caption = "Selecteaza" | Name = "cmdSelect"
+PROCEDURE Click
+DODEFAULT()
+
+ThisForm.CorCod = NVL(crsNomCor.CorCod, "")
+ThisForm.Release()
+ENDPROC
+
+=== frmCOR_Caut.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmCOR_Caut.lblInfo  [eticheta]
+  props: Caption = "CTRL + F -> Cautare" | Name = "lblInfo"

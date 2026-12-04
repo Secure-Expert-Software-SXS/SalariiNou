@@ -1,0 +1,397 @@
+### forms/articole_bugetare_sume.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== frmArticole_bugetare_sume  [forma]
+  props: Caption = "Situatie fond salarii - Articole bugetare" | Name = "frmArticole_bugetare_sume"
+PROCEDURE get_data
+DODEFAULT()
+LOCAL lnPozitie
+lnPozitie = 0
+SELECT vArticol_Sume
+IF NOT (EOF() OR BOF())
+	lnPozitie = vArticol_Sume.iId
+ENDIF 
+_nLuna = ThisForm.cboLuna.ListIndex 
+_nAnul = ThisForm.spAnul.Value 
+REQUERY()
+GO TOP 
+LOCATE FOR iId = lnPozitie
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ENDPROC
+PROCEDURE formataregrid
+DODEFAULT()
+SELECT vArticol_Sume
+*BROWSE FIELDS Articol, Denumire, Gestiune, Suma
+ThisForm.Tabel.RecordSource = "vArticol_Sume"
+ThisForm.Tabel.Column1.ControlSource = 'Articol'
+ThisForm.Tabel.Column2.ControlSource = "Denumire"
+ThisForm.Tabel.Column3.ControlSource = "Gestiune"
+ThisForm.Tabel.Column4.ControlSource = "Suma"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.cboLuna.ListIndex = MONTH(dDataInceput)
+ThisForm.spAnul.Value = YEAR(dDataInceput)
+ThisForm.Get_Data()
+ThisForm.FormatareGrid()
+ThisForm.Refresh 
+ENDPROC
+
+=== frmArticole_bugetare_sume.btnCalcul  [buton]
+  props: Caption = "Calcul" | Name = "btnCalcul"
+PROCEDURE Click
+Local lnPozitie, llDeschis_a, llDeschis_s, llDeschis_sp, llDeschis_as, nValoareBonMasa, oSumeUnitate, oSumeUnitateI
+DoDefault()
+lnPozitie = vArticol_Sume.iId
+llDeschis_a = .T.
+nValoareBonMasa = Val(Get_Setare_Id(77))
+If Not Used('Articol')
+	Use Articol In 0 Shared
+	llDeschis_a = .F.
+Endif
+llDeschis_s = .T.
+If Not Used('Struct')
+	Use Struct In 0 Shared
+	llDeschis_s = .F.
+Endif
+llDeschis_sp = .T.
+If Not Used('State_Plata')
+	Use State_Plata In 0 Shared
+Endif
+llDeschis_as = .T.
+If Not Used('Articol_Sume')
+	Use Articol_Sume In 0 Shared Nodata
+Endif
+lnLuna = Thisform.cboLuna.ListIndex
+lnAnul = Thisform.spAnul.Value
+Select Articol_Sume
+Replace All Suma With 0 For Anul = lnAnul And Luna = lnLuna
+Thisform.Get_Data()
+Select Articol
+Go Top
+Scan For Analitice = .F. And Not Empty(Alltrim(Formula))
+	lnId_Articol = Articol.iId
+	lcFormula = Alltrim(Articol.Formula)
+	lcArticol = Alltrim(Articol.Articol)
+	lnTipArticolId = Nvl(Articol.TipId, 0)
+	lcTipArticol = "Nespecificat"
+	Select Articol_Tip
+	Go Top
+	Locate For iId = lnTipArticolId
+	If Found()
+		lcTipArticol = Alltrim(Articol_Tip.Tip)
+	Endif
+	Do Case
+		Case lcTipArticol = "Angajat"
+			Select st.Gestiune, Sum(&lcFormula) As "Suma" ;
+				From State_Plata sp ;
+					Left Join Struct st On Alltrim(sp.DenLocM) == Alltrim(st.Text) ;
+				Group By st.Gestiune ;
+				Where sp.Activ = .T. ;
+				Into Cursor cSume
+		Case lcTipArticol = "Unitate" Or lcTipArticol = "BonuriMasa"
+			Select Distinct st.Gestiune, 0000000000.00 As "Suma" ;
+				From FisPers fp ;
+				Left Join Struct st On fp.DenLocM == st.Text ;
+				Where fp.Activ ;
+				Into Cursor cSume Readwrite
+			Select cSume
+			Go Top
+			Scan
+				Select Marca From FisPers fp;
+					Left Join Struct st On fp.DenLocM == st.Text ;
+					Where ((fp.Activ) And (st.Gestiune == cSume.Gestiune)) ;
+					Into Cursor crsAngajati
+				Select crsAngajati
+				oSumeUnitate = SumeUnitate("crsAngajati", 5)
+				oSumeUnitateI = SumeUnitate("crsAngajati", 5)
+				Use In Select("crsAngajati")
+				lnValoare = 0
+				Try
+					lnValoare = Round(Nvl(&lcFormula, 0), 0)
+				Catch
+				Endtry
+				Select cSume
+				Replace Suma With lnValoare
+			Endscan
+	Endcase
+	If Used("cSume")
+		Select cSume
+		lnTotal = 0
+		Go Top
+		Scan For Not Isnull(Gestiune)
+			lcGestiune = Alltrim(cSume.Gestiune)
+			lnSuma = Round(cSume.Suma, 0)
+			lnTotal = lnTotal + lnSuma
+			Select vArticol_Sume
+			Locate For ((iId_Articol == lnId_Articol) And (Alltrim(Gestiune) == lcGestiune))
+			llGasit = Found()
+			Select Articol_Sume
+			If llGasit = .F.
+				Insert Into Articol_Sume (Anul, Luna, iId_Articol, Gestiune, Suma) ;
+					Values (lnAnul, lnLuna, lnId_Articol, lcGestiune, lnSuma)
+			Else
+				lnId = vArticol_Sume.iId
+				Update Articol_Sume Set Suma = lnSuma Where iId = lnId
+			Endif
+			Select cSume
+		Endscan
+		Use In Select('cSume')
+	Endif
+	Select Articol
+Endscan
+Thisform.Get_Data()
+Select Distinct st.Gestiune ;
+	From FisPers fp ;
+		Left Join Struct st On fp.DenLocM == st.Text ;
+	Where fp.Activ ;
+	Into Cursor crsGestiuni
+Select Articol
+Go Top
+Scan For Analitice
+	lnArticolId = Articol.iId
+	lcArticol = Alltrim(Articol.Articol)
+	lnArticol = Len(lcArticol)
+	Select crsGestiuni
+	Go Top
+	Scan
+		lcGestiune = Alltrim(crsGestiuni.Gestiune)
+		Select vArticol_Sume
+		Sum Suma To lnSuma For ((Left(Articol, lnArticol+1) == lcArticol + ".") And (Alltrim(Gestiune) == lcGestiune))
+		Select vArticol_Sume
+		Locate For ((iId_Articol == lnArticolId) And (Alltrim(Gestiune) == lcGestiune))
+		llGasit = Found()
+		Select Articol_Sume
+		If llGasit = .F.
+			Insert Into Articol_Sume (Anul, Luna, iId_Articol, Gestiune, Suma) ;
+				VALUES (lnAnul, lnLuna, lnArticolId, lcGestiune, lnSuma)
+		Else
+			lnId = vArticol_Sume.iId
+			Update Articol_Sume Set Suma = lnSuma Where iId = lnId
+		Endif
+		Select crsGestiuni
+	Endscan
+	Select Articol
+Endscan
+Use In Select("crsGestiuni")
+Select Articol_Sume
+Delete All For Suma = 0 And Anul = lnAnul And Luna = lnLuna
+If llDeschis_a = .F.
+	Use In Select('Articol')
+Endif
+If llDeschis_s = .F.
+	Use In Select('Struct')
+Endif
+If llDeschis_sp = .F.
+	Use In Select('State_Plata')
+Endif
+If llDeschis_as = .F.
+	Use In Select('Articol_Sume')
+Endif
+Select vArticol_Sume
+Go Top
+Locate For iId = lnPozitie
+If Not Found()
+	Go Top
+Endif
+Thisform.Get_Data()
+Thisform.FormatareGrid()
+Messagebox('Terminat.')
+Thisform.Refresh()
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmArticole_bugetare_sume.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+Public pcSubtitlu
+Local llDeschis, loPozitie, llResult, llSalvat
+DoDefault()
+
+llSalvat = .F.
+loPozitie = Createobject("Empty")
+AddProperty(loPozitie, "Detaliere", 0)
+AddProperty(loPozitie, "Nivel", 0)
+AddProperty(loPozitie, "NivelMax", 0)
+Select vArticol_Sume
+If Reccount() < 1
+	Messagebox("Nu sunt date conform selectiei.", 64, "")
+	llSalvat = .F.
+Else
+	Calculate Max(Occurs(".", Articol)) To lnNivelMax
+	lnNivelMax = Nvl(lnNivelMax, 0) + 1
+	loPozitie.Nivel = lnNivelMax
+	loPozitie.NivelMax = lnNivelMax
+	Do Form Articole_Bugetare_Raport With loPozitie To llSalvat
+Endif
+
+If llSalvat = .F.
+	Release pcSubtitlu
+	Return 0
+Endif
+
+llDeschis = .T.
+If Not Used('Date_Soc')
+	Use Date_Soc In 0 Shared
+	llDeschis = .F.
+Endif
+
+pcSubtitlu = "Luna   " + Alltrim(Thisform.cboLuna.DisplayValue ) + " " + Alltrim(Str(Thisform.spAnul.Value))
+lcNumeExcel = "C:\Situatie_Articole_Bugetare_" + Alltrim(Str(Thisform.spAnul.Value)) + Padl(Alltrim(Str(Thisform.cboLuna.ListIndex)), 2, "0")
+If loPozitie.Detaliere = 1		&&	Detaliat articol si gestiune
+	Select vArticol_Sume
+	Select * From vArticol_Sume Where Occurs(".", Articol) <= loPozitie.Nivel - 1 Into Cursor crsRaport
+	Select crsRaport
+	Report Form Articole_Bugetare_d To Printer Prompt Preview
+	If Thisform.chkExcel.Value = 1
+		Copy To &lcNumeExcel Type Xl5
+	Endif
+	Use In Select("crsRaport")
+Else
+	If loPozitie.Detaliere = 2		&&	Detaliat articol
+		Select Articol, Denumire, "" As "Gestiune", Sum(Suma) As "Suma", Analitice ;
+			FROM vArticol_Sume ;
+			WHERE Occurs(".", Articol) <= loPozitie.Nivel - 1 ;
+			GROUP By Articol, Denumire, Analitice ;
+			ORDER By Articol ;
+			INTO Cursor cRaport
+		pcSubtitlu = pcSubtitlu + Chr(13) + "Situatie centralizata pe articole bugetare"
+	Else 							&&	Detaliat Gestiune
+		Select "" As "Articol", "" As "Denumire", Gestiune, Sum(Suma) As "Suma", .F. As "Analitice" ;
+			FROM vArticol_Sume ;
+			WHERE (Not Analitice) ;
+			GROUP By Gestiune ;
+			ORDER By Gestiune ;
+			INTO Cursor cRaport
+		pcSubtitlu = pcSubtitlu + Chr(13) + "Situatie centralizata pe gestiuni"
+	Endif
+	Select cRaport
+	Report Form Articole_Bugetare_c To Printer Prompt Preview
+	If Thisform.chkExcel.Value = 1
+		Copy To &lcNumeExcel Type Xl5
+	Endif
+Endif
+
+If llDeschis = .F.
+	Use In Select('Date_Soc')
+Endif
+Use In Select("cRaport")
+Release pcSubtitlu
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmArticole_bugetare_sume.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmArticole_bugetare_sume.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmArticole_bugetare_sume.cboLuna  [combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "Ianuarie,01,Februarie,02,Martie,03,Aprilie,04,Mai,05,Iunie,06,Iulie,07,August,08,Septembrie,09,Octombrie,10,Noiembrie,11,Decembrie,12" | ControlSource = "" | Name = "cboLuna"
+
+=== frmArticole_bugetare_sume.spAnul  [contoar]
+  props: Name = "spAnul"
+
+=== frmArticole_bugetare_sume.btnAfiseaza  [buton]
+  props: Caption = "Afiseaza" | Name = "btnAfiseaza"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Get_Data()
+IF ((MONTH(dDataInceput) = ThisForm.cboLuna.ListIndex) AND (YEAR(dDataInceput) = ThisForm.spAnul.Value))
+	ThisForm.btnCalcul.Enabled = .t.
+ELSE 
+	ThisForm.btnCalcul.Enabled = .f.
+ENDIF 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmArticole_bugetare_sume.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== frmArticole_bugetare_sume.Tabel  [tabel]
+  props: ColumnCount = 4 | RecordSource = "vArticol_Sume" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== frmArticole_bugetare_sume.Tabel.Column1.Header1  [header]
+  props: Caption = "Articol" | Name = "Header1"
+
+=== frmArticole_bugetare_sume.Tabel.Column1.Text1  [text]
+  props: ControlSource = "" | Name = "Text1"
+
+=== frmArticole_bugetare_sume.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== frmArticole_bugetare_sume.Tabel.Column2.Text1  [text]
+  props: ControlSource = "" | Name = "Text1"
+
+=== frmArticole_bugetare_sume.Tabel.Column3.Header1  [header]
+  props: Caption = "Gestiune" | Name = "Header1"
+
+=== frmArticole_bugetare_sume.Tabel.Column3.Text1  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "Text1"
+
+=== frmArticole_bugetare_sume.Tabel.Column4.Header1  [header]
+  props: Caption = "Suma" | Name = "Header1"
+
+=== frmArticole_bugetare_sume.Tabel.Column4.Text1  [text]
+  props: ControlSource = "" | InputMask = "9,999,999 Lei" | Name = "Text1"
+
+=== frmArticole_bugetare_sume.chkExcel  [checkbox]
+  props: Caption = "Excel" | Name = "chkExcel"

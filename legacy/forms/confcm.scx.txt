@@ -1,0 +1,403 @@
+### forms/confcm.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.cm  [cursor]
+  props: Name = "cm"
+
+=== Dataenvironment.cc  [cursor]
+  props: Name = "cc"
+
+=== Dataenvironment.Relation1  [relation]
+  props: Name = "Relation1"
+
+=== Dataenvironment.vc  [cursor]
+  props: Name = "vc"
+
+=== Dataenvironment.Relation2  [relation]
+  props: Name = "Relation2"
+
+=== frmConfcm  [forma]
+  props: Caption = "Configurare concedii medicale" | Name = "frmConfcm"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+IF NOT USED('Indemnizatii')
+	USE Indemnizatii IN 0 SHARED 
+ENDIF 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crMaxim
+Endif
+
+ENDPROC
+
+=== frmConf_CM.Shape3  [shape]
+  props: Name = "Shape3"
+
+=== frmConf_CM.Chenar2  [shape]
+  props: Name = "Chenar2"
+
+=== frmConf_CM.Efecte2  [efecte]
+  props: Name = "Efecte2"
+
+=== frmConf_CM.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== frmConf_CM.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmConf_CM.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmConf_CM.lblTitlu  [eticheta]
+  props: Caption = "Date concedii medicale" | Name = "lblTitlu"
+
+=== frmConf_CM.Tabel1  [tabel]
+  props: ColumnCount = 6 | RecordSource = "cm" | RecordSourceType = 1 | Name = "Tabel1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column4.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column5.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+
+=== frmConf_CM.Tabel1.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== frmConf_CM.Tabel1.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConf_CM.Tabel1.Column3.Header1  [header]
+  props: Caption = "Cod Ind." | Name = "Header1"
+
+=== frmConf_CM.Tabel1.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConf_CM.Tabel1.Column3.Combo1  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "Indemnizatii.Cod_Indemn,Coeficient" | ControlSource = "cm.cod_indemn" | Name = "Combo1"
+PROCEDURE InteractiveChange
+DODEFAULT()
+LOCAL lnProcent, lnId, lcAlias
+
+STORE 0 TO lnProcent, lnId
+
+lcAlias = ALIAS()
+lnProcent = Indemnizatii.Coeficient
+lnId = cm.Id
+SELECT cc
+REPLACE ALL Procent WITH lnProcent FOR Id = lnId
+ThisForm.Refresh 
+IF NOT EMPTY(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+ENDPROC
+
+=== frmConf_CM.Tabel1.Column4.Header1  [header]
+  props: Caption = "BASS" | Name = "Header1"
+
+=== frmConf_CM.Tabel1.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConf_CM.Tabel1.Column4.Bife1  [bife]
+  props: Caption = "                                             " | ControlSource = "cm.bass" | Name = "Bife1"
+PROCEDURE Valid
+DODEFAULT()
+*!*	IF THIS.Value = .T.
+*!*		REPLACE CM.FAAMBP WITH .F.
+*!*	ENDIF 
+*!*	THISFORM.Refresh 
+ENDPROC
+
+=== frmConf_CM.Tabel1.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmConf_CM.Tabel1.Column1.Text1  [text]
+  props: InputMask = "9999" | Name = "Text1"
+
+=== frmConf_CM.Tabel1.Column5.Header1  [header]
+  props: Caption = "FAAMBP" | Name = "Header1"
+
+=== frmConf_CM.Tabel1.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConf_CM.Tabel1.Column5.Bife1  [bife]
+  props: Caption = "                                             " | ControlSource = "cm.faambp" | Name = "Bife1"
+PROCEDURE Valid
+DODEFAULT()
+*!*	IF THIS.Value = .T.
+*!*		REPLACE CM.BASS WITH .F.
+*!*	ENDIF 
+*!*	THISFORM.Refresh 
+ENDPROC
+
+=== frmConf_CM.Tabel1.Column6.Header1  [header]
+  props: Caption = "FNUASS" | Name = "Header1"
+
+=== frmConf_CM.Tabel1.Column6.Text1  [text]
+  props: ControlSource = "cm.FNUASS" | Name = "Text1"
+
+=== frmConf_CM.Tabel1.Column6.Check1  [bife]
+  props: Caption = "" | ControlSource = "cm.FNUASS" | Name = "Check1"
+
+=== frmConf_CM.lblNomenclatorCM  [eticheta]
+  props: Caption = "\<Nomenclator concedii medicale:" | Name = "lblNomenclatorCM"
+
+=== frmConf_CM.Tabel3  [tabel]
+  props: ColumnCount = 5 | RecordSource = "cc" | Name = "Tabel3"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column4.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column5.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+
+=== frmConf_CM.Tabel3.Column1.Header1  [header]
+  props: Caption = "De la" | Name = "Header1"
+
+=== frmConf_CM.Tabel3.Column1.Text1  [text]
+  props: InputMask = "9999" | Name = "Text1"
+
+=== frmConf_CM.Tabel3.Column2.Header1  [header]
+  props: Caption = "Pâna la" | Name = "Header1"
+
+=== frmConf_CM.Tabel3.Column2.Text1  [text]
+  props: InputMask = "9999" | Name = "Text1"
+
+=== frmConf_CM.Tabel3.Column3.Header1  [header]
+  props: Caption = "Zile" | Name = "Header1"
+
+=== frmConf_CM.Tabel3.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConf_CM.Tabel3.Column3.Combo1  [combo]
+  props: RowSourceType = 1 | RowSource = "Calendaristice,Lucratoare" | Name = "Combo1"
+PROCEDURE InteractiveChange
+DODEFAULT()
+LOCAL lcTip_Zile
+lcTip_Zile = ALLTRIM(This.Value)
+SELECT cc
+REPLACE ALL Tip_Zile WITH lcTip_Zile FOR Id = cm.Id
+ThisForm.Refresh 
+ENDPROC
+
+=== frmConf_CM.Tabel3.Column4.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== frmConf_CM.Tabel3.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConf_CM.Tabel3.Column5.Header1  [header]
+  props: Caption = "Suportat de" | Name = "Header1"
+
+=== frmConf_CM.Tabel3.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConf_CM.Tabel3.Column5.Combo1  [combo]
+  props: RowSourceType = 1 | RowSource = "Asigurari,Societate" | Name = "Combo1"
+
+=== frmConf_CM.Tabel2  [tabel]
+  props: ColumnCount = 3 | RecordSource = "vc" | Name = "Tabel2"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this.parent)
+ENDPROC
+
+=== frmConf_CM.Tabel2.Column1.Header1  [header]
+  props: Caption = "De la" | Name = "Header1"
+
+=== frmConf_CM.Tabel2.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConf_CM.Tabel2.Column2.Header1  [header]
+  props: Caption = "Pâna la" | Name = "Header1"
+
+=== frmConf_CM.Tabel2.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmConf_CM.Tabel2.Column3.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== frmConf_CM.Tabel2.Column3.Text1  [text]
+  props: InputMask = "9.99" | Name = "Text1"
+
+=== frmConf_CM.lblGrilaVechimeCM  [eticheta]
+  props: Caption = "Grila vechime concediu medical" | Name = "lblGrilaVechimeCM"
+
+=== frmConf_CM.lblConfigurareConcedii  [eticheta]
+  props: Caption = "Configurari concedii" | Name = "lblConfigurareConcedii"
+
+=== frmConf_CM.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+Thisform.release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.Efecte1.Highlightme(this)
+ENDPROC
+
+=== frmConf_CM.btnNou1  [buton]
+  props: Name = "btnNou1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Set Deleted off
+Select max(id)as maxim from cm into cursor crmax
+Set Deleted on
+x=maxim+1
+Select cm
+Append Blank
+Repla id with x
+ThisForm.Tabel1.SetFocus
+
+ENDPROC
+
+=== frmConf_CM.btnStergere1  [buton]
+  props: Name = "btnStergere1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Select cm
+Delete
+ThisForm.Tabel1.SetFocus
+
+ENDPROC
+
+=== frmConf_CM.btnNou2  [buton]
+  props: Name = "btnNou2"
+PROCEDURE Click
+DODEFAULT()
+Select vc
+Append Blank
+Repla id with cm.id
+ThisForm.Tabel2.SetFocus
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmConf_CM.btnStergere2  [buton]
+  props: Name = "btnStergere2"
+PROCEDURE Click
+DODEFAULT()
+Select vc
+Delete
+ThisForm.Tabel2.SetFocus
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmConf_CM.btnNou3  [buton]
+  props: Name = "btnNou3"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Select cc
+Append Blank
+Repla id with cm.id
+ThisForm.Tabel3.SetFocus
+
+ENDPROC
+
+=== frmConf_CM.btnStergere3  [buton]
+  props: Name = "btnStergere3"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Select cc
+Delete
+ThisForm.Tabel3.SetFocus
+ENDPROC

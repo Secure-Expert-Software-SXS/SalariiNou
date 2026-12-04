@@ -1,0 +1,190 @@
+### forms/utilizatori.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Utilizatori_Grupe  [cursor]
+  props: Name = "Utilizatori_Grupe"
+
+=== Dataenvironment.Utilizatori  [cursor]
+  props: Name = "Utilizatori"
+
+=== frmUtilizatori  [forma]
+  props: Caption = "Utilizatori" | Name = "frmUtilizatori"
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsUser"
+ThisForm.grdTabel.Column1.ControlSource = "Username"
+ThisForm.grdTabel.Column2.ControlSource = "Nume"
+ThisForm.grdTabel.Column3.ControlSource = "Grupa"
+ENDPROC
+PROCEDURE get_data
+DODEFAULT()
+SELECT u.iId, u.UserName, u.Nume, u.Parola, u.GrupaId, NVL(ug.Denumire, "") As "Grupa", u.lAuto ;
+	FROM Utilizatori u LEFT JOIN Utilizatori_Grupe ug ON u.GrupaId = ug.iId ;
+	ORDER BY Username ;
+	INTO CURSOR crsUser
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Get_Data()
+SELECT crsUser
+GO TOP 
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsUser")
+ENDPROC
+
+=== FRMUTILIZATORI.grdTabel  [tabel]
+  props: ColumnCount = 3 | Name = "grdTabel"
+
+=== FRMUTILIZATORI.grdTabel.Column1.Header1  [header]
+  props: Caption = "Username" | Name = "Header1"
+
+=== FRMUTILIZATORI.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== FRMUTILIZATORI.grdTabel.Column2.Header1  [header]
+  props: Caption = "Nume utilizator" | Name = "Header1"
+
+=== FRMUTILIZATORI.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== FRMUTILIZATORI.grdTabel.Column3.Header1  [header]
+  props: Caption = "Grupa" | Name = "Header1"
+
+=== FRMUTILIZATORI.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== FRMUTILIZATORI.cmdAdaugare  [buton]
+  props: Caption = "Adaugare" | Name = "cmdAdaugare"
+PROCEDURE Click
+LOCAL loRecord
+DODEFAULT()
+
+loRecord = NEWOBJECT("Empty")
+ADDPROPERTY(loRecord, "iId", 0)
+ADDPROPERTY(loRecord, "Username", "")
+ADDPROPERTY(loRecord, "Nume", "")
+ADDPROPERTY(loRecord, "Parola", "0")
+ADDPROPERTY(loRecord, "GrupaId", "0")
+ADDPROPERTY(loRecord, "lAuto", .f.)
+ADDPROPERTY(loRecord, "Action", "New")
+ADDPROPERTY(loRecord, "lSalvat", .f.)
+
+DO FORM Utilizatori_Edit WITH loRecord TO loRecord
+
+IF loRecord.lSalvat 
+	loRecord.GrupaId = VAL(loRecord.GrupaId)
+	SELECT Utilizatori 
+	INSERT INTO Utilizatori (Username, Nume, Parola, GrupaId, lAuto) VALUES ;
+		(loRecord.Username, loRecord.Nume, loRecord.Parola, loRecord.GrupaId, loRecord.lAuto)
+	loRecord.iId = Utilizatori.iId
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	SELECT crsUser
+	ThisForm.Formatare_Grid()
+	ThisForm.Refresh()
+	LOCATE FOR iId = loRecord.iId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== FRMUTILIZATORI.cmdStergere  [buton]
+  props: Caption = "Stergere" | Name = "cmdStergere"
+PROCEDURE Click
+LOCAL lnId
+DODEFAULT()
+
+lnId = NVL(crsUser.iId, 0)
+IF lnId = 0
+	lcMesaj = "Trebuie sa selectati un utilizator pentru a-l putea sterge."
+	MESSAGEBOX(lcMesaj, 48, "")
+ELSE 
+	IF crsUser.lAuto
+		lcMesaj = "Utilizatorul nu poate fi sters."
+		MESSAGEBOX(lcMesaj, 48, "")
+	ELSE 
+		lcMesaj = "Sigur doriti stergearea inregistrarii ?"
+		IF MESSAGEBOX(lcMesaj, 4+32, "") = 6
+			DELETE FROM Utilizatori WHERE iId = lnId
+			SELECT crsUser
+			lnRecno = RECNO()
+			ThisForm.grdTabel.RecordSource = ""
+			ThisForm.Get_Data()
+			SELECT crsUser
+			ThisForm.Formatare_Grid()
+			ThisForm.Refresh()
+			IF lnRecno <= RECCOUNT()
+				GO RECORD lnRecno
+			ELSE 
+				GO BOTTOM 
+			ENDIF 
+			ThisForm.Refresh()
+		ENDIF 
+	ENDIF 
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== FRMUTILIZATORI.cmdModificare  [buton]
+  props: Caption = "Modificare" | Name = "cmdModificare"
+PROCEDURE Click
+LOCAL loRecord, lnId
+DODEFAULT()
+
+lnId = NVL(crsUser.iId, 0)
+IF lnId = 0
+	lcMesaj = "Trebuie sa selectati un utilizator pentru a-l putea modifica."
+	MESSAGEBOX(lcMesaj, 48, "")
+ELSE 
+	IF crsUser.lAuto
+		lcMesaj = "Utilizatorul nu poate fi modificat."
+		MESSAGEBOX(lcMesaj, 48, "")
+	ELSE 
+		loRecord = NEWOBJECT("Empty")
+		ADDPROPERTY(loRecord, "iId", crsUser.iId)
+		ADDPROPERTY(loRecord, "Username", crsUser.Username)
+		ADDPROPERTY(loRecord, "Nume", crsUser.Nume)
+		ADDPROPERTY(loRecord, "Parola", crsUser.Parola)
+		ADDPROPERTY(loRecord, "GrupaId", ALLTRIM(STR(crsUser.GrupaId)))
+		ADDPROPERTY(loRecord, "lAuto", crsUser.GrupaId)
+		ADDPROPERTY(loRecord, "Action", "Edit")
+		ADDPROPERTY(loRecord, "lSalvat", .f.)
+
+		DO FORM Utilizatori_Edit WITH loRecord TO loRecord
+
+		IF loRecord.lSalvat 
+			loRecord.GrupaId = VAL(loRecord.GrupaId)
+			SELECT Utilizatori 
+			UPDATE Utilizatori SET Username = loRecord.Username, Nume = loRecord.Nume, GrupaId = loRecord.GrupaId ;
+				WHERE iId = lnId
+			ThisForm.grdTabel.RecordSource = ""
+			ThisForm.Get_Data()
+			SELECT crsUser
+			ThisForm.Formatare_Grid()
+			ThisForm.Refresh()
+			LOCATE FOR iId = lnId
+			IF NOT FOUND()
+				GO TOP 
+			ENDIF 
+			ThisForm.Refresh()
+		ENDIF 
+	ENDIF 
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== FRMUTILIZATORI.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC

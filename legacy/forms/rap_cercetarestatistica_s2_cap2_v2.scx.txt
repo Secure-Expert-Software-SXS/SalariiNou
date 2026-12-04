@@ -1,0 +1,527 @@
+### forms/rap_cercetarestatistica_s2_cap2_v2.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmRap_CercetareStatistica_S2_Cap1  [forma]
+  props: Caption = "Cercetare statistica S2 - Cap. 2 (varianta 2)" | Name = "frmRap_CercetareStatistica_S2_Cap1"
+PROCEDURE initializaredate
+LOCAL lnId
+DODEFAULT()
+
+lnId = 0
+IF USED("crsRaport")
+	lnid = NVL(crsRaport.iId, 0)
+ENDIF 
+ThisForm.grdTabel.RecordSource = ""
+ThisForm.GetData()
+SELECT crsRaport 
+GO TOP 
+ThisForm.grdTabel.FormatareGrid()
+ThisForm.Refresh()
+IF lnId > 0
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+PROCEDURE excelangajati
+LOCAL i, NrSheets, llEroare, lnColoane, vFields, lcColoanaEnd, lcCORCod, lcSex
+LOCAL oExcel AS "excel.application"
+DODEFAULT()
+
+lcSex = ALLTRIM(NVL(crsRaport.cSex, ""))
+IF NOT EMPTY(lcSex)
+	lnLung = MAX(0, LEN(lcSex) - 2)
+	lcSex = RIGHT(lcSex, lnLung)
+ENDIF 
+lcSex = IIF(NOT EMPTY(lcSex), " (" + lcSex + ")", lcSex)
+lcCORCod = "GM " + ALLTRIM(TRANSFORM(crsRaport.CORCod)) + lcSex
+IF NOT USED("crsAngajati")
+	lcMesaj = "Eroare interna (nu este pregatita lista angajatilor)."
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+	RETURN 0
+ENDIF 
+SELECT crsAngajati
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Lista_Angajati"
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = UPPER(ALLTRIM(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = "Cercetare statistica S2 - Lista angajati, COR: " + lcCORCod
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Range("A4:J4").MergeCells = .t.
+oExcel.Cells(6, 1) = "Marca"
+oExcel.Cells(6, 2) = "Nume"
+oExcel.Cells(6, 3) = "Functie"
+oExcel.Cells(6, 4) = "COR"
+oExcel.Cells(6, 5) = "Ore lucrate"
+oExcel.Cells(6, 6) = "Sume brute TN"
+oExcel.Cells(6, 7) = "Sume brute OS"
+oExcel.Cells(6, 8) = "Sume brute PN"
+oExcel.Cells(6, 9) = "Timp lucru N"
+oExcel.Cells(6, 10) = "Timp lucru R"
+oExcel.Activesheet.RANGE("A6:J6").Columns.Font.Bold = .t.
+lnCol = 6
+lnCrt = 0
+SELECT crsAngajati
+COUNT TO lnMax
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	oExcel.Cells(lnCol, 1) = crsAngajati.Marca
+	oExcel.Cells(lnCol, 2) = ALLTRIM(crsAngajati.Nume) + " " + ALLTRIM(crsAngajati.PreNume)
+	oExcel.Cells(lnCol, 3) = ALLTRIM(crsAngajati.Funcang)
+	oExcel.Cells(lnCol, 4) = ALLTRIM(crsAngajati.CORCod)
+	oExcel.Cells(lnCol, 5) = crsAngajati.OreLucrate
+	oExcel.Cells(lnCol, 6) = crsAngajati.SumeBruteTN
+	oExcel.Cells(lnCol, 7) = crsAngajati.SumeBruteOS
+	oExcel.Cells(lnCol, 8) = crsAngajati.SumeBrutePN
+	oExcel.Cells(lnCol, 9) = crsAngajati.TimpLucruN
+	oExcel.Cells(lnCol, 10) = crsAngajati.TimpLucruR
+ENDSCAN 
+WAIT WINDOW "Formatez fisier rezultat..." NOWAIT 
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Cells(6,1).WrapText = .t.
+oExcel.Activesheet.Range("A6:J6").WrapText = .t.
+FOR lnI = 5 TO 10
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").ColumnWidth = 10"
+	&lcComanda
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").NumberFormat = '#,##0'"
+	&lcComanda
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").HorizontalAlignment = -4152"
+	&lcComanda
+ENDFOR 
+oExcel.Columns(10).NumberFormat = "#,##0.0"
+oExcel.Columns.AutoFit()
+oExcel.Rows.AutoFit()
+oExcel.Columns(1).ColumnWidth = 6
+oExcel.Columns(3).ColumnWidth = MIN(oExcel.Columns(3).ColumnWidth, 40)
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Activesheet.RANGE("A6:J" + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+oExcel.ActiveSheet.PageSetup.Orientation = 2
+oExcel.ActiveSheet.PageSetup.LeftMargin = 30
+oExcel.ActiveSheet.PageSetup.RightMargin = 30
+WAIT CLEAR 
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+PROCEDURE getdata
+LOCAL lcFiltru, loPoz, lcT, lcF, lnZileLucratoare, lnLungimeCOR
+DODEFAULT()
+
+lcT = "1.Total"
+lcF = "2.Femei"
+lnZileLucratoare = ZileLuc1(dDataInceput)
+lnLungimeCOR = INT(VAL(TRANSFORM(ThisForm.txtLungimeCodCOR.Value)))
+lcFiltru = "WHERE ((fp.Activ) AND (NOT LEFT(fp.DenLocM, 1) == 'D')"
+lcFiltru = lcFiltru + ")"
+SELECT fp.Marca, fp.Nume, fp.Prenume, fp.Sex, fp.FuncAng, f.CORCod As CORCod, fp.Cnp as Cnp_Angajat, fp.TipLocM, ;
+		fp.OreLucrate + fp.OreCo + fp.Ore_CE As OreLucrate, LEFT(ALLTRIM(STR(fp.Cnp)), 1) As "Cnp", ;
+		fp.VenitBrut - fp.CmSoc - fp.CmAsig - fp.CmAcc - fp.SumOreSup As SumeBruteTN, ;
+		fp.SumOreSup As SumeBruteOS, 0 As SumeBrutePN, ;
+		ROUND(lnZileLucratoare * IIF(fp.Sal_8_Ore, fp.OreRegLuc, fp.OreRegLuc * 2), 0) As TimpLucruN, ;
+		ROUND(fp.OreLucrate * IIF(fp.Sal_8_Ore, fp.OreRegLuc, fp.OreRegLuc * 2), 1) + fp.Ores100 As TimpLucruR ;
+	FROM FisPers fp ;
+		LEFT JOIN Functii f ON fp.FuncAng == f.Denumire ;
+	&lcFiltru ;
+	INTO CURSOR crsFisPers READWRITE 
+SELECT crsFisPers 
+REPLACE ALL Sex WITH "M" FOR INLIST(ALLTRIM(Cnp), "1", "3", "5", "7")
+REPLACE ALL Sex WITH "F" FOR INLIST(ALLTRIM(Cnp), "2", "4", "6", "8")
+GO TOP 
+SELECT Marca, Cnp, Nume, Prenume, TipContractM, TipLocM, FuncAng, DenLocM, .t. As lElimin ;
+	FROM FisPers ;
+	WHERE UPPER(ALLTRIM(TipLocM)) == "SECUNDAR" AND Activ ;
+	ORDER BY TipContractM ;
+	INTO CURSOR crsEliminati READWRITE 
+SELECT crsEliminati
+GO TOP 
+SCAN 
+	SCATTER NAME loAngajat
+	SELECT crsFisPers
+	LOCATE FOR Cnp_Angajat = loAngajat.Cnp AND UPPER(ALLTRIM(TipLocM)) == "PRINCIPAL"
+	IF FOUND()
+		loAngajat.lElimin = .f.
+	ENDIF 
+	SELECT crsEliminati
+	GATHER FIELDS lElimin NAME loAngajat 
+ENDSCAN 
+SELECT * FROM crsEliminati WHERE lElimin INTO CURSOR crsEliminati
+SELECT * FROM crsFisPers ;
+	WHERE ((OreLucrate = lnZileLucratoare) AND (NOT Marca IN (SELECT Marca FROM crsEliminati))) ;
+	INTO CURSOR crsFisPers
+
+SELECT DISTINCT LEFT(f.CORCod, lnLungimeCOR) As CORCod, LEFT(f.CORCod, lnLungimeCOR) + SPACE(50) As Denumire ;
+	FROM FisPers fp ;
+		LEFT JOIN Functii f ON fp.FuncAng == f.Denumire ;
+	WHERE (fp.Activ) ;
+	INTO CURSOR crsCor READWRITE 
+SELECT DISTINCT LEFT(CORCod, 1) As CORCod, "Grupa majora de ocupatii GM " + ALLTRIM(LEFT(CORCod, 1)) As Denumire FROM crsCor INTO CURSOR crsCor1
+SELECT crsCor 
+APPEND FROM DBF("crsCor1")
+SELECT 00000 As iId, SPACE(10) As Nrc, 0000 As NrPoz, c.*, .t. As lSex, " " As Sex, SPACE(7) As cSex, ;
+	00000 As NrAngajati, 0000000000 As SumeBruteTN, 0000000000 As SumeBruteOS, ;
+	0000000000 As SumeBrutePN, 0000000000.0 As TimpLucruN, 0000000000.0 As TimpLucruR ;
+	FROM crsCor c ;
+	ORDER BY CORCod ;
+	INTO CURSOR crsCor
+SELECT * FROM crsCor WHERE .f. INTO CURSOR crsRaport READWRITE 
+lnId = 0
+SELECT crsRaport 
+SCATTER NAME loPoz BLANK 
+loPoz.iId = 1
+loPoz.NrPoz = 1
+loPoz.Denumire = "TOTAL SALARIATI"
+loPoz.CORCod = ""
+loPoz.lSex = .f.
+loPoz.Sex = ""
+loPoz.cSex = lcT
+APPEND BLANK 
+GATHER NAME loPoz
+loPoz.iId = 2
+loPoz.Denumire = ""
+loPoz.lSex = .t.
+loPoz.Sex = "F"
+loPoz.cSex = lcF
+APPEND BLANK 
+GATHER NAME loPoz
+lnCrt = 0
+lnId = 2
+lnPoz = 1
+SELECT crsCor
+GO TOP 
+SCAN 
+	lnId = lnId + 1
+	IF NOT LEFT(loPoz.CORCod, 1) == LEFT(crsCor.CORCod, 1)
+		lnCrt = 0
+	ENDIF 
+	lnPoz = lnPoz + 1
+	lnCrt = lnCrt + 1
+	SCATTER NAME loPoz BLANK 
+	loPoz.iId = lnId
+	loPoz.Nrc = LEFT(crsCor.CORCod, 1) + "." + ALLTRIM(STR(lnCrt))
+	loPoz.NrPoz = lnPoz
+	loPoz.Denumire = ALLTRIM(crsCor.Denumire)
+	loPoz.CORCod = ALLTRIM(crsCor.CORCod)
+	loPoz.lSex = .f.
+	loPoz.Sex = ""
+	loPoz.cSex = lcT
+	SELECT crsRaport 
+	APPEND BLANK 
+	GATHER NAME loPoz
+	lnId = lnId + 1
+	loPoz.iId = lnId
+	loPoz.Nrc = ""
+	loPoz.Denumire = ""
+	loPoz.lSex = .t.
+	loPoz.Sex = "F"
+	loPoz.cSex = lcF
+	APPEND BLANK 
+	GATHER NAME loPoz
+	SELECT crsCor
+ENDSCAN 
+SELECT crsRaport 
+GO TOP 
+SCAN 
+	SCATTER NAME loPoz
+	loPoz.CORCod = ALLTRIM(loPoz.CORCod)
+	lnLungCOR = LEN(loPoz.CORCod)
+	lcFiltru = "(LEFT(CORCod, " + ALLTRIM(TRANSFORM(lnLungCOR)) + ") == '" + loPoz.CORCod + "')"
+	IF loPoz.lSex
+		lcFiltru = lcFiltru + " AND (ALLTRIM(Sex) == '" + ALLTRIM(loPoz.Sex) + "')"
+	ENDIF 
+	SELECT crsFisPers 
+	COUNT FOR &lcFiltru TO loPoz.NrAngajati
+	SUM SumeBruteTN, SumeBruteOS, SumeBrutePN, TimpLucruN, TimpLucruR FOR &lcFiltru ;
+		TO loPoz.SumeBruteTN, loPoz.SumeBruteOS, loPoz.SumeBrutePN, loPoz.TimpLucruN, loPoz.TimpLucruR
+	SELECT COUNT(*) As "Numar", TimpLucruN FROM crsFisPers WHERE &lcFiltru GROUP BY TimpLucruN INTO CURSOR crsTimpLucruN
+	SELECT crsTimpLucruN
+	CALCULATE MAX(Numar) TO lnNumar
+	GO TOP 
+	LOCATE FOR Numar = lnNumar
+	loPoz.TimpLucruN = NVL(crsTimpLucruN.TimpLucruN, IIF(loPoz.NrAngajati = 0, 0, ROUND(loPoz.TimpLucruN / loPoz.NrAngajati, 0)))
+	USE IN SELECT("crsTimpLucruN")
+	loPoz.TimpLucruR = IIF(loPoz.NrAngajati = 0, 0, ROUND(loPoz.TimpLucruR / loPoz.Nrangajati, 1))
+	SELECT crsRaport 
+	GATHER NAME loPoz
+ENDSCAN 
+GO TOP 
+USE IN SELECT("crsCor1")
+USE IN SELECT("crsCor")
+USE IN SELECT("crsEliminati")
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+USE IN SELECT("crsRaport")
+USE IN SELECT("crsFisPers")
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.txtLungimeCodCOR.Value = 4
+ThisForm.InitializareDate()
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel  [tabel]
+  props: ColumnCount = 9 | Name = "grdTabel"
+PROCEDURE formataregrid
+DODEFAULT()
+This.RecordSource = "crsRaport"
+SELECT crsRaport 
+This.Column1.ControlSource = "Nrc"
+This.Column2.ControlSource = "Denumire"
+This.Column3.ControlSource = "cSex"
+This.Column4.ControlSource = "NrAngajati"
+This.Column5.ControlSource = "SumeBruteTN"
+This.Column6.ControlSource = "SumeBruteOS"
+This.Column7.ControlSource = "SumeBrutePN"
+This.Column8.ControlSource = "TimpLucruN"
+This.Column9.ControlSource = "TimpLucruR"
+This.Column4.InputMask = "999,999,999,999"
+This.Column5.InputMask = "999,999,999,999"
+This.Column6.InputMask = "999,999,999,999"
+This.Column7.InputMask = "999,999,999,999"
+This.Column8.InputMask = "999,999,999,999"
+This.Column9.InputMask = "999,999,999,999.9"
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nr. rd." | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column2.Header1  [header]
+  props: Caption = " OCUPATII" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column3.Header1  [header]
+  props: Caption = " Sex" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column4.Header1  [header]
+  props: Caption = "Numar salariati" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column5.Header1  [header]
+  props: Caption = "Sume brute timp normal" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column6.Header1  [header]
+  props: Caption = "Sume brute ore suplimentare" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column7.Header1  [header]
+  props: Caption = "Sume brute din profit net" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column8.Header1  [header]
+  props: Caption = "Timp lucru normal" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column9.Header1  [header]
+  props: Caption = "Timp lucru remunerat" | Name = "Header1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.cmdlistaAngajati  [buton]
+  props: Caption = "Lista angajati" | Name = "cmdlistaAngajati"
+PROCEDURE Click
+
+SELECT crsRaport 
+IF BETWEEN(RECNO(), 1, RECCOUNT())
+	SCATTER NAME loPoz
+	loPoz.CORCod = ALLTRIM(loPoz.CORCod)
+	lnLungCOR = LEN(loPoz.CORCod)
+	lcFiltru = "(LEFT(CORCod, " + ALLTRIM(TRANSFORM(lnLungCOR)) + ") == '" + loPoz.CORCod + "')"
+	IF loPoz.lSex
+		lcFiltru = lcFiltru + " AND (ALLTRIM(Sex) == '" + ALLTRIM(loPoz.Sex) + "')"
+	ENDIF 
+	SELECT * FROM crsFisPers WHERE &lcFiltru ORDER BY Nume, Prenume INTO CURSOR crsAngajati
+	SELECT crsAngajati
+	ThisForm.ExcelAngajati()
+	*USE IN SELECT("crsAngajati")
+	SELECT crsRaport 
+ELSE 
+	lcMesaj = "Selectati mai intai o pozitie..."
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+ENDIF 
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Cap1.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+LOCAL i, NrSheets, llEroare, ln4Height
+LOCAL oExcel AS "excel.application"
+DODEFAULT()
+
+IF NOT USED("crsRaport")
+	lcMesaj = "Eroare interna (nu este pregatita lista angajatilor)."
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+	RETURN 0
+ENDIF 
+SELECT crsRaport
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Cercetare_Statistica_S2_CapIIv2"
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = UPPER(ALLTRIM(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = "Cap. II Numarul salariatilor, sume brute cuvenite si timpul de lucru, pe ocupatii (grupe majore si grupe de baza) in luna " + ALLTRIM(LunaCuv(dDataInceput)) + " " + ALLTRIM(STR(YEAR(dDataInceput)))
+oExcel.Cells(4,1).WrapText = .t.
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Range("A4:I4").MergeCells = .t.
+ln4Height = oExcel.Rows(4).RowHeight * 2
+oExcel.Cells(6, 1) = "Nr. rd."
+oExcel.Cells(6, 2) = "OCUPATII"
+oExcel.Cells(6, 3) = ""
+oExcel.Cells(6, 4) = "Nr. salariati"
+oExcel.Cells(6, 5) = "Sume brute TN"
+oExcel.Cells(6, 6) = "Sume brute OS"
+oExcel.Cells(6, 7) = "Sume brute PN"
+oExcel.Cells(6, 8) = "Timp lucru N"
+oExcel.Cells(6, 9) = "Timp lucru R"
+oExcel.Activesheet.RANGE("A6:I6").Columns.Font.Bold = .t.
+lnCol = 6
+lnColStart = lnCol
+lnCrt = 0
+SELECT crsRaport
+COUNT TO lnMax
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	oExcel.Cells(lnCol, 1) = ALLTRIM(crsRaport.Nrc)
+	oExcel.Cells(lnCol, 2) = ALLTRIM(crsRaport.Denumire)
+	oExcel.Cells(lnCol, 3) = ALLTRIM(crsRaport.cSex)
+	oExcel.Cells(lnCol, 4) = crsRaport.NrAngajati
+	oExcel.Cells(lnCol, 5) = crsRaport.SumeBruteTN
+	oExcel.Cells(lnCol, 6) = crsRaport.SumeBruteOS
+	oExcel.Cells(lnCol, 7) = crsRaport.SumeBrutePN
+	oExcel.Cells(lnCol, 8) = crsRaport.TimpLucruN
+	oExcel.Cells(lnCol, 9) = crsRaport.TimpLucruR
+	IF LEN(ALLTRIM(crsRaport.CORCod)) <= 1
+		oExcel.Cells(lnCol, 1).Font.Bold = .t.
+		oExcel.Cells(lnCol, 2).Font.Bold = .t.
+		oExcel.Cells(lnCol, 3).Font.Bold = .t.
+	ENDIF 
+ENDSCAN 
+WAIT WINDOW "Formatez fisier rezultat..." NOWAIT 
+*oExcel.Range("A4:I4").MergeCells = .t.
+oExcel.Activesheet.Range("A1:I1").MergeCells = .t.
+oExcel.Activesheet.Range("A2:I2").MergeCells = .t.
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Cells(6,1).WrapText = .t.
+oExcel.Activesheet.Range("A6:I6").WrapText = .t.
+FOR lnI = 4 TO 9
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").ColumnWidth = 10"
+	&lcComanda
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").NumberFormat = '#,##0'"
+	&lcComanda
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").HorizontalAlignment = -4152"
+	&lcComanda
+ENDFOR 
+oExcel.Columns(9).NumberFormat = "#,##0.0"
+oExcel.Columns.AutoFit()
+oExcel.Rows.AutoFit()
+oExcel.Columns(1).ColumnWidth = 4
+oExcel.Columns(3).ColumnWidth = MIN(oExcel.Columns(3).ColumnWidth, 40)
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Activesheet.RANGE("A6:I" + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+FOR lnI = lnColStart + 1 TO lncol STEP 2
+	oExcel.Activesheet.Range("A" + ALLTRIM(STR(lnI)) + ":A" + ALLTRIM(STR(lnI + 1))).MergeCells = .t.
+	oExcel.ActiveSheet.Range("A" + ALLTRIM(STR(lnI)) + ":A" + ALLTRIM(STR(lnI + 1))).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Range("A" + ALLTRIM(STR(lnI)) + ":A" + ALLTRIM(STR(lnI + 1))).VerticalAlignment = 2
+	oExcel.Activesheet.Range("B" + ALLTRIM(STR(lnI)) + ":B" + ALLTRIM(STR(lnI + 1))).MergeCells = .t.
+	oExcel.ActiveSheet.Range("B" + ALLTRIM(STR(lnI)) + ":B" + ALLTRIM(STR(lnI + 1))).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Range("B" + ALLTRIM(STR(lnI)) + ":B" + ALLTRIM(STR(lnI + 1))).VerticalAlignment = 2
+ENDFOR 
+oExcel.Rows(4).RowHeight = ln4Height
+oExcel.Range("A4:I4").VerticalAlignment = 2
+oExcel.Range("A" + ALLTRIM(STR(lnColStart)) + ":I" + ALLTRIM(STR(lnColStart))).VerticalAlignment = 2
+oExcel.ActiveSheet.PageSetup.Orientation = 1
+oExcel.ActiveSheet.PageSetup.LeftMargin = 30
+oExcel.ActiveSheet.PageSetup.RightMargin = 30
+WAIT CLEAR 
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Cap1.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Cap1.Eticheta1  [eticheta]
+  props: Caption = "Numar caractere grupare cod COR" | Name = "Eticheta1"
+
+=== frmRap_CercetareStatistica_S2_Cap1.txtLungimeCodCOR  [text]
+  props: Name = "txtLungimeCodCOR"
+
+=== frmRap_CercetareStatistica_S2_Cap1.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+ThisForm.InitializareDate()
+ENDPROC

@@ -1,0 +1,139 @@
+***	GetZileLucrateAngajatPerioada
+Parameters parMarca, parDataStart, parDataEnd, parnCalculezZileLucratoare
+Local lSuccess, lcMesajErr, lnNrZile, ldDataAngajare, ldDataPlecare, lnZilePerioada, lnI, ldDataSeek, lnZiLucratoare, lnZiLucrata, lnNumar
+Local lcAliasCurent, lcAliasFisPers, lcAliasConcMed, lcAliasConcedii, lcAliasZileNelucrate
+llSuccess = .T.
+
+Store "" To lcMesajErr, lcAliasCurent, lcAliasFisPers, lcAliasConcMed, lcAliasConcedii, lcAliasZileNelucrate
+Store 0 To lnNrZile, lnZilePerioada, lnI, lnZiLucratoare, lnZiLucrata, lnNumar
+Store {} To ldDataAngajare, ldDataPlecare, ldDataSeek
+parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+parDataStart = Iif(Vartype(parDataStart) = "D", parDataStart, {})
+parDataStart = Iif(Empty(parDataStart), dDataInceput, parDataStart)
+parDataEnd = Iif(Vartype(parDataEnd) = "D", parDataEnd, {})
+parDataEnd = Iif(Empty(parDataEnd), dDataSfarsit, parDataEnd)
+parnCalculezZileLucratoare = Iif(Vartype(parnCalculezZileLucratoare) = "N" And Inlist(parnCalculezZileLucratoare, 0, 1), parnCalculezZileLucratoare, 1)
+lcAliasCurent = Alias()
+lcAliasFisPers = "FisPers_GetZileLucrateAngajatPerioada"
+lcAliasConcMed = "ConcMed_GetZileLucrateAngajatPerioada"
+lcAliasConcedii = "Concedii_GetZileLucrateAngajatPerioada"
+If llSuccess And parMarca = 0
+	llSuccess = .F.
+	lcMesajErr = "Parametru invalid (marca angajat) !!!"
+Endif
+If llSuccess
+	Use In Select(lcAliasFisPers)
+	Use In Select(lcAliasConcMed)
+	Use In Select(lcAliasConcedii)
+	Try
+		Use FisPers In 0 Shared Alias (lcAliasFisPers) Again
+		Use ConcMAng In 0 Shared Alias (lcAliasConcMed) Again
+		Use ConcAng In 0 Shared Alias (lcAliasConcedii) Again
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Cel putin un fisier necesar prelucrarii datelor nu a putut fi deschis !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+Endif
+If llSuccess
+	Select (lcAliasFisPers)
+	Go Top
+	Locate For Marca = parMarca
+	If Found()
+		ldDataAngajare = Nvl(Evaluate(lcAliasFisPers + ".DataContractM"), {})
+		ldDataAngajare = Iif(Vartype(ldDataAngajare) = "D", ldDataAngajare, {})
+		ldDataAngajare = Iif(Empty(ldDataAngajare), dDataInceput, ldDataAngajare)
+		ldDataPlecare = Nvl(Evaluate(lcAliasFisPers + ".DataIncetare"), {})
+		ldDataPlecare = Iif(Vartype(ldDataPlecare) = "D", ldDataPlecare, dDataSfarsit)
+		ldDataPlecare = Iif(Empty(ldDataPlecare), dDataSfarsit, ldDataPlecare)
+		ldDataAngajare = Max(ldDataAngajare, dDataInceput)
+		ldDataPlecare = Min(ldDataPlecare, dDataSfarsit)
+	Else
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (marca inexistenta in baza de date) !!!"
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsConcediiAngajat")
+	Try
+		Select ca.Id_Pozitie, ca.Marca, ca.Id, ca.De_La As DataStart, ca.Pana_La As DataEnd ;
+			From (lcAliasConcedii) ca ;
+			Where ((ca.Marca = parMarca) And (Not ca.De_La > parDataEnd) And (Not ca.Pana_La < parDataStart)) ;
+			Order By ca.De_La, ca.Id, ca.Id_Pozitie ;
+			Into Cursor crsConcediiAngajat Readwrite
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "A aparut o eroare la preluarea din baza de date a listei concediilor angajatului din perioada solicitata !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+	If llSuccess And Not Used("crsConcediiAngajat")
+		llSuccess = .F.
+		lcMesajErr = "Lista concediilor angajatului din perioada solicitata a fost preluata din baza de date, dar nu poate fi accesata !!!"
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsConcediiMedicaleAngajat")
+	Try
+		Select cma.Id_Cma As iId, cma.Marca, cma.Id, cma.De_La As DataStart, cma.Pana_La As DataEnd ;
+			From (lcAliasConcMed) cma ;
+			Where ((cma.Marca = parMarca) And (Not cma.De_La > parDataEnd) And (Not cma.Pana_La < parDataStart)) ;
+			Order By cma.De_La, cma.Id, cma.Id_Cma ;
+			Into Cursor crsConcediiMedicaleAngajat Readwrite
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "A aparut o eroare la preluarea din baza de date a listei concediilor medicale ale angajatului din perioada solicitata !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+	If llSuccess And Not Used("crsConcediiMedicaleAngajat")
+		llSuccess = .F.
+		lcMesajErr = "Lista concediilor medicale ale angajatului din perioada solicitata a fost preluata din baza de date, dar nu poate fi accesata !!!"
+	Endif
+Endif
+If llSuccess
+	lnZilePerioada = (parDataEnd - parDataStart) + 1
+	lnNrZile = 0
+	For lnI = 0 To lnZilePerioada - 1
+		lnZiLucrata = 1
+		ldDataSeek = parDataStart + lnI
+		lnZiLucratoare = Iif(ZiLucratoare1(ldDataSeek), 1, 0)
+		If ((lnZiLucratoare = 1) Or ((lnZiLucratoare = 0) And (parnCalculezZileLucratoare = 0)))
+			If lnZiLucrata = 1 And Not Between(ldDataSeek, ldDataAngajare, ldDataPlecare)
+				lnZiLucrata = 0
+			Endif
+			If lnZiLucrata = 1
+				lnNumar = 0
+				Select crsConcediiAngajat
+				Count For Between(ldDataSeek, DataStart, DataEnd) To lnNumar
+				If lnNumar > 0
+					lnZiLucrata = 0
+				Endif
+			Endif
+			If lnZiLucrata = 1
+				lnNumar = 0
+				Select crsConcediiMedicaleAngajat
+				Count For Between(ldDataSeek, DataStart, DataEnd) To lnNumar
+				If lnNumar > 0
+					lnZiLucrata = 0
+				Endif
+			Endif
+		Else
+			lnZiLucrata = 0
+		Endif
+		If lnZiLucrata = 1
+			lnNrZile = lnNrZile + 1
+		Endif
+	Endfor
+Endif
+
+Use In Select("crsConcediiAngajat")
+Use In Select("crsConcediiMedicaleAngajat")
+Use In Select(lcAliasFisPers)
+Use In Select(lcAliasConcMed)
+Use In Select(lcAliasConcedii)
+If Not Empty(lcAliasCurent) And Used(lcAliasCurent)
+	Select (lcAliasCurent)
+Endif
+
+If Not llSuccess
+	lnNrZile = .Null.
+	oApp.MesajEroare = lcMesajErr
+Endif
+
+Return lnNrZile

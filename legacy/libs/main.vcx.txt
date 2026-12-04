@@ -1,0 +1,395 @@
+### libs/main.vcx
+
+=== dimensionare  [custom]
+  props: Name = "dimensionare"
+PROCEDURE addtoarray
+LPARAMETERS oControl
+LOCAL nLen
+nLen = ALEN(THIS.aControlStats,1)
+THIS.aControlStats[nLen,1] = oControl.Top / THIS.InitialFormHeight
+THIS.aControlStats[nLen,2] = oControl.Left / THIS.InitialFormWidth
+THIS.aControlStats[nLen,3] = oControl.Height / THIS.InitialFormHeight
+THIS.aControlStats[nLen,4] = oControl.Width / THIS.InitialFormWidth
+THIS.aControlStats[nLen,5] = IIF(TYPE("oControl.FontSize") = 'U', 0, oControl.FontSize)
+DIMENSION THIS.aControlStats[nLen+1, 5]
+
+ENDPROC
+PROCEDURE adjustcontrols
+IF THIS.InitialResize
+	THIS.LoopThroughControls("INITIALIZE_AND_ADJUST")
+	THIS.InitialResize = .F.
+ELSE
+	THIS.LoopThroughControls("ADJUST")
+ENDIF
+ENDPROC
+PROCEDURE Init
+THIS.InitialFormHeight = THISFORM.Height
+THIS.InitialFormWidth = THISFORM.Width
+ENDPROC
+PROCEDURE loopthroughcontrols
+LPARAMETERS cTask
+* Valid parameters for cTask are 'Initialize_And_Adjust' and 'Adjust'
+
+LOCAL nOldDecimal, nPos, i, j, k, oControl 
+
+cTask = UPPER(cTask)
+
+nOldDecimal = SET("DECIMAL")
+SET DECIMAL TO 4
+
+#define BASE_CLASS "Commandbutton Combobox Checkbox Listbox Form Grid Textbox Label Shape Editbox Olecontrol Pageframe Image Spinner"
+
+nPos = 0
+THISFORM.LockScreen = .T.
+FOR m.i = 1 TO THISFORM.ControlCount
+	oControl = THISFORM.Controls[m.i]
+	IF oControl.Baseclass$BASE_CLASS
+		nPos = nPos + 1
+		DO CASE
+			CASE cTask = 'INITIALIZE_AND_ADJUST'
+				THIS.AddToArray(oControl)
+				THIS.SetSize(oControl, nPos)
+			CASE cTask = 'ADJUST'
+				THIS.SetSize(oControl, nPos)
+		ENDCASE
+	ENDIF
+	*A pageframe can contain only pages
+	IF THISFORM.Controls[m.i].Baseclass$"Pageframe"
+		*Loop through each page of the pageframe
+		FOR m.j = 1 TO THISFORM.Controls[m.i].PageCount
+			WITH THISFORM.Controls[m.i].pages[m.j]
+				*loop through all the controls on the page
+				FOR m.k = 1 TO .ControlCount
+					IF .Controls[m.k].Baseclass$BASE_CLASS
+						nPos = nPos + 1
+						DO CASE
+							CASE cTask = 'INITIALIZE_AND_ADJUST'
+								THIS.AddToArray(.Controls[m.k])
+								THIS.SetSize(.Controls[m.k], nPos)
+							CASE cTask = 'ADJUST'
+								THIS.SetSize(.Controls[m.k], nPos)
+						ENDCASE
+					ENDIF
+				ENDFOR
+			ENDWITH
+		ENDFOR
+	ENDIF			
+ENDFOR
+
+THISFORM.LockScreen = .F.
+SET DECIMAL TO nOldDecimal
+ENDPROC
+PROCEDURE reset
+THIS.InitialResize = .T.
+DIMENSION THIS.aControlStats[1,5]
+ENDPROC
+PROCEDURE setsize
+LPARAMETERS oControl, nPos
+oControl.Top = THISFORM.Height * THIS.aControlStats[nPos,1]
+oControl.Left = THISFORM.Width * THIS.aControlStats[nPos,2]
+oControl.Width = THISFORM.Width * THIS.aControlStats[nPos,4]
+IF !oControl.Baseclass $ "Textbox Spinner"
+	oControl.Height = THISFORM.Height * THIS.aControlStats[nPos,3]
+ENDIF
+
+ENDPROC
+
+=== dimensionare  []
+
+=== lista  [listbox]
+  props: Name = "lista"
+
+=== lista  []
+
+=== edit  [editbox]
+  props: Name = "edit"
+
+=== edit  []
+
+=== contoar  [spinner]
+  props: Name = "contoar"
+
+=== contoar  []
+
+=== eticheta  [label]
+  props: Caption = "" | Name = "eticheta"
+
+=== eticheta  []
+
+=== efecte  [custom]
+  props: Name = "efecte"
+PROCEDURE cancelhighlight
+IF NOT THIS.lMouseOverHost
+   THIS.lMouseOverHost = .T.
+   THIS.oCurrentCoolControl = .NULL.
+   IF TYPE("THIS.oHost.Name") = "C"
+      * the form could be in the process of releasing...   
+      THIS.oHost.Cls
+   ENDIF
+   RETURN .T.
+ELSE
+   RETURN .F.   
+ENDIF
+
+ENDPROC
+PROCEDURE highlightme
+LPARAMETERS toObject
+
+ASSERT VARTYPE(toObject) = "O" AND UPPER(toObject.BaseClass) # "FORM"
+* it won't actually hurt anything if it's called from the form, 
+* I guess
+* but it doesn't make any sense either
+
+IF TYPE("toObject.Name") # "C"
+  RETURN .F.
+ENDIF  
+
+LOCAL llNewObject
+
+THIS.lMouseOverHost = .F.  
+
+llNewObject = ISNULL(THIS.oCurrentCoolControl) OR ;
+              ((NOT(ISNULL(THIS.oCurrentCoolControl))) AND ;
+               THIS.oCurrentCoolControl # toObject )
+              * we'd have to do this comparison differently in VFP5... 
+
+IF NOT llNewObject
+   RETURN .F.
+ENDIF              
+
+LOCAL liDrawWidth, liDrawStyle, liDrawMode, liForeColor, liScaleMode, ;
+      lnOTCTop, lnOTCLeft, lnOTCWidth, lnOTCHeight, ;
+      liHighlightColor, liShadowColor
+
+IF NOT ISNULL(THIS.oCurrentCoolControl)
+   THIS.oHost.Cls && get rid of old highlight
+ENDIF
+THIS.oCurrentCoolControl = toObject
+
+WITH THIS.oHost 
+      
+   * save host properties:
+   liDrawWidth = .DrawWidth
+   liDrawStyle = .DrawStyle
+   liDrawMode  = .DrawMode
+   liForeColor = .ForeColor
+   liScaleMode = .ScaleMode
+      
+   * set host properties:
+   .DrawWidth = THIS.nHighlightWidth
+   .DrawStyle = 0 && solid
+   .DrawMode = 13 && copy
+   .ScaleMode = 3 && pixels
+            
+   * get object positioning relative to host and
+   * leave some room for the highlight:
+   lnOTCTop = OBJTOCLIENT(toObject,1) - THIS.nMargin
+   lnOTCLeft = OBJTOCLIENT(toObject,2) - THIS.nMargin
+   lnOTCWidth = OBJTOCLIENT(toObject,3) + THIS.nMargin * 2 - 1
+   lnOTCHeight = OBJTOCLIENT(toObject,4) + THIS.nMargin * 2 - 1
+
+   * border the current control with four lines
+   * in the appropriate colors
+   .ForeColor = THIS.iHighlightColor
+   * left control border     
+   .Line(lnOTCLeft,lnOTCTop,lnOTCLeft,lnOTCTop+lnOTCHeight)     
+   * top control border
+   .Line(lnOTCLeft,lnOTCTop,lnOTCLeft+lnOTCWidth,lnOTCTop)     
+   
+   .ForeColor = THIS.iShadowColor
+   * bottom control border
+   .Line(lnOTCLeft,lnOTCTop+lnOTCHeight,lnOTCLeft+lnOTCWidth+1,lnOTCTop+lnOTCHeight)
+   * right control border
+   .Line(lnOTCLeft+lnOTCWidth,lnOTCTop,lnOTCLeft+lnOTCWidth,lnOTCTop+lnOTCHeight)     
+ 
+   * restore host properties:      
+   .DrawWidth = liDrawWidth
+   .DrawStyle = liDrawStyle
+   .DrawMode  = liDrawMode
+   .ForeColor = liForeColor
+   .ScaleMode = liScaleMode
+   
+ENDWITH
+
+
+
+
+ENDPROC
+PROCEDURE Init
+IF NOT DODEFAULT()
+   RETURN .F.
+ENDIF   
+
+IF TYPE("THISFORM") = "O"
+   THIS.oHost = THISFORM
+ELSE
+   THIS.oHost = _SCREEN
+ENDIF      
+
+* get appropriate color information
+DECLARE INTEGER GetSysColor in win32api integer  
+THIS.iHighlightColor = GetSysColor(20) && button highlight   
+THIS.iShadowColor = GetSysColor(16) && button shadow
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+STORE .NULL. TO THIS.oCurrentCoolControl, THIS.oHost
+ENDPROC
+
+=== efecte  []
+
+=== chenar  [shape]
+  props: Name = "chenar"
+
+=== chenar  []
+
+=== dateupdown  [textbox]
+  props: Value = {} | Name = "dateupdown"
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DO CASE
+	CASE nKeyCode=5
+		NODEFAULT
+		THIS.VALUE=THIS.VALUE+1
+	CASE nKeyCode=56
+		NODEFAULT
+		THIS.VALUE=GOMONTH(THIS.VALUE,1)
+	CASE nKeyCode=141
+		ziua=DAY(THIS.VALUE)
+		luna=MONTH(THIS.VALUE)
+		anul=YEAR(THIS.VALUE)+1
+		THIS.VALUE=CTOD(ALLTRIM(STR(ziua))+"."+ALLTRIM(STR(luna))+"."+ALLTRIM(STR(anul)))
+	CASE nKeyCode=24
+		NODEFAULT
+		THIS.VALUE=THIS.VALUE-1
+	CASE nKeyCode=50
+		NODEFAULT
+		THIS.VALUE=GOMONTH(THIS.VALUE,-1)
+	CASE nKeyCode=145
+		ziua=DAY(THIS.VALUE)
+		luna=MONTH(THIS.VALUE)
+		anul=YEAR(THIS.VALUE)-1
+		THIS.VALUE=CTOD(ALLTRIM(STR(ziua))+"."+ALLTRIM(STR(luna))+"."+ALLTRIM(STR(anul)))
+ENDCASE
+
+ENDPROC
+
+=== dateupdown  []
+
+=== bife  [checkbox]
+  props: Caption = "" | Name = "bife"
+
+=== bife  []
+
+=== text  [textbox]
+  props: Name = "text"
+PROCEDURE GotFocus
+DODEFAULT()
+ENDPROC
+
+=== text  []
+
+=== butoaneradio  [optiongroup]
+  props: Value = 0 | Name = "butoaneradio"
+
+=== butoaneradio  []
+
+=== combo  [combobox]
+  props: Name = "combo"
+
+=== combo  []
+
+=== cbodanu  [combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "DA,1,NU,0" | Name = "cbodanu"
+
+=== cbodanu  []
+
+=== tabel  [grid]
+  props: Name = "tabel"
+
+=== tabel  []
+
+=== text_id  [text]
+  props: Name = "text_id"
+
+=== text_id  []
+
+=== forma  [form]
+  props: Caption = "Form" | Name = "forma"
+PROCEDURE setari_init
+Set Talk Off
+Set Notify Off
+Set Status On
+Set Status Bar On
+Set Hours To 24
+Set Clock On
+Set Clock Status
+Set Safety Off
+Set Carry Off
+Set Confirm Off
+Set Exact On
+Set Exclusive Off
+Set Deleted On
+Set Decimals To 2
+Set Fdow To 2
+Set Fweek To 1
+Set Separator To "."
+Set Point To ","
+Set Date To German
+Set Century On
+
+ENDPROC
+PROCEDURE Activate
+Parameters pPar1, pPar2, pPar3, pPar4, pPar5, pPar6, pPar7, pPar8, pPar9, pPar10
+Local llSuccess
+llSuccess = DoDefault(pPar1, pPar2, pPar3, pPar4, pPar5, pPar6, pPar7, pPar8, pPar9, pPar10)
+
+If Not Thisform.UserRights
+	Thisform.Visible = .F.
+	Wait Clear
+	lcMesaj = "Nu aveti suficiente drepturi pentru a afisa aceasta fereastra"
+	Messagebox(lcMesaj, 48, "")
+	Thisform.Release()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters pPar1, pPar2, pPar3, pPar4, pPar5, pPar6, pPar7, pPar8, pPar9, pPar10
+Local llSuccess
+llSuccess = DoDefault(pPar1, pPar2, pPar3, pPar4, pPar5, pPar6, pPar7, pPar8, pPar9, pPar10)
+
+If Pemstatus(oApp, "oUser", 5)
+	Thisform.UserRights = GetRight(Thisform.Name)
+Else
+	Thisform.UserRights = .T.
+Endif
+WriteLog(This.Name, "I", "Initializare fereastra " + Alltrim(This.Name))
+Thisform.Setari_Init()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+WriteLog(This.Name, "O", "Parasire fereastra " + Alltrim(This.Name))
+
+Return Thisform.ReturnValue
+ENDPROC
+
+=== forma  []
+
+=== buton  [commandbutton]
+  props: Caption = "" | Name = "buton"
+PROCEDURE Click
+Parameters par1, par2, par3, par4, par5, par6, par7, par8, par9
+Local llSuccess
+llSuccess = DoDefault()
+
+WriteLog(Thisform.Name + "." + This.Name, "C", "S-a facut click pe butonul <" + Alltrim(This.Caption) + ">")
+
+Return llSuccess
+ENDPROC
+
+=== buton  []

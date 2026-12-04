@@ -1,0 +1,640 @@
+### forms/expffis_p.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmExpffis_p  [forma]
+  props: Caption = "Pregatire Date - Declaratii Fise Fiscale" | Name = "frmExpffis_p"
+PROCEDURE importa_access
+PARAMETERS lcFisImport
+DODEFAULT(lcFisImport)
+LOCAL lnConexiune, lcString, lcMesaj_err, lnEroare, lcAnul_Import
+STORE '' TO lcMesaj_err, lcString
+STORE 0 TO lnConexiune, lnEroare, lcAnul_Import
+
+lcAnul_Import = ALLTRIM(STR(ThisForm.spnAnul.Value ))
+
+lcString = 'DSN=MS Access Database;' + ;
+	'DBQ=' + lcFisImport + ';' + ;
+	'DriverId=281;' + ;
+	'FIL=MS Access;' + ;
+	'MaxBufferSize=2048;' + ;
+	'PageTimeout=5;' + ;
+	'UID=admin;'
+lnConexiune = SQLSTRINGCONNECT(lcString)
+
+IF lnConexiune > 0
+	lcComanda = "SELECT s.Luna, s.Anul, s.CNPInsotitor as CNP, s.NumeInsotitor as Nume, " + ;
+		"SPACE(200) as Adresa, s.DataDosar as Data_Angaj, " + ;
+		"s.DataExpirariiCertificatului as Data_Incet, s.DeducereSuplimentara as Deducere, " + ;
+		"0 as AlteDed, s.VenitBazaCalculImpozit as Venit, s.Impozit, " + ;
+		"d.LocalitateInsotitor as Localitate, d.SectorInsotitor as Sector, " + ;
+		"d.StradaInsotitor as Strada, d.NrInsotitor as Nr, " + ;
+		"d.BlocInsotitor as Bloc, d.ScaraInsotitor as Scara, " + ;
+		"d.EtajInsotitor as Etaj, d.ApInsotitor as Ap, " + ;
+		"d.OfPostalInsotitor as OfPostal, " + ;
+		"d.JudetInsotitor as Judet " + ;
+		"FROM Salariu s LEFT JOIN Dosar d ON s.NrDosar = d.NrDosar " + ;
+		"WHERE Anul = " + lcAnul_Import + " ORDER BY s.Luna, s.NumeInsotitor"
+	lnEroare = SQLEXEC(lnConexiune, lcComanda, 'caFiseFisc')
+	IF lnEroare # 1
+		lcMesaj_err = lcMesaj_err + 'Conexiunea a fost realizata cu succes, ' + ;
+			'dar nu au putut fi extrase datele necesare (Salarii).' + CHR(13)
+	ENDIF 
+	lcComanda = "SELECT DataIntrariiInVigoare as Data_St, " + ;
+		"CNPInsotitor as CNP_Ins, NumePersoanaInIntretinere as Nume, " + ;
+		"CNP FROM PersIntret "
+	lnEroare = SQLEXEC(lnConexiune, lcComanda, 'caPersIntr')
+	IF lnEroare # 1
+		lcMesaj_err = lcMesaj_err + 'Conexiunea a fost realizata cu succes, ' + ;
+			'dar nu au putut fi extrase datele necesare (Persoane Intretinere).' + CHR(13)
+	ENDIF 
+	SQLDISCONNECT(lnConexiune)
+ELSE
+	lcMesaj_err = lcMesaj_err + 'Nu a putut fi stabilita conexiunea cu fisierul selectat.' + CHR(13)
+ENDIF
+IF NOT EMPTY(lcMesaj_err)
+	IF USED('caFiseFisc')
+		USE IN caFiseFisc
+	ENDIF 
+	IF USED('caPersIntr')
+		USE IN caPersIntr
+	ENDIF 
+ENDIF 
+RETURN lcMesaj_err
+ENDPROC
+PROCEDURE deschide_tabelele
+DODEFAULT()
+LOCAL lcMesaj_Err
+
+STORE '' TO lcMesaj_Err
+
+IF USED('FiseFisc')
+	USE IN FiseFisc
+ENDIF 
+TRY 
+	USE FiseFisc IN 0 EXCLUSIVE 
+CATCH 
+	lcMesaj_Err = lcMesaj_Err + 'Nu a putut fi deschisa tabela FISEFISC.DBF' + CHR(13)
+ENDTRY 
+
+IF USED('PersIntr')
+	USE IN PersIntr
+ENDIF 
+TRY 
+	USE PersIntr IN 0 EXCLUSIVE 
+CATCH 
+	lcMesaj_Err = lcMesaj_Err + 'Nu a putut fi deschisa tabela PERSINTR.DBF' + CHR(13)
+ENDTRY 
+
+IF NOT USED('FisPers')
+	TRY 
+		USE FisPers IN 0 SHARED 
+	CATCH 
+		lcMesaj_Err = lcMesaj_Err + 'Nu a putut fi deschisa tabela FISPERS.DBF' + CHR(13)
+	ENDTRY 
+ENDIF 
+IF NOT USED('Istoric')
+	TRY 
+		USE Istoric IN 0 SHARED 
+	CATCH 
+		lcMesaj_Err = lcMesaj_Err + 'Nu a putut fi deschisa tabela ISTORIC.DBF' + CHR(13)
+	ENDTRY 
+ENDIF 
+IF NOT USED('DedAng')
+	TRY 
+		USE DedAng IN 0 SHARED 
+	CATCH 
+		lcMesaj_Err = lcMesaj_Err + 'Nu a putut fi deschisa tabela DEDANG.DBF' + CHR(13)
+	ENDTRY 
+ENDIF 
+
+RETURN lcMesaj_Err
+ENDPROC
+PROCEDURE adresa
+PARAMETERS lcTabela
+DODEFAULT(lcTabela)
+
+LOCAL lcAdresa, lcTabela_Old, lnAdresa
+STORE '' TO lcAdresa, lcTabela_Old
+STORE 0 TO lnAdresa
+
+lcTabela_Old = ALIAS()
+SELECT (lctabela)
+lcAdresa = "" + ;
+	IIF(NOT EMPTY(ALLTRIM(SECTOR)), 'SECTOR ' + ALLTRIM(SECTOR) + " - ", "") + ;
+	IIF(NOT EMPTY(ALLTRIM(LOCALITATE)), ALLTRIM(LOCALITATE), "") + ;
+	IIF(NOT EMPTY(ALLTRIM(STRADA)), ", STR. " + ALLTRIM(STRADA), "") + ;
+	IIF(NOT EMPTY(ALLTRIM(NR)), ", NR. " + ALLTRIM(NR), "") + ;
+	IIF(NOT EMPTY(ALLTRIM(BLOC)), ", BL. " + ALLTRIM(BLOC), "") + ;
+	IIF(NOT EMPTY(ALLTRIM(SCARA)), ", SC. " + ALLTRIM(SCARA), "") + ;
+	IIF(NOT EMPTY(ALLTRIM(ETAJ)), ", ET. " + ALLTRIM(ETAJ), "") + ;
+	IIF(NOT EMPTY(ALLTRIM(AP)), ", AP. " + ALLTRIM(AP), "") + ;
+	IIF(NOT EMPTY(ALLTRIM(OFPOSTAL)), ", OF. POSTAL " + ALLTRIM(OFPOSTAL), "")
+lnAdresa = LEN(lcAdresa)
+IF LEFT(lcAdresa,1) = ','
+	lcAdresa = RIGHT(lcAdresa, lnAdresa - 2)
+ENDIF 
+lcAdresa = UPPER(lcAdresa)
+IF NOT EMPTY(lcTabela_Old)
+	SELECT (lcTabela_Old)
+ENDIF 
+RETURN lcAdresa
+ENDPROC
+PROCEDURE adresa_ins
+PARAMETERS _pnMarca
+DODEFAULT()
+
+LOCAL lcAdresa, lcTabela
+
+STORE '' TO lcAdresa, lcTabela
+lcTabela = ALIAS()
+SELECT FisPers
+SELECT * FROM FisPers WHERE Marca = _pnMarca INTO CURSOR cTemp_fp
+SELECT cTemp_fp
+IF RECCOUNT() > 0
+	lcAdresa = "" + ;
+		IIF(NOT EMPTY(ALLTRIM(JUDET)), ALLTRIM(JUDET), ALLTRIM(LOC)) + ;
+		IIF(NOT EMPTY(ALLTRIM(STRADA)), ", STR. " + ALLTRIM(STRADA), "") + ;
+		IIF(NOT EMPTY(ALLTRIM(NR)), ", NR. " + ALLTRIM(NR), "") + ;
+		IIF(NOT EMPTY(ALLTRIM(BLOC)), ", BL. " + ALLTRIM(BLOC), "") + ;
+		IIF(NOT EMPTY(ALLTRIM(SCARA)), ", SC. " + ALLTRIM(SCARA), "") + ;
+		IIF(NOT EMPTY(ALLTRIM(ETAJ)), ", ET. " + ALLTRIM(ETAJ), "") + ;
+		IIF(NOT EMPTY(ALLTRIM(AP)), ", AP. " + ALLTRIM(AP), "") + ;
+			IIF(NOT EMPTY(ALLTRIM(OFPOSTAL)), ", OF. POSTAL " + ALLTRIM(OFPOSTAL), "")
+	lnAdresa = LEN(lcAdresa)
+	IF LEFT(lcAdresa,1) = ','
+		lcAdresa = RIGHT(lcAdresa, lnAdresa - 2)
+	ENDIF 
+ENDIF 
+IF USED('cTemp_fp')
+	USE IN cTemp_fp
+ENDIF 
+IF NOT EMPTY(lcTabela)
+	SELECT (lcTabela)
+ENDIF 
+
+RETURN lcAdresa
+ENDPROC
+PROCEDURE check_access_file
+PARAMETERS lcFisier_Access
+DODEFAULT(lcFisier_Access)
+
+LOCAL lcMesaj_err
+
+STORE '' TO lcMesaj_err
+
+IF EMPTY(lcFisier_Access)
+	lcMesaj_err = lcMesaj_err + ;
+		'Nu ati specificat o baza de date ACCESS de unde sa fie preluate datele.' + CHR(13)
+ENDIF 
+
+IF ((NOT FILE(lcFisier_Access)) AND (EMPTY(lcMesaj_err)))
+	lcMesaj_err = 'Fisierul "' + lcFisier_Access + '" nu exista.' + CHR(13)
+ENDIF 
+
+IF ((UPPER(RIGHT(lcFisier_Access,3)) # 'MDB') AND (EMPTY(lcMesaj_err)))
+	lcMesaj_err = 'Fisierul "' + lcFisier_Access + ;
+		'" nu este o baza de date ACCESS.' + CHR(13)
+ENDIF 
+
+RETURN lcMesaj_err
+ENDPROC
+PROCEDURE preia_persoane_intretinere
+DODEFAULT()
+
+SELECT PersIntr
+lcCale = ADDBS(FULLPATH(CURDIR()))
+lcCale = STRTRAN(lcCale, "CURENT\", "") + "ISTORIC\"
+lcAnul = PADL(ALLTRIM(TRANSFORM(ThisForm.spnAnul.Value)), 4, "0")
+FOR i = 1 TO 12 
+	lcLunaS = PADL(ALLTRIM(STR(i)), 2, "0")
+	lcLuna = lcLunaS + lcAnul
+	lcCaleTemp = lcCale + lcLuna + "\Data\Model\"
+	SET DATABASE TO 
+	OPEN DATABASE (lcCaletemp + "Luna") SHARED 
+	USE DedAng IN 0 SHARED ALIAS DedAngLuna
+	SELECT VAL(lcAnul) As "Anul", fp.DataContractM As "Data_St", da.Marca, ;
+			fp.CNP as 'CNP_Ins', da.Nume, da.CNP, ;
+			.f. As "L_01", .f. As "L_02", .f. As "L_03", .f. As "L_04", .f. As "L_05", .f. As "L_06", ;
+			.f. As "L_07", .f. As "L_08", .f. As "L_09", .f. As "L_10", .f. As "L_11", .f. As "L_12" ;
+		FROM DedAngLuna da ;
+			LEFT JOIN FisPers fp ON da.Marca = fp.Marca ;
+		WHERE ((da.Pi) AND (da.Marca in (SELECT DISTINCT Marca FROM csFiseFisc))) ;
+		INTO CURSOR crsPersIntr
+	SELECT crsPersIntr
+	GO TOP 
+	SCAN 
+		SCATTER NAME loPi
+		SELECT PersIntr
+		LOCATE FOR Anul = loPi.Anul AND Marca = loPi.Marca AND Cnp = loPi.Cnp
+		IF NOT FOUND()
+			APPEND BLANK 
+			GATHER NAME loPi
+		ENDIF 
+		lcComanda = "REPLACE L_" + lcLunaS + " WITH .t."
+		&lcComanda
+		SELECT crsPersIntr
+	ENDSCAN 
+	USE IN SELECT("crsPersIntr")
+	USE IN SELECT("DedAngLuna")
+	CLOSE DATABASES 
+ENDFOR 
+SET DATABASE TO LUNA 
+ENDPROC
+PROCEDURE preia_angajati_luna
+DODEFAULT()
+
+SELECT PersIntr
+lcCale = ADDBS(FULLPATH(CURDIR()))
+lcCale = STRTRAN(lcCale, "CURENT\", "") + "ISTORIC\"
+lcAnul = PADL(ALLTRIM(TRANSFORM(ThisForm.spnAnul.Value)), 4, "0")
+FOR i = 1 TO 12 
+	lcLunaS = PADL(ALLTRIM(STR(i)), 2, "0")
+	lcLuna = lcLunaS + lcAnul
+	lcCaleTemp = lcCale + lcLuna + "\Data\Model\"
+	SET DATABASE TO 
+	OPEN DATABASE (lcCaletemp + "Luna") SHARED 
+	lcBazaImp = "BazaImp"
+	lcImpozit = "Impozit"
+	llImpozitBM = .t.
+	lcImpBMSupl = "ImpBMSupl"
+	USE IN SELECT("FisPers")
+	USE FisPers IN 0 SHARED ALIAS FisPersLuna
+	TRY 
+		lcTemp = FisPersLuna.ImpBonuri
+		lcTemp = FisPersLuna.ValBonuri
+	CATCH 
+		llImpozitBM = .f.
+	ENDTRY 
+	TRY 
+		lcTemp = FisPersLuna.ImpBMSupl
+	CATCH 
+		lcImpBMSupl = "000000000"
+	ENDTRY 
+	IF llImpozitBM
+		lcBazaImp = lcBazaImp + " + ValBonuri"
+		lcImpozit = lcImpozit + " + ImpBonuri"
+	ENDIF 
+	SELECT VAL(lcAnul) as 'Anul', i as 'Luna', ;
+		Marca, CNP, ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'Nume', ;
+		SPACE(200) as 'Adresa', DataContractM as 'Data_angaj', DataIncetare as 'Data_Incet', ;
+		VenitBrut As 'VBrut', DedPers as 'Deducere', r_Sindic as 'AlteDed', ;
+		&lcBazaImp As 'Venit', &lcImpozit As "Impozit", &lcImpBMSupl As "ImpBMSupl", ;
+		Iif(UPPER(ALLTRIM(TipLocM)) == "SECUNDAR", 2, 1) as Tip ;
+		WHERE ((Activ OR Prima2 # 0)) ;
+		FROM FisPersLuna INTO CURSOR csFiseFiscLuna READWRITE 
+	SELECT FisPersLuna
+	REPLACE ALL Impozit WITH Impozit + ImpBMSupl
+	SELECT csFiseFisc
+	APPEND FROM DBF("csFiseFiscLuna")
+	USE IN SELECT("csFiseFiscLuna")
+	USE IN SELECT("FisPersLuna")
+	CLOSE DATABASES 
+ENDFOR 
+SET DATABASE TO LUNA 
+
+ENDPROC
+PROCEDURE aranjeaza_angajati
+LOCAL lnAnul, lcEngine
+DODEFAULT()
+
+lnAnul = VAL(ALLTRIM(TRANSFORM(ThisForm.spnAnul.Value)))
+lcEngine = SET("EngineBehavior")
+SET ENGINEBEHAVIOR 70
+
+SELECT DISTINCT Luna, Cnp, Marca FROM csFiseFisc WHERE Anul = lnAnul AND Tip = 2 ORDER BY Cnp INTO CURSOR crsTempAngajati
+SELECT DISTINCT Cnp, Marca FROM crsTempAngajati INTO CURSOR crsTempAngajati
+SELECT Cnp, MIN(Marca) As "Marca", COUNT(Marca) FROM crsTempAngajati GROUP BY Cnp HAVING COUNT(Marca) > 1 INTO CURSOR crsTempAngajati
+SELECT crsTempAngajati
+GO TOP 
+SCAN 
+	lnCnp = crsTempAngajati.Cnp
+	lnMarca = crsTempAngajati.Marca
+	SELECT csFiseFisc
+	REPLACE ALL Marca WITH lnMarca FOR Cnp = lnCnp AND Tip = 2
+	SELECT crsTempAngajati
+ENDSCAN 
+USE IN SELECT("crsTempAngajati")
+SELECT Anul, Luna, Marca, Tip, Cnp, Nume, Adresa, MIN(Data_Angaj) As "Data_Angaj", MIN(Data_Incet) As "Data_Incet", ;
+		SUM(VBrut) As "VBrut", SUM(Deducere) As "Deducere", SUM(AlteDed) As "AlteDed", ;
+		SUM(Venit) As "Venit", SUM(Impozit) As "Impozit" ;
+	FROM csFiseFisc ;
+	GROUP BY Anul, Luna, Marca, Tip, Cnp ;
+	ORDER BY Nume ;
+	INTO CURSOR csFiseFisc READWRITE 
+SELECT Marca, Nume, Prenume FROM FisPers WHERE Marca IN (SELECT DISTINCT Marca FROM csFiseFisc) INTO CURSOR crsAngajatiCurent
+SELECT crsAngajatiCurent
+GO TOP 
+SCAN 
+	SELECT csFiseFisc 
+	REPLACE ALL Nume WITH ALLTRIM(crsAngajatiCurent.Nume) + " " + ALLTRIM(crsAngajatiCurent.Prenume) FOR Marca = crsAngajatiCurent.Marca
+	SELECT crsAngajatiCurent
+ENDSCAN 
+USE IN SELECT("crsAngajatiCurent")
+SELECT csFiseFisc 
+SET ENGINEBEHAVIOR &lcEngine
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+RELEASE pcCurent_dir
+IF USED('PersIntr')
+	USE IN PersIntr
+ENDIF 
+IF USED('FiseFisc')
+	USE IN FiseFisc
+ENDIF 
+IF USED('FisPers')
+	USE IN FisPers
+ENDIF 
+IF USED('Istoric')
+	USE IN Istoric
+ENDIF 
+IF USED('DedAng')
+	USE IN DedAng
+ENDIF 
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC pcCurent_dir
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.spnAnul.Value = YEAR(dDataInceput) - 1
+ThisForm.txtFisImport.Value = ''
+ThisForm.chkAccess.Click 
+pcCurent_dir = CURDIR()
+ThisForm.Refresh 
+ENDPROC
+
+=== frmExpffis_p.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmExpffis_p.cmdSalvare  [buton]
+  props: Caption = "Importa" | Name = "cmdSalvare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcFisierImport, lcMesaj
+LOCAL llContinui
+LOCAL lnAnul, lnNrMax, lnNrCrt
+STORE '' TO lcFisierImport, lcMesaj
+STORE .t. TO llContinui
+STORE 0 TO lnAnul, lnNrMax, lnNrCrt
+lnAnul = ThisForm.spnAnul.Value 
+lcFisierImport = UPPER(ALLTRIM(ThisForm.txtFisImport.Value))
+
+
+
+
+
+
+IF ThisForm.chkAccess.Value = 1
+	lcMesaj = ThisForm.Check_Access_File (lcFisierImport)
+	IF NOT EMPTY(lcMesaj)
+		lcMesaj = 'Au aparut erori in timpul procesarii datelor' + CHR(13) + CHR(13) + ;
+			lcMesaj + CHR(13) + 'Exportul de Date NU s-a realizat !!!'
+		MESSAGEBOX(lcMesaj, 16, 'ATENTIE ...')
+		llContinui = .f.
+	ENDIF 
+ENDIF 
+
+lcMesaj = ThisForm.Deschide_Tabelele ()
+IF ((NOT EMPTY(lcMesaj)) AND (llContinui = .t.))
+	lcMesaj = 'Au aparut erori in timpul procesarii datelor' + CHR(13) + CHR(13) + ;
+		lcMesaj + CHR(13) + 'Exportul de Date NU s-a realizat !!!'
+	MESSAGEBOX(lcMesaj, 16, 'ATENTIE ...')
+	llContinui = .f.
+ENDIF 
+
+IF ((ThisForm.chkAccess.Value = 1) AND (llContinui = .t.))
+	IF llContinui = .t.
+		WAIT WINDOW NOWAIT 'Asteptati... Preiau Datele Din ACCESS.'
+		lcMesaj = ThisForm.Importa_Access (lcFisierImport)
+		IF NOT EMPTY(lcMesaj)
+			WAIT CLEAR 
+			lcMesaj = 'Au aparut erori in timpul procesarii datelor' + CHR(13) + CHR(13) + ;
+				lcMesaj + CHR(13) + 'Exportul de Date NU s-a realizat !!!'
+			MESSAGEBOX(lcMesaj, 16, 'ATENTIE ...')
+			llContinui = .f.
+		ENDIF 
+	ENDIF 
+	IF llContinui = .t.
+		SELECT FiseFisc
+		DELETE ALL FOR ((Anul = lnAnul) AND (Marca = 0))
+		PACK 
+		SELECT caFiseFisc
+		*BROWSE 
+		lnNrCrt = 0
+		lnNrMax = RECCOUNT()
+		GO TOP 
+		SCAN 
+			lnNrCrt = lnNrCrt + 1
+			WAIT WINDOW NOWAIT 'Asteptati... Preiau datele (salarii) importate din ACCESS - ' + ;
+				ALLTRIM(STR(lnNrCrt / lnNrMax * 100)) + '%'
+			SCATTER MEMVAR 
+			m.Marca = 0
+			m.Nume = UPPER(ALLTRIM(caFiseFisc.Nume))
+			m.Adresa = UPPER(ThisForm.Adresa ('caFiseFisc'))
+			SELECT FiseFisc
+			APPEND BLANK 
+			GATHER MEMVAR 
+			SELECT caFiseFisc
+		ENDSCAN 
+		SELECT PersIntr
+		DELETE ALL FOR ((Anul = lnAnul) AND (Marca = 0))
+		PACK 
+		SELECT caPersIntr
+		*BROWSE 
+		lnNrCrt = 0
+		lnNrMax = RECCOUNT()
+		GO TOP 
+		SCAN 
+			lnNrCrt = lnNrCrt + 1
+			WAIT WINDOW NOWAIT 'Asteptati... Preiau datele (persoane in intretinere) importate din ACCESS - ' + ;
+				ALLTRIM(STR(lnNrCrt / lnNrMax * 100)) + '%'
+			SCATTER MEMVAR 
+			m.Marca = 0
+			m.Nume = UPPER(ALLTRIM(caPersIntr.Nume))
+			SELECT PersIntr
+			APPEND BLANK 
+			GATHER MEMVAR 
+		ENDSCAN 
+	ENDIF 
+	WAIT CLEAR 
+ENDIF 
+
+
+
+IF ((ThisForm.chkSalarii.Value = 1) AND (llContinui = .t.))
+	SELECT Istoric
+	WAIT WINDOW "Preiau angajatii din istoric..." NOWAIT 
+	CREATE CURSOR csFiseFisc (Anul N(4), Luna N(2), Marca N(10), Cnp N(13), Nume C(150), Adresa C(200), ;
+		Data_Angaj D(8), Data_Incet D(8), VBrut N(12), Deducere N(12), AlteDed N(12), Venit N(12), Impozit N(12), Tip N(1))
+	ThisForm.Preia_Angajati_Luna()
+	ThisForm.Aranjeaza_Angajati()
+*!*		SELECT VAL(LEFT(Luna,4)) as 'Anul', VAL(RIGHT(Luna,2)) as 'Luna', ;
+*!*			Marca, CNP, ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'Nume', ;
+*!*			SPACE(200) as 'Adresa', DataContractM as 'Data_angaj', DataIncetare as 'Data_Incet', ;
+*!*			VenitBrut As 'VBrut', DedPers as 'Deducere', iif(msindicat,r_sindic,000000000) as 'AlteDed', ;
+*!*			BazaImp as 'Venit', ;
+*!*			Impozit,Iif("GARZI"$tipcontractm OR "CONTR. TIMP PARTIAL"$tipcontractm or cumul_functii or cadru_universit ,2,1) as tip ;
+*!*			WHERE ((Activ OR Prima2 # 0) AND (VAL(LEFT(Luna, 4)) = lnAnul)) ;
+*!*			FROM Istoric INTO CURSOR csFiseFisc
+	SELECT fp.DataContractM as 'Data_st', da.Marca, fp.CNP as 'CNP_Ins', ;
+		da.Nume, da.CNP ;
+		FROM DedAng da LEFT JOIN FisPers fp ON da.Marca = fp.Marca ;
+		WHERE da.Marca in (SELECT DISTINCT Marca FROM csFiseFisc) ;
+		INTO CURSOR csPersIntr
+	lcMesaj = ''
+	IF NOT USED('csFiseFisc')
+		lcMesaj = lcMesaj + '  Istoric' + CHR(13)
+		llContinui = .f.
+	ENDIF 
+	IF NOT USED('csPersIntr')
+		lcMesaj = lcMesaj + '  Persoane in Intretinere'
+		llContinui = .f.
+	ENDIF 
+	IF llContinui = .f.
+		lcMesaj = 'Nu au putut fi pregatite datele din programul de salarii ' + CHR(13) + ;
+			lcMesaj + 'Importul nu a fost decat partial realizat (Programul ACCESS) !!!'
+		MESSAGEBOX(lcMesaj, 16, 'ATENTIE ...')
+	ENDIF 
+	IF llContinui = .t.
+		SELECT FiseFisc
+		DELETE ALL FOR ((Anul = lnAnul) AND (Marca # 0))
+		PACK 
+		SELECT csFiseFisc
+		
+		lnNrCrt = 0
+		lnNrMax = RECCOUNT()
+		GO TOP 
+		SCAN 
+			lnNrCrt = lnNrCrt + 1
+			WAIT WINDOW NOWAIT 'Asteptati... Preiau datele (salarii) din Salarii - ' + ;
+				ALLTRIM(STR(lnNrCrt / lnNrMax * 100)) + '%'
+			SCATTER MEMVAR 
+			m.Adresa = ThisForm.Adresa_ins (m.Marca)
+			SELECT FiseFisc
+			APPEND BLANK 
+			GATHER MEMVAR 
+			SELECT csFiseFisc
+		ENDSCAN 
+		WAIT WINDOW NOWAIT 'Asteptati... Preiau datele (persoane in intretinere) din Salarii'
+		SELECT PersIntr
+		DELETE ALL FOR ((Anul = lnAnul) AND (Marca # 0))
+		PACK 
+		ThisForm.Preia_Persoane_Intretinere()
+		WAIT CLEAR 
+*!*			SELECT csPersIntr
+*!*			lnNrCrt = 0
+*!*			lnNrMax = RECCOUNT()
+*!*			GO TOP 
+*!*			SCAN 
+*!*				lnNrCrt = lnNrCrt + 1
+*!*				WAIT WINDOW NOWAIT 'Asteptati... Preiau datele (persoane in intretinere) din Salarii - ' + ;
+*!*					ALLTRIM(STR(lnNrCrt / lnNrMax * 100)) + '%'
+*!*				SCATTER MEMVAR 
+*!*				m.Nume = ALLTRIM(m.Nume)
+*!*				SELECT * FROM PersIntr ;
+*!*					WHERE ((CNP_Ins = m.CNP_Ins) AND (CNP = m.CNP)) ;
+*!*					INTO CURSOR cCNPIns
+*!*				SELECT cCNPIns
+*!*				IF RECCOUNT() # 1
+*!*					SELECT PersIntr
+*!*					APPEND BLANK 
+*!*					m.data_st = Nvl(m.data_St,{  /  /  })
+*!*					m.cnp_ins = Nvl(m.cnp_ins,0)
+*!*					GATHER MEMVAR 
+*!*				ENDIF 
+*!*				IF USED('cCNPIns')
+*!*					USE IN cCNPIns
+*!*				ENDIF 
+*!*				SELECT csPersIntr
+*!*			ENDSCAN 
+	ENDIF 
+	WAIT CLEAR 
+ENDIF 
+
+IF USED('caFiseFisc')
+	USE IN caFiseFisc
+ENDIF 
+IF USED('caPersIntr')
+	USE IN caPersIntr
+ENDIF 
+IF USED('csFiseFisc')
+	USE IN csFiseFisc
+ENDIF 
+IF USED('csPersIntr')
+	USE IN csPersIntr
+ENDIF 
+IF llContinui = .t.
+	lcMesaj = 'Exportul datelor pentru Fisele Fiscale aferente anului ' + ;
+		ALLTRIM(STR(lnAnul)) + ' s-a terminat cu succes !!!'
+	MESSAGEBOX(lcMesaj, 64, 'Terminat ...')
+ENDIF 
+
+ENDPROC
+
+=== frmExpffis_p.cmdSelectie  [buton]
+  props: Caption = "..." | Name = "cmdSelectie"
+PROCEDURE Click
+DODEFAULT()
+LOCAL Cale
+Cale = ''
+
+Cale = GETFILE('MDB', 'Fisier...')
+Cale = ALLTRIM(Cale)
+IF EMPTY(Cale)
+	RETURN 0
+ENDIF 
+IF UPPER(RIGHT(Cale,3)) # 'MDB'
+	txtMesaj = 'Tipul fisierului selectat este incorect (*.MDB)'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE...')
+	RETURN 0
+ENDIF 
+IF NOT FILE(Cale)
+	txtMesaj = 'Fisierul specificat nu exista !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE...')
+	RETURN 0
+ENDIF 
+ThisForm.txtFisImport.Value = Cale
+ThisForm.txtFisImport.SetFocus 
+ThisForm.Refresh 
+
+
+ENDPROC
+
+=== frmExpffis_p.spnAnul  [contoar]
+  props: Value = 0 | Name = "spnAnul"
+
+=== frmExpffis_p.txtFisImport  [text]
+  props: ControlSource = "" | Name = "txtFisImport"
+
+=== frmExpffis_p.Eticheta1  [eticheta]
+  props: Caption = "Fisierul ACCESS pentru importul datelor" | Name = "Eticheta1"
+
+=== frmExpffis_p.chkAccess  [bife]
+  props: Caption = "Importa Date Access" | Value = 0 | Name = "chkAccess"
+PROCEDURE Click
+DODEFAULT()
+IF This.Value = 1
+	ThisForm.txtFisImport.Enabled = .t.
+	ThisForm.cmdSelectie.Enabled = .t.
+ELSE 
+	ThisForm.txtFisImport.Enabled = .f.
+	ThisForm.cmdSelectie.Enabled = .f.
+ENDIF 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmExpffis_p.chkSalarii  [bife]
+  props: Caption = "Importa Date Program Salarii" | Value = 1 | Name = "chkSalarii"
+
+=== frmExpffis_p.Eticheta2  [eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"

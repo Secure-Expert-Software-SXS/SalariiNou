@@ -1,0 +1,58 @@
+### forms/adm_reduceredrepturisalariale.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmAdm_ReducereDrepturiSalariale  [forma]
+  props: Caption = "Configurare reducere drepturi salariale" | Name = "frmAdm_ReducereDrepturiSalariale"
+PROCEDURE Init
+DODEFAULT()
+SELECT ReducereDrepturiSalariale
+GO TOP 
+LOCATE FOR ALLTRIM(Luna) = LEFT(DTOS(dDataInceput), 6)
+ThisForm.txtProcent.Value = NVL(ReducereDrepturiSalariale.Procent, 0)
+ThisForm.Refresh()
+ENDPROC
+
+=== frmAdm_ReducereDrepturiSalariale.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmAdm_ReducereDrepturiSalariale.btnSalvare  [buton]
+  props: Caption = "Salvare" | Name = "btnSalvare"
+PROCEDURE Click
+DODEFAULT()
+SELECT ReducereDrepturiSalariale
+GO TOP 
+LOCATE FOR ALLTRIM(Luna) = LEFT(DTOS(dDataInceput), 6)
+IF NOT FOUND()
+	INSERT INTO ReducereDrepturiSalariale (Luna, Procent) VALUES (LEFT(DTOS(dDataInceput), 6), 0)
+ENDIF 
+REPLACE Procent WITH ThisForm.txtProcent.Value
+TRY 
+	oApp.ProcentReducereSalar = ThisForm.txtProcent.Value
+CATCH 
+ENDTRY 
+ThisForm.Release()
+
+ENDPROC
+
+=== frmAdm_ReducereDrepturiSalariale.Eticheta27  [eticheta]
+  props: Caption = "Procent reducere drepturi salariale, cf. Lege 118 / 2010" | Name = "Eticheta27"
+
+=== frmAdm_ReducereDrepturiSalariale.Eticheta28  [eticheta]
+  props: Caption = "%" | Name = "Eticheta28"
+
+=== frmAdm_ReducereDrepturiSalariale.txtProcent  [text]
+  props: InputMask = "999.99" | Name = "txtProcent"
+
+=== frmAdm_ReducereDrepturiSalariale.Eticheta1  [eticheta]
+  props: Caption = "Luna curenta de lucru" | Name = "Eticheta1"
+PROCEDURE Init
+This.Caption = Lunacuv(dDataInceput) + ' ' + ALLTRIM(STR(YEAR(dDataInceput)))
+ENDPROC

@@ -1,0 +1,78 @@
+### forms/curatarestateplata.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== frmCuratarestateplata  [forma]
+  props: Caption = "Curatare state plata" | Name = "frmCuratarestateplata"
+
+=== frmCuratareStatePlata.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmCuratareStatePlata.cmdCuratareState  [buton]
+  props: Caption = "Accepta" | Name = "cmdCuratareState"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj
+USE IN SELECT("State_Plata")
+TRY 
+	USE State_Plata IN 0 EXCLUSIVE 
+CATCH 
+	USE State_Plata IN 0 SHARED 
+ENDTRY 
+IF USED("State_Plata")
+	SELECT State_Plata 
+	DELETE ALL 
+	TRY 
+		PACK 
+	CATCH 
+	ENDTRY 
+	USE IN SELECT("State_Plata")
+	lcMesaj = "Terminat."
+	MESSAGEBOX(lcMesaj, 64, "")
+ELSE 
+	lcMesaj = "Nu am putut deschide fisierul. Operatie esuata."
+	MESSAGEBOX(lcMesaj, 48, "")
+ENDIF 
+ENDPROC

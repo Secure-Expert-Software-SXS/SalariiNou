@@ -1,0 +1,293 @@
+### forms/rap_state_multilunar.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== frmRap_state  [forma]
+  props: Caption = "Listare state plata" | Name = "frmRap_state"
+PROCEDURE data2nr
+PARAMETERS pdData
+DODEFAULT(pdData)
+
+LOCAL lnNumar
+
+IF EMPTY(pdData)
+	pdData = dDataInceput
+ENDIF 
+lnNumar = VAL(PADL(ALLTRIM(STR(YEAR(pdData))), 4, "0") + ;
+	PADL(ALLTRIM(STR(MONTH(pdData))), 2, "0"))
+
+
+RETURN lnNumar
+ENDPROC
+PROCEDURE stat_salarii_luna
+PARAMETERS parDataLuna
+LOCAL llSuccess, lcCale, llLunaCurenta, lcDir, lcLuna, lcLunaDir
+DODEFAULT()
+
+llSuccess = .t.
+llLunaCurenta = .f.
+lcLunaDir = LEFT(DTOS(parDataLuna), 6)
+lcLuna = LEFT(lcLunaDir, 4) + "." + RIGHT(lcLunaDir, 2)
+lcLunaDir = RIGHT(lcLunaDir, 2) + LEFT(lcLunaDir, 4)
+IF VARTYPE(parDataLuna) # "D"
+	llSuccess = .f.
+ENDIF 
+USE IN SELECT("crsRaportLunaCurenta")
+IF llSuccess 
+	IF parDataLuna = dDataInceput		&&	Luna curenta
+		llLunaCurenta = .t.
+	ENDIF 
+	IF llLunaCurenta
+		SET DATABASE TO Luna 
+		USE State_Plata IN 0 SHARED AGAIN ALIAS StatePlataLC
+	ELSE 
+		SET DATABASE TO 
+		lcCurDir = FULLPATH(CURDIR())
+		CD ..
+		lcCale = FULLPATH(CURDIR())
+		CD &lcCurDir
+		lcCale = ADDBS(ADDBS(lcCale) + "Istoric\" + lcLunaDir) + "Data\Model\"
+		IF DIRECTORY(lcCale) AND FILE(lcCale + "Luna.dbc") AND FILE(lcCale + "State_Plata.dbf")
+			OPEN DATABASE (lcCale + "Luna") SHARED 
+			SET DATABASE TO Luna 
+			USE (lcCale + "State_Plata.dbf") IN 0 SHARED AGAIN ALIAS StatePlataLC
+		ENDIF 
+	ENDIF 
+ENDIF 
+IF llSuccess AND NOT USED("StatePlataLC")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess 
+	SELECT lcLuna As Luna, sp.*, 0000000 As NormaHranaVb, "" As str_Pers, LEFT(DenLocM, 4) As Sectie, "" As Sal13 ;
+		FROM StatePlataLC sp ;
+		WHERE Marca IN (SELECT Marca FROM crsAngajatiRaport) ;
+		INTO CURSOR crsRaportLunaCurenta READWRITE 
+ENDIF 
+USE IN SELECT("StatePlataLC")
+IF llSuccess AND NOT llLunaCurenta
+	CLOSE DATABASES 
+	SET DATABASE TO Luna 
+ENDIF 
+
+RETURN llSuccess 
+ENDPROC
+PROCEDURE Load
+LOCAL lnNumar, lnIncludNormaHranaVenitBrut1
+DODEFAULT()
+
+lnNumar = NVL(ParLun.bOrdine, 0) + 1
+SELECT Ordine, LEFT(Text, 1) As Litera, Text As DenLocM, Text As Sectie ;
+	FROM Struct ;
+	WHERE OCCURS(".", Ordine) > 0 ;
+	INTO CURSOR cSectii READWRITE 
+SELECT cSectii
+REPLACE ALL Sectie WITH RIGHT(ALLTRIM(Sectie), LEN(ALLTRIM(Sectie)) - lnNumar)
+GO TOP 
+SELECT Marca, ALLTRIM(Nume) + " " + ALLTRIM(Prenume) + " (" + ALLTRIM(TRANSFORM(Marca)) + ")" As Nume ;
+	FROM FisPers ;
+	ORDER BY Nume, Prenume ;
+	INTO CURSOR crsAngajati
+lnIncludNormaHranaVenitBrut1 = Get_Setare_Id(131)
+lnIncludNormaHranaVenitBrut1 = Iif(Vartype(lnIncludNormaHranaVenitBrut1) = "N" And Inlist(lnIncludNormaHranaVenitBrut1, 0, 1), lnIncludNormaHranaVenitBrut1, 0)
+ThisForm.nIncludNormaHranaVenitBrut1 = lnIncludNormaHranaVenitBrut1
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+
+ThisForm.txtDataS.Value = dDataInceput
+ThisForm.txtDataE.Value = dDataSfarsit
+ThisForm.optFiltru.Click()
+ThisForm.btnToateSectiile.Click()
+
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("cSectii")
+USE IN SELECT("crsAngajati")
+ENDPROC
+
+=== frmRap_state.optFiltru  [butoaneradio]
+  props: Value = 1 | Name = "optFiltru"
+PROCEDURE Click
+ThisForm.cboSectii.Enabled = .f.
+ThisForm.cboAngajati.Enabled = .f.
+*SET STEP ON 
+DO CASE 
+	CASE This.Value = 2		&&	O sectie
+		ThisForm.cboSectii.Enabled = .t.
+	CASE This.Value = 3		&&	Un angajat
+		ThisForm.cboAngajati.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh()
+ENDPROC
+
+=== frmRap_state.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_state.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+Public pcFiltru, llDiferente, plAfisareLuna
+Local lcFiltru, lcConditie, ldDataS, ldDataE, llDeschis
+DoDefault()
+
+oApp.Raport.OptiuneRaport1 = Thisform.nIncludnormahranavenitbrut1
+Wait Window Nowait "Pregatesc datele ...."
+llDeschis = .T.
+plAfisareLuna = .F.
+If Not Used("State_Plata")
+	Use State_Plata In 0 Shared
+	llDeschis = .F.
+Endif
+Select State_Plata
+Select Space(25) As Luna, sp.*, 0000000 As NormaHranaVb, Space(100) As Str_Pers, Space(25) As Sectie, Space(25) As Sal13 ;
+	From State_Plata sp ;
+	Where .F. ;
+	Into Cursor cRaport Readwrite
+If Not llDeschis
+	Use In Select("State_Plata")
+Endif
+ldDataS = Date(Year(Thisform.txtDataS.Value), Month(Thisform.txtDataS.Value), 1)
+ldDataE = Gomonth(Date(Year(Thisform.txtDataE.Value), Month(Thisform.txtDataE.Value), 1), 1) - 1
+lcDataS = LunaCuv(ldDataS) + " " + Alltrim(Transform(Year(ldDataS)))
+lcDataE = LunaCuv(ldDataE) + " " + Alltrim(Transform(Year(ldDataE)))
+pcFiltru = "Perioada: " + lcDataS + " - " + lcDataE
+lcFiltru = "WHERE ((Activ = .t.)"
+lcSectii = Upper(Alltrim(Thisform.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(DenLocM)),1), '" + lcSectii + "') > 0)"
+pcFiltru = pcFiltru + Chr(13) + "Filele: " + lcSectii
+Do Case
+	Case Thisform.optFiltru.Value = 2		&&	O sectie
+		lcConditie = Alltrim(Thisform.cboSectii.Value)
+		lcFiltru = lcFiltru + " AND (ALLTRIM(DenLocM) == '" + lcConditie + "')"
+		pcFiltru = pcFiltru + Chr(13) + "O sectie: " + Alltrim(cSectii.Sectie)
+	Case Thisform.optFiltru.Value = 3		&&	un angajat
+		lcConditie = Alltrim(Transform(Thisform.cboAngajati.Value))
+		lcFiltru = lcFiltru + " AND (Marca = " + lcConditie + ")"
+		pcFiltru = pcFiltru + Chr(13) + "Un angajat: " + Alltrim(Thisform.cboAngajati.DisplayValue)
+Endcase
+lcFiltru = lcFiltru + ")"
+Select Marca, Nume, Prenume From FisPers &lcFiltru Into Cursor crsAngajatiRaport
+lnLuna = 0
+Do While Gomonth(ldDataS, lnLuna) <= ldDataE
+	ldDataC = Gomonth(ldDataS, lnLuna)
+	Wait Window Nowait "Calculez pentru luna " + Dtoc(ldDataC)
+	Use In Select("crsRaportLunaCurenta")
+	llSuccess = Thisform.Stat_Salarii_Luna(ldDataC)
+	If Used("crsRaportLunaCurenta")
+		Try
+			Update crsRaportLunaCurenta Set OreCmAsig = OreCmAsig + ZileCmAcc, CmAsig = CmAsig + CmAcc
+		Catch
+		Endtry
+		Select cRaport
+		Append From Dbf("crsRaportLunaCurenta")
+	Endif
+	Use In Select("crsRaportLunaCurenta")
+	lnLuna = lnLuna + 1
+Enddo
+Wait Clear
+If Used("cRaport")
+	Select cRaport
+	Update cRaport Set ValCO = ValCO - Val_CoZLCS
+	Replace All DenLocM With Alltrim(Nume) + " " + Alltrim(Prenume) + " (" + Alltrim(Transform(Marca)) + ")"
+	Replace All Nume With Luna
+	Replace All Prenume With ""
+	Replace All FuncAng With ""
+	If Thisform.nIncludnormahranavenitbrut1 = 1
+		Update cRaport Set NormaHranaVb = NormaHrana, NormaHrana = 0
+	Endif
+	If Reccount() < 1
+		Append Blank
+	Endif
+	llDiferente = .F.
+	Select * From cRaport Order By DenLocM, Luna Into Cursor cRaport
+	Report Form Stat_Salarii_Paulescu To Printer Prompt Preview
+Endif
+Use In Select("crsAngajatiRaport")
+Use In Select("cRaport")
+Release pcFiltru, llDiferente, plAfisareLuna
+ENDPROC
+
+=== frmRap_state.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_state.btnToateSectiile  [buton]
+  props: Caption = "Toate" | Name = "btnToateSectiile"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== frmRap_state.cboSectii  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(cSectii.DenLocM)" | Name = "cboSectii"
+
+=== frmRap_state.cboAngajati  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsAngajati.Nume),Marca" | Name = "cboAngajati"
+
+=== frmRap_state.txtDataS  [text]
+  props: Name = "txtDataS"
+PROCEDURE Valid
+This.Value = DATE(YEAR(This.Value), MONTH(This.Value), 1)
+This.Refresh()
+ENDPROC
+
+=== frmRap_state.txtDataE  [text]
+  props: Name = "txtDataE"
+PROCEDURE Valid
+This.Value = GOMONTH(DATE(YEAR(This.Value), MONTH(This.Value), 1), 1) - 1
+This.Refresh()
+ENDPROC
+
+=== frmRap_state.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== frmRap_state.Eticheta2  [eticheta]
+  props: Caption = "Filele" | Name = "Eticheta2"

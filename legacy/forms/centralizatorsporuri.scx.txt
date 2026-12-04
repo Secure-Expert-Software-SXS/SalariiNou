@@ -1,0 +1,112 @@
+### forms/centralizatorsporuri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== frmCentralizatorsporuri  [forma]
+  props: Caption = "Centralizator Sporuri" | Name = "frmCentralizatorsporuri"
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Refresh
+
+ENDPROC
+
+=== frmCentralizatorSporuri.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmCentralizatorSporuri.Command1  [Buton]
+  props: Caption = "Listare" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+SELECT Marca, "INDEMNIZATIE DE CONDUCERE" AS "Denumire", 4 AS "Tip", ;
+	ALLTRIM(Nume) + " " + ALLTRIM(Prenume) as "Nume", FuncAng as "Functie", ;
+	dDataInceput as "De_La_Data", dDataSfarsit as "Pana_La_Da", IndCond as "Valoare" ;
+	FROM State_Plata WHERE ((Activ = .t.) AND (IndCond # 0)) INTO CURSOR cSporuri READWRITE 
+
+SELECT Marca, "SALAR DE MERIT" AS "Denumire", 6 AS "Tip", ;
+	ALLTRIM(Nume) + " " + ALLTRIM(Prenume) as "Nume", FuncAng as "Functie", ;
+	dDataInceput as "De_La_Data", dDataSfarsit as "Pana_La_Da", SalMerit as "Valoare" ;
+	FROM State_Plata WHERE ((Activ = .t.) AND (SalMerit # 0)) INTO CURSOR cTemp
+SELECT cSporuri 
+APPEND FROM DBF("cTemp")
+USE IN SELECT("cTemp")
+
+SELECT Marca, "SPOR VECHIME" AS "Denumire", 6 AS "Tip", ;
+	ALLTRIM(Nume) + " " + ALLTRIM(Prenume) as "Nume", FuncAng as "Functie", ;
+	dDataInceput as "De_La_Data", dDataSfarsit as "Pana_La_Da", SpVec as "Valoare" ;
+	FROM State_Plata WHERE ((Activ = .t.) AND (SpVec # 0)) INTO CURSOR cTemp
+SELECT cSporuri 
+APPEND FROM DBF("cTemp")
+USE IN SELECT("cTemp")
+
+SELECT Marca, "SPOR CFP" AS "Denumire", 6 AS "Tip", ;
+	ALLTRIM(Nume) + " " + ALLTRIM(Prenume) as "Nume", FuncAng as "Functie", ;
+	dDataInceput as "De_La_Data", dDataSfarsit as "Pana_La_Da", SporCFP as "Valoare" ;
+	FROM FisPers WHERE ((Activ = .t.) AND (SporCFP # 0)) INTO CURSOR cTemp
+SELECT cSporuri 
+APPEND FROM DBF("cTemp")
+USE IN SELECT("cTemp")
+
+SELECT Marca, "SPOR TURE" AS "Denumire", 6 AS "Tip", ;
+	ALLTRIM(Nume) + " " + ALLTRIM(Prenume) as "Nume", FuncAng as "Functie", ;
+	dDataInceput as "De_La_Data", dDataSfarsit as "Pana_La_Da", Val3Ture as "Valoare" ;
+	FROM State_Plata WHERE ((Activ = .t.) AND (Val3Ture # 0)) INTO CURSOR cTemp
+SELECT cSporuri 
+APPEND FROM DBF("cTemp")
+USE IN SELECT("cTemp")
+
+SELECT sa.Marca, sa.Id, s.Denumire, s.Tip, ;
+	NVL(ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume), "NECUNOSCUT") as "Nume", ;
+	NVL(fp.FuncAng, "") as "Functie", ;
+	IIF(EMPTY(sa.De_La_Data), dDataInceput, sa.De_La_Data) as "De_La_Data", ;
+	IIF(EMPTY(sa.Pana_La_Da), dDataSfarsit, sa.Pana_La_Da) as "Pana_La_Da", ;
+	Val_LC as "Valoare" ;
+	FROM SpAng sa LEFT JOIN Sporuri s ON sa.Id = s.Id ;
+		LEFT JOIN FisPers fp ON sa.Marca = fp.Marca ;
+	WHERE ((NOT INLIST(s.Tip, 4, 6, 12)) AND (fp.Activ = .t.)) ;
+	INTO CURSOR cSporuriTotal READWRITE 
+SELECT cSporuriTotal
+DELETE ALL FOR De_La_Data > dDataSfarsit
+DELETE ALL FOR Pana_la_da < dDataInceput
+APPEND FROM DBF("cSporuri")
+USE IN SELECT("cSporuri")
+SELECT * FROM cSporuriTotal ;
+	WHERE ((NOT DELETED())) ;
+	INTO CURSOR cRaport READWRITE ;
+	ORDER BY Denumire, Nume
+USE IN SELECT("cSporuriTotal")
+SELECT cRaport 
+IF RECCOUNT() = 0
+	txtMesaj = 'Nu sunt date conform selectiei...'
+	MESSAGEBOX(txtMesaj, 64, 'TERMINAT !!!')
+ELSE
+	IF ThisForm.optiongroup1.Value = 1
+		REPORT FORM SporuriD TO PRINTER PROMPT PREVIEW 
+	ELSE
+		REPORT FORM SporuriC TO PRINTER PROMPT PREVIEW
+	ENDIF 
+ENDIF
+USE IN SELECT("cRaport")
+ENDPROC
+
+=== frmCentralizatorSporuri.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"

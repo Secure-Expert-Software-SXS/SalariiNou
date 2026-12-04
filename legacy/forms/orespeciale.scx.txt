@@ -1,0 +1,310 @@
+### forms/orespeciale.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmOrespeciale  [forma]
+  props: Caption = "Introducere absente" | Name = "frmOrespeciale"
+PROCEDURE formataretabel
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("cSal")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select cSal
+	Thisform.grdTabel.RecordSource = 'cSal'
+	*Thisform.grdTabel.ColumnCount = 12
+	Thisform.grdTabel.Column1.ControlSource = 'De_la'
+	Thisform.grdTabel.Column2.ControlSource = 'Pana_la'
+	Thisform.grdTabel.Column3.ControlSource = 'OreS150'
+	Thisform.grdTabel.Column4.ControlSource = 'OreS200'
+	Thisform.grdTabel.Column5.ControlSource = 'OreS300'
+	Thisform.grdTabel.Column6.ControlSource = 'OreNoapte'
+	Thisform.grdTabel.Column7.ControlSource = 'OreDuble'
+	Thisform.grdTabel.Column8.ControlSource = 'ZileRepaos'
+	Thisform.grdTabel.Column9.ControlSource = 'OrePen'
+	Thisform.grdTabel.Column10.ControlSource = 'OreAbs'
+	Thisform.grdTabel.Column11.ControlSource = 'ZAbsNem'
+	Thisform.grdTabel.Column12.ControlSource = 'Sp_15_Proc'
+
+	Thisform.grdTabel.Column11.Text1.InputMask="999"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE KeyPress
+Lparameters nKeyCode, nShiftAltCtrl
+DoDefault(nKeyCode, nShiftAltCtrl)
+If nKeyCode=3
+	Thisform.btnValidare.Click
+Endif
+ENDPROC
+PROCEDURE Activate
+DODEFAULT()
+thisform.grdTabel.column7.text1.SetFocus 
+
+ENDPROC
+PROCEDURE Init
+Parameters tmpMarca
+DoDefault(tmpMarca)
+
+ThisForm.grdTabel.RecordSource = ""
+Select * From fp Where Marca = tmpMarca Into Cursor cSalariat
+Select cSalariat
+Thisform.lblNumeAngajat.Caption = Alltrim(cSalariat.Nume) + ' ' + Alltrim(cSalariat.prenume)
+Store 0 To m.ZileCal, m.ZileLuc, m.Z_Nelucr
+Select Marca, De_la, Pana_la ;
+	From Sal ;
+	Where ((Marca = cSalariat.Marca) And Not Deleted()) ;
+	Order By De_la ;
+	Into Cursor cSala Readwrite
+Select cSala
+Go Top
+Scan
+	Scatter Fields De_la, Pana_la Memvar
+	If m.De_la > dDataSfarsit
+		Delete
+		Loop
+	Endif
+	If m.Pana_la = {}
+		m.Pana_la = dDataSfarsit
+		Gather Fields Pana_la Memvar
+	Endif
+	If m.Pana_la < dDataInceput
+		Delete
+		Loop
+	Endif
+Endscan
+Select * From cSala Into Cursor cSal Readwrite
+Select cSala
+Use
+Select cSal
+Alter Table cSal Add Ores150 N(10)
+Alter Table cSal Add Ores200 N(10)
+Alter Table cSal Add Ores300 N(10)
+Alter Table cSal Add OreNoapte N(10)
+Alter Table cSal Add OreDuble N(10)
+Alter Table cSal Add ZileRepaos N(10)
+Alter Table cSal Add OrePen N(10)
+Alter Table cSal Add OreAbs N(10)
+Alter Table cSal Add ZAbsNem N(10)
+Alter Table cSal Add Sp_15_Proc N(6,2)
+If Reccount() = 0
+	Append Blank
+	Replace Marca With cSalariat.Marca
+Endif
+Select cSal
+Go Top
+If De_la < dDataInceput
+	Replace De_la With dDataInceput
+Endif
+Go Bottom
+If Pana_la > dDataSfarsit
+	Replace Pana_la With dDataSfarsit
+Endif
+Select * From OreSpeciale Where Marca = cSalariat.Marca Into Cursor cOreAbs
+Select cSal
+Scan
+	Scatter Fields Marca, De_la, Pana_la Memvar
+	Select cOreAbs
+	Locate For ((De_la = m.De_la) And (Pana_la = m.Pana_la))
+	If Found()
+		Scatter Fields Ores150, Ores200, Ores300, OreNoapte, OreDuble, ZileRepaos, OrePen, OreAbs, ZAbsNem Memvar
+	Else
+		Scatter Fields Ores150, Ores200, Ores300, OreNoapte, OreDuble, ZileRepaos, OrePen, OreAbs, ZAbsNem Memvar Blank
+	Endif
+	Select cSal
+	Gather Fields Ores150, Ores200, Ores300, OreNoapte, OreDuble, ZileRepaos, OrePen, OreAbs, ZAbsNem Memvar
+	Select cSal
+Endscan
+Select cOreAbs
+Use
+Select cSal
+Go Top
+Thisform.FormatareTabel()
+Thisform.grdTabel.Column11.Text1.Value = fp.Sp_15_Proc
+Thisform.grdTabel.Column3.SetFocus
+If get_setare_id(57)=1
+	Thisform.grdTabel.column7.SetFocus
+Endif
+Thisform.Refresh
+
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+
+Use In Select("cSal")
+Use In Select("cSalariat")
+
+Return Thisform.lSalvat
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lnNrOreZiRepaos
+llSuccess = DoDefault()
+
+Thisform.lSalvat = .F.
+lnNrOreZiRepaos = Get_Setare_Id(145)
+Thisform.nNrOreDubleZiRepaos = Iif(Vartype(lnNrOreZiRepaos) = "N" And lnNrOreZiRepaos > 0, lnNrOreZiRepaos, 12)
+
+Return llSuccess
+ENDPROC
+
+=== frmOrespeciale.Eticheta1  [eticheta]
+  props: Caption = "Introduceti datele pentru" | Name = "Eticheta1"
+
+=== frmOrespeciale.lblNumeAngajat  [eticheta]
+  props: Caption = "a" | Name = "lblNumeAngajat"
+
+=== frmOrespeciale.btnValidare  [buton]
+  props: Caption = "\<Salvare" | Name = "btnValidare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Select cSal
+	Go Top
+	Scan
+		Scatter Memvar
+		Select OreSpeciale
+		Go Top
+		Locate For ((Marca = m.Marca) And (De_la = m.De_la) And (Pana_la = m.Pana_la))
+		If Not Found()
+			Append Blank
+			Gather Fields Marca, De_la, Pana_la Memvar
+		Endif
+		Gather Fields Ores150, Ores200, Ores300, OreNoapte, OreDuble, ZileRepaos, OrePen, OreAbs, ZabsNem Memvar
+		Select cSal
+	Endscan
+	Select fp
+	Replace Sp_15_Proc With Thisform.grdTabel.Column11.Text1.Value
+	Wait Window 'Validare Terminata' Nowait
+	Thisform.lSalvat = .T.
+	Thisform.Release()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmOrespeciale.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DoDefault()
+Thisform.Release()
+ENDPROC
+
+=== frmOrespeciale.grdTabel  [tabel]
+  props: ColumnCount = 12 | RecordSource = "OreSpeciale" | Name = "grdTabel"
+
+=== frmOrespeciale.grdTabel.Column1.Header1  [header]
+  props: Caption = "De la data" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmOrespeciale.grdTabel.Column2.Header1  [header]
+  props: Caption = "Pana la data" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmOrespeciale.grdTabel.Column3.Header1  [header]
+  props: Caption = "75%" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmOrespeciale.grdTabel.Column4.Header1  [header]
+  props: Caption = "100%" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmOrespeciale.grdTabel.Column5.Header1  [header]
+  props: Caption = "150%" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column5.Text1  [text]
+  props: InputMask = "" | Name = "Text1"
+
+=== frmOrespeciale.grdTabel.Column6.Header1  [header]
+  props: Caption = "Ore noapte" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column6.Text1  [text]
+  props: Name = "Text1"
+
+=== frmOrespeciale.grdTabel.Column7.Header1  [header]
+  props: Caption = "Ore duble" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column7.Text1  [text]
+  props: Name = "Text1"
+PROCEDURE LostFocus
+Local llSuccess, lnNrOreDubleZiRepaos, lnNrOreDuble, lnNrZileRepaos, lnNrZileRepaosCalculat, llModific
+llSuccess = DoDefault()
+
+Store .T. To llModific
+lnNrOreDubleZiRepaos = Thisform.nNrOreDubleZiRepaos
+lnNrOreDuble = Nvl(cSal.OreDuble, 0)
+lnNrZileRepaos = Nvl(cSal.ZileRepaos, 0)
+lnNrZileRepaosCalculat = Iif(lnNrOreDubleZiRepaos = 0, 0, Int(lnNrOreDuble / lnNrOreDubleZiRepaos))
+If llSuccess
+	If lnNrZileRepaos # 0 And lnNrZileRepaos # lnNrZileRepaosCalculat
+		lcMesaj = "Numarul de zile de repaos saptamanal difera de valoarea calculata din numarul de ore duble (" + ;
+			ALLTRIM(Str(lnNrZileRepaosCalculat)) + ") !!!" + Chr(13) + Chr(13) + ;
+			"Inlocuiesc valoarea existenta cu cea calculata din numarul de ore duble ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+			llModific = .F.
+		Endif
+	Endif
+	If llModific
+		Select cSal
+		Replace ZileRepaos With lnNrZileRepaosCalculat
+		Thisform.grdTabel.Refresh()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmOrespeciale.grdTabel.Column8.Header1  [header]
+  props: Caption = "Ore repaos" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column8.Text1  [text]
+  props: Name = "Text1"
+PROCEDURE LostFocus
+DoDefault()
+If get_setare_id(57)=1
+	Thisform.grdTabel.column11.SetFocus()
+Endif
+ENDPROC
+
+=== frmOrespeciale.grdTabel.Column9.Header1  [header]
+  props: Caption = "Zile penalizare" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column9.Text1  [text]
+  props: Name = "Text1"
+
+=== frmOrespeciale.grdTabel.Column10.Header1  [header]
+  props: Caption = "din care, absente" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column10.Text1  [text]
+  props: Name = "Text1"
+
+=== frmOrespeciale.grdTabel.Column11.Header1  [header]
+  props: Caption = "din care, nemotivate" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column11.Text1  [text]
+  props: InputMask = "999.99" | Name = "Text1"
+
+=== frmOrespeciale.grdTabel.Column12.Header1  [header]
+  props: Caption = "Spor supl %" | Name = "Header1"
+
+=== frmOrespeciale.grdTabel.Column12.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmOrespeciale.Eticheta2  [eticheta]
+  props: Caption = "Ore Suplimentare" | Name = "Eticheta2"

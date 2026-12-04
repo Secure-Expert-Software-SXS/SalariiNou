@@ -1,0 +1,243 @@
+### forms/planificare_concedii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmPlanificare_concedii  [forma]
+  props: Caption = "Planificare concedii" | Name = "frmPlanificare_concedii"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+SET ENGINEBEHAVIOR 70
+
+lcAlias = "fispers"
+lcOrder = ""
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "struct"
+lcOrder = ""
+lcCursorSource = "struct"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+
+SELECT Struct 
+SELECT DISTINCT DenLocM FROM FisPers ORDER BY DenLocM INTO CURSOR cSectii
+SELECT Ordine, Text as 'Litera', SPACE(50) as 'DenLocM', SPACE(50) as 'Sectie' FROM Struct ;
+	WHERE OCCURS(".", Ordine) = 1 INTO CURSOR cStructura READWRITE 
+SELECT cStructura 
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	m.Litera = ALLTRIM(m.Litera)
+	lcLitera = ALLTRIM(m.Ordine)
+	lnLitera = LEN(lcLitera)
+	SELECT Struct 
+	GO TOP 
+	LOCATE FOR ((LEFT(ALLTRIM(Ordine), lnLitera + 1) == lcLitera + "."))
+	IF FOUND()
+		m.DenLocM = ALLTRIM(Struct.Text)
+	ENDIF 
+	IF LEN(m.DenLocM) > 5
+		m.Sectie = RIGHT(m.DenLocM, LEN(DenLocM) - 5)
+	ELSE 
+		m.Sectie = m.DenLocM
+	ENDIF 
+	SELECT cStructura
+	GATHER FIELDS DenLocM, Sectie MEMVAR 
+ENDSCAN 
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Planificare concedii" | Name = "lblTitlu"
+
+=== PONTAJ.Buton1  [Buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+CREATE CURSOR plan (marca n(10),nume c(50),prenume c(50),funcang c(100),denlocm c(100),vechime n(2),fidelitate n(2),sectie n(2))
+SELECT fispers 
+SCAN FOR activ AND !"GARZI"$tipcontractm 
+	SCATTER MEMO MEMVAR 
+	DO CASE 
+		CASE BETWEEN(fispers.vech_ani ,0,4.99)
+			m.vechime=21
+		CASE BETWEEN(fispers.vech_ani ,5,9.99)
+			m.vechime=23
+		CASE BETWEEN(fispers.vech_ani ,10,14.99)
+			m.vechime=25	
+		CASE BETWEEN(fispers.vech_ani ,15,19.99)
+			m.vechime=28	
+		CASE BETWEEN(fispers.vech_ani ,20,999.99)
+			m.vechime=30	
+	ENDCASE 
+
+	SELECT struct
+	LOCATE FOR id=fispers.idlocm
+	IF FOUND()
+		IF !fispers.sal_8_ore
+			m.sectie = ROUND(struct.zile_conc/2,0)
+		ELSE 
+			m.sectie = struct.zile_conc
+		ENDIF 
+	ENDIF 
+	IF !EMPTY(fispers.co_rezidenti)
+		m.sectie = fispers.co_rezidenti
+	ENDIF
+
+*!*		IF YEAR(fispers.datacontractm)=YEAR(ddatainceput)
+*!*			LOCAL a1
+*!*			a1=ddatainceput 
+*!*			DO WHILE YEAR(a1)=YEAR(ddatainceput)
+*!*				a1=GOMONTH(a1,1)
+*!*			ENDDO
+*!*			DO WHILE YEAR(a1)<>YEAR(ddatainceput)
+*!*				a1 = a1 - 1
+*!*			ENDDO
+*!*			m.vechime = ROUND(m.vechime/365*(a1-fispers.datacontractm),0)
+*!*			m.sectie = ROUND(m.sectie/365*(a1-fispers.datacontractm),0)
+*!*			RELEASE a1 
+*!*		ENDIF 
+
+	IF !fispers.sal_8_ore
+		m.vechime=ROUND(m.vechime/2,0)
+	ENDIF 
+
+
+	 
+	_datastart=fispers.datacontractm
+	_nrzile=DATE()-_datastart
+	ani=INT(_nrzile/365)
+
+	IF !fispers.sal_8_ore
+		m.fidelitate=ROUND(INT(ani/5),0)
+	ELSE 
+		m.fidelitate=INT(ani/5)
+	ENDIF 
+	SELECT plan 
+	APPEND BLANK 
+	GATHER MEMO MEMVAR 
+ENDSCAN 
+
+
+
+
+
+lcFiltru = "WHERE  (1=1 "
+lcSectii = UPPER(ALLTRIM(ThisForm.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcFiltru = "Filele: " + lcSectii
+IF ThisForm.Optiongroup2.Value = 3
+	lcSectie = ALLTRIM(ThisForm.cboSectii.Value)
+	lcFiltru = lcFiltru + " AND (ALLTRIM(DenLocM) == '" + lcSectie + "')"
+	pcFiltru = pcFiltru + CHR(13) + "O sectie: " + lcSectie
+ENDIF 
+IF ThisForm.Optiongroup2.Value = 2
+	lcLitera = ALLTRIM(ThisForm.cboLitere.Value)
+	lnLitera = LEN(lcLitera)
+	lcFiltru = lcFiltru + " AND (LEFT(DenLocM, " + ALLTRIM(STR(lnLitera)) + ") == '" + ;
+		lcLitera + "')"
+	pcFiltru = pcFiltru + CHR(13) + "O sectie: " + ALLTRIM(cStructura.Sectie)
+ENDIF 
+_medici="'MEDIC REZIDENT ANUL III*','MEDIC REZIDENT ANUL III','MEDIC PRIMAR','MEDIC SPECIALIST','MEDIC REZIDENT ANUL IV - V *','MEDIC REZIDENT ANUL VI - VII','MEDIC REZIDENT ANUL IV - V'"
+lcFiltru = lcFiltru + ")"
+
+
+SELECT plan 
+SELECT * FROM plan &lcFiltru ORDER BY denlocm,nume,prenume INTO CURSOR _PLAN_
+
+
+GO TOP 
+
+REPORT FORM planificare_concedii TO PRINTER PROMPT PREVIEW 
+ENDPROC
+
+=== PONTAJ.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== PONTAJ.Optiongroup2  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboLitere.Enabled = .f.
+		ThisForm.cboSectii.Enabled = .f.
+	CASE This.Value = 2		&&	O Fila
+		ThisForm.cboLitere.Enabled = .t.
+		ThisForm.cboSectii.Enabled = .f.
+	CASE This.Value = 3		&&	O Sectie
+		ThisForm.cboLitere.Enabled = .f.
+		ThisForm.cboSectii.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== PONTAJ.cboLitere  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cStructura.DenLocM,Litera" | Name = "cboLitere"
+
+=== PONTAJ.txtLitere  [Text]
+  props: ControlSource = "" | Name = "txtLitere"
+PROCEDURE Init
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== PONTAJ.Eticheta3  [Eticheta]
+  props: Caption = "File" | Name = "Eticheta3"
+
+=== PONTAJ.Buton3  [Buton]
+  props: Caption = "Toate" | Name = "Buton3"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== PONTAJ.cboSectii  [Combo]
+  props: ColumnCount = 1 | RowSourceType = 2 | RowSource = "cSectii.DenLocM" | Name = "cboSectii"

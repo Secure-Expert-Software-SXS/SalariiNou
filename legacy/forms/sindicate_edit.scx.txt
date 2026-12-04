@@ -1,0 +1,59 @@
+### forms/sindicate_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmSindicate_edit  [forma]
+  props: Caption = "Editare sindicat" | Name = "frmSindicate_edit"
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.oPozitie = poPozitie
+ThisForm.oPozitie.lSalvat = .f.
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oPozitie
+ENDPROC
+
+=== frmSindicate_edit.Container1  [container]
+  props: Name = "Container1"
+
+=== frmSindicate_edit.btnNou  [buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.oPozitie.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== frmSindicate_edit.btnIesire  [buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmSindicate_edit.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | Name = "txtDenumire"
+
+=== frmSindicate_edit.Eticheta2  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"
+
+=== frmSindicate_edit.txtFormula  [text]
+  props: ControlSource = "ThisForm.oPozitie.Formula" | Name = "txtFormula"
+
+=== frmSindicate_edit.Eticheta1  [eticheta]
+  props: Caption = "Formula de calcul" | Name = "Eticheta1"
+
+=== frmSindicate_edit.txtSPlafonare  [text]
+  props: ControlSource = "ThisForm.oPozitie.SPlafonare" | InputMask = "999,999,999" | Name = "txtSPlafonare"
+
+=== frmSindicate_edit.Eticheta3  [eticheta]
+  props: Caption = "Valoare plafonare" | Name = "Eticheta3"
+
+=== frmSindicate_edit.txtId  [text]
+  props: ControlSource = "ThisForm.oPozitie.Id_Sindicat" | InputMask = "999,999,999" | Name = "txtId"
+
+=== frmSindicate_edit.Eticheta4  [eticheta]
+  props: Caption = "Id" | Name = "Eticheta4"

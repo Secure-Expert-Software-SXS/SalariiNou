@@ -1,0 +1,160 @@
+### forms/rap_articole_bugetare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== frmRap_Articole_Bugetare  [forma]
+  props: Caption = "Situatie articole bugetare" | Name = "frmRap_Articole_Bugetare"
+PROCEDURE calcul
+DODEFAULT()
+LOCAL nValoareBonMasa, oSumeUnitate, oSumeUnitateI, lnMax, lnCrt, lnSuma
+LOCAL lcSectie, lcFormula, lcArticol, lcDenumireArticol, lcTipArticol 
+
+nValoareBonMasa = VAL(Get_Setare_Id(77))
+CREATE CURSOR crsRaport (DenLocM C(100), Articol C(25), Denumire C(100), Suma N(10))
+SELECT DISTINCT Sectie FROM crsState_Plata INTO CURSOR crsSectii
+SELECT a.iId, a.Articol, a.Denumire, a.Analitice, a.Formula, a.TipId, NVL(at.Tip, "Nespecificat") As "Tip" ;
+	FROM Articol a ;
+		LEFT JOIN Articol_Tip at ON a.TipId = at.iId ;
+	WHERE ((a.Analitice = .f.) AND (not EMPTY(ALLTRIM(a.Formula)))) ;
+	ORDER BY a.Articol ;
+	INTO CURSOR crsArticol
+SELECT crsSectii 
+COUNT TO lnMax
+SELECT crsArticol
+COUNT TO lnCrt
+lnMax = lnMax * lnCrt
+lnCrt = 0
+SELECT crsSectii 
+GO TOP 
+SCAN 
+	lcSectie = ALLTRIM(crsSectii.Sectie)
+	SELECT crsArticol
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		WAIT WINDOW "Lucrez ... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+		lcFormula = ALLTRIM(crsArticol.Formula)
+		lcArticol = ALLTRIM(crsArticol.Articol)
+		lcDenumireArticol = ALLTRIM(crsArticol.Denumire)
+		lcTipArticol = ALLTRIM(crsArticol.Tip)
+		SELECT crsState_Plata
+		DO CASE 
+			CASE lcTipArticol = "Angajat" Or Lower(lcFormula) = "normahrana"
+				SUM NVL(&lcFormula, 0) TO lnSuma FOR ALLTRIM(Sectie) == lcSectie
+			CASE lcTipArticol = "Unitate" OR lcTipArticol = "BonuriMasa"
+				SELECT Marca FROM crsState_Plata WHERE ALLTRIM(Sectie) == lcSectie INTO CURSOR crsAngajati
+				oSumeUnitateI = SumeUnitate("crsAngajati")
+				oSumeUnitate = oSumeUnitateI
+				USE IN SELECT("crsAngajati")
+				lnSuma = NVL(&lcFormula, 0)
+		ENDCASE 
+		lnSuma = ROUND(lnSuma, 0)
+		INSERT INTO crsRaport (DenLocM, Articol, Denumire, Suma) ;
+			VALUES (lcSectie, lcArticol, lcDenumireArticol, lnSuma)
+		SELECT crsArticol 
+	ENDSCAN 
+	SELECT crsSectii
+ENDSCAN 
+WAIT CLEAR 
+WAIT WINDOW NOWAIT "Operatii finale..."
+USE IN SELECT("crsArticol")
+USE IN SELECT("crsSectii")
+SELECT DenLocM As "Sectie", Articol, Denumire, Suma ;
+	FROM crsRaport ;
+	WHERE Suma # 0 ;
+	ORDER BY DenLocM, Articol ;
+	INTO CURSOR crsRaport 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+SELECT DISTINCT DenLocM As "Sectie" FROM FisPers WHERE Activ ORDER BY DenLocM INTO CURSOR crsSectiiUnitate
+ThisForm.cboTipRaport.ListIndex = 1
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+CREATE CURSOR crsTipRaport (cId C(2), Denumire C(50))
+INSERT INTO crsTipRaport (cId, Denumire) VALUES ("01", "Detaliat pe sectii")
+INSERT INTO crsTipRaport (cId, Denumire) VALUES ("02", "Centralizat pe unitate")
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsTipRaport")
+USE IN SELECT("crsSectiiUnitate")
+ENDPROC
+
+=== frmRap_Articole_Bugetare.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcSubtitlu, plGrupareSectie
+
+LOCAL lcFiltru, lcConditie
+lcFiltru = "WHERE ((sp.Activ)"
+pcSubtitlu = "Luna " + LunaCuv(dDataInceput) + " " + ALLTRIM(STR(YEAR(dDataInceput)))
+IF ThisForm.chkSectie.Value = 1
+	lcConditie = ALLTRIM(ThisForm.cboSectie.Value)
+	lcFiltru = lcFiltru + " AND (sp.DenLocM == '" + lcConditie + "')"
+	pcSubtitlu = pcSubtitlu + CHR(13) + "O sectie: " + lcConditie
+ENDIF 
+lcFiltru = lcFiltru + ")"
+SELECT sp.*, sp.DenLocM As "Sectie" FROM State_Plata sp &lcFiltru INTO CURSOR crsState_Plata READWRITE 
+SELECT crsState_Plata
+IF ThisForm.cboTipRaport.Value = "02"
+	REPLACE ALL Sectie WITH ""
+	GO TOP 
+ENDIF 
+ThisForm.Calcul()
+USE IN SELECT("crsState_Plata")
+WAIT CLEAR 
+SELECT crsRaport 
+IF RECCOUNT() > 0
+	REPORT FORM Articole_Bugetare_r TO PRINTER PROMPT PREVIEW 
+ELSE 
+	MESSAGEBOX("Nu sunt date conform selectiei.", 64, "")
+ENDIF 
+USE IN SELECT("crsRaport")
+RELEASE pcSubtitlu, plGrupareSectie
+ENDPROC
+
+=== frmRap_Articole_Bugetare.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_Articole_Bugetare.chkSectie  [bife]
+  props: Caption = "O sectie" | Name = "chkSectie"
+PROCEDURE Click
+ThisForm.cboSectie.Enabled = This.Value
+ThisForm.cboSectie.Refresh()
+ENDPROC
+
+=== frmRap_Articole_Bugetare.cboSectie  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsSectiiUnitate.Sectie)" | Name = "cboSectie"
+
+=== frmRap_Articole_Bugetare.cboTipRaport  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsTipRaport.Denumire),cId" | Name = "cboTipRaport"
+
+=== frmRap_Articole_Bugetare.Eticheta1  [eticheta]
+  props: Caption = "Tip raport" | Name = "Eticheta1"

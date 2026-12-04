@@ -1,0 +1,161 @@
+### forms/retineri_sindicat.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRetineri_sindicat  [forma]
+  props: Caption = "Retineri" | Name = "frmRetineri_sindicat"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+try_close("setari")
+try_close("fp")
+try_close("retineri")
+try_close("retineri_car")
+
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+IF USED("pontaj")
+	USE IN pontaj
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+
+IF USED("fp")
+	USE IN fp
+ENDIF 
+
+IF USED("zile")
+	USE IN zile
+ENDIF 
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+
+lcAlias = "setari"
+lcOrder = ""
+lcCursorSource = "setari"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "sindicate"
+lcOrder = ""
+lcCursorSource = "sindicate"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "retineri"
+lcOrder = ""
+lcCursorSource = "retang"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+
+SELECT DISTINCT " " as cod,denlocm FROM fp ORDER BY denlocm INTO CURSOR sectii READWRITE 
+
+SELECT sectii
+INDEX on denlocm TAG denlocm
+
+APPEND BLANK 
+replace cod WITH "*"
+replace denlocm WITH " TOATE SECTIILE"
+
+ENDPROC
+
+=== frmRetineri_sindicat.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRetineri_sindicat.lblTitlu  [eticheta]
+  props: Caption = "Retineri CCM/Sindicat" | Name = "lblTitlu"
+
+=== frmRetineri_sindicat.Buton1  [buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+STORE 0 TO lnLuna,lnAnul
+
+lnLuna=thisform.combo1.ListIndex
+lnAnul=thisform.contoar1.Value 
+lcAnul=ALLTRIM(STR(thisform.contoar1.Value ))
+lcLuna=thisform.combo1.DisplayValue 
+_data=ALLTRIM(STR(lnanul))+PADL(ALLTRIM(STR(lnluna)),2,"0")+"01"
+
+
+
+SELECT b.denumire,a.msindicat,a.nume,a.prenume,a.marca,a.funcang,r_sindic,a.denlocm;
+	FROM fp a LEFT JOIN sindicate b ON a.id_sindicat=b.id_sindicat;
+	WHERE IIF(sectii.cod="*",1=1,fp.denlocm=sectii.denlocm) AND r_sindic<>0 AND activ AND salnetreal>0;
+	INTO CURSOR "retineri_sindicat" ORDER BY 2,8,1,3,4
+	
+
+
+REPORT FORM retineri_sindicat TO PRINTER PROMPT PREVIEW 
+
+
+RELEASE lnLuna,LnAnul,lcLuna,a,_data
+ENDPROC
+
+=== frmRetineri_sindicat.Buton2  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== frmRetineri_sindicat.Combo1  [combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+	this.ListIndex=MONTH(ddatainceput)
+
+ENDPROC
+
+=== frmRetineri_sindicat.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== frmRetineri_sindicat.Eticheta2  [eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"
+
+=== frmRetineri_sindicat.Contoar1  [contoar]
+  props: Name = "Contoar1"
+PROCEDURE Init
+DODEFAULT()
+this.Value=this.value+YEAR(dDataInceput)
+ENDPROC
+
+=== frmRetineri_sindicat.Combo2  [combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "sectii.denlocm" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== frmRetineri_sindicat.Eticheta3  [eticheta]
+  props: Caption = "Sectia" | Name = "Eticheta3"

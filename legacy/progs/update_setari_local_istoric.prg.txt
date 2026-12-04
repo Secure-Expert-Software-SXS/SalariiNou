@@ -1,0 +1,64 @@
+Procedure Update_Setari_Local_Istoric
+	Local llSuccess, lcMesajErr, llSetariDeschis
+	llSuccess = .T.
+
+	lcMesajErr = ""
+	llSetariDeschis = .T.
+	SET STEP ON 
+	Set Procedure To Proced Additive
+	lcCaleFolder = "D:\Proiecte\Salarii_Paulescu\Istoric\012022"
+	Set Step On
+	lcCaleFolder = Iif(Vartype(lcCaleFolder) = "C", Alltrim(lcCaleFolder), "")
+	lcCaleFolder = Addbs(Fullpath(Addbs(Iif(Empty(lcCaleFolder), Curdir(), lcCaleFolder))))
+	lcCaleDb = lcCaleFolder + "Data\Model\"
+	If llSuccess And Not Directory(lcCaleFolder)
+		llSuccess = .F.
+		lcMesajErr = "Directorul specificat program nu poate fi accesat !!!"
+	Endif
+	If llSuccess And Not Directory(lcCaleFolder)
+		llSuccess = .F.
+		lcMesajErr = "Directorul specificat pentru baza de date nu poate fi accesat !!!"
+	Endif
+	Close Databases All
+	Close Tables All
+	If llSuccess
+		Try
+			Open Database (lcCaleDb + "Luna.dbc") Shared
+			Set Database To Luna
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea bazei de date !!!" + Chr(13) + Chr(13) + lcCaleDb + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If llSuccess And Not Used("Setari")
+		If llSuccess
+			llSetariDeschis = .F.
+			Try
+				Use (lcCaleDb + "Setari.dbf") In 0 Shared
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "Fisierul necesar prelucrarii datelor nu poate fi accesat <Setari.dbf> !!!"
+			Endtry
+		Endif
+	Endif
+	If llSuccess
+		Select Setari
+		Update Setari Set Val_c = "D:\Proiecte\ProCont_Aditionale\ProCont_BazeDate\Paul" Where Id = 96
+		Update Setari Set Val_c = "D:\Proiecte\Salarii_Paulescu\ExportFisiereXlx" Where Id = 135
+		Update Setari Set Val_c = "D:\Proiecte\Salarii_Paulescu\Istoric" Where Id = 138
+		Update Setari Set Val_c = Strtran(Val_c, "\\192.168.0.250\Salarii\Simulare", "D:\Proiecte\Salarii_Paulescu\Simulare_Salarii")
+		Update Setari Set Val_c = Strtran(Val_c, "\\192.168.0.250\Salarii", "D:\Proiecte\Salarii_Paulescu")
+		Go Top
+	Endif
+	If Not llSetariDeschis
+		Use In Select("Setari")
+	Endif
+	If llSuccess
+		lcMesajErr = "Configurare setari aplicatie finalizata cu success."
+		Messagebox(lcMesajErr, 64, _Screen.Caption)
+	Else
+		If Not Empty(lcMesajErr)
+			Messagebox(lcMesajErr, 16, _Screen.Caption)
+		Endif
+	Endif
+Endproc

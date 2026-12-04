@@ -1,0 +1,755 @@
+### forms/fp_co.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== frmFp_co  [forma]
+  props: Caption = "Concediu" | Name = "frmFp_co"
+PROCEDURE formatgrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("cPrimeAng")
+	llSuccess = .F.
+Endif
+If llSuccess And Not Used("cRetAng")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select cPrimeAng
+	Thisform.GrdAvansuri.RecordSource = "cPrimeAng"
+	Thisform.GrdAvansuri.Column1.ControlSource = "Luna"
+	Thisform.GrdAvansuri.Column2.ControlSource = "Luna_Ret"
+	Thisform.GrdAvansuri.Column3.ControlSource = "Valoare"
+	Select cRetAng
+	Thisform.grdRetineri.RecordSource = "cRetAng"
+	Thisform.grdRetineri.Column1.ControlSource = "Luna"
+	Thisform.grdRetineri.Column2.ControlSource = "Valoare"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE validari
+Local lcMesajEroare
+DoDefault()
+
+lcMesajEroare = ""
+lnId = Nvl(Thisform.cboConcediu.Value, 0)
+If Vartype(lnId) = "C"
+	lnId = Val(lnId)
+Endif
+If lnId < 1
+	lcMesajEroare = lcMesajEroare + Chr(13) + "   - nu ati specificat tipul de concediu"
+Endif
+If (((Thisform.iId = 0) Or (Thisform.txtDe_La.Enabled = .T.)) And (Thisform.txtDe_La.Value < dDataInceput))
+	lcMesajEroare = lcMesajEroare + Chr(13) + "   - data inceput nu poate fi anterioara lunii curente de lucru"
+Endif
+If Thisform.txtPana_La.Value < dDataInceput - 1
+	lcMesajEroare = lcMesajEroare + Chr(13) + "   - data sfarsit nu poate fi anterioara lunii curente de lucru"
+Endif
+If Thisform.txtPana_La.Value < Thisform.txtDe_La.Value
+	lcMesajEroare = lcMesajEroare + Chr(13) + "   - data sfarsit nu poate fi mai mica decat data inceput"
+Endif
+If Not Empty(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la datele introduse." + Chr(13) + lcMesajEroare + ;
+		CHR(13) + Chr(13) + "Nu pot continua !!!"
+Endif
+
+Return lcMesajEroare
+ENDPROC
+PROCEDURE calcul_co
+Parameters dDataS
+Local lnValoareCO, lnSalTarifar, lnIndCond, lnSalMerit, lnSalBaza, lnZileLuc, dDataE, lnMinId
+DoDefault()
+
+lnMinId = 50
+lnValoareCO = 0
+If Thisform.txtPana_La.Value < dDataS
+	Return lnValoareCO
+Endif
+dDataE = Gomonth(dDataS, 1) - 1
+***		Salariul tarifar
+Select Id, Marca, Iif(Empty(Nvl(De_La, {})), Ctod("01.01.2000"), De_La) As "De_La", ;
+	IIF(Empty(Nvl(Pana_La, {})), Ctod("31.12.2999"), Pana_La) As "Pana_La", SalTarifar ;
+	FROM SalariiTarifare Where Marca = Thisform.nMarca Into Cursor cSal Order By De_La
+Select cSal
+Go Top
+Locate For Between(dDataS, De_La, Pana_La)
+If Not Found()
+	Go Bottom
+Endif
+lnSalTarifar = cSal.SalTarifar
+Use In Select("cSal")
+***		Sporuri
+Select sa.Id_Spor, sa.Marca, sa.Id, ;
+	IIF(Empty(sa.De_La_Data), Gomonth(dDataS, -1), sa.De_La_Data) As "DataS", ;
+	IIF(Empty(sa.Pana_La_Da), Gomonth(dDataS, 1), sa.Pana_La_Da) As "DataE", ;
+	00 As "NrZile", s.ModCalcul, s.Procent, s.Valoare, s.Tip ;
+	FROM SpAng sa Left Join Sporuri s On sa.Id = s.Id ;
+	WHERE Marca = Thisform.nMarca ;
+	INTO Cursor crsSporuri Readwrite
+Select crsSporuri
+Delete All For DataS > dDataE
+Delete All For DataE < dDataS
+Select * From crsSporuri Where Not Deleted() Into Cursor crsSporuri Readwrite
+Select crsSporuri
+Go Top
+Scan
+	Scatter Fields DataS, DataE Memvar
+	m.DataS = Max(m.DataS, dDataS)
+	m.DataE = Min(m.DataE, dDataE)
+	m.NrZile = 0
+	For i = 0 To (m.DataE - m.DataS)
+		If ZiLucratoare1(m.DataS + i)
+			m.NrZile = m.NrZile + 1
+		Endif
+	Endfor
+	Select crsSporuri
+	Gather Fields DataS, DataE, NrZile Memvar
+Endscan
+***		Indemnizatia de conducere
+Select crsSporuri
+Go Top
+Scan For Tip = 4
+	Scatter Fields ModCalcul, Procent Memvar
+	m.Valoare = 0
+	If Upper(Left(m.ModCalcul,1)) = "P" And Occurs("garzi", m.ModCalcul) = 0
+		m.Valoare = Round((lnSalTarifar * m.Procent / 100), 0)
+	Endif
+	If Upper(Left(m.ModCalcul, 1)) = "S"
+		m.Valoare = crsSporuri.Valoare
+	Endif
+	Gather Fields Valoare Memvar
+	Select crsSporuri
+Endscan
+Sum Valoare For Tip = 4 To lnIndCond
+***		Salariul de merit
+Select crsSporuri
+Go Top
+Scan For Tip = 6
+	Scatter Fields ModCalcul, Procent Memvar
+	m.Valoare = 0
+	If Upper(Left(m.ModCalcul,1)) = "P" And Occurs("garzi", m.ModCalcul) = 0
+		m.Valoare = Round(((lnSalTarifar + lnIndCond) * m.Procent / 100), 0)
+	Endif
+	If Upper(Left(m.ModCalcul, 1)) = "S"
+		m.Valoare = crsSporuri.Valoare
+	Endif
+	Gather Fields Valoare Memvar
+	Select crsSporuri
+Endscan
+Sum Valoare For Tip = 6 To lnSalMerit
+lnSalBaza = lnSalTarifar + lnIndCond + lnSalMerit
+lnZileLuc = 0
+For i = 0 To dDataE - dDataS
+	If ZiLucratoare1(dDataS + i)
+		lnZileLuc = lnZileLuc + 1
+	Endif
+Endfor
+lnSalBazaZi = Iif(lnZileLuc = 0, 0, lnSalBaza / lnZileLuc)
+dDataE = Min(dDataE, Thisform.txtPana_La.Value)
+
+***		Celelalte sporuri care intra in calculul CO (Id >= lnMinId - 50)
+Select crsSporuri
+Go Top
+Scan For ((Tip >= lnMinId) And (Not Id = 4) And (Not Id = 6))
+	Scatter Fields DataS, DataE, ModCalcul, Procent Memvar
+	lnZileLuci = 0
+	m.DataE = Min(m.DataE, dDataE)
+	For i = 1 To m.DataE - m.DataS
+		If ZiLucratoare1(m.DataS + i)
+			lnZileLuci = lnZileLuci + 1
+		Endif
+	Endfor
+	m.Valoare = 0
+	If Upper(Left(m.ModCalcul,1)) = "P" And Occurs("garzi", m.ModCalcul) = 0
+		m.Valoare = Round((Iif(lnZileLuc = 0, 0, lnSalBaza / lnZileLuc * lnZileLuci) * m.Procent / 100), 0)
+	Endif
+	If Upper(Left(m.ModCalcul, 1)) = "S"
+		m.Valoare = crsSporuri.Valoare
+	Endif
+	Select crsSporuri
+	Gather Fields Valoare Memvar
+Endscan
+Sum Valoare For ((Tip >= lnMinId) And (Not Id = 4) And (Not Id = 6)) To lnSporuri
+lnZileLuc = 0
+For i = 0 To dDataE - dDataS
+	If ZiLucratoare1(dDataS + i)
+		lnZileLuc = lnZileLuc + 1
+	Endif
+Endfor
+Use In Select("crsSporuri")
+lnSalBrut = Round(lnSalBazaZi * lnZileLuc + lnSporuri, 0)
+***		Retineri
+Select ra.Id_Pozitie, ra.Marca, ra.Id, ra.De_La, ra.Pana_La, ra.Valoare, ;
+	r.Mod_Calcul As "ModCalcul", r.Procent ;
+	FROM RetAng ra Left Join Retineri r On ra.Id = r.Id ;
+	WHERE ((Marca = Thisform.nMarca) And Not ((De_La > dDataE) Or (Pana_La < dDataS))) ;
+	INTO Cursor crsRetineri Readwrite
+Select crsRetineri
+Go Top
+Scan
+	Scatter Fields ModCalcul, Procent, Valoare Memvar
+	lnBaza = 0
+	llSumaFixa = .F.
+	Do Case
+		Case Upper(Alltrim(m.ModCalcul)) == "SUMA FIXA"
+			llSumaFixa = .T.
+		Case ((Upper(Alltrim(m.ModCalcul)) == "PROCENT SAL TARIFAR") Or ;
+				(Upper(Alltrim(m.ModCalcul)) == "PROCENT INCADRARE"))
+			lnBaza = lnSalTarifar
+		Case Upper(Alltrim(m.ModCalcul)) == "PROCENT BAZA+COND+MERIT"
+			lnBaza = lnSalBaza
+		Otherwise
+			lnBaza = lnSalBrut
+	Endcase
+	If llSumaFixa = .F.
+		m.Valoare = Round(lnBaza * m.Procent, 0)
+	Endif
+	Gather Fields Valoare Memvar
+Endscan
+Sum Valoare To lnRetineri
+lnCASS = Round(lnSalBrut * ParLun.CASSSal / 100, 0)
+lnCAS = Round(lnSalBrut * ParLun.PensSal / 100, 0)
+lnSomaj = Round(lnSalBrut * ParLun.SomajSal /100, 0)
+***		Sindicat
+lnSindicat = Iif(FisPers.mSindicat, lnSalBrut / 100, lnSalTarifar / 100)
+lnSindicat = Iif(FisPers.Id_Sindicat = -1, 0, lnSindicat)
+lnSindicat = Iif((lnSindicat > 0 And lnSindicat < 1), 1, Round(lnSindicat, 0))
+lnSindicat = Iif(Alltrim(FisPers.TipContractM) == "GARZI", 0, lnSindicat)
+***		Impozit
+Select GrilaImp
+Go Top
+Locate For Between(lnSalBrut, De_La, Pana_La)
+If Not Found()
+	Go Top
+Endif
+Scatter Fields Procent, Suma_Fixa Memvar
+lnImpozit = Round((lnSalBrut - lnSindicat - lnCASS - lnCAS - lnSomaj) * m.Procent + m.Suma_Fixa, 0)
+
+lnValoareCO = lnSalBrut - lnCASS - lnCAS - lnSomaj - lnImpozit - lnRetineri - lnSindicat
+lnValoareCO = Max(lnValoareCO, 0)
+
+
+Return lnValoareCO
+ENDPROC
+PROCEDURE anuleaza_co
+Local lcLunaC
+DoDefault()
+
+Thisform.grdAvansuri.RecordSource = ""
+Thisform.grdRetineri.RecordSource = ""
+Select cPrimeAng
+Delete All For Data >= dDataInceput
+Go Top
+Select cRetAng
+Delete From cRetAng Where Not Luna In (Select Luna_Ret From cPrimeAng Where Not Deleted())
+Go Top
+Thisform.FormatGrid()
+ENDPROC
+PROCEDURE durata_co
+DoDefault()
+If Empty(Thisform.txtDe_La.Value) Or Empty(Thisform.txtPana_La.Value)
+	lnZileLuc = 0
+Else
+	If Thisform.txtPana_La.Value >= Thisform.txtDe_La.Value
+		lnZileLuc = 0
+		For i = 0 To (Thisform.txtPana_La.Value - Thisform.txtDe_La.Value)
+			If ZiLucratoare1(Thisform.txtDe_La.Value + i)
+				lnZileLuc = lnZileLuc + 1
+			Endif
+		Endfor
+	Else
+		lnZileLuc = -1
+	Endif
+Endif
+Thisform.txtDurata.Value = lnZileLuc
+Thisform.txtDurata.Refresh
+ENDPROC
+PROCEDURE Init
+Parameters pnMarca, pnId, pcTipContractMunca
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+pnMarca = Iif(Vartype(pnMarca) = "N", pnMarca, 0)
+pnId = Iif(Vartype(pnId) = "N", pnId, 0)
+pcTipContractMunca = Iif(Vartype(pcTipContractMunca) = "C", Alltrim(pcTipContractMunca), "")
+*!*	IF _Vfp.StartMode = 0
+*!*		pnMarca = IIF(pnMarca = 0, 261, pnMarca)
+*!*		pnId = IIF(pnId = 0, 23795, pnId)
+*!*		pcTipContractMunca = IIF(EMPTY(pcTipContractMunca), "CONTRACT DE MUNCA", pcTipContractMunca)
+*!*	ENDIF
+Thisform.iId = pnId
+Thisform.nMarca = pnMarca
+*!*	Thisform.Caption = Alltrim(Thisform.Caption) + " " + Alltrim(FisPers.Nume) + " " + Alltrim(FisPers.Prenume)
+If llSuccess And pnMarca = 0
+	llSuccess = .F.
+	lcMesajErr = "Parametru primit incorect (marca) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+Endif
+If llSuccess
+	Thisform.lSalvat = .F.
+	Select FisPers
+	Go Top
+	Locate For Marca = pnMarca
+	If Not Found()
+		llSuccess = .F.
+		lcMesajErr = "Eroare interna. Contactati administratorul aplicatiei."
+	Endif
+Endif
+If llSuccess
+	lcFiltru = ""
+	If Upper(Alltrim(pcTipContractMunca)) == "GARZI"
+		lcFiltru = lcFiltru + Iif(Empty(lcFiltru), "Where ", " And ") + "((Nvl(tc.Tip, '~~~~') == 'FaraPlata') Or (Nvl(tc.Tip, '~~~~') == 'Evenimente'))"
+	Endif
+	Use In Select("crsConcedii")
+	Select co.*, Nvl(tc.Denumire, Space(100)) As TipConcediu, Nvl(tc.Tip, Replicate("~", 50)) As TipConcediu_Tip ;
+		From Concedii co ;
+		Left Join Concedii_Tip tc On co.Tip = tc.iId ;
+		&lcFiltru ;
+		Order By co.Denumire, co.Id ;
+		Into Cursor crsConcedii
+	If Not Used("crsConcedii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("cPrimeAng")
+	Select Padl(Alltrim(Str(Year(Data))), 4, "0") + "-" + Padl(Alltrim(Str(Month(Data))), 2, "0") As "Luna", ;
+		Valoare, Luna_Ret, Id_Pozitie, Data, Space(10) As "Status" ;
+		From PrimeAng ;
+		Where ((Marca = Thisform.nMarca) And (Id = Date_Soc.Id_AvCO) And (Id_CO = Thisform.iId)) ;
+		Into Cursor cPrimeAng Readwrite
+	If Not Used("cPrimeang")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("cRetang")
+	Select Padl(Alltrim(Str(Year(De_La))), 4, "0") + "-" + Padl(Alltrim(Str(Month(De_La))), 2, "0") As "Luna", ;
+		Valoare, Id_Pozitie, De_La, Pana_La, Space(10) As "Status" ;
+		From RetAng ;
+		Where ((Marca = Thisform.nMarca) And (Id = Date_Soc.Id_RetCO) And (Id_CO = Thisform.iId)) ;
+		Into Cursor cRetAng Readwrite
+	If Not Used("cRetang")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	If Thisform.iId # 0
+		Select ConcAng
+		Go Top
+		Locate For Id_Pozitie = Thisform.iId
+		If Not Found()
+			Thisform.iId = 0
+		Else
+			Thisform.cboConcediu.Value = ConcAng.Id
+			Thisform.txtDe_La.Value = ConcAng.De_La
+			Thisform.txtPana_La.Value = ConcAng.Pana_La
+			Thisform.txtDurata.Value = ConcAng.NrZileLuc
+			Thisform.chkAnulTrecut.Value = ConcAng.Anul_Trecut
+		Endif
+	Endif
+	If Thisform.iId = 0
+		Thisform.cboConcediu.ListIndex = 1
+		Thisform.txtDe_La.Value = dDataInceput
+		Thisform.txtPana_La.Value = {}
+		Thisform.txtDurata.Value = 0
+		Thisform.chkAnulTrecut.Value = .F.
+	Endif
+
+	If Thisform.txtDe_La.Value < dDataInceput
+		Thisform.txtDe_La.Enabled = .F.
+		Thisform.cboConcediu.Enabled = .F.
+	Endif
+Endif
+Thisform.Caption = Alltrim(Thisform.Caption) + " " + Alltrim(FisPers.Nume) + " " + Alltrim(FisPers.Prenume)
+llSuccess = llSuccess And Thisform.FormatGrid()
+If llSuccess
+	Thisform.Refresh()
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+Use In Select("crsConcedii")
+Use In Select("cPrimeAng")
+Use In Select("cRetAng")
+Return Thisform.lSalvat
+ENDPROC
+
+=== frmFp_co.cmdSave  [buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lcLuna, lcDelete
+lcMesaj = ThisForm.Validari()
+IF NOT EMPTY(lcMesaj)
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+lcDelete = SET("Deleted")
+SELECT ConcAng 
+IF ThisForm.iId = 0
+	APPEND BLANK 
+	REPLACE Marca WITH ThisForm.nMarca
+ENDIF 
+lnId = NVL(ThisForm.cboConcediu.Value, 0)
+IF VARTYPE(lnId) = "C"
+	lnId = VAL(lnId)
+ENDIF 
+REPLACE Id WITH lnId
+REPLACE De_La WITH ThisForm.txtDe_La.Value 
+REPLACE Pana_La WITH ThisForm.txtPana_La.Value
+REPLACE NrZileLuc WITH ThisForm.txtDurata.Value
+REPLACE Anul_Trecut WITH ThisForm.chkAnulTrecut.Value 
+lnId_CO = ConcAng.Id_Pozitie
+SET DELETED OFF 
+IF crsConcedii.Tip = 1		&&	CO
+	SELECT cPrimeAng 
+	GO TOP 
+	SCAN 
+		IF DELETED()
+			DELETE FROM PrimeAng WHERE Id_Pozitie = cPrimeAng.Id_Pozitie
+		ELSE 
+			SELECT PrimeAng 
+			LOCATE FOR Id_Pozitie = cPrimeAng.Id_Pozitie
+			IF NOT FOUND()
+				APPEND BLANK 
+				REPLACE Marca WITH ThisForm.nMarca
+				REPLACE Id WITH Date_Soc.Id_AvCO
+				REPLACE Id_CO WITH lnId_CO
+				REPLACE Data WITH dDataInceput
+			ENDIF 
+			REPLACE Valoare WITH cPrimeAng.Valoare
+			REPLACE Luna_Ret WITH cPrimeAng.Luna_Ret
+			ldData = CTOD("01." + RIGHT(cPrimeAng.Luna,2) + "." + LEFT(cPrimeAng.Luna,4))
+			IF ldData > dDataInceput
+				REPLACE Data WITH dDataInceput
+			ENDIF 
+		ENDIF 
+		SELECT cPrimeAng 
+	ENDSCAN 
+	SELECT cRetAng 
+	GO TOP 
+	SCAN
+		IF DELETED()
+			DELETE FROM RetAng WHERE Id_Pozitie = cRetAng.Id_Pozitie
+		ELSE  
+			SELECT RetAng 
+			LOCATE FOR Id_Pozitie = cRetAng.Id_Pozitie
+			IF NOT FOUND()
+				APPEND BLANK 
+				REPLACE Marca WITH ThisForm.nMarca
+				REPLACE Id WITH Date_Soc.Id_RetCO
+				REPLACE Id_CO WITH lnId_CO
+			ENDIF 
+			ldData = CTOD("01." + RIGHT(cRetAng.Luna, 2) + "." + LEFT(cRetAng.Luna,4))
+			REPLACE De_La WITH ldData
+			REPLACE Pana_La WITH GOMONTH(ldData, 1) - 1
+			REPLACE Act WITH "Retinere avans CO"
+			REPLACE Val1 WITH cRetAng.Valoare
+			REPLACE Comision1 WITH 0
+			REPLACE Comision2 WITH 0
+			REPLACE Valoare WITH cRetAng.Valoare
+			REPLACE Destinatie WITH ""
+			REPLACE Destinatar WITH ""
+		ENDIF 
+		SELECT cRetAng 
+	ENDSCAN 
+ENDIF 
+SET DELETED &lcDelete
+ThisForm.lSalvat = .t.
+ThisForm.cmdExit.Click 
+ENDPROC
+
+=== frmFp_co.cmdExit  [buton]
+  props: Caption = "Anulare" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+
+ENDPROC
+
+=== frmFp_co.cboConcediu  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsConcedii.Denumire),Id" | Name = "cboConcediu"
+PROCEDURE InteractiveChange
+DODEFAULT()
+SELECT crsConcedii 
+IF crsConcedii.Tip = 1		&&	CO
+	ThisForm.grdRetineri.Enabled = .t.
+	ThisForm.grdAvansuri.Enabled = .t.
+	ThisForm.cmdCalcul.Enabled = .t.
+ELSE 
+	ThisForm.grdRetineri.Enabled = .f.
+	ThisForm.grdAvansuri.Enabled = .f.
+	ThisForm.cmdCalcul.Enabled = .f.
+	ThisForm.Anuleaza_CO()
+	ThisForm.Refresh 
+ENDIF 
+ENDPROC
+
+=== frmFp_co.Eticheta1  [eticheta]
+  props: Caption = "Concediu" | Name = "Eticheta1"
+
+=== frmFp_co.txtDe_La  [text]
+  props: Name = "txtDe_La"
+PROCEDURE Valid
+DODEFAULT()
+LOCAL ldDataS, ldDataE, lnZile, lnTotalZile, lnZileLuc, i
+IF EMPTY(ThisForm.txtPana_La.Value)
+	ldDataS = ThisForm.txtDe_La.Value 
+	ldDataE = ldDataS
+	lnZileLuc = 0
+	SELECT crsConcedii 
+	llZileLuc = crsConcedii.Zile_Luc
+	lcMesaj = "Numarul de zile " + IIF(llZileLuc, "lucratoare", "calendaristice") + ":"
+	lnZile = "0"
+	lnZile = VAL(INPUTBOX(lcMesaj, "Numar zile", lnZile))
+	llExit = .f.
+	i = 0
+	lnTotalZile = 0
+	DO WHILE NOT llExit
+		lnTotalZile = lnTotalZile + 1
+		IF ((llZileLuc) AND (ZiLucratoare1(ldDataS + lnTotalZile - 1)))
+			i = i + 1
+		ENDIF 
+		IF NOT llZileLuc
+			i = i + 1
+		ENDIF 
+		IF i = lnZile
+			llExit = .t.
+		ENDIF 
+		IF lnTotalZile > 1000
+			llExit = .t.
+		ENDIF 
+	ENDDO 
+	ThisForm.txtPana_La.Value = ldDataS + lnTotalZile - 1
+	ThisForm.txtDurata.Value = lnZileLuc
+	ThisForm.Refresh 
+ENDIF 
+ThisForm.Durata_CO()
+ENDPROC
+
+=== frmFp_co.txtPana_La  [text]
+  props: Name = "txtPana_La"
+PROCEDURE Valid
+DODEFAULT()
+ThisForm.Durata_CO()
+ENDPROC
+
+=== frmFp_co.Eticheta2  [eticheta]
+  props: Caption = "Data de inceput" | Name = "Eticheta2"
+
+=== frmFp_co.Eticheta3  [eticheta]
+  props: Caption = "Data de sfarsit" | Name = "Eticheta3"
+
+=== frmFp_co.grdAvansuri  [tabel]
+  props: ColumnCount = 3 | RecordSource = "cPrimeAng" | Name = "grdAvansuri"
+PROCEDURE AfterRowColChange
+LPARAMETERS nColIndex
+DODEFAULT(nColIndex)
+SELECT cRetAng 
+GO TOP 
+LOCATE FOR Luna = cPrimeAng.Luna_Ret 
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ThisForm.grdRetineri.Refresh 
+ENDPROC
+
+=== frmFp_co.grdAvansuri.Column1.Header1  [header]
+  props: Caption = " Luna Av" | Name = "Header1"
+
+=== frmFp_co.grdAvansuri.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFp_co.grdAvansuri.Column3.Header1  [header]
+  props: Caption = "Valoare " | Name = "Header1"
+
+=== frmFp_co.grdAvansuri.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFp_co.grdAvansuri.Column2.Header1  [header]
+  props: Caption = " Luna Ret" | Name = "Header1"
+
+=== frmFp_co.grdAvansuri.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFp_co.txtDurata  [text]
+  props: InputMask = "999,999,999,999" | Name = "txtDurata"
+
+=== frmFp_co.Eticheta4  [eticheta]
+  props: Caption = "Zile lucratoare" | Name = "Eticheta4"
+
+=== frmFp_co.chkAnulTrecut  [bife]
+  props: Caption = "Anul trecut" | Name = "chkAnulTrecut"
+
+=== frmFp_co.grdRetineri  [tabel]
+  props: ColumnCount = 2 | RecordSource = "cPrimeAng" | Name = "grdRetineri"
+PROCEDURE AfterRowColChange
+LPARAMETERS nColIndex
+DODEFAULT(nColIndex)
+SELECT cPrimeAng
+GO TOP 
+LOCATE FOR Luna_Ret = cRetAng.Luna
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ThisForm.grdAvansuri.Refresh 
+ENDPROC
+
+=== frmFp_co.grdRetineri.Column1.Header1  [header]
+  props: Caption = " Luna" | Name = "Header1"
+
+=== frmFp_co.grdRetineri.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFp_co.grdRetineri.Column2.Header1  [header]
+  props: Caption = "Valoare " | Name = "Header1"
+
+=== frmFp_co.grdRetineri.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFp_co.Eticheta5  [eticheta]
+  props: Caption = "Avansuri" | Name = "Eticheta5"
+
+=== frmFp_co.Eticheta6  [eticheta]
+  props: Caption = "Retineri" | Name = "Eticheta6"
+
+=== frmFp_co.cmdCalcul  [buton]
+  props: Caption = "Calcul" | Name = "cmdCalcul"
+PROCEDURE Click
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+If llSuccess
+	lcMesaj = Thisform.Validari()
+	If Not Empty(lcMesaj)
+		llSuccess = .F.
+		lcMesajErr = lcMesaj
+		*!*		Messagebox(lcMesaj, 16, "")
+		*!*		Return 0
+	Endif
+Endif
+If llSuccess And Not Thisform.txtPana_La.Value > dDataSfarsit
+	llSuccess = .F.
+	Thisform.Anuleaza_CO()
+Endif
+If llSuccess
+	lcMesaj = "Aceasta optiune calculeaza valoarea avansului si a retinerii ulterioare pentru zilele ce nu sunt in luna curenta." + Chr(13) + Chr(13) + "Continuati ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	ldDataS = Gomonth(dDataInceput, 1)
+	llTermin = .F.
+	lnLuni = 0
+	Do While Not llTermin
+		If Thisform.txtPana_La.Value < Gomonth(ldDataS, lnLuni)
+			llTermin = .T.
+		Else
+			lnLuni = lnLuni + 1
+		Endif
+	Enddo
+	Select cRetAng
+	Replace All Status With "S"
+	Select cPrimeAng
+	Replace All Status With "S"
+	Go Top
+	Scan
+		If cPrimeAng.Data < dDataInceput
+			Replace Status With "X"
+			Select cRetAng
+			Go Top
+			Locate For Alltrim(Luna) == Alltrim(cPrimeAng.Luna_Ret)
+			If Found()
+				Replace Status With "X"
+			Endif
+		Endif
+		Select cPrimeAng
+	Endscan
+	Thisform.grdAvansuri.RecordSource = ""
+	Thisform.grdRetineri.RecordSource = ""
+	For lnCrt = 1 To lnLuni
+		ldData = Gomonth(dDataInceput, lnCrt)
+		lnValoare = Thisform.Calcul_CO(ldData)
+		lcLuna = Padl(Alltrim(Str(Year(ldData))), 4, "0") + "-" + Padl(Alltrim(Str(Month(ldData))), 2, "0")
+		lcLunaC = Padl(Alltrim(Str(Year(dDataInceput))), 4, "0") + "-" + Padl(Alltrim(Str(Month(dDataInceput))), 2, "0")
+		Select cPrimeAng
+		Locate For Alltrim(Luna_Ret) == lcLuna
+		If Not Found()
+			Append Blank
+			Replace Id_Pozitie With -1
+			Replace Data With ldData
+			Replace Luna With lcLunaC
+			Replace Luna_Ret With lcLuna
+		Endif
+		Replace Valoare With lnValoare
+		Replace Status With "V"
+		Select cRetAng
+		Locate For Alltrim(Luna) == lcLuna
+		If Not Found()
+			Append Blank
+			Replace Id_Pozitie With -1
+			Replace De_La With ldData
+			Replace Pana_La With Gomonth(ldData, 1) - 1
+			Replace Luna With lcLuna
+		Endif
+		Replace Valoare With lnValoare
+		Replace Status With "V"
+	Endfor
+	Select cPrimeAng
+	Delete All For Alltrim(Status) == "S"
+	Go Top
+	Select cRetAng
+	Delete All For Alltrim(Status) == "S"
+	Go Top
+	Thisform.FormatGrid()
+Endif
+Thisform.Refresh()
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+ENDPROC

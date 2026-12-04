@@ -1,0 +1,606 @@
+### forms/functii_seekfunctiel153.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== functii_seekfunctiel153  [forma]
+  props: Caption = "Selectie functie declaratie L153" | Name = "functii_seekfunctiel153"
+PROCEDURE getlistacapitol
+Local llSuccess, lnAnexaId
+llSuccess = DoDefault()
+
+lnAnexaId = Int(Val(Alltrim(Transform(Nvl(Thisform.oFunctie.AnexaId, 0)))))
+If llSuccess
+	Use In Select("crsNomenclatorL153_Functii_Capitol_GetFunctie")
+	Select iId, AnexaId, Cod As CodCapitol, Denumire, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireCapitol ;
+		From NomenclatorL153_Functii_Capitol ;
+		Where AnexaId = lnAnexaId ;
+		Order By Cod ;
+		Into Cursor crsNomenclatorL153_Functii_Capitol_GetFunctie
+	If Not Used("crsNomenclatorL153_Functii_Capitol_GetFunctie")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getlistalitera
+Local llSuccess, lnCapitolId
+llSuccess = DoDefault()
+
+lnCapitolId = Int(Val(Alltrim(Transform(Nvl(Thisform.oFunctie.CapitolId, 0)))))
+If llSuccess
+	Use In Select("crsNomenclatorL153_Functii_LiteraSubcapitol_GetFunctie")
+	Select iId, CapitolId, Cod As CodLitera, Denumire, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireLitera ;
+		From NomenclatorL153_Functii_LiteraSubcapitol ;
+		Where CapitolId = lnCapitolId ;
+		Order By Cod ;
+		Into Cursor crsNomenclatorL153_Functii_LiteraSubcapitol_GetFunctie
+	If Not Used("crsNomenclatorL153_Functii_LiteraSubcapitol_GetFunctie")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getlistaclasificaresupl
+Local llSuccess, lnLiteraId
+llSuccess = DoDefault()
+
+lnLiteraId = Int(Val(Alltrim(Transform(Nvl(Thisform.oFunctie.LiteraId, 0)))))
+If llSuccess
+	Use In Select("crsNomenclatorL153_Functii_ClasificareSupl_GetFunctie")
+	Select iId, LiteraId, Cod As CodClasificatieSupl, Denumire, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireClasificareSupl ;
+		From NomenclatorL153_Functii_ClasificareSupl ;
+		Where LiteraId = lnLiteraId ;
+		Order By Cod ;
+		Into Cursor crsNomenclatorL153_Functii_ClasificareSupl_GetFunctie
+	If Not Used("crsNomenclatorL153_Functii_ClasificareSupl_GetFunctie")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE actualizareliste
+Parameters parnRefreshCapitol, parnRefreshLitera, parnRefreshClasificatieSupl
+Local llSuccess, lcMesajErr, llSucceed, lnAnexaId, lnCapitolId, lnLiteraId, lnClasificatieSuplId
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnCapitolId, lnLiteraId, lnClasificatieSuplId
+Store "0" To Thisform.oFunctie.AnexaId, Thisform.oFunctie.CapitolId, Thisform.oFunctie.LiteraId, Thisform.oFunctie.ClasSuplId
+
+parnRefreshCapitol = Iif(Vartype(parnRefreshCapitol) = "N" And Inlist(parnRefreshCapitol, 0, 1), parnRefreshCapitol, 0)
+parnRefreshLitera = Iif(Vartype(parnRefreshLitera) = "N" And Inlist(parnRefreshLitera, 0, 1), parnRefreshLitera, 0)
+parnRefreshClasificatieSupl = Iif(Vartype(parnRefreshClasificatieSupl) = "N" And Inlist(parnRefreshClasificatieSupl, 0, 1), parnRefreshClasificatieSupl, 0)
+lnAnexaId = Int(Val(Alltrim(Transform(Nvl(Thisform.cboAnexa.Value, 0)))))
+lnCapitolId = Int(Val(Alltrim(Transform(Nvl(Thisform.cboCapitol.Value, 0)))))
+lnLiteraId = Int(Val(Alltrim(Transform(Nvl(Thisform.cboLitera.Value, 0)))))
+lnClasificatieSuplId = Int(Val(Alltrim(Transform(Nvl(Thisform.cboClasificareSuplimentara.Value, 0)))))
+If llSuccess
+	Thisform.oFunctie.AnexaId = Alltrim(Transform(Nvl(Thisform.cboAnexa.Value, 0)))
+	Thisform.oFunctie.CapitolId = Alltrim(Transform(Nvl(Thisform.cboCapitol.Value, 0)))
+	Thisform.oFunctie.LiteraId = Alltrim(Transform(Nvl(Thisform.cboLitera.Value, 0)))
+	Thisform.oFunctie.ClasSuplId = Alltrim(Transform(Nvl(Thisform.cboClasificareSuplimentara.Value, 0)))
+	If parnRefreshCapitol > 0
+		llSucceed = Thisform.GetListaCapitol()
+		If llSucceed
+			Select crsNomenclatorL153_Functii_Capitol_GetFunctie
+			Locate For iId = lnCapitolId
+			If Not Found()
+				lnCapitolId = 0
+			Endif
+			Thisform.oFunctie.CapitolId = Alltrim(Transform(lnCapitolId))
+		Endif
+		Thisform.oFunctie.LiteraId = "0"
+		Thisform.oFunctie.ClasSuplId = "0"
+		ThisForm.cboCapitol.Requery()
+		ThisForm.cboCapitol.Refresh()
+	Endif
+	If parnRefreshCapitol + parnRefreshLitera > 0
+		llSucceed = Thisform.GetListaLitera()
+		If llSucceed
+			Select crsNomenclatorL153_Functii_LiteraSubcapitol_GetFunctie
+			Locate For iId = lnLiteraId
+			If Not Found()
+				lnLiteraId = 0
+			Endif
+			Thisform.oFunctie.LiteraId = Alltrim(Transform(lnLiteraId))
+		Endif
+		Thisform.oFunctie.ClasSuplId = "0"
+		ThisForm.cboLitera.Requery()
+		ThisForm.cboLitera.Refresh()
+	Endif
+	If parnRefreshCapitol + parnRefreshLitera + parnRefreshClasificatieSupl > 0
+		llSucceed = Thisform.GetListaClasificareSupl()
+		If llSucceed
+			Select crsNomenclatorL153_Functii_ClasificareSupl_GetFunctie
+			Locate For iId = lnClasificatieSuplId
+			If Not Found()
+				lnClasificatieSuplId = 0
+			Endif
+			Thisform.oFunctie.ClasSuplId = Alltrim(Transform(lnClasificatieSuplId))
+		Endif
+		ThisForm.cboClasificareSuplimentara.Requery()
+		ThisForm.cboClasificareSuplimentara.Refresh()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getinfofromfunctieid
+Local llSuccess, lnAnexaId, lnCapitolId, lnLiteraId, lnClasificatieSuplId, lnFuntieId
+llSuccess = DoDefault()
+
+Store 0 To lnAnexaId, lnCapitolId, lnLiteraId, lnClasificatieSuplId, lnFuntieId
+lnFunctieId = Thisform.oFunctie.ParametruFunctieId
+If llSuccess
+	Select NomenclatorL153_Functii
+	Go Top
+	Locate For iId = lnFunctieId
+	If Found()
+		lnClasificatieSuplId = NomenclatorL153_Functii.ClasSuplId
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select NomenclatorL153_Functii_ClasificareSupl
+	Go Top
+	Locate For iId = lnClasificatieSuplId
+	If Found()
+		lnLiteraId = NomenclatorL153_Functii_ClasificareSupl.LiteraId
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select NomenclatorL153_Functii_LiteraSubcapitol
+	Go Top
+	Locate For iId = lnLiteraId
+	If Found()
+		lnCapitolId = NomenclatorL153_Functii_LiteraSubcapitol.CapitolId
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select NomenclatorL153_Functii_Capitol
+	Go Top
+	Locate For iId = lnCapitolId
+	If Found()
+		lnAnexaId = NomenclatorL153_Functii_Capitol.AnexaId
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+Thisform.oFunctie.AnexaId = Alltrim(Transform(lnAnexaId))
+Thisform.oFunctie.CapitolId = Alltrim(Transform(lnCapitolId))
+Thisform.oFunctie.LiteraId = Alltrim(Transform(lnLiteraId))
+Thisform.oFunctie.ClasSuplId = Alltrim(Transform(lnClasificatieSuplId))
+Thisform.oFunctie.FunctieId = Alltrim(Transform(lnFunctieId))
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcMesajErr, lcFiltru
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcFiltru, lcOrdine
+lcFiltru = "Where ((Not Deleted())"
+If Int(Val(Alltrim(Transform(Nvl(Thisform.oFunctie.AnexaId, 0))))) # 0
+	lcFiltru = lcFiltru + " And (Nvl(fca.iId, 0) = " + Alltrim(Transform(Thisform.oFunctie.AnexaId)) + ")"
+Endif
+If Int(Val(Alltrim(Transform(Nvl(Thisform.oFunctie.CapitolId, 0))))) # 0
+	lcFiltru = lcFiltru + "And (Nvl(fcc.iId, 0) = " + Alltrim(Transform(Thisform.oFunctie.CapitolId)) + ")"
+Endif
+If Int(Val(Alltrim(Transform(Nvl(Thisform.oFunctie.LiteraId, 0))))) # 0
+	lcFiltru = lcFiltru + " And (Nvl(fcls.iId, 0) = " + Alltrim(Transform(Thisform.oFunctie.LiteraId)) + ")"
+Endif
+If Int(Val(Alltrim(Transform(Nvl(Thisform.oFunctie.ClasSuplId, 0))))) # 0
+	lcFiltru = lcFiltru + " And (Nvl(fccs.iId, 0) = " + Alltrim(Transform(Thisform.oFunctie.ClasSuplId)) + ")"
+Endif
+If Not Empty(Alltrim(Thisform.oFunctie.FiltruDenumireFunctie))
+	lcFiltru = lcFiltru + " And (Lower(Nvl(fc.Denumire, '')) Like '" + Lower(Alltrim(Thisform.oFunctie.FiltruDenumireFunctie)) + "')"
+Endif
+lcFiltru = lcFiltru + ")"
+lcOrdine = "Order By fc.Denumire, fc.iId"
+If llSuccess
+	Use In Select(Thisform.cAliasFunctii)
+	Select fc.iId As FunctieId, fc.Denumire As DenumireFunctie, fc.Cod_L153, fccs.Denumire As ClasificareSuplimentara, ;
+			fcls.Denumire As Litera, fcc.Denumire as Capitol, fca.Denumire As Anexa, ;
+			fc.ClasSuplId, fccs.LiteraId, fcls.CapitolId, fcc.AnexaId ;
+		From NomenclatorL153_Functii fc ;
+			Left Join NomenclatorL153_Functii_ClasificareSupl fccs On fc.ClasSuplId = fccs.iId ;
+			Left Join NomenclatorL153_Functii_LiteraSubCapitol fcls On fccs.LiteraId = fcls.iId ;
+			Left Join NomenclatorL153_Functii_Capitol fcc On fcls.CapitolId = fcc.iId ;
+			Left Join NomenclatorL153_Functii_Anexa fca On fcc.AnexaId = fca.iId ;
+		&lcFiltru ;
+		&lcOrdine ;
+		Into Cursor (Thisform.cAliasFunctii)
+	If Not Used(Thisform.cAliasFunctii)
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+Endif
+
+If Not llSuccess And Not Empty(lcmesajErr)
+	Messagebox(lcmesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters parFunctieId, parDenumireFunctieUnitate
+Local llSuccess, lcMesajErr, lnAnexaId
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnAnexaId
+Thisform.grdTabel.RecordSource = ""
+parFunctieId = Iif(Vartype(parFunctieId) = "N", parFunctieId, 0)
+parDenumireFunctieUnitate = IIF(VARTYPE(parDenumireFunctieUnitate) = "C", ALLTRIM(parDenumireFunctieUnitate), "~Nespecificat~")
+ThisForm.cDenumireFunctieUnitate = parDenumireFunctieUnitate
+
+Thisform.oFunctie = Newobject("Empty")
+AddProperty(Thisform.oFunctie, "AnexaId", "0")
+AddProperty(Thisform.oFunctie, "CapitolId", "0")
+AddProperty(Thisform.oFunctie, "LiteraId", "0")
+AddProperty(Thisform.oFunctie, "ClasSuplId", "0")
+AddProperty(Thisform.oFunctie, "FunctieId", "0")
+AddProperty(Thisform.oFunctie, "Functie_L153", "0")
+AddProperty(Thisform.oFunctie, "CodFunctie_L153", "0")
+AddProperty(Thisform.oFunctie, "FiltruDenumireFunctie", "")
+AddProperty(Thisform.oFunctie, "ParametruFunctieId", parFunctieId)
+If parFunctieId = 0
+	lnAnexaId = Nvl(Date_Soc.CatOcId_L3, 0)
+	Select NomenclatorL153_Functii_Anexa
+	Go Top
+	Locate For iId = lnAnexaId
+	If Not Found()
+		lnAnexaId = 0
+	Endif
+	Thisform.oFunctie.AnexaId = Alltrim(Transform(lnAnexaId))
+	ThisForm.cboAnexa.Value = ThisForm.oFunctie.AnexaId
+	ThisForm.ActualizareListe(1, 1, 1)
+	llSuccess = llSuccess And ThisForm.cmdAfisare.Click()
+Else
+	ThisForm.GetInfoFromFunctieId()
+	ThisForm.cboAnexa.Value = ThisForm.oFunctie.AnexaId
+	ThisForm.cboCapitol.Value = ThisForm.oFunctie.CapitolId
+	ThisForm.cboLitera.Value = ThisForm.oFunctie.LiteraId
+	ThisForm.cboClasificareSuplimentara.Value = ThisForm.oFunctie.ClasSuplId
+	ThisForm.ActualizareListe(1, 1, 1)
+	llSuccess = llSuccess And ThisForm.cmdAfisare.Click()
+	If llSuccess
+		Select (Thisform.cAliasFunctii)
+		Locate For FunctieId = parFunctieId
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.grdTabel.Refresh()
+	Endif
+Endif
+If llSuccess
+	Thisform.cboAnexa.RowSource = "Alltrim(crsNomenclatorL153_Functii_Anexa_GetFunctie.DenumireAnexa),iId"
+	Thisform.cboCapitol.RowSource = "Alltrim(crsNomenclatorL153_Functii_Capitol_GetFunctie.DenumireCapitol),iId"
+	Thisform.cboLitera.RowSource = "Alltrim(crsNomenclatorL153_Functii_LiteraSubcapitol_GetFunctie.DenumireLitera),iId"
+	Thisform.cboClasificareSuplimentara.RowSource = "Alltrim(crsNomenclatorL153_Functii_ClasificareSupl_GetFunctie.DenumireClasificareSupl),iId"
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Thisform.ReturnValue = .F.
+ThisForm.cDenumireFunctieUnitate = ""
+Thisform.cAliasFunctii = "crsListaFunctii_GetFunctieDeclaratieL153"
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+If llSuccess
+	Use In Select("crsNomenclatorL153_Functii_Anexe_GetFunctie")
+	Select iId, Cod As CodFunctie, Denumire, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAnexa ;
+		From NomenclatorL153_Functii_Anexa ;
+		Order By Cod ;
+		Into Cursor crsNomenclatorL153_Functii_Anexa_GetFunctie
+	If Not Used("crsNomenclatorL153_Functii_Anexa_GetFunctie")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsNomenclatorL153_Functii_Anexa_GetFunctie")
+Use In Select("crsNomenclatorL153_Functii_Capitol_GetFunctie")
+Use In Select("crsNomenclatorL153_Functii_LiteraSubcapitol_GetFunctie")
+Use In Select("crsNomenclatorL153_Functii_ClasificareSupl_GetFunctie")
+Use In Select(ThisForm.cAliasFunctii)
+
+Return llSuccess
+ENDPROC
+
+=== functii_seekfunctiel153.cmdSelectie  [buton]
+  props: Caption = "\<Selectie" | Name = "cmdSelectie"
+PROCEDURE Click
+Local llSuccess, lnFunctieId, lcDenumireFunctie, lcCodFunctie
+llSuccess = DoDefault()
+
+Store 0 To lnFunctieId
+Store "" To lcDenumireFunctie, lcCodFunctie
+Thisform.oFunctie.FunctieId = 0
+Thisform.oFunctie.Functie_L153 = ""
+Thisform.oFunctie.CodFunctie_L153 = ""
+If llSuccess
+	lnFunctieId = Nvl(Evaluate(Thisform.cAliasFunctii + ".FunctieId"), 0)
+	lcDenumireFunctie = Nvl(Evaluate(Thisform.cAliasFunctii + ".DenumireFunctie"), "")
+	lcCodFunctie = Nvl(Evaluate(Thisform.cAliasFunctii + ".Cod_L153"), "")
+	If lnFunctieId = 0
+		lcMesaj = "Nu ati selectat nici-o functie din lista !!!" + Chr(13) + Chr(13) + "Continuati asa ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+			llSuccess = .F.
+		Endif
+	Endif
+Endif
+If llSuccess
+	Thisform.oFunctie.FunctieId = lnFunctieId
+	Thisform.oFunctie.Functie_L153 = lcDenumireFunctie
+	Thisform.oFunctie.CodFunctie_L153 = lcCodFunctie
+	Thisform.ReturnValue = ThisForm.oFunctie
+	Thisform.Release()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== functii_seekfunctiel153.cmdIesire  [buton]
+  props: Caption = "\<Renuntare" | Name = "cmdIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.oFunctie.FunctieId = 0
+	Thisform.oFunctie.Functie_L153 = ""
+	Thisform.oFunctie.CodFunctie_L153 = ""
+	Thisform.ReturnValue = ThisForm.oFunctie
+	Thisform.Release()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== functii_seekfunctiel153.cboAnexa  [combo]
+  props: RowSourceType = 6 | ControlSource = "Thisform.oFunctie.AnexaId" | Name = "cboAnexa"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.ActualizareListe(1, 1, 1)
+
+Return llSuccess
+ENDPROC
+
+=== functii_seekfunctiel153.Eticheta1  [eticheta]
+  props: Caption = "Anexa" | Name = "Eticheta1"
+
+=== functii_seekfunctiel153.Eticheta2  [eticheta]
+  props: Caption = "Capitol" | Name = "Eticheta2"
+
+=== functii_seekfunctiel153.Eticheta3  [eticheta]
+  props: Caption = "Litera subcapitol" | Name = "Eticheta3"
+
+=== functii_seekfunctiel153.Eticheta4  [eticheta]
+  props: Caption = "Clasificare suplimentara" | Name = "Eticheta4"
+
+=== functii_seekfunctiel153.Eticheta5  [eticheta]
+  props: Caption = "Functie" | Name = "Eticheta5"
+
+=== functii_seekfunctiel153.cboCapitol  [combo]
+  props: RowSourceType = 6 | ControlSource = "Thisform.oFunctie.CapitolId" | Name = "cboCapitol"
+PROCEDURE AddItem
+LPARAMETERS cItem
+ENDPROC
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.ActualizareListe(0, 1, 1)
+
+Return llSuccess
+ENDPROC
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== functii_seekfunctiel153.cboLitera  [combo]
+  props: RowSourceType = 6 | ControlSource = "Thisform.oFunctie.LiteraId" | Name = "cboLitera"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.ActualizareListe(0, 0, 1)
+
+Return llSuccess
+ENDPROC
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== functii_seekfunctiel153.cboClasificareSuplimentara  [combo]
+  props: RowSourceType = 6 | ControlSource = "Thisform.oFunctie.ClasSuplId" | Name = "cboClasificareSuplimentara"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+*llSuccess = llSuccess And Thisform.ActualizareListe(0, 0, 1)
+
+Return llSuccess
+ENDPROC
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== functii_seekfunctiel153.grdTabel  [tabel]
+  props: ColumnCount = 6 | Name = "grdTabel"
+PROCEDURE KeyPress
+Lparameters nKeyCode, nShiftAltCtrl
+Local llSuccess
+llSuccess = DoDefault(nKeyCode, nShiftAltCtrl)
+
+If llSuccess And nKeyCode = 13
+	This.DblClick()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Thisform.cmdSelectie.Enabled And Thisform.cmdSelectie.Visible
+	Thisform.cmdSelectie.Click()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used(Thisform.cAliasFunctii)
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select (Thisform.cAliasFunctii)
+	This.RecordSource = Thisform.cAliasFunctii
+	This.Column1.ControlSource = "DenumireFunctie"
+	This.Column2.ControlSource = "Cod_L153"
+	This.Column3.ControlSource = "Anexa"
+	This.Column4.ControlSource = "Capitol"
+	This.Column5.ControlSource = "Litera"
+	This.Column6.ControlSource = "ClasificareSuplimentara"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== functii_seekfunctiel153.grdTabel.Column1.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== functii_seekfunctiel153.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== functii_seekfunctiel153.grdTabel.Column2.Header1  [header]
+  props: Caption = "Cod functie" | Name = "Header1"
+
+=== functii_seekfunctiel153.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== functii_seekfunctiel153.grdTabel.Column3.Header1  [header]
+  props: Caption = "Anexa" | Name = "Header1"
+
+=== functii_seekfunctiel153.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== functii_seekfunctiel153.grdTabel.Column4.Header1  [header]
+  props: Caption = "Capitol" | Name = "Header1"
+
+=== functii_seekfunctiel153.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== functii_seekfunctiel153.grdTabel.Column5.Header1  [header]
+  props: Caption = "Litera subcapitol" | Name = "Header1"
+
+=== functii_seekfunctiel153.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== functii_seekfunctiel153.grdTabel.Column6.Header1  [header]
+  props: Caption = "Clasif. suplimentara" | Name = "Header1"
+
+=== functii_seekfunctiel153.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== functii_seekfunctiel153.txtFunctie  [text]
+  props: ControlSource = "Thisform.oFunctie.FiltruDenumireFunctie" | Name = "txtFunctie"
+
+=== functii_seekfunctiel153.cmdAfisare  [buton]
+  props: Caption = "\<Aplica filtre" | Name = "cmdAfisare"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnAnexaId, lnCapitolId, lnLiteraId, lnClasificatieSuplId, lcFunctie, lnFunctieId, lnFunctieSelectedId
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lnFunctieSelectedId = 0
+If Used(Thisform.cAliasFunctii) And Reccount(Thisform.cAliasFunctii) > 0
+	lnFunctieSelectedId = Nvl(Evaluate(Thisform.cAliasFunctii + ".FunctieId"), 0)
+Endif
+lnAnexaId = Int(Val(Alltrim(Transform(Nvl(Thisform.cboAnexa.Value, 0)))))
+lnCapitolId = Int(Val(Alltrim(Transform(Nvl(Thisform.cboCapitol.Value, 0)))))
+lnLiteraId = Int(Val(Alltrim(Transform(Nvl(Thisform.cboLitera.Value, 0)))))
+lnClasificatieSuplId = Int(Val(Alltrim(Transform(Nvl(Thisform.cboClasificareSuplimentara.Value, 0)))))
+lcFunctie = Upper(Alltrim(Transform(Nvl(Thisform.txtFunctie.Value, ""))))
+Thisform.oFunctie.AnexaId = Alltrim(Str(lnAnexaId))
+ThisForm.oFunctie.CapitolId = Alltrim(Str(lnCapitolId))
+ThisForm.oFunctie.LiteraId = Alltrim(Str(lnLiteraId))
+ThisForm.oFunctie.ClasSuplId = Alltrim(Str(lnClasificatieSuplId))
+ThisForm.oFunctie.FiltruDenumireFunctie = lcFunctie
+ThisForm.grdTabel.RecordSource = ""
+llSuccess = llSuccess And ThisForm.GetData()
+llSuccess = llSuccess And ThisForm.grdTabel.FormatareGrid()
+If llSuccess And lnFunctieSelectedId # 0
+	Thisform.grdTabel.Refresh()
+	Select (Thisform.cAliasFunctii)
+	Locate For FunctieId = lnFunctieSelectedId
+	If Not Found()
+		Go Top
+	Endif
+Endif
+ThisForm.Refresh()
+Thisform.grdTabel.SetFocus()
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== functii_seekfunctiel153.Eticheta6  [eticheta]
+  props: Caption = "Denumire functie" | Name = "Eticheta6"
+
+=== functii_seekfunctiel153.txtDenumireFunctie  [text]
+  props: ControlSource = "ThisForm.cDenumireFunctieUnitate" | Name = "txtDenumireFunctie"

@@ -1,0 +1,166 @@
+### forms/retineri_car.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRetineri_car  [forma]
+  props: Caption = "Retineri" | Name = "frmRetineri_car"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+
+
+lcAlias = "setari"
+lcOrder = ""
+lcCursorSource = "setari"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "retineri"
+lcOrder = ""
+lcCursorSource = "retang"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+
+SELECT DISTINCT " " as cod,denlocm FROM fp ORDER BY denlocm INTO CURSOR sectii READWRITE 
+
+SELECT sectii
+INDEX on denlocm TAG denlocm
+
+APPEND BLANK 
+replace cod WITH "*"
+replace denlocm WITH " TOATE SECTIILE"
+
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+IF USED("pontaj")
+	USE IN pontaj
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+
+IF USED("fp")
+	USE IN fp
+ENDIF 
+
+IF USED("zile")
+	USE IN zile
+ENDIF 
+
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+try_close("setari")
+try_close("fp")
+try_close("retineri")
+try_close("retineri_car")
+
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Retineri CAR" | Name = "lblTitlu"
+
+=== PONTAJ.Buton1  [Buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+STORE 0 TO lnLuna,lnAnul
+
+lnLuna=thisform.combo1.ListIndex
+lnAnul=thisform.contoar1.Value 
+lcLuna=thisform.combo1.DisplayValue 
+_data=ALLTRIM(STR(lnanul))+PADL(ALLTRIM(STR(lnluna)),2,"0")+"01"
+
+SELECT setari 
+LOCATE FOR id=2 
+IF !FOUND()
+	MESSAGEBOX("Completati in setari id-ul retinerii pentru CAR!",0+16+256,"Atentie")
+	SELECT setari 
+	APPEND BLANK
+	replace id WITH 2 
+	replace  descriere WITH "Retinere CAR           "
+	RETURN 
+ENDIF 
+_id=setari.val_n
+
+SELECT LEFT(ALLTRIM(a.denlocm),1) as denlocm,a.nume,a.prenume,a.marca,a.funcang,b.val1,b.comision1,b.comision2,b.valoare;
+	FROM fp a LEFT JOIN retineri b ON a.marca=b.marca  ;
+	WHERE IIF(sectii.cod="*",1=1,fp.denlocm=sectii.denlocm) AND b.id=_id  AND a.activ AND BETWEEN(_data,DTOS(b.de_la),DTOS(b.pana_la)) AND salnetreal>0;
+	INTO CURSOR "retineri_car" ORDER BY 1,2,3
+	
+
+
+REPORT FORM retineri_car TO PRINTER PROMPT PREVIEW 
+
+
+RELEASE lnLuna,LnAnul,lcLuna,a,_data
+ENDPROC
+
+=== PONTAJ.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== PONTAJ.Combo1  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+	this.ListIndex=MONTH(ddatainceput)
+
+ENDPROC
+
+=== PONTAJ.Eticheta1  [Eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== PONTAJ.Eticheta2  [Eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"
+
+=== PONTAJ.Contoar1  [Contoar]
+  props: Name = "Contoar1"
+PROCEDURE Init
+DODEFAULT()
+this.Value=this.value+YEAR(DATE())
+ENDPROC
+
+=== PONTAJ.Combo2  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "sectii.denlocm" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== PONTAJ.Eticheta3  [Eticheta]
+  props: Caption = "Sectia" | Name = "Eticheta3"

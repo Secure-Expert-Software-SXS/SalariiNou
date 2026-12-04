@@ -1,0 +1,139 @@
+### forms/fp_sal2009_sumeinitiale.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== FP_SAL2009_SUMEINITIALE  [forma]
+  props: Caption = "Salarii angajat - decembrie 2009 [informatii existente la luna septembrie 2015]" | Name = "FP_SAL2009_SUMEINITIALE"
+PROCEDURE getdata
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	If Not Used("FisPers") Or Not Used("Salarii_2009") Or Not Used("Salarii_2009_Angajati")
+		llSuccess = .F.
+		lcMesajErr = "Unul sau mai multe din fisierele cu datele necesare nu au putut fi deschise !!!"
+	Endif
+Endif
+If llSuccess
+	Thisform.cAngajat = ""
+	Select FisPers
+	Go Top
+	Locate For Marca = Thisform.nMarcaAngajat
+	If Found()
+		Thisform.cAngajat = Alltrim(FisPers.Nume) + " " + Alltrim(FisPers.Prenume) + " (" + Alltrim(Str(FisPers.Marca)) + " / " + Alltrim(Str(FisPers.Cnp, 13, 0)) + ")"
+	Endif
+	Use In Select("crsRaport_SumeAngajat")
+	Select sa.iId, sa.Marca, sa.TipSalId, s.Denumire, s.UniqueId, s.Ordine, Nvl(sa.Valoare, 0000000000.00) As Valoare, .F. As lBold ;
+		FROM Salarii_2009 s ;
+		LEFT Join Salarii_2009_Angajati sa On s.iId = sa.TipSalId And sa.Marca = Thisform.nMarcaAngajat ;
+		ORDER By s.Ordine ;
+		INTO Cursor crsRaport_SumeAngajat Readwrite
+	If Not Used("crsRaport_SumeAngajat")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport_SumeAngajat
+	Replace All lBold With .T. For Inlist(Alltrim(UniqueId), "Total")
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsRaport_SumeAngajat")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters parMarcaAngajat
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Thisform.nMarcaAngajat = Iif(Vartype(parMarcaAngajat) = "N", parMarcaAngajat, 0)
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+If llSuccess
+	Thisform.grdTabel.SetAll("DynamicFontBold", "IIF(lBold, .t., .f.)", "Column")
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 64, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+ThisForm.nMarcaAngajat = 0
+
+RETURN llSuccess
+ENDPROC
+
+=== FP_SAL2009_SUMEINITIALE.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== FP_SAL2009_SUMEINITIALE.txtAngajat  [text]
+  props: ControlSource = "ThisForm.cAngajat" | Name = "txtAngajat"
+
+=== FP_SAL2009_SUMEINITIALE.Eticheta1  [eticheta]
+  props: Caption = "Angajat" | Name = "Eticheta1"
+
+=== FP_SAL2009_SUMEINITIALE.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+This.Column2.InputMask = "999,999,999,999,999"
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport_SumeAngajat")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport_SumeAngajat
+	This.RecordSource = "crsRaport_SumeAngajat"
+	This.Column1.ControlSource = "Denumire"
+	This.Column2.ControlSource = "Valoare"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_SAL2009_SUMEINITIALE.grdTabel.Column1.Header1  [header]
+  props: Caption = " Pozitie" | Name = "Header1"
+
+=== FP_SAL2009_SUMEINITIALE.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== FP_SAL2009_SUMEINITIALE.grdTabel.Column2.Header1  [header]
+  props: Caption = "Valoare  " | Name = "Header1"
+
+=== FP_SAL2009_SUMEINITIALE.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"

@@ -1,0 +1,94 @@
+### forms/rap_cercetarestatistica_s2_intervale_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmRap_CercetareStatistica_S2_Intervale  [forma]
+  props: Caption = "Cercetare statistica S2 - Intervale salarii - Editare pozitie" | Name = "frmRap_CercetareStatistica_S2_Intervale"
+PROCEDURE validare_date
+LOCAL lcMesaj
+DODEFAULT()
+
+lcMesaj = ""
+
+IF EMPTY(ALLTRIM(ThisForm.oRecord.Denumire))
+	lcMesaj = lcMesaj + CHR(13) + " denumirea trebuie introdusa"
+ENDIF 
+IF ThisForm.oRecord.Minim < 0
+	lcMesaj = lcMesaj + CHR(13) + " valoarea minima nu poate fi negativa"
+ENDIF 
+IF ThisForm.oRecord.Maxim < 0
+	lcMesaj = lcMesaj + CHR(13) + " valoarea maxima nu poate fi negativa"
+ENDIF 
+IF ThisForm.oRecord.Minim > ThisForm.oRecord.Maxim
+	lcMesaj = lcMesaj + CHR(13) + " valoarea minima nu poate fi mai mare decat valoarea maxima"
+ENDIF 
+
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = "Sunt erori la validarea datelor" + CHR(13) + lcMesaj
+ENDIF 
+
+RETURN lcMesaj
+ENDPROC
+PROCEDURE Init
+PARAMETERS poRecord 
+LOCAL llSuccess
+DODEFAULT()
+
+llSuccess = .t.
+IF VARTYPE(poRecord) = "O"
+	ThisForm.oRecord = poRecord
+	ThisForm.Refresh()
+ELSE 
+	llSuccess = .f.
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+RETURN ThisForm.oRecord
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Intervale.cmdExit  [buton]
+  props: Caption = "\<Renuntare" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Intervale.cmdSalvare  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+LOCAL lcMesaj
+DODEFAULT()
+
+lcMesaj = ThisForm.Validare_Date()
+IF EMPTY(lcMesaj)
+	ThisForm.oRecord.lSalvat = .t.
+	ThisForm.Release()
+ELSE 
+	MESSAGEBOX(lcMesaj, 16, "")
+ENDIF 
+ENDPROC
+
+=== frmRap_CercetareStatistica_S2_Intervale.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oRecord.Denumire" | Name = "txtDenumire"
+
+=== frmRap_CercetareStatistica_S2_Intervale.Eticheta1  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta1"
+
+=== frmRap_CercetareStatistica_S2_Intervale.txtMinim  [text]
+  props: ControlSource = "ThisForm.oRecord.Minim" | InputMask = "999,999,999,999" | Name = "txtMinim"
+
+=== frmRap_CercetareStatistica_S2_Intervale.Eticheta2  [eticheta]
+  props: Caption = "Valoare minima" | Name = "Eticheta2"
+
+=== frmRap_CercetareStatistica_S2_Intervale.txtMaxim  [text]
+  props: ControlSource = "ThisForm.oRecord.Maxim" | InputMask = "999,999,999,999" | Name = "txtMaxim"
+
+=== frmRap_CercetareStatistica_S2_Intervale.Eticheta3  [eticheta]
+  props: Caption = "Valoare maxima" | Name = "Eticheta3"

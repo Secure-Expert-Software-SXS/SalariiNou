@@ -1,0 +1,883 @@
+### forms/exp_fnuass.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmExp_fnuass  [forma]
+  props: Caption = "Export Date FNUASS" | Name = "frmExp_fnuass"
+PROCEDURE export
+DODEFAULT()
+LOCAL lcMesaj_Eroare, lcLuna
+
+STORE '' TO lcMesaj_Eroare, lcLuna
+lcLuna = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, '0') + ;
+	PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, '0')
+SELECT ConcMAng
+SELECT c.id_cma, c.Marca, ALLTRIM(fp.Nume) + ' ' + ;
+		ALLTRIM(fp.Prenume) as 'Nume_Asig', fp.CNP as 'CNP_Asig', ;
+		fp.CasaAsigurari as 'CAS_Asig', c.Id, ;
+		c.Nume_CM, c.Luna, c.Seria, c.Numar, c.DataCertif, c.Itm_dsp, ;
+		c.Urgenta, IIF(c.Initial=.f., 1, 0) as 'Initial', c.Serie_ini, c.Numar_ini, ;
+		c.De_La, c.Pana_La, c.Cod_Indemn, c.Baza_Calcul, c.Zile_Baza_Calc, ;
+		c.Med_zi_bc, c.Cuant_Indemn, c.Zi_Lucrat, c.Tot_Zi_lucr, ;
+		c.Zile_ind_ang, c.Suma_ind_ang, c.Zile_ind_bug, c.Suma_ind_bug, ;
+		c.Zile_ind_fas, c.Suma_ind_fas, cm.fnuass ;
+	FROM ConcMAng c LEFT JOIN FisPers fp ON c.Marca = fp.Marca ;
+		LEFT JOIN ConcMed cm ON c.Id = cm.Id ;
+	WHERE ((Luna == lcLuna) AND (not EMPTY(ALLTRIM(c.Cod_Indemn))) AND (cm.fnuass = .t.)) ;
+	INTO CURSOR cConcedii
+SELECT cConcedii
+SELECT Declaratii
+m.Den_Ang = ALLTRIM(Declaratii.Denumire_Ang)
+m.Nr_Ang = Declaratii.Nr_angaj
+m.Sediul = ALLTRIM(Declaratii.Adr_Loc)
+m.Cui = ALLTRIM(Declaratii.Cui)
+m.Bis = 0
+m.Rectificativa = 0
+m.Raportata = .f.
+m.Stare = ''
+m.Nr_ore_normal = 0
+m.Nr_ore_partial = 0
+m.Tip_Asigurat = 0
+m.Decl_de_Asig = 0
+SELECT cConcedii
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	m.Luna = MONTH(dDataInceput)
+	m.Anul = YEAR(dDataInceput)
+*!*		DO CASE 
+*!*			CASE ALLTRIM(UPPER(m.CAS_Asig)) = 'CASMB'
+*!*				m.CAS_Asig = '_B'
+*!*			CASE ALLTRIM(UPPER(m.CAS_Asig)) = 'OPSNAJ'
+*!*				m.CAS_Asig = '_O'
+*!*			CASE ALLTRIM(UPPER(m.CAS_Asig)) = 'TRANSP.'
+*!*				m.CAS_Asig = '_T'
+*!*			OTHERWISE 
+*!*				m.CAS_Asig = '_B'
+*!*		ENDCASE 
+	SELECT case_asig
+	LOCATE FOR ALLTRIM(descriere)==ALLTRIM(m.cas_asig)
+	IF FOUND()
+		m.cas_asig=case_Asig.cod_fnuass
+	ELSE 
+		m.cas_Asig="_B"
+	ENDIF 
+	SELECT Certificate
+	APPEND BLANK 
+	GATHER MEMVAR 
+	SELECT cConcedii
+ENDSCAN 
+SELECT cConcedii
+SUM Suma_ind_ang + Suma_ind_bug + Suma_ind_fas TO m.Tot_Contrib
+IF USED('cConcedii')
+	USE IN cConcedii
+ENDIF 
+SELECT FisPers
+SUM VenitBrut1 TO m.Tot_sal_brut
+SELECT Declaratii
+GATHER FIELDS Tot_sal_brut, Tot_Contrib MEMVAR 
+RETURN lcMesaj_Eroare
+ENDPROC
+PROCEDURE anexa_3a
+PARAMETERS pcCasa
+DODEFAULT(pcCasa)
+
+LOCAL lcMesaj_Eroare, lnProcent_Angajator, lcFiltru
+LOCAL lnNrCrt, lnNrMax
+
+STORE '' TO lcMesaj_Eroare, lcFiltru
+STORE 0 TO lnProcent_Angajator
+STORE 0 TO lnNrCrt, lnNrMax
+m.An = YEAR(dDataInceput)
+m.Ln = MONTH(dDataInceput)
+m.CF = ALLTRIM(Date_Soc.CodFiscal)
+m.CNPA = 0
+m.RJ = ALLTRIM(Date_Soc.RJ)
+m.RN = VAL(ALLTRIM(Date_Soc.RN))
+m.RA = VAL(ALLTRIM(Date_Soc.RA))
+m.Nume = ALLTRIM(Date_Soc.Nume_Semnat1)
+lnPozitie = AT(" ", m.Nume)
+m.NRep = LEFT(m.Nume, lnPozitie)
+m.PRep = RIGHT(m.Nume, LEN(m.Nume) - lnPozitie)
+pcCasa = ALLTRIM(pcCasa)
+IF EMPTY(pcCasa)
+	lcFiltru = "(Activ = .t.) OR (MONTH(DDATAINCEPUT)=12 AND !EMPTY(AVANS))"
+ELSE 
+
+	lcFiltru = "((UPPER(ALLTRIM(CasaAsigurari)) = UPPER(ALLTRIM(pcCasa))) AND ((Activ = .t.) OR (MONTH(DDATAINCEPUT)=12 AND !EMPTY(AVANS))))"
+ENDIF 
+
+
+
+SELECT FisPers
+SET FILTER TO 
+SET FILTER TO &lcFiltru
+SELECT CNP, MAX(Nume) as 'Nume', MAX(Prenume) as 'Prenume', ;
+	SUM(ZileCMCopil) as 'ZileCMCopil', MAX(DataContractM) as 'DataContractM',  ;
+	MIN(DataIncetare) as 'DataIncetare', MAX(CasaAsigurari) as "CasaAsigurari", ;
+	SUM(VenitBrut1 - CMSoc) as 'VenitBrut1', SUM(Suma7) as 'Suma7', ;
+	SUM(CMSoc) as 'CMSoc' ;
+	FROM FisPers WHERE &lcFiltru ;
+	GROUP BY CNP INTO CURSOR cExport READWRITE 
+SELECT cExport
+INDEX on ALLTRIM(Nume) + ALLTRIM(Prenume) TAG Nume ADDITIVE 
+SET ORDER TO Nume 
+lnNrCrt = 0
+*COUNT FOR &lcFiltru TO lnNrMax
+COUNT TO lnNrMax
+GO TOP 
+*SCAN FOR &lcFiltru
+SCAN 
+	lnNrCrt = lnNrCrt + 1
+	WAIT WINDOW NOWAIT 'ANEXA 3A - ' + pcCasa + CHR(13) + ;
+		'Lucrez - ' + ALLTRIM(STR((lnNrCrt / lnNrMax * 100), 6, 0)) + '% ...'
+	SCATTER FIELDS CNP, Nume, Prenume, DataContractM, DataIncetare, ;
+		ZileCMCopil, VenitBrut1, Suma7, CMSoc, CasaAsigurari MEMVAR 
+	m.Nume = ALLTRIM(m.Nume)
+	m.Prenume = ALLTRIM(m.Prenume)
+	m.Cat = "S"
+	IF m.ZileCMCopil > 0
+		m.Cat = "CIC"
+	ENDIF 
+	m.Ang = m.DataContractM
+	m.PL = m.DataIncetare
+	m.SDT = ROUND(m.Suma7, 0)
+	m.SDL = m.SDT
+	m.SVT = m.SDT
+	m.SVL = m.SVT
+	lcAng = LEFT(DTOS(m.Ang), 6)
+	IF EMPTY(ALLTRIM(lcAng))
+		lcAng = LEFT(DTOS(dDataSfarsit), 6)
+	ENDIF 
+	lcPL = LEFT(DTOS(m.PL), 6)
+	IF EMPTY(ALLTRIM(lcPL))
+		lcPL = LEFT(DTOS(dDataSfarsit), 6)
+	ENDIF 
+	lcLuna_Curenta = LEFT(DTOS(dDataInceput), 6)
+	IF (NOT BETWEEN(lcLuna_Curenta, lcAng, lcPL))
+		m.Ang = dDataInceput
+		m.PL = dDataInceput
+	ENDIF 
+	m.Casa = ""
+	m.CasaAsigurari = UPPER(ALLTRIM(m.CasaAsigurari))
+*!*		DO CASE 
+*!*			CASE m.CasaAsigurari = "CASMB"
+*!*				m.Casa = "_B"
+*!*			CASE m.CasaAsigurari = "OPSNAJ"
+*!*				m.Casa = "_A"
+*!*			CASE m.CasaAsigurari = "TRANSP."
+*!*				m.Casa = "_T"
+*!*			OTHERWISE 
+*!*				m.Casa = "_B"
+*!*			
+*!*		ENDCASE 
+
+	
+	SELECT case_asig
+	LOCATE FOR UPPER(ALLTRIM(descriere))==UPPER(ALLTRIM(m.CasaAsigurari))
+	IF FOUND()
+		m.Casa=case_Asig.cod_fnuass
+	ELSE 
+		m.Casa="_B"
+	ENDIF 
+	SELECT A_3a
+	APPEND BLANK 
+	GATHER MEMVAR 
+	*SELECT FisPers
+	SELECT cExport
+ENDSCAN 
+IF USED('cExport')
+	USE IN cExport
+ENDIF 
+WAIT CLEAR 
+RETURN lcMesaj_Eroare
+ENDPROC
+PROCEDURE anexa_a2
+PARAMETERS pcCasa
+DODEFAULT(pcCasa)
+
+LOCAL lcMesaj_Eroare, lcLuna, lcFiltru
+
+STORE '' TO lcMesaj_Eroare, lcLuna
+lcLuna = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, '0') + ;
+	PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, '0')
+lcFiltru = "WHERE ((Luna == lcLuna) AND (not EMPTY(ALLTRIM(c.Cod_Indemn))) AND (cm.fnuass = .t.) and (c.marca<>0) "
+IF NOT EMPTY(ALLTRIM(pcCasa))
+	lcFiltru = lcFiltru + " AND (ALLTRIM(fp.Casaasigurari) == '" + ALLTRIM(pcCasa) + "')"
+ENDIF 
+lcFiltru = lcFiltru + ")"
+SELECT ConcMAng
+*!*	SELECT c.id_cma, c.Marca, ALLTRIM(fp.Nume) + ' ' + ;
+*!*			ALLTRIM(fp.Prenume) as 'Nume_Asig', fp.CNP as 'CNP_Asig', ;
+*!*			fp.CasaAsigurari as 'CAS_Asig', c.Id, ;
+*!*			c.Nume_CM, c.Luna, c.Seria, c.Numar, c.DataCertif, c.Itm_dsp, ;
+*!*			c.Urgenta, IIF(c.Initial=.f., 1, 0) as 'Initial', c.Serie_ini, c.Numar_ini, ;
+*!*			c.De_La, c.Pana_La, c.Cod_Indemn, c.Baza_Calcul, c.Zile_Baza_Calc, ;
+*!*			c.Med_zi_bc, c.Cuant_Indemn, c.Zi_Lucrat, c.Tot_Zi_lucr, ;
+*!*			c.Zile_ind_ang, c.Suma_ind_ang, c.Zile_ind_bug, c.Suma_ind_bug, ;
+*!*			c.Zile_ind_fas, c.Suma_ind_fas, cm.fnuass, ;
+*!*			c.CNP_Copil, c.Serie_Ini As "Serie_CCM_", c.Numar_Ini As "Numar_CCM_", ;
+*!*			c.DataCertif As "Data_Acord", c.Zile_Ind_ang As "Zi_Pre_Ang", c.Loc_Pres, ;
+*!*			c.De_La As "Data_Inc", c.Pana_La As "Data_SF", c.Cod_Urg, c.Cod_Contag, ;
+*!*			c.Baza_Calcul As "Baza_Calc", c.Zile_Baza_Calc As "Zi_Bz_Calc", ;
+*!*			c.Med_Zi_Bc As "MZBCI", c.Me_Nr ;
+*!*		FROM ConcMAng c ;
+*!*			LEFT JOIN FisPers fp ON c.Marca = fp.Marca ;
+*!*			LEFT JOIN ConcMed cm ON c.Id = cm.Id ;
+*!*		&lcFiltru ;
+*!*		INTO CURSOR cConcedii
+SELECT c.id_cma, c.Marca, ALLTRIM(fp.Nume) + ' ' + ;
+		ALLTRIM(fp.Prenume) as 'Nume_Asig', fp.CNP as 'CNP_Asig', ;
+		fp.CasaAsigurari as 'CAS_Asig', c.Id, ;
+		c.Nume_CM, c.Luna, c.Seria, c.Numar, c.DataCertif, c.Itm_dsp, ;
+		c.Urgenta, IIF(c.Initial=.f., 1, 0) as 'Initial', c.Serie_ini, c.Numar_ini, ;
+		c.De_La, c.Pana_La, c.Cod_Indemn, c.Baza_Calcul, c.Zile_Baza_Calc, ;
+		c.Med_zi_bc, c.Cuant_Indemn, c.Zi_Lucrat, c.Tot_Zi_lucr, ;
+		c.Zile_ind_ang, fp.CmSoc As "Suma_ind_ang", c.Zile_ind_bug, fp.CmAsig_r As "Suma_ind_bug", ;
+		c.Zile_ind_fas, c.Suma_ind_fas, cm.fnuass, ;
+		c.CNP_Copil, c.Serie_Ini As "Serie_CCM_", c.Numar_Ini As "Numar_CCM_", ;
+		c.DataCertif As "Data_Acord", c.Zile_Ind_ang As "Zi_Pre_Ang", c.Loc_Pres, ;
+		c.De_La As "Data_Inc", c.Pana_La As "Data_SF", c.Cod_Urg, c.Cod_Contag, ;
+		c.Baza_Calcul As "Baza_Calc", c.Zile_Baza_Calc As "Zi_Bz_Calc", ;
+		c.Med_Zi_Bc As "MZBCI", c.Me_Nr ;
+	FROM ConcMAng c ;
+		LEFT JOIN FisPers fp ON c.Marca = fp.Marca ;
+		LEFT JOIN ConcMed cm ON c.Id = cm.Id ;
+	&lcFiltru ;
+	INTO CURSOR cConcedii READWRITE 
+SELECT cConcedii
+SELECT c.Marca, fp.CmSoc as "CmSoc", fp.CmAsig As "CmAsig", COUNT(c.Marca) As "NrConcedii", ;
+		SUM(c.Zile_Ind_Ang) As "Zile_Ind_Ang", SUM(c.Zile_Ind_Bug) As "Zile_Ind_Bug" ;
+	FROM cConcedii c ;
+		LEFT JOIN Fispers fp ON c.Marca = fp.Marca ;
+	GROUP BY c.Marca, fp.CmSoc, fp.CmAsig ;
+	HAVING COUNT(c.Marca) > 1 ;
+	INTO CURSOR cDuble 
+SELECT cDuble 
+GO TOP 
+SCAN 
+	SCATTER NAME loAngajat 
+	ADDPROPERTY(loAngajat, "CmSocZi", IIF(loAngajat.Zile_Ind_Ang # 0, loAngajat.CmSoc / loAngajat.Zile_Ind_Ang, 0))
+	ADDPROPERTY(loAngajat, "CmAsigZi", IIF(loAngajat.Zile_Ind_Bug # 0, loAngajat.CmAsig / loAngajat.Zile_Ind_Bug, 0))
+	lnConcedii = 0
+	lnValCmSoc = 0
+	lnValCmAsig = 0
+	SELECT cConcedii 
+	SCAN FOR Marca = loAngajat.Marca
+		lnConcedii = lnConcedii + 1
+		IF lnConcedii # loAngajat.NrConcedii
+			lnCmSoc = ROUND(cConcedii.Zile_Ind_Ang * loAngajat.CmSocZi, 0)
+			lnCmAsig = ROUND(cConcedii.Zile_Ind_Bug * loAngajat.CmAsigZi, 0)
+			lnValCmSoc = lnValCmSoc + lnCmSoc
+			lnValCmAsig = lnValCmAsig + lnCmAsig
+		ELSE 
+			lnCmSoc = loAngajat.CmSoc - lnValCmSoc
+			lnCmAsig = loAngajat.CmAsig - lnValCmAsig
+		ENDIF 
+		REPLACE Suma_Ind_Ang WITH lnCmSoc, Suma_Ind_Bug WITH lnCmAsig
+	ENDSCAN 
+	SELECT cDuble 
+ENDSCAN 
+SELECT cConcedii 
+COUNT TO lnNrMax
+m.Tipd = 0
+m.Ln = MONTH(dDataInceput)
+m.An = YEAR(dDataInceput)
+m.Den_Ang = ALLTRIM(Date_Soc.Nume_Soc)
+m.Cui = ALLTRIM(Date_Soc.CodFiscal)
+m.Nr_Crt = 0
+m.Tip_Rectif = "A"
+lnNrCrt = 0
+SELECT cConcedii
+GO TOP 
+SCAN 
+	lnNrCrt = lnNrCrt + 1
+	WAIT WINDOW NOWAIT 'ANEXA 2' + CHR(13) + ;
+		'Lucrez - ' + ALLTRIM(STR((lnNrCrt / lnNrMax * 100), 6, 0)) + '% ...'
+	SCATTER MEMVAR 
+	m.Nr_Crt = lnNrCrt
+	m.Nume_Asig = NVL(ALLTRIM(m.Nume_Asig),"")
+	m.CNP = NVL(ALLTRIM(STR(m.CNP_Asig, 13)),"")
+	SELECT case_asig
+	LOCATE FOR ALLTRIM(descriere)==ALLTRIM(m.cas_asig)
+	IF FOUND()
+		m.cas_asig=case_Asig.cod_fnuass
+	ELSE 
+		m.cas_Asig="_B"
+	ENDIF 
+	SELECT cconcedii
+	m.Tot_Zi_Luc = m.Tot_Zi_Lucr
+	m.Serie_CCM = ALLTRIM(m.Seria)
+	m.Numar_CCM = ALLTRIM(m.Numar)
+	m.Zi_Pre = m.Zile_ind_ang + m.Zile_ind_bug + m.Zile_ind_fas
+	m.Zi_fn = m.Zile_ind_bug
+	m.Cod_indemn = ALLTRIM(m.Cod_Indemn)
+	m.Serie_CCM_ = ALLTRIM(m.Serie_ini)
+	m.Numar_CCM_ = ALLTRIM(m.Numar_ini)
+	m.fn = m.Suma_Ind_Bug
+	m.Sum_Ang = m.Suma_Ind_Ang
+	SELECT A_A2
+	APPEND BLANK 
+	GATHER MEMVAR 
+	SELECT cConcedii
+ENDSCAN 
+USE IN SELECT("cConcedii")
+WAIT CLEAR 
+RETURN lcMesaj_Eroare
+ENDPROC
+PROCEDURE sterg_fisier
+PARAMETERS pcFisier
+DODEFAULT(pcFisier)
+
+LOCAL lcMesaj_Eroare
+
+lcMesaj_Eroare = ""
+IF USED("A_3A")
+	USE IN A_3A
+ENDIF 
+IF USED("A_A2")
+	USE IN A_A2
+ENDIF 
+IF FILE(pcFisier)
+	TRY 
+		DELETE FILE(pcFisier)
+	CATCH 
+		lcMesaj_Eroare = "  * " + pcFisier + CHR(13)
+	ENDTRY 
+ENDIF 
+RETURN lcMesaj_Eroare
+ENDPROC
+PROCEDURE export_3b
+PARAMETERS XXX
+DODEFAULT(XXX)
+
+SELECT A_3B
+TRY_CLOSE("DEDANG")
+USE dedang IN 0 
+SELECT dedang 
+SET FILTER TO 
+*SET STEP ON 
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	lcdata = LEFT(ALLTRIM(STR(m.cnp, 13)),7)
+	lninitiala = VAL(LEFT(lcdata,1))
+	IF lninitiala > 3
+		lcanul = "20"
+	ELSE 
+		lcanul = "19"
+	ENDIF 
+	lcanul = lcanul + SUBSTR(lcdata, 2, 2)
+	lcluna = PADL(ALLTRIM(SUBSTR(lcdata, 4,2)), 2, "0")
+	lcziua = PADL(ALLTRIM(SUBSTR(lcdata, 6,2)), 2, "0")
+	lddatan = CTOD(lcziua + "." + lcluna + "." + lcanul)
+	IF GOMONTH(lddatan, 18*12) > ddatasfarsit
+		IF UPPER(LEFT(ALLTRIM(m.tip),1)) == "C"
+			m.tipc = "P"
+		ELSE 
+			m.tipc = "S"
+		ENDIF 
+		m.an = YEAR(DDATAINCEPUT)
+		m.ln = MONTH(DDATAINCEPUT)
+		m.cf = VAL(ALLTRIM(Date_Soc.CodFiscal))
+		SELECT fispers 
+		GO TOP 
+		LOCATE FOR dedang.marca = marca
+		IF FOUND()
+			m.cnp = fispers.cnp
+		ELSE 
+			m.cnp = 0
+		ENDIF 
+		SELECT dedang 
+		m.cnpc = dedang.cnp
+		m.numec = NVL(LEFT(ALLTRIM(m.nume), at(" ", m.nume) - 1),"")
+		m.prenumec = NVL(RIGHT(ALLTRIM(m.nume), LEN(ALLTRIM(m.nume)) - at(" ", m.nume) ),"")
+		SELECT A_3B
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	SELECT dedang 
+ENDSCAN 
+TRY_CLOSE("DEDANG")
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+LOCAL lcllaa, lcCUI
+lcllaa = PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0") + ;
+	PADL(RIGHT(ALLTRIM(STR(YEAR(dDataInceput))), 2), 2, "0")
+lcCUI = ALLTRIM(Date_Soc.CodFiscal)
+ThisForm.txtDir_Export.Value = 'C:\Program Files\RaportareFNUASS\' + lcCUI + "\"
+SELECT Date_Soc
+GO TOP 
+ThisForm.txtDir_Export.Value = ALLTRIM(Date_Soc.ExpFNUASS)
+ThisForm.lblLuna_Exp.Caption = UPPER(LunaCuv(dDataInceput)) + ;
+	' ' + ALLTRIM(STR(YEAR(dDataInceput)))
+ThisForm.lbl3a.Caption = "3A_" + lcllaa + "_" + lcCUI
+ThisForm.lbla2.Caption = "A2_" + lcllaa + "_" + lcCUI
+ThisForm.lbl3b.Caption = "3B_" + lcllaa + "_" + lcCUI
+ThisForm.txtDir_Import.Value = "A:\"
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('ConcMAng')
+	USE ConcMAng IN 0 SHARED 
+ENDIF 
+IF NOT USED('Str_Fisiere')
+	USE Str_Fisiere IN 0 SHARED 
+ENDIF 
+IF NOT USED('case_Asig')
+	USE case_asig IN 0 SHARED 
+ENDIF 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED('Date_Soc')
+	USE IN Date_Soc
+ENDIF 
+IF USED('FisPers')
+	USE IN FisPers
+ENDIF 
+IF USED('ConcMAng')
+	USE IN ConcMAng
+ENDIF 
+IF USED('Str_Fisiere')
+	USE IN Str_Fisiere
+ENDIF 
+IF USED('Case_Asig')
+	USE IN Case_Asig
+ENDIF 
+ENDPROC
+
+=== frmExp_fnuass.Container3  [container]
+  props: Name = "Container3"
+
+=== frmExp_fnuass.Container4  [container]
+  props: Name = "Container4"
+
+=== frmExp_fnuass.Eticheta4  [eticheta]
+  props: Caption = "Date Export" | Name = "Eticheta4"
+
+=== frmExp_fnuass.cmdExport  [buton]
+  props: Caption = "Export" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lcCale, lcAnexa3a, lcAnexaA2, lcComanda, llEroare
+
+STORE '' TO lcMesaj, lcCale, lcComanda
+STORE .t. TO llContinui
+lcCale = ADDBS(ALLTRIM(ThisForm.txtDir_Export.Value))
+lcAnexa3a = ALLTRIM(ThisForm.lbl3a.Caption)
+lcAnexaA2 = ALLTRIM(ThisForm.lblA2.Caption)
+lcAnexa3B = ALLTRIM(ThisForm.lbl3B.Caption)
+llEroare = .f.
+
+
+IF llEroare = .f.
+	IF DIRECTORY(lcCale) = .F.
+		MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+		llEroare = .t.
+	ENDIF
+ENDIF 
+***		Stergere fisiere
+IF llEroare = .f.
+	lcFisier = ""
+	IF ThisForm.chk3a.Value = 1
+		IF FILE(lcCale + lcAnexa3a + ".DBF")
+			lcFisier = lcFisier + "  * " + lcCale + lcAnexa3a + ".DBF" + CHR(13)
+		ENDIF 
+	ENDIF
+	IF ThisForm.chka2.Value = 1
+		IF FILE(lcCale + lcAnexaA2 + ".DBF")
+			lcFisier = lcFisier + "  * " + lcCale + lcAnexaA2 + ".DBF" + CHR(13)
+		ENDIF 
+	ENDIF
+	lnRaspuns = 6
+	IF NOT EMPTY(lcFisier)
+		lcMesaj = "Unul sau mai multe fisiere exista deja." + CHR(13) + CHR(13) + ;
+			lcFisier + CHR(13) + "Suprascriu ???"
+		lnRaspuns = MESSAGEBOX(lcMesaj, 4+32, "")
+		IF lnRaspuns <> 6
+			lcMesaj = "Export intrerupt de utilizator..."
+			llEroare = .t.
+		ENDIF 
+	ENDIF 
+	*SET STEP ON 
+	IF llEroare = .f.
+		IF lnRaspuns = 6
+			lcMesaj = ""
+			IF ThisForm.chk3a.Value = 1
+				lcMesaj = lcMesaj + ThisForm.Sterg_Fisier(lcCale + lcAnexa3a + ".DBF")
+			ENDIF 
+			IF ThisForm.chka2.Value = 1
+				lcMesaj = lcMesaj + ThisForm.Sterg_Fisier(lcCale + lcAnexaA2 + ".DBF")
+			ENDIF 
+			IF NOT EMPTY(lcMesaj)
+				lcMesaj = "Unul sau mai multe fisiere nu au putut fi sterse" + ;
+					CHR(13) + CHR(13) + lcMesaj + CHR(13) + CHR(13) + ;
+					"Exportul NU s-a efectuat !!!"
+				llEroare = .t.
+			ENDIF 
+		ELSE 
+			lcMesaj = "Export intrerupt de utilizator..."
+			llEroare = .t.
+		ENDIF 
+	ENDIF 
+ENDIF 
+
+***		Sfarsit stergere fisiere.
+
+***		Exportul de date - Anexa 3a
+
+IF llEroare = .f.
+	IF ThisForm.chk3a.Value = 1
+		***		Creaza Fisierul Anexa 3a
+		lcMesaj = ""
+		lcMesaji = ""
+		***		CASMB
+		SELECT Str_Fisiere
+		SELECT * FROM Str_Fisiere WHERE (UPPER(ALLTRIM(Fisier)) == "ANEXA_3A") ;
+			INTO CURSOR cFisier
+		SELECT cFisier
+		lcComanda = "Create Table '" + (lcCale + lcAnexa3a + ".DBF") + "' FREE ("
+		GO TOP 
+		SCAN 
+			SCATTER MEMVAR 
+			lcComanda = lcComanda + ALLTRIM(m.Nume) + " " + ALLTRIM(m.Tip) + ;
+				"(" + ALLTRIM(STR(m.Lungime)) + "), "
+		ENDSCAN
+		USE IN cFisier
+		lcComanda = LEFT(lcComanda, LEN(lcComanda) - 2) + ")"
+		&lcComanda
+		USE 
+		IF USED("A_3A")
+			USE IN A_3A
+		ENDIF 
+		TRY 
+			USE (lcCale + lcAnexa3a + ".DBF") IN 0 SHARED ALIAS A_3A
+		CATCH 
+			a = 1
+		ENDTRY 
+		IF NOT USED("A_3A")
+			lcMesaj = lcMesaj + "  * " + (lcCale + lcAnexa3a + ".DBF") + CHR(13)
+		ELSE 
+			lcMesaj = ThisForm.Anexa_3a("")
+		ENDIF 
+		IF ThisForm.chkImport.Value = 1		&&	Concatenare tabele
+			WAIT WINDOW 'Preiau date din sursa externa...' NOWAIT
+			SELECT A_3A
+			a = 0
+			TRY 
+				APPEND FROM (ALLTRIM(ThisForm.txtDir_Import.Value) + lcAnexa3A + ".DBF")
+			CATCH 
+				a = 1
+			ENDTRY 
+			IF a = 1
+				lcMesaji = lcMesaji + "  * " + (ALLTRIM(ThisForm.txtDir_Import.Value) + lcAnexa3A + ".DBF") + CHR(13)
+			ENDIF 
+		ENDIF 
+		IF USED("A_3A")
+			USE IN A_3A
+		ENDIF 
+		WAIT CLEAR 
+		IF EMPTY(ALLTRIM(lcMesaj))
+			IF EMPTY(ALLTRIM(lcMesaji))
+				lcMesaj = 'Exportul pentru anexa 3A s-a efectuat cu succes.'
+				MESSAGEBOX(lcMesaj, 64, "")
+			ELSE 
+				lcMesaji = "NU au putut fi preluate date din sursa externa" + CHR(13) + CHR(13) + ;
+					lcMesaji + CHR(13) + "Export Anexa 3A terminat cu erori."
+				MESSAGEBOX(lcMesaji, 16, "")
+			ENDIF 
+		ELSE 
+			lcMesaj = "NU au putut fi create / deschise fisierele" + CHR(13) + CHR(13) + ;
+				lcMesaj + CHR(13) + "Export Anexa 3A terminat cu erori."
+			MESSAGEBOX(lcMesaj, 16, "")
+		ENDIF 
+	ENDIF 
+	IF USED("A_3A")
+		USE IN A_3A
+	ENDIF 
+ENDIF 
+
+***		Sfarsit export date - Anexa 3a
+
+***		Export date - Anexa A2
+
+IF llEroare = .f.
+	IF ThisForm.chkA2.Value = 1
+		***		Creaza Fisierul Anexa A2
+		lcMesaj = ""
+		lcMesaji = ""
+		***		CASMB
+		SELECT Str_Fisiere
+		SELECT * FROM Str_Fisiere WHERE (UPPER(ALLTRIM(Fisier)) == "ANEXA_2") ;
+			INTO CURSOR cFisier
+		SELECT cFisier
+		lcComanda = "Create Table '" + (lcCale + lcAnexaA2 + ".DBF") + "' FREE ("
+		GO TOP 
+		SCAN 
+			SCATTER MEMVAR 
+			lcComanda = lcComanda + ALLTRIM(m.Nume) + " " + ALLTRIM(m.Tip) + ;
+				"(" + ALLTRIM(STR(m.Lungime)) + IIF(UPPER(ALLTRIM(m.Tip)) == "N", "," + ALLTRIM(STR(m.Zecimale)), "") + "), "
+		ENDSCAN
+		USE IN cFisier
+		lcComanda = LEFT(lcComanda, LEN(lcComanda) - 2) + ")"
+		&lcComanda
+		USE 
+		IF USED("A_A2")
+			USE IN A_A2
+		ENDIF 
+		TRY 
+			USE (lcCale + lcAnexaA2 + ".DBF") IN 0 SHARED ALIAS A_A2
+		CATCH 
+			a = 1
+		ENDTRY 
+		IF NOT USED("A_A2")
+			lcMesaj = lcMesaj + "  * " + (lcCale + lcAnexaA2 + ".DBF") + CHR(13)
+		ELSE 
+			lcMesaj = ThisForm.Anexa_A2("")
+		ENDIF 
+		IF ThisForm.chkImport.Value = 1		&&	Concatenare tabele
+			WAIT WINDOW 'Preiau date din sursa externa...' NOWAIT
+			SELECT A_A2
+			a = 0
+			TRY 
+				APPEND FROM (ALLTRIM(ThisForm.txtDir_Import.Value) + lcAnexaA2 + ".DBF")
+			CATCH 
+				a = 1
+			ENDTRY 
+			IF a = 1
+				lcMesaji = lcMesaji + "  * " + (ALLTRIM(ThisForm.txtDir_Import.Value) + lcAnexaA2 + ".DBF") + CHR(13)
+			ELSE 
+				SELECT A_A2
+				lnNrCrt = 0
+				GO TOP 
+				SCAN 
+					lnNrCrt = lnNrCrt + 1
+					REPLACE Nr_Crt WITH lnNrCrt
+				ENDSCAN 
+			ENDIF 
+		ENDIF 
+		IF USED("A_A2")
+			USE IN A_A2
+		ENDIF 
+		WAIT CLEAR 
+		IF EMPTY(ALLTRIM(lcMesaj))
+			IF EMPTY(ALLTRIM(lcMesaji))
+				lcMesaj = 'Exportul pentru anexa A2 s-a efectuat cu succes.'
+				MESSAGEBOX(lcMesaj, 64, "")
+			ELSE 
+				lcMesaji = "NU au putut fi preluate date din sursa externa" + CHR(13) + CHR(13) + ;
+					lcMesaji + CHR(13) + "Export Anexa A2 terminat cu erori."
+				MESSAGEBOX(lcMesaji, 16, "")
+			ENDIF 
+		ELSE 
+			lcMesaj = "NU au putut fi create / deschise fisierele" + CHR(13) + CHR(13) + ;
+				lcMesaj + CHR(13) + "Export Anexa A2 terminat cu erori."
+			MESSAGEBOX(lcMesaj, 16, "")
+		ENDIF 
+	ENDIF 
+	IF USED("A_A2")
+		USE IN A_A2
+	ENDIF 
+ENDIF 
+
+
+
+********** EXPORT ANEXA 3B
+IF llEroare = .f.
+	IF ThisForm.chk3b.Value = 1
+		***		Creaza Fisierul Anexa 3b
+		lcMesaj = ""
+		lcMesaji = ""
+		***		CASMB
+		SELECT Str_Fisiere
+		SELECT * FROM Str_Fisiere WHERE (UPPER(ALLTRIM(Fisier)) == "ANEXA_3B") ;
+			INTO CURSOR cFisier
+		SELECT cFisier
+		lcComanda = "Create Table '" + (lcCale + lcAnexa3B + ".DBF") + "' FREE ("
+		GO TOP 
+		SCAN 
+			SCATTER MEMVAR 
+			lcComanda = lcComanda + ALLTRIM(m.Nume) + " " + ALLTRIM(m.Tip) + ;
+				"(" + ALLTRIM(STR(m.Lungime)) + "), "
+		ENDSCAN
+		USE IN cFisier
+		lcComanda = LEFT(lcComanda, LEN(lcComanda) - 2) + ")"
+		&lcComanda
+		USE 
+		IF USED("A_3B")
+			USE IN A_3B
+		ENDIF 
+		TRY 
+			USE (lcCale + lcAnexa3B + ".DBF") IN 0 SHARED ALIAS A_3B
+		CATCH 
+			a = 1
+		ENDTRY 
+		lcMesaj=""
+		IF NOT USED("A_3B")
+			lcMesaj = lcMesaj + "  * " + (lcCale + lcAnexa3B + ".DBF") + CHR(13)
+		ELSE 
+			lcMesaj = ThisForm.EXPORT_3B("")
+		ENDIF 
+		IF ThisForm.chkImport.Value = 1		&&	Concatenare tabele
+			WAIT WINDOW 'Preiau date din sursa externa...' NOWAIT
+			SELECT A_3B
+			a = 0
+			TRY 
+				APPEND FROM (ALLTRIM(ThisForm.txtDir_Import.Value) + lcAnexa3B + ".DBF")
+			CATCH 
+				a = 1
+			ENDTRY 
+			IF a = 1
+				lcMesaji = lcMesaji + "  * " + (ALLTRIM(ThisForm.txtDir_Import.Value) + lcAnexa3B + ".DBF") + CHR(13)
+			ELSE 
+				SELECT A_3B
+				lnNrCrt = 0
+				GO TOP 
+				SCAN 
+					lnNrCrt = lnNrCrt + 1
+					REPLACE Nr_Crt WITH lnNrCrt
+				ENDSCAN 
+			ENDIF 
+		ENDIF 
+		IF USED("A_3B")
+			USE IN A_3B
+		ENDIF 
+		WAIT CLEAR 
+		lcMesaj=""
+		lcMesaji=""
+		IF EMPTY(ALLTRIM(lcMesaj))
+			IF EMPTY(ALLTRIM(lcMesaji))
+				lcMesaj = 'Exportul pentru anexa 3B s-a efectuat cu succes.'
+				MESSAGEBOX(lcMesaj, 64, "")
+			ELSE 
+				lcMesaji = "NU au putut fi preluate date din sursa externa" + CHR(13) + CHR(13) + ;
+					lcMesaji + CHR(13) + "Export Anexa 3B terminat cu erori."
+				MESSAGEBOX(lcMesaji, 16, "")
+			ENDIF 
+		ELSE 
+			lcMesaj = "NU au putut fi create / deschise fisierele" + CHR(13) + CHR(13) + ;
+				lcMesaj + CHR(13) + "Export Anexa 3B terminat cu erori."
+			MESSAGEBOX(lcMesaj, 16, "")
+		ENDIF 
+	ENDIF 
+	IF USED("A_3B")
+		USE IN A_3B
+	ENDIF 
+ENDIF 
+ENDPROC
+
+=== frmExp_fnuass.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmExp_fnuass.Eticheta3  [eticheta]
+  props: Caption = "Director Fisier Export" | Name = "Eticheta3"
+
+=== frmExp_fnuass.txtDir_Export  [text]
+  props: ControlSource = "" | Name = "txtDir_Export"
+
+=== frmExp_fnuass.btnDirImport  [buton]
+  props: Caption = "..." | Name = "btnDirImport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL ctFolder, tmpMesaj
+tmpMesaj = ''
+ctFolder = ThisForm.txtDir_Export.Value 
+IF LEN(ALLTRIM(ctfolder)) = 0
+	ctFolder = 'C:\'
+ENDIF 
+ctFolder = ALLTRIM(GETDIR(ctFolder))
+IF LEN(ALLTRIM(ctFolder)) = 0
+	RETURN 0
+ENDIF
+IF DIRECTORY(ctFolder) = .F.
+	MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+ctFolder = ADDBS(ctFolder)
+SELECT Date_Soc
+Replace ExpFNUASS WITH ctFolder
+ThisForm.txtDir_Export.Value = ctFolder
+ThisForm.Refresh
+ENDPROC
+
+=== frmExp_fnuass.lblLuna  [eticheta]
+  props: Caption = "Luna" | Name = "lblLuna"
+
+=== frmExp_fnuass.lblLuna_Exp  [eticheta]
+  props: Caption = "IANUARIE 2006" | Name = "lblLuna_Exp"
+
+=== frmExp_fnuass.chk3a  [bife]
+  props: Caption = "Anexa 3a (Asigurati si contributii asigurati 6,5%)" | Value = 1 | Name = "chk3a"
+
+=== frmExp_fnuass.chka2  [bife]
+  props: Caption = "Anexa A2 (Concedii medicale)" | Value = 1 | Name = "chka2"
+
+=== frmExp_fnuass.lbl3a  [eticheta]
+  props: Caption = "Luna" | Name = "lbl3a"
+
+=== frmExp_fnuass.lbla2  [eticheta]
+  props: Caption = "Luna" | Name = "lbla2"
+
+=== frmExp_fnuass.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmExp_fnuass.Eticheta1  [eticheta]
+  props: Caption = "Case de Asigurari" | Name = "Eticheta1"
+
+=== frmExp_fnuass.chkMTCT  [bife]
+  props: Caption = "CAS MTCT" | Value = 1 | Name = "chkMTCT"
+
+=== frmExp_fnuass.chkOPSNAJ  [bife]
+  props: Caption = "CAS OPSNAJ" | Value = 1 | Name = "chkOPSNAJ"
+
+=== frmExp_fnuass.chkCASMB  [bife]
+  props: Caption = "CAS BUCURESTI" | Value = 1 | Name = "chkCASMB"
+
+=== frmExp_fnuass.txtDir_Import  [text]
+  props: ControlSource = "" | Name = "txtDir_Import"
+
+=== frmExp_fnuass.Buton1  [buton]
+  props: Caption = "..." | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+LOCAL ctFolder, tmpMesaj
+tmpMesaj = ''
+ctFolder = ThisForm.txtDir_Import.Value 
+IF LEN(ALLTRIM(ctfolder)) = 0
+	ctFolder = 'A:\'
+ENDIF 
+ctFolder = ALLTRIM(GETDIR(ctFolder))
+IF LEN(ALLTRIM(ctFolder)) = 0
+	RETURN 0
+ENDIF
+IF DIRECTORY(ctFolder) = .F.
+	MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+ctFolder = ADDBS(ctFolder)
+ThisForm.txtDir_Import.Value = ctFolder
+ThisForm.Refresh
+ENDPROC
+
+=== frmExp_fnuass.chkImport  [bife]
+  props: Caption = "Import date si din directorul" | Value = 0 | Name = "chkImport"
+
+=== frmExp_fnuass.chk3b  [bife]
+  props: Caption = "Anexa 3B (Concedii medicale)" | Value = 1 | Name = "chk3b"
+
+=== frmExp_fnuass.lbl3b  [eticheta]
+  props: Caption = "Luna" | Name = "lbl3b"

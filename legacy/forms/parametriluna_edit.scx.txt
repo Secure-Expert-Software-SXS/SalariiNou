@@ -1,0 +1,206 @@
+### forms/parametriluna_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== PARAMETRILUNA_EDIT  [forma]
+  props: Caption = "Editare parametru lunar" | Name = "PARAMETRILUNA_EDIT"
+PROCEDURE Init
+Parameters parParametru
+Local llSuccess, lcFormat, lValoare
+llSuccess = DoDefault()
+
+Thisform.ReturnValue = .F.
+ThisForm.cSetConfirm = SET("Confirm")
+If llSuccess And Vartype(parParametru) # "O"
+	llSuccess = .F.
+	lcMesajErr = "Parametru invalid !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei..."
+Endif
+If llSuccess
+	Thisform.oParametru = parParametru
+	Thisform.oParametru.Tip = Alltrim(Thisform.oParametru.Tip)
+	If Thisform.oParametru.nValoareM = 1
+		Thisform.oParametru.Valoare = Thisform.oParametru.ValoareM
+	Endif
+	lValoare = ""
+	Do Case
+		Case Inlist(Thisform.oParametru.Tip, "N", "I")
+			Thisform.txtValoare.Width = 132
+			lnLungimeIntreg = Thisform.oParametru.Lungime - Iif(Thisform.oParametru.NrZecimale > 0, Thisform.oParametru.NrZecimale + 1, 0)
+			lnCarSeparator = lnLungimeIntreg - 3 * Int(lnLungimeIntreg / 3)
+			lcFormat = ""
+			For lnI = 1 To lnLungimeIntreg
+				If ((lnI - 3 * Int(lnI / 3))) = 3 - lnCarSeparator
+					lcFormat = lcFormat + " "
+				Endif
+				lcFormat = lcFormat + "9"
+			Endfor
+			lcFormat = lcFormat + Iif(Thisform.oParametru.NrZecimale > 0, "." + Replicate("9", Thisform.oParametru.NrZecimale), "")
+			Thisform.txtValoare.Format = lcFormat
+			Thisform.txtValoare.InputMask = lcFormat
+			lValoare = Round(Val(Thisform.oParametru.Valoare), Thisform.oParametru.NrZecimale)
+		Case Thisform.oParametru.Tip == "D"
+			Thisform.txtValoare.Width = 75
+			Thisform.txtValoare.Value = {}
+			Thisform.txtValoare.SelectOnEntry = .F.
+			lValoare = Ctod(Thisform.oParametru.Valoare)
+		Otherwise
+			lValoare = Alltrim(Transform(Thisform.oParametru.Valoare))
+			ThisForm.txtValoare.MaxLength = ThisForm.oParametru.Lungime
+	Endcase
+	ThisForm.txtDenumire.Value = ThisForm.oParametru.Denumire
+	ThisForm.txtValoare.Value = lValoare
+	ThisForm.Refresh()
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE validaredate
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, Thisform.ErrMesaj
+
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE salvaredate
+Local llSuccess, lcMesajErr, lValoare, lcComanda, lcField, lnPozitii
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If llSuccess
+	lValoare = Thisform.txtValoare.Value
+	Thisform.oParametru.Tip = Alltrim(Thisform.oParametru.Tip)
+	Do Case
+		Case Thisform.oParametru.nTabelaId = 1
+			Do Case
+				Case Inlist(Thisform.oParametru.Tip, "N", "I")
+					lValoare = Alltrim(Strtran(Str(lValoare, Thisform.oParametru.Lungime, Thisform.oParametru.NrZecimale), ",", "."))
+				Case Thisform.oParametru.Tip == "D"
+					lValoare = "cTod('" + Dtoc(lValoare) + "')"
+				Otherwise
+					lValoare = "'" + Alltrim(Transform(lValoare)) + "'"
+			Endcase
+			lcComanda = "Update Parlun Set " + Alltrim(Thisform.oParametru.cField) + " = " + lValoare
+			Try
+				&lcComanda
+			Catch
+				llSuccess = .F.
+				lcMesajErr = GetEroare("Mesaj")
+			Endtry
+			If Alltrim(Thisform.oParametru.cField) = "SalMed"
+				lcComanda = "Update Parlun Set SalBr_Bass = " + lValoare
+				Try
+					&lcComanda
+				Catch
+					llSuccess = .F.
+					lcMesajErr = GetEroare("Mesaj")
+				Endtry
+			Endif
+		Case Thisform.oParametru.nTabelaId = 2
+			Do Case
+				Case Inlist(Thisform.oParametru.Tip, "N", "I")
+					lValoare = Alltrim(Str(lValoare, Thisform.oParametru.Lungime, Thisform.oParametru.NrZecimale))
+				Case Thisform.oParametru.Tip == "D"
+					lValoare = Dtoc(lValoare)
+				Otherwise
+					lValoare = Alltrim(Transform(lValoare))
+			Endcase
+			lcField = Iif(Thisform.oParametru.nValoareM = 1, "ValoareM", "Valoare")
+			Select ParametriLunari
+			Count For Alltrim(UniqueId) == Alltrim(Thisform.oParametru.cField) To lnPozitii
+			If lnPozitii = 0
+				Insert Into ParametriLunari (UniqueId, Denumire, Tip, Lungime, NrZecimale, nValoareM) Values ;
+					(Thisform.oParametru.cField, Thisform.oParametru.Denumire, Thisform.oParametru.Tip, ;
+					ThisForm.oParametru.Lungime, Thisform.oParametru.NrZecimale, Thisform.oParametru.nValoareM)
+				Go Top
+			Endif
+			Update ParametriLunari Set &lcField = lValoare Where Alltrim(UniqueId) == Alltrim(Thisform.oParametru.cField)
+	Endcase
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Thisform.ErrMesaj = "Au aparut erori la salvarea datelor !!!" + Chr(13) + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PARAMETRILUNA_EDIT.cmdRenuntare  [buton]
+  props: Caption = "\<Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== PARAMETRILUNA_EDIT.cmdSave  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSave"
+PROCEDURE Click
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Thisform.ErrMesaj = ""
+If llSuccess
+	llSuccess = llSuccess And Thisform.ValidareDate()
+	llSuccess = llSuccess And Thisform.SalvareDate()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	Thisform.ReturnValue = .T.
+	Thisform.Release()
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PARAMETRILUNA_EDIT.Eticheta1  [eticheta]
+  props: Caption = "Valoare" | Name = "Eticheta1"
+
+=== PARAMETRILUNA_EDIT.txtDenumire  [text]
+  props: Name = "txtDenumire"
+
+=== PARAMETRILUNA_EDIT.txtValoare  [text]
+  props: Name = "txtValoare"
+PROCEDURE LostFocus
+Local llSuccess, lcSetConfirm
+llSuccess = DoDefault()
+
+lcSetConfirm = ThisForm.cSetConfirm
+Set Confirm &lcSetConfirm
+
+Return llSuccess
+ENDPROC
+PROCEDURE GotFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.cSetConfirm = Set("Confirm")
+Set Confirm On
+
+Return llSuccess
+ENDPROC

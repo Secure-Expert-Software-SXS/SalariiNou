@@ -1,0 +1,172 @@
+### forms/fluturasiavans.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmFluturasiavans  [forma]
+  props: Caption = "Fluturasi Avans" | Name = "frmFluturasiavans"
+PROCEDURE avans
+DODEFAULT()
+*!*	SELECT * From FisPers WHERE Activ = .t. INTO CURSOR Tmp ORDER BY Nume, Prenume
+*!*	SELECT Tmp
+*!*	REPO FORM avansuri_complet NOCO TO PRINTER PROMPT PREVIEW
+*!*	SELECT Tmp
+*!*	USE 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cFisPers
+USE 
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC OldListIndex, MarcaAngajat
+WAIT WINDOW 'Va rog asteptati...' + CHR(13) + 'Pregatesc datele.' NOWAIT 
+OldListIndex = 1
+MarcaAngajat = 0
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED
+ENDIF
+SELECT Marca, (ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume)) as 'Nume', ;
+	DenLocM, FuncAng, Avans ;
+	FROM FisPers ;
+	WHERE Activ = .t. ;
+	INTO CURSOR cFisPers ;
+	ORDER BY Nume
+SELECT cFisPers
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+SELECT cFisPers
+GO TOP 
+ThisForm.Optiongroup2.Click 
+WAIT CLEAR 
+ENDPROC
+
+=== FLUTURASIAVANS.Container3  [container]
+  props: Name = "Container3"
+
+=== FLUTURASIAVANS.Container4  [container]
+  props: Name = "Container4"
+
+=== FLUTURASIAVANS.Eticheta3  [Eticheta]
+  props: Caption = "Ordonare" | Name = "Eticheta3"
+
+=== FLUTURASIAVANS.Container1  [container]
+  props: Name = "Container1"
+
+=== FLUTURASIAVANS.Container2  [container]
+  props: Name = "Container2"
+
+=== FLUTURASIAVANS.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== FLUTURASIAVANS.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== FLUTURASIAVANS.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== FLUTURASIAVANS.lblTitlu  [Eticheta]
+  props: Caption = "Fluturasi Avans" | Name = "lblTitlu"
+
+=== FLUTURASIAVANS.btnIesire  [Buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== FLUTURASIAVANS.btnListare  [Buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL tmpFiltru, tmpOrdine
+tmpFiltru = ''
+tmpOrdine = ''
+IF ThisForm.ChECK1.Value = 1
+	tmpOrdine = tmpOrdine + 'DenLocM, '
+ENDIF 
+DO CASE 
+	CASE ThisForm.Optiongroup1.Value = 1		&&	Ordonare Nume
+		tmpOrdine = tmpOrdine + 'Nume'
+	CASE ThisForm.Optiongroup1.Value = 2		&&	Ordonare Marca
+		tmpOrdine = tmpOrdine + 'Marca'
+ENDCASE 
+DO CASE 
+	CASE ThisForm.Optiongroup2.Value = 1		&&	Toti angajatii
+		***		Nu fac nimic
+	CASE ThisForm.Optiongroup2.Value = 2		&&	Doar cei cu Valoare
+		tmpFiltru = tmpFiltru + 'WHERE (Avans # 0)'
+	CASE ThisForm.Optiongroup2.Value = 3		&&	Doar un Angajat
+		tmpFiltru = tmpFiltru + 'WHERE (Marca = ' + ALLTRIM(STR(MarcaAngajat)) + ')'
+ENDCASE 
+*tmpFiltru = tmpFiltru + ' AND (Activ = .t.)'
+SELECT cFisPers
+SELECT * From cFisPers &tmpFiltru ;
+	INTO CURSOR Tmp ORDER BY &tmpOrdine
+SELECT Tmp
+IF RECCOUNT() = 0
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(txtMesaj, 48, 'Terminat ...')
+ELSE
+	LABEL FORM Avansuri TO PRINTER PROMPT PREVIEW 
+	*BROWSE 
+ENDIF 
+SELECT Tmp
+USE 
+SELECT cFisPers
+ThisForm.btnIesire.SetFocus 
+ENDPROC
+
+=== FLUTURASIAVANS.Optiongroup2  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+SELECT cFisPers 
+IF This.Value = 3		&&	Stat Avansuri
+	ThisForm.cboAngajat.Enabled = .t.
+	ThisForm.cboAngajat.ListIndex = OldListIndex
+ELSE
+	ThisForm.cboAngajat.Enabled = .f.
+	ThisForm.cboAngajat.ListIndex = 0
+ENDIF 
+MarcaAngajat = cFisPers.Marca
+ThisForm.Refresh 
+ENDPROC
+
+=== FLUTURASIAVANS.Eticheta1  [Eticheta]
+  props: Caption = "Angajat:" | Name = "Eticheta1"
+
+=== FLUTURASIAVANS.cboAngajat  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cFisPers.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = cFisPers.Marca
+ENDPROC
+
+=== FLUTURASIAVANS.Eticheta2  [Eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== FLUTURASIAVANS.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+
+=== FLUTURASIAVANS.Check1  [Bife]
+  props: Caption = "Ordonare si dupa SECTIE" | Name = "Check1"

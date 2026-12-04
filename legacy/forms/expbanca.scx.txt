@@ -1,0 +1,645 @@
+### forms/expbanca.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== frmExpbanca  [forma]
+  props: Caption = "Export Salarii Banca" | Name = "frmExpbanca"
+PROCEDURE formataregrid
+DODEFAULT()
+SELECT FisBanca
+ThisForm.Grid1.RecordSource = "FisBanca"
+ThisForm.Grid1.Column1.ControlSource = "Nume"
+ThisForm.Grid1.Column2.ControlSource = "Prenume"
+ThisForm.Grid1.Column3.ControlSource = "CNP"
+ThisForm.Grid1.Column5.ControlSource = "Suma"
+ENDPROC
+PROCEDURE getcoloanasuma
+DODEFAULT()
+LOCAL lcColoana
+lcColoana = "SumaCard"
+DO CASE 
+	CASE ThisForm.optSuma.Value = 1
+		lcColoana = "SumaCard"
+	CASE ThisForm.optSuma.Value = 2
+		lcColoana = "Prime"
+	CASE ThisForm.optSuma.Value = 3
+		lcColoana = "Prima2"
+	CASE ThisForm.optSuma.Value = 4
+		lcColoana = "IIF(Recalcul, SumaCard, 0)"
+	CASE ThisForm.optSuma.Value = 5
+		lcColoana = "AvansPS"
+	OTHERWISE 
+		lcColoana = "SumaCard"
+ENDCASE 
+RETURN lcColoana
+ENDPROC
+PROCEDURE exp_bcr
+DODEFAULT()
+LOCAL lcFisBaza, lcFisFinal, llOk
+
+SELECT cBanci 
+lcFisFinal = ADDBS(ALLTRIM(cBanci.Cale_Exp)) + ALLTRIM(cBanci.Fis_Banca_Exp)
+lcFisBaza = ALLTRIM(cBanci.Fis_Banca_DBF)
+llOk = .t.
+IF llOk = .t.
+	IF FILE(lcFisFinal)
+		lcMesaj = "Fisierul " + lcFisFinal + " exista deja." + CHR(13) + "Il sterg?"
+		lnRaspuns = MESSAGEBOX(lcMesaj, 4+32, "")
+		IF lnRaspuns = 6
+			TRY 
+				DELETE FILE (lcFisFinal)
+			CATCH 
+				llOk = .f.
+				lcMesaj = "Fisierul " + lcFisFinal + " nu a putut fi sters!!!" + CHR(13) + ;
+					"Exportul nu s-a efectuat."
+				MESSAGEBOX(lcMesaj, 16, "")
+			ENDTRY 
+		ELSE 
+			llOk = .f.
+		ENDIF 
+	ENDIF 
+ENDIF 
+IF llOk = .t.
+	TRY 
+		COPY FILE (lcFisBaza) TO (lcFisFinal)
+	CATCH 
+		llOk = .f.
+		lcMesaj = "Nu s-a putut crea fisierul " + lcFisFinal + CHR(13) + "Exportul nu s-a efectuat."
+		MESSAGEBOX(lcMesaj, 16, "")
+	ENDTRY 
+ENDIF 
+IF llOk = .t.
+	TRY 
+		USE (lcFisFinal) IN 0 EXCLUSIVE ALIAS Fis_Export
+	CATCH 
+		llOk = .f.
+		lcMesaj = "Nu s-a putut deschide fisierul " + lcFisFinal + CHR(13) + "Exportul nu s-a efectuat."
+		MESSAGEBOX(lcMesaj, 16, "")
+	ENDTRY 
+ENDIF 
+IF llOk = .t.
+	llOk = .f.
+	SELECT Fis_Export
+	IF RECCOUNT() > 0
+		IF VARTYPE(Fis_Export.Contap) = "C"
+			IF ALLTRIM(Fis_Export.Contap) == "00000000000"
+				llOk = .t.
+			ENDIF 
+		ENDIF 
+	ENDIF 
+	IF llOk = .f.
+		lcMesaj = "Structura in fisierul " + lcFisFinal + " nu corespunde celei specificate." + CHR(13) + ;
+			"Exportul nu s-a efectuat."
+		MESSAGEBOX(lcMesaj, 16, "")
+	ENDIF 
+ENDIF 
+IF llOk = .t.
+	SELECT Fis_Export
+	DELETE FOR RECNO() > 1
+	PACK 
+	GO TOP 
+	SCATTER MEMVAR 
+	SELECT FisBanca
+	CALCULATE SUM(Suma) TO m.Suma
+	m.DatVal = ALLTRIM(m.DatVal)
+	m.DatVal = LEFT(m.DatVal, 4) + PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0") + RIGHT(m.DatVal, 2)
+	SELECT Fis_Export
+	GATHER MEMVAR 
+	SELECT FisBanca
+	GO TOP 
+	SCAN 
+		m.Contap = ALLTRIM(FisBanca.NrCard)
+		m.Suma = FisBanca.Suma
+		SELECT Fis_Export
+		APPEND BLANK 
+		GATHER MEMVAR 
+		SELECT FisBanca
+	ENDSCAN 
+	lcMesaj = "Exportul s-a efectuat"
+	MESSAGEBOX(lcMesaj, 64, "")
+ENDIF 
+USE IN SELECT('Fis_Export')
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_soc')
+	USE Date_Soc IN 0 SHARED
+ENDIF 
+SELECT Date_Soc
+IF NOT USED('FisPers')
+	USE FisPers AGAIN IN 0 SHARED
+ENDIF 
+SELECT DISTINCT fp.Banca, b.iId, b.Nume_Exp, b.Cale_Exp, ;
+		ALLTRIM(b.Cale_Exp) + ALLTRIM(b.Nume_Exp) as "Fis_Banca", Fis_Banca_Exp, ;
+		IIF(EMPTY(ALLTRIM(b.Fis_Banca)), SPACE(200), ALLTRIM(b.Cale_Exp) + ALLTRIM(b.Fis_Banca)) as "Fis_Banca_DBF" ;
+	FROM FisPErs fp LEFT JOIN Banci b ON ALLTRIM(fp.Banca) == ALLTRIM(b.Nume) ;
+	WHERE NOT EMPTY(ALLTRIM(fp.Banca)) ;
+	ORDER BY fp.Banca ;
+	INTO CURSOR cBanci READWRITE 
+AAAA = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0")
+LL = PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0")
+AA = RIGHT(AAAA, 2)
+SELECT cBanci 
+REPLACE ALL Nume_Exp WITH TEXTMERGE(Nume_Exp)
+REPLACE ALL Fis_Banca WITH TEXTMERGE(Fis_Banca)
+REPLACE ALL Fis_Banca_Exp WITH TEXTMERGE(Fis_Banca_Exp)
+GO TOP 
+SELECT *, 0 as "Suma" FROM FisPers WHERE Marca = 0 INTO CURSOR FisBanca
+*!*	CREATE CURSOR FisBanca (Nume C(100), Prenume C(100), CNP N(13), SumaCard N(12,2))
+*!*	SELECT FisBanca
+
+SELECT DISTINCT " " as cod, PADR(sursa_fin,30," ") as sursa_fin FROM fispers WHERE !EMPTY(sursa_fin) INTO CURSOR _surse READWRITE 
+SELECT _surse
+INDEX on sursa_fin TAG sursa_fin
+
+APPEND BLANK 
+replace cod WITH "*"
+replace sursa_fin WITH " TOATE SURSELE"
+
+
+
+
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.cboBanca.ListIndex = 1
+ThisForm.cboBanca.InteractiveChange 
+ThisForm.txtTotal.Value = 0
+
+Use struct In 0 alias hhh Again 
+Select DISTINCT Left(text,1) as lit from hhh into cursor aaa where parent<>"0_        "
+
+Select aaa
+Local bbb
+bbb= ""
+Scan 
+	bbb = bbb + Upper(aaa.lit)
+EndScan 
+thisform.text1.Value = bbb
+Use in aaa
+Use in hhh
+
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT('cBanci')
+USE IN SELECT('FisBanca')
+USE IN SELECT('_Surse')
+ENDPROC
+
+=== frmExpbanca.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmExpbanca.cmdExportBanca  [buton]
+  props: Caption = "Export fisier banca" | Name = "cmdExportBanca"
+PROCEDURE Click
+DODEFAULT()
+SELECT FisBanca
+IF RECCOUNT() < 1
+	lcMesaj = "Nu aveti ce exporta."
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+
+DO CASE 
+*!*		CASE ThisForm.Banca = "BRD"
+*!*			ThisForm.Exp_BRD()
+*!*		CASE ThisForm.Banca = "ING"
+*!*			ThisForm.Exp_ING()
+	CASE ThisForm.Banca = "BCR"
+		ThisForm.Exp_BCR()
+	OTHERWISE 
+		lcMesaj = "Neimplementat."
+		MESSAGEBOX(lcMesaj, 16, "")
+ENDCASE 
+ENDPROC
+
+=== frmExpbanca.cmdRenuntare  [buton]
+  props: Caption = "Iesire" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+thisform.release()
+
+ENDPROC
+
+=== frmExpbanca.Eticheta3  [eticheta]
+  props: Caption = "Fisier Banca XLS" | Name = "Eticheta3"
+
+=== frmExpbanca.txtFisBRD  [text]
+  props: Name = "txtFisBRD"
+
+=== frmExpbanca.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmExpbanca.lblTitlu  [eticheta]
+  props: Caption = "Export Salarii Banca" | Name = "lblTitlu"
+
+=== frmExpbanca.Eticheta2  [eticheta]
+  props: Caption = "Banca" | Name = "Eticheta2"
+
+=== frmExpbanca.cboBanca  [combo]
+  props: RowSourceType = 2 | RowSource = "cBanci.Banca" | ControlSource = "" | Name = "cboBanca"
+PROCEDURE InteractiveChange
+DODEFAULT()
+ThisForm.lblTitlu.Caption = 'Export Salarii Banca ' + ALLTRIM(This.Value)
+ThisForm.txtFisBRD.Value = ALLTRIM(cBanci.Fis_Banca)
+ThisForm.txtFisExport.Value = IIF(EMPTY(ALLTRIM(cBanci.Fis_Banca_Exp)), "", ADDBS(ALLTRIM(cBanci.Cale_Exp)) + ALLTRIM(cBanci.Fis_Banca_Exp))
+ThisForm.Banca = UPPER(ALLTRIM(This.DisplayValue))
+ThisForm.lblTitlu.Refresh 
+ENDPROC
+
+=== frmExpbanca.cmdCalcul  [buton]
+  props: Caption = "Calcul" | Name = "cmdCalcul"
+PROCEDURE Click
+DODEFAULT()
+LOCAL tmpValoare, lcFiltru, lcColoana, lcEngine, lnIdRetPS
+tmpValoare = 0
+lcColoana = ThisForm.GetColoanaSuma()
+lcFiltru = "WHERE ((Activ = .t.) AND (NOT EMPTY(ALLTRIM(NrCard)))"
+lcFiltru = lcFiltru + " AND (ALLTRIM(Banca) == '" + ALLTRIM(ThisForm.cboBanca.DisplayValue) + "')"
+lcFiltru = lcFiltru + " AND (" + lcColoana + " # 0)"
+lcFiltru = lcFiltru + " AND (LEFT(DenLocM,1)$'" + ALLTRIM(ThisForm.Text1.Value) + "')"
+IF NOT ALLTRIM(_Surse.Cod) == "*"
+	lcFiltru = lcFiltru + " AND (ALLTRIM(Sursa_Fin) == '" + ALLTRIM(_Surse.Sursa_Fin) + "')"
+ENDIF 
+lcEngine = SET("EngineBehavior")
+SET ENGINEBEHAVIOR 70
+lcFiltru = lcFiltru + ")"
+ThisForm.Grid1.RecordSource = ""
+USE IN SELECT('FisBanca')
+lnIdRetPS = 0
+lnIdRetPS = Get_Setare_Id(74)
+lcLunaC = LEFT(DTOS(dDataInceput), 6)
+SELECT * FROM RetAng WHERE ((Id = lnIdRetPS) AND (BETWEEN(lcLunaC, LEFT(DTOS(De_La), 6), LEFT(DTOS(Pana_La), 6)))) INTO CURSOR crsPrimeS
+SELECT FisPers
+SELECT fp.*, 0000000000.000 As "AvansPS" FROM FisPers fp INTO CURSOR crsFisPers READWRITE 
+SELECT crsFisPers 
+GO TOP 
+SCAN 
+	SCATTER FIELDS Marca MEMVAR 
+	SELECT crsPrimeS
+	SUM Valoare TO lnValoare FOR Marca = m.Marca
+	SELECT crsFisPers 
+	REPLACE AvansPS WITH lnValoare 
+ENDSCAN 
+SELECT *, SUM(&lcColoana) as "Suma" FROM crsFisPers ;
+	&lcFiltru ;
+	GROUP BY CNP ;
+	ORDER BY Nume, Prenume ;
+	INTO CURSOR FisBanca
+SET ENGINEBEHAVIOR &lcEngine
+USE IN SELECT("crsPrimeS")
+USE IN SELECT("crsFisPers")
+SELECT FisBanca
+SUM Suma TO ThisForm.txtTotal.Value 
+GO TOP 
+ThisForm.FormatareGrid()
+ThisForm.Refresh 
+
+ENDPROC
+
+=== frmExpbanca.txtTotal  [text]
+  props: ControlSource = "" | InputMask = "999,999,999,999,999.99" | Name = "txtTotal"
+
+=== frmExpbanca.cmdExportEXCEL  [buton]
+  props: Caption = "Export EXCEL" | Name = "cmdExportEXCEL"
+PROCEDURE Click
+Local lcIbanBCR
+DoDefault()
+Select FisBanca
+If Reccount() < 1
+	lcMesaj = "Nu aveti ce exporta."
+	Messagebox(lcMesaj, 48, "")
+	Return 0
+Endif
+_ciId_Banca = Alltrim(Str(cBanci.iId))
+Select vBanci_cfg
+Requery()
+If Reccount() < 1
+	lcMesaj = "Nu aveti configurat formatul de raportare."
+	Messagebox(lcMesaj, 48, "")
+	Return 0
+Endif
+Local i, NrSheets, llEroare
+Local oExcel As "excel.application"
+llEroare = .F.
+Try
+	oExcel = Createobject("excel.application")
+Catch
+	llEroare = .T.
+Endtry
+If llEroare = .T.
+	lcMesaj = "Nu aveti excelul instalat"
+	Messagebox(lcMesaj, 48, "")
+	Return 0
+Endif
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = Left('Salarii_' + Proper(Alltrim(Thisform.cboBanca.DisplayValue)), 30)
+oExcel.Cells(1,1).Value = Upper(Alltrim(Thisform.cboBanca.DisplayValue))
+oExcel.Cells(3,1).Value = "SUME PENTRU LUNA " + Padl(Alltrim(Str(Month(dDataInceput))), 2, "0") + "." + ;
+	PADL(Alltrim(Str(Year(dDataInceput))), 4, "0")
+oExcel.Cells(1,1).Font.Bold = .T.
+oExcel.Cells(3,1).Font.Bold = .T.
+i = 5
+If Thisform.Banca = "BCR"
+	lcIbanBCR = Get_Setare_Id(98)
+	If Vartype(lcIbanBCR) # "C"
+		lcIbanBCR = ""
+	Endif
+	lcIbanBCR = Alltrim(lcIbanBCR)
+	If Not Empty(lcIbanBCR)
+		oExcel.Cells(i - 1, 1).Value = lcIbanBCR
+		i = i + 1
+	Endif
+Endif
+Select vBanci_cfg
+Go Top
+li = 0
+Scan
+	li = li + 1
+	oExcel.Cells(i,li).Value = Alltrim(vBanci_cfg.Nume)
+	oExcel.Cells(i, li).Font.Bold = .T.
+Endscan
+Select FisBanca
+lnMax = Reccount()
+lnCrt = 0
+Go Top
+Scan
+	i = i + 1
+	lnCrt = lnCrt + 1
+	Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+	Select vBanci_cfg
+	Go Top
+	li = 0
+	Scan
+		li = li + 1
+		Select FisBanca
+		lcValoare = Evaluate(Alltrim(vBanci_cfg.Valoare))
+		If Vartype(lcValoare) = "C"
+			lcValoare = Alltrim(lcValoare)
+		Endif
+		oExcel.Cells(i,li).Value = lcValoare
+		If Vartype(lcValoare) = "N"
+			oExcel.Cells(i, li).NumberFormat = "###,###,###"
+			oExcel.Cells(i, li).HorizontalAlignment = -4152
+			If i = 6
+				oExcel.Cells(5, li).NumberFormat = "###,###,###"
+				oExcel.Cells(5, li).HorizontalAlignment = -4152
+			Endif
+		Endif
+		If Occurs("CNP", Upper(Alltrim(vBanci_cfg.Valoare))) > 0
+			oExcel.Cells(i, li).NumberFormat = "#############"
+		Endif
+		Select vBanci_cfg
+	Endscan
+	Select FisBanca
+Endscan
+Select FisBanca
+li = 0
+Go Top
+Scan
+	li = li + 1
+	oExcel.ActiveSheet.Range("A1:E" + Alltrim(Str(i+1))).Columns.AutoFit()
+	oExcel.Columns(li).AutoFit()
+Endscan
+If Thisform.Banca = "BCR"
+	oExcel.Columns(1).ColumnWidth = 7
+Endif
+lcFooter = ""
+For j = 1 To 4
+	lcFunctie = [ALLTRIM(Date_Soc.Func_Semnat] + Alltrim(Str(j)) + [)]
+	lcFunctie = &lcFunctie
+	lcFunctie = Iif(Vartype(lcFunctie) = "C", Alltrim(lcFunctie), "")
+	lcFunctie = lcFunctie + Iif(Empty(lcFunctie), "", ",")
+	lcNume = [ALLTRIM(Date_Soc.Nume_Semnat] + Alltrim(Str(j)) + [)]
+	lcNume = &lcNume
+	lcNume = Iif(Vartype(lcNume) = "C", Alltrim(lcNume), "")
+	If j = 4 And Empty(lcNume)
+		lcNume = oApp.oUser.Nume
+	Endif
+	lcFooter = lcFooter + Alltrim(lcFunctie + " " + lcNume) + Iif(j < 4, Chr(13), "")
+Endfor
+oExcel.ActiveSheet.PageSetup.BottomMargin = 82
+oExcel.ActiveSheet.PageSetup.LeftFooter = lcFooter
+oExcel.ActiveSheet.PageSetup.RightFooter = 'Pagina &P din &N'	&& din "&[Pages]"'
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+lcNume = Alltrim(Thisform.txtFisBRD.Value)
+If File(lcNume)
+	Try
+		Delete File &lcNume RECYCLE
+	Catch
+		li = 0
+	Endtry
+Endif
+Try
+	oExcel.ActiveWorkbook.SaveAs(lcNume)
+Catch
+	li = 0
+Endtry
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+Thisform.cmdRenuntare.SetFocus
+
+ENDPROC
+
+=== frmExpbanca.Grid1  [tabel]
+  props: ColumnCount = 4 | RecordSource = "FisBanca" | Name = "Grid1"
+
+=== frmExpbanca.Grid1.Column1.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== frmExpbanca.Grid1.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmExpbanca.Grid1.Column2.Header1  [header]
+  props: Caption = "Prenume" | Name = "Header1"
+
+=== frmExpbanca.Grid1.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmExpbanca.Grid1.Column3.Header1  [header]
+  props: Caption = "CNP" | Name = "Header1"
+
+=== frmExpbanca.Grid1.Column3.Text1  [text]
+  props: ControlSource = "CNP" | Name = "Text1"
+
+=== frmExpbanca.Grid1.Column5.Header1  [header]
+  props: Caption = "Suma Card" | Name = "Header1"
+
+=== frmExpbanca.Grid1.Column5.Text1  [text]
+  props: ControlSource = "Suma" | InputMask = "999,999,999,999.99" | Name = "Text1"
+
+=== frmExpbanca.Combo2  [combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "_surse.sursa_fin" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== frmExpbanca.Eticheta1  [eticheta]
+  props: Caption = "Sursa finantare" | Name = "Eticheta1"
+
+=== frmExpbanca.optSuma  [butoaneradio]
+  props: Value = 1 | Name = "optSuma"
+
+=== frmExpbanca.Eticheta4  [eticheta]
+  props: Caption = "Filtru sectii" | Name = "Eticheta4"
+
+=== frmExpbanca.Text1  [text]
+  props: Value = "" | ControlSource = "" | Name = "Text1"
+
+=== frmExpbanca.Eticheta5  [eticheta]
+  props: Caption = "Fisier Banca DBF" | Name = "Eticheta5"
+
+=== frmExpbanca.txtFisExport  [text]
+  props: Name = "txtFisExport"
+
+=== frmExpbanca.cmdExportExcelBCR  [buton]
+  props: Caption = "Export EXCEL BCR" | Name = "cmdExportExcelBCR"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnI, lnNrSheets, lnColStart, loAngajat, lnNrCrt, lnNrMax, lcWaitWindow, lnNrLinii, lnSumaTotala
+Local lcContPlatitor, lcValuta, lcDataExecutie, lcDetalii, lcComision, lcCodBn, lcAnaf, lcCodVama, lcUrgent
+Local loExcel As "excel.application"
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Store "" To lcContPlatitor, lcValuta, lcDataExecutie, lcDetalii, lcComision, lcCodBn, lcAnaf, lcCodVama, lcUrgent, lcWaitWindow
+Store 0 To lnNrLinii, lnSumaTotala
+lcWaitWindow = "Export salarii banca (fisier format BCR) - " + Alltrim(Transform(Nvl(Thisform.cboBanca.DisplayValue, ""))) + Chr(13)
+Wait Window Nowait lcWaitWindow + "Operatii pregatitoare..."
+If llSuccess And Not Used("FisBanca")
+	llSuccess = .F.
+	lcMesajErr = "Fisierul cu datele de exportat nu este inca generat."
+Endif
+If llSuccess And Reccount("FisBanca") < 1
+	llSuccess = .F.
+	lcMesajErr = "Nu aveti date pentru export (dati mai intai click pe butonul <Calcul>  pentru a genera lista cu sumele angajatilor)."
+Endif
+llSuccess = llSuccess And Thisform.ExportExcelFormatBCR()
+If llSuccess
+	Try
+		loExcel = Createobject("excel.application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti excelul instalat"
+	Endtry
+Endif
+If llSuccess
+	lcContPlatitor = Get_Setare_Id(106)
+	lcValuta = Get_Setare_Id(107)
+	lcDataExecutie = Get_Setare_Id(108)
+	lcDetalii = Get_Setare_Id(109)
+	lcComision = Get_Setare_Id(110)
+	lcCodBn = Get_Setare_Id(111)
+	lcAnaf = Get_Setare_Id(112)
+	lcCodVama = Get_Setare_Id(113)
+	lcUrgent = Get_Setare_Id(114)
+	parAnul = Alltrim(Str(Year(dDataInceput)))
+	parnLuna = Padl(Alltrim(Str(Month(dDataInceput))), 2, "0")
+	parLunaCuv = Alltrim(LunaCuv(dDataInceput))
+	lcContPlatitor = Alltrim(Textmerge(Iif(Vartype(lcContPlatitor) = "C", lcContPlatitor, "")))
+	lcValuta = Alltrim(Textmerge(Iif(Vartype(lcValuta) = "C", lcValuta, "")))
+	lcDataExecutie = Alltrim(Textmerge(Iif(Vartype(lcDataExecutie) = "C", lcDataExecutie, "")))
+	lcDetalii = Alltrim(Textmerge(Iif(Vartype(lcDetalii) = "C", lcDetalii, "")))
+	lcComision = Alltrim(Textmerge(Iif(Vartype(lcComision) = "C", lcComision, "")))
+	lcCodBn = Alltrim(Textmerge(Iif(Vartype(lcCodBn) = "C", lcCodBn, "")))
+	lcAnaf = Alltrim(Textmerge(Iif(Vartype(lcAnaf) = "C", lcAnaf, "")))
+	lcCodVama = Alltrim(Textmerge(Iif(Vartype(lcCodVama) = "C", lcCodVama, "")))
+	lcUrgent = Alltrim(Textmerge(Iif(Vartype(lcUrgent) = "C", lcUrgent, "")))
+Endif
+If llSuccess
+	lnNrSheets = loExcel.SheetsInNewWorkBook
+	loExcel.SheetsInNewWorkBook = 1
+	loExcel.Workbooks.Add
+	loExcel.SheetsInNewWorkBook = lnNrSheets
+	loExcel.ActiveWorkbook.ActiveSheet.Name = "Salarii angajati"
+	lnColStart = 1
+	loExcel.Cells(lnColStart, 1).Value = "ContPlatitor"
+	loExcel.Cells(lnColStart, 2).Value = "ContBeneficiar"
+	loExcel.Cells(lnColStart, 3).Value = "Numebeneficiar"
+	loExcel.Cells(lnColStart, 4).Value = "Suma"
+	loExcel.Cells(lnColStart, 5).Value = "Valuta"
+	loExcel.Cells(lnColStart, 6).Value = "Data_executie"
+	loExcel.Cells(lnColStart, 7).Value = "Nr_ordin"
+	loExcel.Cells(lnColStart, 8).Value = "Detalii"
+	loExcel.Cells(lnColStart, 9).Value = "Comision"
+	loExcel.Cells(lnColStart, 10).Value = "Codbn"
+	loExcel.Cells(lnColStart, 11).Value = "ANAF"
+	loExcel.Cells(lnColStart, 12).Value = "CodVama"
+	loExcel.Cells(lnColStart, 13).Value = "Urgent"
+	Wait Window Nowait lcWaitWindow + "Export salarii angajati..."
+	lnI = lnColStart
+	lnNrCrt = 0
+	Select FisBanca
+	Count To lnNrMax
+	Go Top
+	Scan
+		Scatter Name loAngajat
+		lnI = lnI + 1
+		lnNrCrt = lnNrCrt + 1
+		lnNrLinii = lnNrLinii + 1
+		lnSumaTotala = lnSumaTotala + loAngajat.Suma
+		Wait Window Nowait lcWaitWindow + "Export salarii angajati - " + Alltrim(Str(lnNrCrt / lnNrMax * 100)) + "%"
+		loExcel.Cells(lnI, 1).Value = lcContPlatitor
+		loExcel.Cells(lnI, 2).Value = Alltrim(loAngajat.NrCard)
+		loExcel.Cells(lnI, 3).Value = Alltrim(loAngajat.Nume) + " " + Alltrim(loAngajat.Prenume)
+		loExcel.Cells(lnI, 4).Value = loAngajat.Suma
+		loExcel.Cells(lnI, 5).Value = lcValuta
+		loExcel.Cells(lnI, 6).Value = lcDataExecutie
+		loExcel.Cells(lnI, 7).Value = lnNrCrt
+		loExcel.Cells(lnI, 8).Value = lcDetalii
+		loExcel.Cells(lnI, 9).Value = lcComision
+		loExcel.Cells(lnI, 10).Value = lcCodBn
+		loExcel.Cells(lnI, 11).Value = lcAnaf
+		loExcel.Cells(lnI, 12).Value = lcCodVama
+		loExcel.Cells(lnI, 13).Value = lcUrgent
+	Endscan
+	lnI = lnI + 1
+	loExcel.Cells(lnI, 1).Value = "Nr.Linii="
+	loExcel.Cells(lnI, 2).Value = lnNrLinii
+	loExcel.Cells(lnI, 3).Value = "SumaTotala="
+	loExcel.Cells(lnI, 4).Value = lnSumaTotala
+	Wait Window Nowait lcWaitWindow + "Operatii finale..."
+	loExcel.ActiveSheet.Range("A1:M" + Alltrim(Str(lnI+1))).Columns.AutoFit()
+	loExcel.Columns(4).NumberFormat = "###,###,###"
+	loExcel.Cells(lnI, 4).NumberFormat = "###,###,###"
+	loExcel.Rows(1).Font.Bold = .T.
+	loExcel.Rows(lnI).Font.Bold = .T.
+	Wait Clear
+	loExcel.Visible=.T.
+	loExcel.Cells(1,1).Activate()
+	loExcel.WindowState = -4140
+	loExcel.WindowState = -4137
+Endif
+Wait Clear
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC

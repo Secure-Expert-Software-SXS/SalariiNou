@@ -1,0 +1,205 @@
+### forms/list_pers.SCX
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmList_pers  [forma]
+  props: Caption = "Listare personal" | Name = "frmList_pers"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+thisform.cale_export="c:\"
+
+SET ENGINEBEHAVIOR 70
+
+SELECT DISTINCT " " as cod,PADR(sursa_fin,30," ") as sursa_fin FROM fp WHERE !EMPTY(sursa_fin) INTO CURSOR _surse READWRITE 
+
+SELECT _surse
+INDEX on sursa_fin TAG sursa_fin
+
+APPEND BLANK 
+replace cod WITH "*"
+replace sursa_fin WITH " TOATE SURSELE"
+
+
+SELECT DISTINCT " " as cod,denlocm FROM fp WHERE !EMPTY(denlocm) INTO CURSOR _sectii READWRITE 
+
+SELECT _sectii
+INDEX on denlocm TAG denlocm
+
+APPEND BLANK 
+replace cod WITH "*"
+replace denlocm WITH " TOATE SECTIILE"
+
+SELECT DISTINCT " " as cod,funcang FROM fp WHERE !EMPTY(funcang) INTO CURSOR _functii READWRITE 
+
+SELECT _functii
+INDEX on funcang TAG funcang
+
+APPEND BLANK 
+replace cod WITH "*"
+replace funcang WITH " TOATE FUNCTIILE"
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+=try_close("_surse")
+=try_close("_sectii")
+=try_close("_functii")
+ENDPROC
+
+=== frmList_pers.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmList_pers.lblTitlu  [eticheta]
+  props: Caption = "Listare personal" | Name = "lblTitlu"
+
+=== frmList_pers.Buton1  [buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+
+
+SELECT SELECT(0)
+
+SELECT marca,nume,prenume,funcang,sursa_fin,denlocm,ALLTRIM(STR(cnp,13)) as cnp,;
+		"Str.:"+ALLTRIM(strada)+" Nr.:"+ALLTRIM(nr)+" Bl.:"+ALLTRIM(bloc)+" Sc:"+ALLTRIM(scara)+;
+		"Et.:"+ALLTRIM(etaj)+" Ap.:"+ALLTRIM(ap)+" Loc:"+ALLTRIM(loc)+" Jud::"+ALLTRIM(judet) as adresa;
+	FROM fp ;
+	WHERE ;
+		IIF(_surse.cod="*",1=1,ALLTRIM(fp.sursa_fin)=ALLTRIM(_surse.sursa_fin)) AND ;
+		IIF(_sectii.cod="*",1=1,ALLTRIM(fp.denlocm)=ALLTRIM(_sectii.denlocm)) AND ;
+		IIF(_functii.cod="*",1=1,ALLTRIM(fp.funcang)=ALLTRIM(_functii.funcang)) AND ;
+		IIF(get_setare_id(57)=1,"CONTRACT DE MUNCA   "$fp.tipcontractm,1=1) AND ;
+		activ ;
+	ORDER BY nume,prenume;
+	INTO CURSOR list_pers 
+
+
+
+IF get_setare_id(57)=2	
+	SELECT list_pers 
+	INDEX on funcang+nume+prenume TAG ordine 
+	SET ORDER to ordine 
+	REPORT FORM list_pers to PRINTER PROMPT PREVIEW 
+ENDIF 
+
+IF get_setare_id(57)=1	
+	SELECT list_pers 
+	INDEX on denlocm+funcang+nume+prenume TAG ordine
+	SET ORDER TO ordine
+	REPORT FORM list_pers_floreasca to PRINTER PROMPT PREVIEW 
+ENDIF 
+
+
+
+
+ENDPROC
+
+=== frmList_pers.Buton2  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+try_close("list_pers")
+ThisForm.release
+ENDPROC
+
+=== frmList_pers.Combo2  [combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "_surse.sursa_fin" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== frmList_pers.Eticheta3  [eticheta]
+  props: Caption = "Sursa finantare" | Name = "Eticheta3"
+
+=== frmList_pers.Combo1  [combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "_sectii.denlocm" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== frmList_pers.Eticheta1  [eticheta]
+  props: Caption = "Sectia" | Name = "Eticheta1"
+
+=== frmList_pers.Combo3  [combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "_functii.funcang" | Name = "Combo3"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== frmList_pers.Eticheta2  [eticheta]
+  props: Caption = "Functia" | Name = "Eticheta2"
+
+=== frmList_pers.Buton3  [buton]
+  props: Caption = "\<Export EXCEL" | Name = "Buton3"
+PROCEDURE Click
+DoDefault()
+
+If Used("list_pers")
+	Select list_pers
+	Select Distinct sursa_fin From list_pers  Into Cursor xsurse
+	Select xsurse
+	Scan
+		Select list_pers
+		Copy To (Thisform.cale_export+"export_listare_personal_"+Alltrim(xsurse.sursa_fin)+".xls") Type Xls For sursa_fin=xsurse.sursa_fin
+		Messagebox("Export efectuat cu success in "+Chr(13)+;
+			thisform.cale_export+"export_listare_personal_"+Alltrim(xsurse.sursa_fin)+".xls",0+64+256,"Export")
+	Endscan
+	try_close("xsurse")
+Endif
+ENDPROC
+
+=== frmList_pers.Eticheta4  [eticheta]
+  props: Caption = "Director Export Situatie" | Name = "Eticheta4"
+
+=== frmList_pers.txtDirExp  [text]
+  props: Value = c:\ | ControlSource = "thisform.cale_export" | Name = "txtDirExp"
+
+=== frmList_pers.btnDirExp  [buton]
+  props: Caption = "..." | Name = "btnDirExp"
+PROCEDURE Click
+DODEFAULT()
+LOCAL ctFolderSomaj
+thisform.cale_export= ALLTRIM(GETDIR('c:\'))
+IF LEN(ALLTRIM(thisform.cale_export)) = 0
+	RETURN 0
+ENDIF
+IF DIRECTORY(thisform.cale_export) = .F.
+	MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+thisform.cale_export = ADDBS(thisform.cale_export)
+thisform.txtDirExp.Refresh
+
+ENDPROC

@@ -1,0 +1,159 @@
+### forms/istoric.SCX
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmIstoric  [forma]
+  props: Caption = "Istoric" | Name = "frmIstoric"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+
+
+
+
+
+
+*!*	SELECT * FROM istoric WHERE marca=fp.marca AND !DELETED() INTO CURSOR _istoric READWRITE 
+
+*!*	SELECT fp
+*!*	SCATTER MEMO MEMVAR 
+*!*	SELECT _istoric 
+*!*	APPEND BLANK 
+*!*	GATHER MEMO MEMVAR 
+
+DO a1 WITH fp.marca
+
+
+SELECT a.denumire,b.de_la,b.pana_la,b.nrzileluc FROM concedii a ,concang b WHERE a.id=b.id AND marca=fp.marca AND !DELETED() INTO CURSOR _concedii
+
+SELECT * FROM concmang  WHERE  marca=fp.marca AND !DELETED() INTO CURSOR _conc_med
+
+
+try_close("xistoric")
+try_close("xconcedii")
+try_close("xconcang")
+
+ENDPROC
+PROCEDURE Refresh
+DODEFAULT()
+FOR i=1 TO thisform.grid1.ColumnCount
+	try	
+		LOCAL a
+		DO CASE 
+			CASE INLIST(TYPE(thisform.grid1.columns[i].controlsource),"D")
+				coloana="alltrim(dtoc("+thisform.grid1.columns[i].controlsource+"))"	
+			CASE INLIST(TYPE(thisform.grid1.columns[i].controlsource),"N","I")	
+				coloana="alltrim(STR("+thisform.grid1.columns[i].controlsource+"))"
+			OTHERWISE 
+				coloana="ALLTRIM("+thisform.grid1.columns[i].controlsource+")"
+		ENDCASE 
+		a="SELECT MAX(TXTWIDTH("+coloana+",'"+thisform.grid1.FontName+"',"+ALLTRIM(STR(thisform.grid1.FontSize))+")*FONTMETRIC(6)) as latime from _istoric into cursor aaa"
+		EXECSCRIPT(a)
+		thisform.grid1.columns[i].format="Z"
+		IF aaa.latime<>0
+			*thisform.grid1.columns[i].width=aaa.latime+10
+		ELSE 
+			thisform.grid1.columns[i].visible=.f.
+		ENDIF 
+		USE IN aaa 
+	CATCH
+	ENDTRY 
+ENDFOR 
+
+FOR i=1 TO thisform.grid2.ColumnCount
+	try	
+		LOCAL a
+		DO CASE 
+			CASE INLIST(TYPE(thisform.grid2.columns[i].controlsource),"D")
+				coloana="alltrim(dtoc("+thisform.grid2.columns[i].controlsource+"))"	
+			CASE INLIST(TYPE(thisform.grid2.columns[i].controlsource),"N","I")	
+				coloana="alltrim(STR("+thisform.grid2.columns[i].controlsource+"))"
+			OTHERWISE 
+				coloana="ALLTRIM("+thisform.grid2.columns[i].controlsource+")"
+		ENDCASE 
+		a="SELECT MAX(TXTWIDTH("+coloana+",'"+thisform.grid2.FontName+"',"+ALLTRIM(STR(thisform.grid2.FontSize))+")*FONTMETRIC(6)) as latime from _istoric into cursor aaa"
+		EXECSCRIPT(a)
+		thisform.grid2.columns[i].format="Z"
+		IF aaa.latime<>0
+			thisform.grid2.columns[i].width=aaa.latime+10
+		ELSE 
+			thisform.grid2.columns[i].visible=.f.
+		ENDIF 
+		USE IN aaa 
+	CATCH
+	ENDTRY 
+ENDFOR 
+
+FOR i=1 TO thisform.grid3.ColumnCount
+	try	
+		LOCAL a
+		DO CASE 
+			CASE INLIST(TYPE(thisform.grid3.columns[i].controlsource),"D")
+				coloana="alltrim(dtoc("+thisform.grid3.columns[i].controlsource+"))"	
+			CASE INLIST(TYPE(thisform.grid3.columns[i].controlsource),"N","I")	
+				coloana="alltrim(STR("+thisform.grid3.columns[i].controlsource+"))"
+			OTHERWISE 
+				coloana="ALLTRIM("+thisform.grid3.columns[i].controlsource+")"
+		ENDCASE 
+		a="SELECT MAX(TXTWIDTH("+coloana+",'"+thisform.grid3.FontName+"',"+ALLTRIM(STR(thisform.grid3.FontSize))+")*FONTMETRIC(6)) as latime from _istoric into cursor aaa"
+		EXECSCRIPT(a)
+		thisform.grid3.columns[i].format="Z"
+		IF aaa.latime<>0
+			thisform.grid3.columns[i].width=aaa.latime+10
+		ELSE 
+			thisform.grid3.columns[i].visible=.f.
+		ENDIF 
+		USE IN aaa 
+	CATCH
+	ENDTRY 
+ENDFOR
+ENDPROC
+
+=== ISTORIC.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== ISTORIC.lblTitlu  [Eticheta]
+  props: Caption = "Istoric salariu" | Name = "lblTitlu"
+
+=== ISTORIC.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== ISTORIC.Grid1  [Tabel]
+  props: RecordSource = "_istoric" | Name = "Grid1"
+
+=== ISTORIC.Grid2  [Tabel]
+  props: RecordSource = "_concedii" | Name = "Grid2"
+
+=== ISTORIC.Grid3  [Tabel]
+  props: RecordSource = "_conc_med" | Name = "Grid3"

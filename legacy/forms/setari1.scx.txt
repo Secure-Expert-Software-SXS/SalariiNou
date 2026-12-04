@@ -1,0 +1,22 @@
+### forms/setari1.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmSetari1  [forma]
+  props: Caption = "Form1" | Name = "frmSetari1"
+
+=== Form1.Command1  [Buton]
+  props: Caption = "Command1" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+
+Scatter memo name thisform.edit 
+Do form setari_edit with thisform
+
+
+Wait WINDOW thisform.save 
+ENDPROC

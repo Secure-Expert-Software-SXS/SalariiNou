@@ -1,0 +1,293 @@
+### forms/rap_co.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== frmRap_co  [forma]
+  props: Caption = "Situatie Concedii" | Name = "frmRap_co"
+PROCEDURE date2str
+PARAMETERS ldData
+DODEFAULT(ldData)
+
+LOCAL lcData
+
+lcData = ALLTRIM(STR(VAL(PADL(ALLTRIM(STR(YEAR(dDataInceput))),4,'0') + ;
+		PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0'))))
+
+RETURN lcData
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+SELECT DISTINCT DenLocm ;
+	FROM FisPers ;
+	WHERE NOT EMPTY(ALLTRIM(DenLocM)) ;
+	INTO CURSOR cSectii ;
+	ORDER BY DenLocM
+SELECT Marca, (ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume)) as 'Nume', ;
+	DenLocM, FuncAng, Avans ;
+	FROM FisPers ;
+	INTO CURSOR cFisPers ;
+	ORDER BY Nume
+SELECT cFisPers
+GO TOP 
+ThisForm.optAngajati.Click 
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+WAIT CLEAR 
+ThisForm.txtDataS.Value = dDataInceput
+ThisForm.txtDataE.Value = dDataSfarsit
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC OldListIndex, MarcaAngajat, OldListIndexs, pcSectie
+WAIT WINDOW 'Va rog asteptati...' + CHR(13) + 'Pregatesc datele.' NOWAIT 
+OldListIndex = 1
+OldListIndexs = 1
+MarcaAngajat = 0
+pcSectie = ''
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF NOT USED('cFisPers')
+	USE IN cFisPers
+ENDIF 
+IF NOT USED('cSectii')	
+	USE IN cSectii
+ENDIF 
+ENDPROC
+
+=== frmRap_co.Container1  [container]
+  props: Name = "Container1"
+
+=== frmRap_co.Container2  [container]
+  props: Name = "Container2"
+
+=== frmRap_co.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmRap_co.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_co.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcSubtitlu, plZileLuc
+LOCAL lcFiltru, lcLuna, lcSectii
+
+plZileLuc = .f.
+IF ThisForm.chkZileLuc.Value = 1
+	plZileLuc = .t.
+ENDIF 
+lcDataS = DTOC(ThisForm.txtDataS.Value)
+lcDataE = DTOC(ThisForm.txtDataE.Value)
+*lcFiltru = "WHERE ((fp.Activ) AND (NOT ((Pana_la < CTOD('" + lcDataS + "')) OR (De_La > CTOD('" + lcDataE + "'))))"
+lcFiltru = "WHERE ((NOT ((Pana_la < CTOD('" + lcDataS + "')) OR (De_La > CTOD('" + lcDataE + "'))))"
+pcSubtitlu = "Perioada: " + lcDataS + " - " + lcDataE
+lcSectii = UPPER(ALLTRIM(ThisForm.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(fp.DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcSubtitlu = pcSubtitlu + CHR(13) + "Pentru sectiile " + lcSectii
+DO CASE 
+	CASE ThisForm.optAngajati.Value = 2		&&	O Sectie
+		lcSectie = ALLTRIM(ThisForm.cboSectii.DisplayValue)
+		lcFiltru = lcFiltru + " AND (ALLTRIM(fp.DenLocM) == '" + lcSectie + "')"
+		pcSubtitlu = pcSubtitlu + CHR(13) + "O Sectie: " + lcSectie
+	CASE ThisForm.optAngajati.Value = 3		&&	Un Angajat
+		lcMarca = ALLTRIM(STR(cFisPers.Marca))
+		lcFiltru = lcFiltru + " AND (fp.Marca = " + lcMarca + ")"
+		pcSubtitlu = pcSubtitlu + CHR(13) + "Un Angajat: " + ALLTRIM(cFisPers.Nume) + ;
+			" (" + lcMarca + ")"
+ENDCASE 
+IF ThisForm.chkTipConcediu.Value = 1
+	lcId = ALLTRIM(TRANSFORM(NVL(ThisForm.cboTipConcedii.Value, "")))
+	lcFiltru = lcFiltru + " And (c.Tip = " + lcId + ")"
+	pcSubTitlu = pcSubTitlu + CHR(13) + "Un tip de concedii: " + ALLTRIM(ThisForm.cboTipConcedii.DisplayValue)
+ENDIF 
+IF ThisForm.chkConcediu.Value = 1
+	lcId = ALLTRIM(STR(Concedii.Id))
+	lcFiltru = lcFiltru + " AND (ca.Id = " + lcId + ")"
+	pcSubtitlu = pcSubtitlu + CHR(13) + "Un Concediu: " + ALLTRIM(Concedii.Denumire)
+ENDIF 
+lcFiltru = lcFiltru + ")"
+SELECT ca.Marca, ca.Id, ca.De_La, ca.Pana_La, ca.Pana_la - ca.De_la + 1 as "Zile_Cal", ;
+	999999 as "Zile_Luc", ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) as "Nume", c.Denumire, ;
+	DTOC(De_La) + " - " + DTOC(Pana_La) as "Perioada" ;
+	FROM ConcAng ca LEFT JOIN FisPers fp ON ca.Marca = fp.Marca ;
+		LEFT JOIN Concedii c ON ca.Id = c.Id ;
+	&lcFiltru ;
+	ORDER BY fp.Nume, fp.Prenume, ca.De_la ;
+	INTO CURSOR cRaport READWRITE 
+
+SELECT cRaport
+lnCrt = 0
+COUNT TO lnMax
+REPLACE ALL Zile_Luc WITH 0
+IF plZileLuc = .t.
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		WAIT WINDOW "Lucrez...     " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+		SCATTER FIELDS De_La, Pana_la, Zile_Luc MEMVAR 
+		FOR i = 0 TO m.Pana_la - m.De_la
+			IF ZiLucratoare1(m.De_La + i)
+				m.Zile_Luc = m.Zile_Luc + 1
+			ENDIF 
+		ENDFOR 
+		SELECT cRaport 
+		GATHER FIELDS Zile_Luc MEMVAR 
+	ENDSCAN 
+ENDIF 
+WAIT CLEAR 
+GO TOP 
+IF RECCOUNT() > 0
+	REPORT FORM Concedii TO PRINTER PROMPT PREVIEW 
+ELSE 
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDIF 
+IF USED('cRaport')
+	USE IN cRaport
+ENDIF 
+RELEASE pcSubtitlu, plZileLuc
+ENDPROC
+
+=== frmRap_co.optAngajati  [butoaneradio]
+  props: Value = 1 | Name = "optAngajati"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .t.
+		ThisForm.cboSectii.ListIndex = OldListIndexs
+	CASE This.Value = 3		&&	Un Angajat
+		ThisForm.cboAngajat.Enabled = .t.
+		ThisForm.cboAngajat.ListIndex = OldListIndex
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_co.cboAngajat  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cFisPers.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = cFisPers.Marca
+ENDPROC
+
+=== frmRap_co.Eticheta2  [eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== frmRap_co.chkActiv  [bife]
+  props: Caption = "Doar Angajatii Activi" | Value = 1 | Name = "chkActiv"
+
+=== frmRap_co.cboSectii  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cSectii.DenLocM" | Name = "cboSectii"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndexs = This.ListIndex
+pcSectie = ALLTRIM(cSectii.DenLocM)
+ENDPROC
+
+=== frmRap_co.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_co.Eticheta3  [eticheta]
+  props: Caption = "Sectiile" | Name = "Eticheta3"
+
+=== frmRap_co.Buton1  [buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== frmRap_co.txtDataS  [text]
+  props: ControlSource = "" | Name = "txtDataS"
+
+=== frmRap_co.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== frmRap_co.txtDataE  [text]
+  props: ControlSource = "" | Name = "txtDataE"
+
+=== frmRap_co.chkConcediu  [bife]
+  props: Caption = "Doar un concediu" | Value = 0 | Name = "chkConcediu"
+PROCEDURE Click
+DODEFAULT()
+IF This.Value = 1
+	ThisForm.cboConcedii.Enabled = .T.
+ELSE 
+	ThisForm.cboConcedii.Enabled = .F.
+	ThisForm.cboConcedii.ListIndex = 0
+ENDIF 
+ENDPROC
+
+=== frmRap_co.cboConcedii  [combo]
+  props: RowSourceType = 2 | RowSource = "ALLTRIM(Concedii.Denumire)" | Name = "cboConcedii"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = cFisPers.Marca
+ENDPROC
+
+=== frmRap_co.chkZileLuc  [bife]
+  props: Caption = "Calculeaza zile lucratoare" | Value = 0 | Name = "chkZileLuc"
+
+=== frmRap_co.chkTipConcediu  [bife]
+  props: Caption = "Doar un  tip de concediu" | Value = 0 | Name = "chkTipConcediu"
+PROCEDURE Click
+DODEFAULT()
+IF This.Value = 1
+	ThisForm.cboTipConcedii.Enabled = .T.
+ELSE 
+	ThisForm.cboTipConcedii.Enabled = .F.
+	ThisForm.cboTipConcedii.ListIndex = 0
+ENDIF 
+ENDPROC
+
+=== frmRap_co.cboTipConcedii  [combo]
+  props: RowSourceType = 2 | RowSource = "ALLTRIM(Concedii_Tip.Denumire),iId" | Name = "cboTipConcedii"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = cFisPers.Marca
+ENDPROC

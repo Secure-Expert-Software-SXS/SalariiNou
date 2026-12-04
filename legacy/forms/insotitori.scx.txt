@@ -1,0 +1,41 @@
+### forms/insotitori.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmInsotitori  [forma]
+  props: Caption = "Lista insotitori" | Name = "frmInsotitori"
+PROCEDURE Init
+PARAMETERS pPar1, pPar2, pPar3, pPar4, pPar5, pPar6, pPar7, pPar8, pPar9, pPar10
+DODEFAULT()
+ThisForm.btnAngajati.Click()
+RETURN .f.
+ENDPROC
+
+=== frmInsotitori.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmInsotitori.btnAngajati  [buton]
+  props: Caption = "Angajati" | Name = "btnAngajati"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.btnIesire.Click()
+DO FORM FisPers
+ENDPROC

@@ -1,0 +1,317 @@
+### forms/modsaltarifar.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmModsaltarifar  [forma]
+  props: Caption = "Modificare Salariu Tarifar" | Name = "frmModsaltarifar"
+PROCEDURE initializarecursor
+PARAMETERS nMarca
+DODEFAULT(nMarca)
+
+SELECT st.marca, ALLTRIM(fp.nume) + ' ' + ALLTRIM(fp.prenume) as 'Numea', ;
+		st.de_la, st.pana_la, st.saltarifar, fp.datacontractm as 'DataAngajare' ;
+	FROM SalariiTarifareSalar st LEFT JOIN FisPersSalar fp ON st.marca = fp.marca ;
+	WHERE st.marca = nMarca ORDER BY de_la ;
+	INTO CURSOR Salarii READWRITE 
+SELECT Salarii
+INDEX ON de_la TAG de_la
+ENDPROC
+PROCEDURE formataretabel
+DODEFAULT()
+ThisForm.Tabel1.ColumnCount = 4
+ThisForm.Tabel1.RecordSource = 'Salarii'
+ThisForm.Tabel1.Column1.Width = 250
+ThisForm.Tabel1.Column2.Width = 100
+ThisForm.Tabel1.Column3.Width = 75
+ThisForm.Tabel1.Column4.Width = 75
+ThisForm.Tabel1.Column1.Enabled = .f.
+ThisForm.Tabel1.Column2.Enabled = .t.
+ThisForm.Tabel1.Column3.Enabled = .t.
+ThisForm.Tabel1.Column4.Enabled = .f.
+ThisForm.Tabel1.Column1.ReadOnly = .t.
+ThisForm.Tabel1.Column2.ReadOnly = .f.
+ThisForm.Tabel1.Column3.ReadOnly = .f.
+ThisForm.Tabel1.Column4.ReadOnly = .t.
+ThisForm.Tabel1.Column1.ControlSource = 'Numea'
+ThisForm.Tabel1.Column2.ControlSource = 'SalTarifar'
+ThisForm.Tabel1.Column3.ControlSource = 'De_la'
+ThisForm.Tabel1.Column4.ControlSource = 'Pana_La'
+ThisForm.Tabel1.Column1.Alignment  = 0
+ThisForm.Tabel1.Column2.Alignment  = 1
+ThisForm.Tabel1.Column3.Alignment  = 2 
+ThisForm.Tabel1.Column4.Alignment  = 2
+ThisForm.Tabel1.Column1.Header1.Alignment  = 0
+ThisForm.Tabel1.Column2.Header1.Alignment  = 1
+ThisForm.Tabel1.Column3.Header1.Alignment  = 2
+ThisForm.Tabel1.Column4.Header1.Alignment  = 2
+ThisForm.Tabel1.Column1.Header1.FontBold = .t.
+ThisForm.Tabel1.Column2.Header1.FontBold = .t.
+ThisForm.Tabel1.Column3.Header1.FontBold = .t.
+ThisForm.Tabel1.Column4.Header1.FontBold = .t.
+ThisForm.Tabel1.Column1.Header1.Caption = 'Nume Angajat'
+ThisForm.Tabel1.Column2.Header1.Caption = 'Salar Tarifar'
+ThisForm.Tabel1.Column3.Header1.Caption = 'De la data'
+ThisForm.Tabel1.Column4.Header1.Caption = 'Pana la data'
+ThisForm.Tabel1.Column1.Text1.Alignment = 0
+ThisForm.Tabel1.Column2.Text1.Alignment = 1
+ThisForm.Tabel1.Column3.Text1.Alignment = 2
+ThisForm.Tabel1.Column4.Text1.Alignment = 2
+ThisForm.Tabel1.Column2.Text1.Format = '999,999,999'
+ThisForm.Tabel1.Column2.Text1.InputMask = '999,999,999'
+ThisForm.Tabel1.Column2.Format = '999,999,999'
+ThisForm.Tabel1.Column2.InputMask = '999,999,999'
+
+
+ENDPROC
+PROCEDURE Init
+PARAMETERS MarcaAngajat
+DODEFAULT(MarcaAngajat)
+*MarcaAngajat = 130
+PUBLIC tmpMarca
+tmpMarca = MarcaAngajat
+SELECT fp
+SELECT * FROM fp ;
+	WHERE ((Marca = tmpMarca) AND (not DELETED())) ;
+	INTO CURSOR FisPersSalar READWRITE 
+SELECT * FROM Sal ;
+	WHERE ((Marca = tmpMarca) AND (not DELETED())) ;
+	INTO CURSOR SalariiTarifareSalar READWRITE 
+SELECT SalariiTarifareSalar
+COUNT TO Numar
+IF Numar = 0
+	APPEND BLANK 
+	REPLACE Marca WITH tmpMarca
+ENDIF 
+ThisForm.InitializareCursor(tmpMarca)
+SELECT Salarii
+*BROWSE
+ThisForm.FormatareTabel
+ThisForm.Tabel1.AfterRowColChange 
+ThisForm.lblTitlu.Caption = 'Modificare Salariu tarifar ' + ALLTRIM(Salarii.NumeA)
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+*!*	IF NOT USED('FisPers')
+*!*		USE FisPers Again IN 0 SHARED
+*!*		ThisForm.Deschid_fp = .t.
+*!*	ENDIF 
+*!*	IF NOT USED('SalariiTarifare')
+*!*		USE SalariiTarifare AGAIN IN 0 SHARED
+*!*		ThisForm.Deschid_st = .t.
+*!*	ENDIF
+*!*	ThisForm.Refresh
+*!*	USE FisPers AGAIN IN 0 SHARED ALIAS FisPersSalar
+*!*	USE SalariiTarifare AGAIN IN 0 SHARED ALIAS SalariiTarifareSalar
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED('FisPersSalar')
+	USE IN FisPersSalar
+ENDIF 
+IF USED('SalariiTarifareSalar')
+	USE IN SalariiTarifareSalar
+ENDIF 
+IF USED('Salarii')
+	USE IN Salarii
+ENDIF 
+ENDPROC
+
+=== modsaltarifar.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== modsaltarifar.btnValidare  [Buton]
+  props: Caption = "Validare" | Name = "btnValidare"
+PROCEDURE Click
+DODEFAULT()
+***		Verificare Date
+LOCAL old_pana_la, txtMesaj, Pas, NrInreg
+Pas = 0
+SELECT Salarii
+COUNT TO NrInreg FOR NOT DELETED()
+GO TOP 
+IF EOF()
+	txtMesaj = 'NU s-a definit nici un salar tarifar...' + CHR(13) + ;
+		'VALIDARE ESUATA !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF 
+Scatter FIELDS de_la, saltarifar, dataangajare MEMVAR 
+IF ((m.DataAngajare <> {}) AND (m.de_la > m.DataAngajare))
+	txtMesaj = 'Salariatul s-a angajat la data de ' + DTOC(m.DataAngajare) + CHR(13) + ;
+		'Pana la data de ' + DTOC(m.de_la) + ' nu s-a definit nici un salariu tarifar...' + ;
+		CHR(13) + 'VALIDARE ESUATA !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF 
+SELECT Salarii
+GO TOP 
+Pas = 0
+SCAN 
+	Pas = Pas + 1
+	SCATTER MEMVAR 
+	IF ((m.de_la > m.Pana_la) AND (Pas < NrInreg))
+		txtMesaj = 'Perioada Incorecta...' + CHR(13) + 'VALIDARE ESUATA !!!'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+		RETURN 0
+		ThisForm.Tabel1.SetFocus
+	ENDIF 
+	IF Pas > 1
+		IF old_Pana_la + 1 <> m.De_la
+			txtMesaj = 'Perioada incorecta fata de cea de anterioara...' + CHR(13) + ;
+				'VALIDARE ESUATA !!!'
+			MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+			ThisForm.Tabel1.SetFocus
+			RETURN 0
+		ENDIF
+	ENDIF 
+	old_pana_la = m.Pana_la
+ENDSCAN 
+
+***		Datele sunt corecte. Introduc in SalariiTarifare
+LOCAL old_SetDele
+old_SetDele = SET('Deleted')
+SET DELETED OFF
+SELECT Sal
+DELETE ALL FOR Marca = tmpMarca
+SELECT MAX(Id) as MaxId FROM Sal INTO CURSOR cTemp
+SET DELETED ON 
+SELECT cTemp
+GO TOP 
+m.Id = 0
+IF RECCOUNT() >0
+	IF NOT ISNULL(cTemp.MaxId)
+		m.Id = cTemp.MaxId
+	ENDIF 
+ENDIF 
+IF USED('cTemp')
+	USE IN cTemp
+ENDIF 
+SELECT Salarii
+GO TOP 
+SCAN
+	SCATTER MEMVAR 
+	SELECT Sal
+	APPEND BLANK 
+	m.Id = m.Id + 1
+	GATHER memvar
+	SELECT Salarii
+ENDSCAN
+*!*	SELECT fp
+*!*	SKIP 
+SELECT fp
+LOCATE FOR Marca = tmpMarca
+IF FOUND()
+	Replace SalTarifar WITH m.SalTarifar
+	*REPLACE SalIncadrare WITH m.SalTarifar
+ENDIF 
+*!*	SELECT fp
+*!*	SKIP -1 
+SET DELETED &old_SetDele
+ThisForm.btnIesire.Click
+ENDPROC
+
+=== modsaltarifar.btnIesire  [Buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== modsaltarifar.lblTitlu  [Eticheta]
+  props: Caption = "Modificare Salariu Tarifar" | Name = "lblTitlu"
+
+=== modsaltarifar.Tabel1  [Tabel]
+  props: ColumnCount = 4 | RecordSource = "Salarii" | Name = "Tabel1"
+
+=== modsaltarifar.Tabel1.Column1.Header1  [header]
+  props: Caption = "Nume si Prenume" | Name = "Header1"
+
+=== modsaltarifar.Tabel1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== modsaltarifar.Tabel1.Column2.Header1  [header]
+  props: Caption = "Salar Tarifar" | Name = "Header1"
+
+=== modsaltarifar.Tabel1.Column2.Text1  [Text]
+  props: InputMask = "999,999,999" | Name = "Text1"
+
+=== modsaltarifar.Tabel1.Column3.Header1  [header]
+  props: Caption = "De la data" | Name = "Header1"
+
+=== modsaltarifar.Tabel1.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== modsaltarifar.Tabel1.Column4.Header1  [header]
+  props: Caption = "Pana la data" | Name = "Header1"
+
+=== modsaltarifar.Tabel1.Column4.Text1  [Text]
+  props: Name = "Text1"
+
+=== modsaltarifar.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+LOCAL old_dele
+old_dele = SET('deleted')
+SET DELETED OFF
+Select Salarii
+GO BOTTOM 
+SCATTER MEMVAR 
+STORE {} to m.pana_la
+STORE DATE() TO m.de_la
+Append Blank
+GATHER FIELDS marca, numea, saltarifar, de_la memvar
+SET DELETED &old_dele
+ThisForm.Refresh
+ThisForm.Tabel1.Column2.SetFocus 
+ENDPROC
+
+=== modsaltarifar.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+SELECT Salarii
+DELETE
+ThisForm.btnCorectie.Click 
+ENDPROC
+
+=== modsaltarifar.btnCorectie  [Buton]
+  props: Caption = "Corectie" | Name = "btnCorectie"
+PROCEDURE Click
+DODEFAULT()
+LOCAL Pozitie, Pas
+Pas = 0
+SELECT Salarii
+SET ORDER TO Tag De_la
+Pozitie = RECNO()
+GO top
+SCAN
+	SCATTER FIELDS de_la MEMVAR 
+	IF de_la = {}
+		txtMesaj = 'Nu ati specificat de la ce data e valabil salariul tarifar...'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+		ThisForm.Tabel1.Column3.SetFocus
+		RETURN 0
+	ENDIF
+ENDSCAN
+GO TOP 
+SCAN
+	SCATTER MEMVAR 
+	Pas = Pas + 1
+	IF Pas > 1
+		SKIP -1
+		Replace Pana_la WITH m.de_la - 1
+		SKIP
+	ENDIF
+ENDSCAN
+GO BOTTOM 
+replace pana_la WITH {}
+GO Record Pozitie
+ThisForm.Tabel1.SetFocus 
+ThisForm.Refresh
+
+ENDPROC

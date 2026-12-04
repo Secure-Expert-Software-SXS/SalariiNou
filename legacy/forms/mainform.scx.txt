@@ -1,0 +1,80 @@
+### forms/mainform.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmMainForm  [forma]
+  props: Caption = "Main form" | Name = "frmMainForm"
+PROCEDURE refreshinfo
+LOCAL lcModAfisare
+
+lcModAfisare = ""
+TRY 
+	lcModAfisare = ALLTRIM(STR(Get_Setare_Id(57)))
+CATCH 
+ENDTRY 
+ThisForm.txtData.Value = DataCuv(DATE())
+ThisForm.txtLunaLucru.Value =  Lunacuv(dDataInceput) + ' ' + ALLTRIM(STR(YEAR(dDataInceput)))
+ThisForm.txtModAfisare.Value = lcModAfisare
+ThisForm.txtVersiune.Value = oApp.VersiuneAplicatie
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Load
+ThisForm.BackColor = RGB(171,171,171)
+ENDPROC
+PROCEDURE Init
+
+IF _Vfp.StartMode # 0
+	ThisForm.cmdClose.Visible = .f.
+ENDIF 
+ThisForm.RefreshInfo()
+ThisForm.Left = 0
+ThisForm.Top = 0
+ThisForm.Height = _Screen.Height
+ThisForm.Width = _Screen.Width
+ThisForm.Refresh()
+*!*	ThisForm.WindowState = 0
+*!*	ThisForm.Refresh()
+*!*	ThisForm.WindowState = 2
+*!*	ThisForm.Refresh()
+ENDPROC
+PROCEDURE Activate
+NODEFAULT
+*!*	ThisForm.WindowState = 0
+*!*	ThisForm.Refresh()
+*!*	ThisForm.WindowState = 2
+*!*	ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+NoDefault
+ENDPROC
+
+=== frmMainForm.Eticheta1  [eticheta]
+  props: Caption = "Luna lucru" | Name = "Eticheta1"
+
+=== frmMainForm.txtLunaLucru  [text]
+  props: Name = "txtLunaLucru"
+
+=== frmMainForm.cmdClose  [buton]
+  props: Caption = "Close" | Name = "cmdClose"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmMainForm.Eticheta2  [eticheta]
+  props: Caption = "Data curenta" | Name = "Eticheta2"
+
+=== frmMainForm.txtData  [text]
+  props: Name = "txtData"
+
+=== frmMainForm.Eticheta3  [eticheta]
+  props: Caption = "Mod afisare" | Name = "Eticheta3"
+
+=== frmMainForm.txtModAfisare  [text]
+  props: Name = "txtModAfisare"
+
+=== frmMainForm.Eticheta4  [eticheta]
+  props: Caption = "Versiune aplicatie" | Name = "Eticheta4"
+
+=== frmMainForm.txtVersiune  [text]
+  props: Name = "txtVersiune"

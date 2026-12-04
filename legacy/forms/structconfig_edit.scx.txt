@@ -1,0 +1,266 @@
+### forms/structconfig_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== StrcutConfig_Edit  [forma]
+  props: Caption = "Configurare sectie" | Name = "StrcutConfig_Edit"
+PROCEDURE Unload
+DoDefault()
+
+Use In Select("crsNomenclatorL153_Structura_aprobata")
+Use In Select("crsNomenclatorL153_Specialitate_structura")
+Use In Select("crsNomenclatorM500_Structura_aprobata")
+Use In Select("crsNomenclatorM500_Specialitate_structura")
+
+Return Thisform.ReturnValue
+ENDPROC
+PROCEDURE Init
+Parameters oParametru
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Thisform.oParametru = oParametru
+If llSuccess And Vartype(Thisform.oParametru) # "O"
+	llSuccess = .F.
+	lcMesajErr = "Parametru primit incorect!!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei..."
+Endif
+llSuccess = llSuccess And Thisform.GetData()
+
+If llSuccess
+	Thisform.Refresh()
+Else
+	If Not Empty(Alltrim(lcMesajErr))
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lnId, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lnId = Thisform.oParametru.iId
+If llSuccess
+	Use In Select("crsStructConfigEditData")
+	Select st.Id As iId, st.Text As Denumire, ;
+			st.StrApId_L3, Alltrim(sa3.Denumire) + " (" + Alltrim(sa3.Cod) + ")" As StructuraAprobataL153, ;
+			st.SpAprId_L3, Alltrim(ss3.Denumire) + " (" + Alltrim(ss3.Cod) + ")" As SpecialitateAprobataL153, ;
+			st.StrApId_M5, Alltrim(sa5.Denumire) + " (" + Alltrim(sa5.Cod) + ")" As StructuraAprobataM500, ;
+			st.SpAprId_M5, Alltrim(ss5.Denumire) + " (" + Alltrim(ss5.Cod) + ")" As SpecialitateAprobataM500 ;
+		From Struct st ;
+			Left Join NomenclatorL153_Structura_aprobata sa3 On st.StrApId_M5 = sa3.iId ;
+			Left Join NomenclatorL153_Specialitate_structura ss3 On st.SpAprId_M5 = ss3.iId ;
+			Left Join NomenclatorM500_Structura_aprobata sa5 On st.StrApId_M5 = sa5.iId ;
+			Left Join NomenclatorM500_Specialitate_structura ss5 On st.SpAprId_M5 = ss5.iId ;
+		Where Id = lnId ;
+		Order By st.Ordine ;
+		Into Cursor crsStructConfigEditData Readwrite
+	If Not Used("crsStructConfigEditData")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsStructConfigEditData
+	If Reccount() < 1
+		llSuccess = .F.
+		lcMesajErr = "Eroare la identificarea structurii de modificat !!!"
+	Endif
+Endif
+If llSuccess
+	Select crsStructConfigEditData
+	Go Top
+	Scatter Name Thisform.oRecord
+	Thisform.oRecord.StrApId_L3 = Alltrim(Transform(Thisform.oRecord.StrApId_L3))
+	Thisform.oRecord.SpAprId_L3 = Alltrim(Transform(Thisform.oRecord.SpAprId_L3))
+	Thisform.oRecord.StrApId_M5 = Alltrim(Transform(Thisform.oRecord.StrApId_M5))
+	Thisform.oRecord.SpAprId_M5 = Alltrim(Transform(Thisform.oRecord.SpAprId_M5))
+Endif
+Use In Select("crsStructConfigEditData")
+If Not llSuccess And Not Empty(Alltrim(lcMesajErr))
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ReturnValue = .f.
+If llSuccess
+	Use In Select("crsNomenclatorL153_Structura_aprobata")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll From NomenclatorL153_Structura_aprobata Order By Denumire, Cod Into Cursor crsNomenclatorL153_Structura_aprobata
+	If Not Used("crsNomenclatorL153_Structura_aprobata")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsNomenclatorL153_Specialitate_structura")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll From NomenclatorL153_Specialitate_structura Order By Denumire, Cod Into Cursor crsNomenclatorL153_Specialitate_structura
+	If Not Used("crsNomenclatorL153_Specialitate_structura")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsNomenclatorM500_Structura_aprobata")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll From NomenclatorM500_Structura_aprobata Order By Denumire, Cod Into Cursor crsNomenclatorM500_Structura_aprobata
+	If Not Used("crsNomenclatorM500_Structura_aprobata")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsNomenclatorM500_Specialitate_structura")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll From NomenclatorM500_Specialitate_structura Order By Denumire, Cod Into Cursor crsNomenclatorM500_Specialitate_structura
+	If Not Used("crsNomenclatorM500_Specialitate_structura")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE salvaredate
+Local llSuccess, lcMesajErr, lnId, loRecord, lnStrApId_L3, lnSpAprId_L3, lnStrApId_M5, lnSpAprId_M5
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lnId = Thisform.oParametru.iId
+lnStrApId_L3 = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.StrApId_L3, 0)))))
+lnSpAprId_L3 = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpAprId_L3, 0)))))
+lnStrApId_M5 = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.StrApId_M5, 0)))))
+lnSpAprId_M5 = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpAprId_M5, 0)))))
+loRecord = Thisform.oRecord
+If llSuccess
+	Do Case
+		Case Thisform.oParametru.Action = "Edit"
+			Update Struct Set StrApId_L3 = lnStrApId_L3, SpAprId_L3 = lnSpAprId_L3, StrApId_M5 = lnStrApId_M5, SpAprId_M5 = lnSpAprId_M5 ;
+				Where Id = lnId
+	Endcase
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Thisform.ErrMesaj = "Sunt erori la salvarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE validaredate
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+*!*	If Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.StrApId_L3, 0))))) = 0
+*!*		llSuccess = .F.
+*!*		lcMesajErr = lcMesajErr + Chr(13) + "  - structura aprobata a sectiei pentru declaratia L153 trebuie specificata"
+*!*	Endif
+*!*	If Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpAprId_L3, 0))))) = 0
+*!*		llSuccess = .F.
+*!*		lcMesajErr = lcMesajErr + Chr(13) + "  - specialitatea structurii aprobate pentru declaratia L153 trebuie specificata"
+*!*	Endif
+*!*	If Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.StrApId_M5, 0))))) = 0
+*!*		llSuccess = .F.
+*!*		lcMesajErr = lcMesajErr + Chr(13) + "  - structura aprobata a sectiei pentru declaratia M500 trebuie specificata"
+*!*	Endif
+*!*	If Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpAprId_M5, 0))))) = 0
+*!*		llSuccess = .F.
+*!*		lcMesajErr = lcMesajErr + Chr(13) + "  - specialitatea structurii aprobate pentru declaratia M500 trebuie specificata"
+*!*	Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la validarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== StrcutConfig_Edit.txtId  [text_id]
+  props: Name = "txtId"
+
+=== StrcutConfig_Edit.Eticheta1  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta1"
+
+=== StrcutConfig_Edit.txtSectie  [text]
+  props: ControlSource = "Thisform.oRecord.Denumire" | Name = "txtSectie"
+
+=== StrcutConfig_Edit.cboStructuraAprobata_M500  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsNomenclatorM500_Structura_aprobata.DenumireAll),iId" | ControlSource = "Thisform.oRecord.StrApId_M5" | Name = "cboStructuraAprobata_M500"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== StrcutConfig_Edit.cboSpecialitateStructura_M500  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsNomenclatorM500_Specialitate_structura.DenumireAll),iId" | ControlSource = "Thisform.oRecord.SpAprId_M5" | Name = "cboSpecialitateStructura_M500"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== StrcutConfig_Edit.cmdSave  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSave"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.ValidareDate()
+llSuccess = llSuccess And Thisform.SalvareDate()
+If llSuccess
+	Thisform.ReturnValue = .T.
+	Thisform.Release()
+Else
+	If Not Empty(Alltrim(Nvl(Thisform.ErrMesaj, "")))
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== StrcutConfig_Edit.cmdCancel  [buton]
+  props: Caption = "\<Renuntare" | Name = "cmdCancel"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== StrcutConfig_Edit.Eticheta2  [eticheta]
+  props: Caption = "Structura aprobata (M500)" | Name = "Eticheta2"
+
+=== StrcutConfig_Edit.Eticheta3  [eticheta]
+  props: Caption = "Specialitate structura (M500)" | Name = "Eticheta3"
+
+=== StrcutConfig_Edit.cboStructuraAprobata_L153  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsNomenclatorL153_Structura_aprobata.DenumireAll),iId" | ControlSource = "Thisform.oRecord.StrApId_L3" | Name = "cboStructuraAprobata_L153"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== StrcutConfig_Edit.cboSpecialitateStructura_L153  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsNomenclatorL153_Specialitate_structura.DenumireAll),iId" | ControlSource = "Thisform.oRecord.SpAprId_L3" | Name = "cboSpecialitateStructura_L153"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== StrcutConfig_Edit.Eticheta4  [eticheta]
+  props: Caption = "Structura aprobata (L153)" | Name = "Eticheta4"
+
+=== StrcutConfig_Edit.Eticheta5  [eticheta]
+  props: Caption = "Specialitate structura (L153)" | Name = "Eticheta5"

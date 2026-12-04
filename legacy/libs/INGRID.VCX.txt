@@ -1,0 +1,107 @@
+### libs/INGRID.VCX
+
+=== ingrid  [textbox]
+  props: Name = "ingrid"
+PROCEDURE keyseek
+** 
+** InGrid KeySeek method
+** 
+LOCAL	cHoldAlias,	;
+		cHoldTag
+
+cHoldAlias = ALIAS()
+SELECT (THIS.Parent.Parent.RecordSource)
+IF !EMPTY(THIS.cLocateExpression)
+	GO TOP
+	LOCATE FOR EVAL(THIS.cLocateExpression) = THIS.cSearchString
+ELSE
+	IF !EMPTY(THIS.cSeekTag)
+		m.cHoldTag = ORDER()
+		SET ORDER TO THIS.cSeekTag
+	ENDIF
+	SEEK (UPPER(THIS.cSearchString))
+ENDIF
+IF FOUND()
+	IF THIS.nHoldRecord#RECNO()
+		THIS.lSeekMode=.T.
+	ENDIF
+ELSE
+	GO THIS.nHoldRecord
+ENDIF
+IF !EMPTY(THIS.cSeekTag)
+	SET ORDER TO m.cHoldTag
+ENDIF
+IF THIS.lSearchPreview
+	THIS.Parent.Header1.Caption = THIS.cSearchString
+ENDIF
+IF USED(m.cHoldAlias)
+	SELECT (m.cHoldAlias)
+ENDIF
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+PRIVATE m.nElapsedTime
+
+IF THIS.lInGridActive
+	THIS.nHoldRecord = RECNO()
+	m.nElapsedTime   = SECONDS()-THIS.nLastPress
+
+	DO CASE
+	CASE BETWEEN(m.nKeyCode, 32, 126) OR m.nKeyCode = 128	&& AlphaNumeric
+		NODEFAULT
+		THIS.cSearchString=IIF(m.nElapsedTime>_DBLCLICK, ;
+			UPPER(CHR(m.nKeyCode)), THIS.cSearchString+   ;
+			UPPER(CHR(m.nKeyCode)))
+		THIS.KeySeek
+	CASE m.nKeyCode=127																	&& Backspace
+		NODEFAULT
+		IF LEN(THIS.cSearchString)<1 OR ;
+				m.nElapsedTime>_DBLCLICK
+			THIS.cSearchString = ""
+			IF SET("BELL")="ON"
+				?? CHR(7)
+			ENDIF
+		ELSE
+			THIS.cSearchString=LEFT(THIS.cSearchString, ;
+				LEN(THIS.cSearchString)-1)
+			THIS.KeySeek
+		ENDIF
+	CASE m.nKeyCode=7
+		NODEFAULT
+	OTHERWISE
+		IF THIS.lSearchPreview
+			THIS.Parent.Header1.Caption=THIS.cHoldCaption
+		ENDIF
+	ENDCASE
+
+	THIS.nLastPress=SECONDS()
+ENDIF
+ENDPROC
+PROCEDURE LostFocus
+IF THIS.lInGridActive
+	IF !THIS.lSeekMode AND THIS.lSearchPreview
+		THIS.Parent.Header1.Caption = THIS.cHoldCaption
+	ENDIF
+ENDIF
+ENDPROC
+PROCEDURE GotFocus
+LOCAL	cHoldAlias
+
+IF THIS.lInGridActive
+	IF THIS.lSeekMode
+		THIS.lSeekMode = .F.
+	ELSE
+		IF THIS.lSearchPreview
+			THIS.cHoldCaption = THIS.Parent.Header1.Caption
+		ENDIF
+		IF EMPTY(THIS.cLocateExpression) AND !EMPTY(THIS.cOrderTag)
+			m.cHoldAlias = ALIAS()
+			SELECT (THIS.Parent.Parent.RecordSource)
+			SET ORDER TO THIS.cOrderTag
+			SELECT (m.cHoldAlias)
+		ENDIF
+	ENDIF
+ENDIF
+ENDPROC
+
+=== ingrid  []

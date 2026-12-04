@@ -1,0 +1,120 @@
+### forms/setari.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.CURSOR1  [cursor]
+  props: Name = "CURSOR1"
+
+=== frmSetari  [forma]
+  props: Caption = "Setari" | Name = "frmSetari"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT('Setari')
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+lcAlias = "setari"
+lcOrder = "id"
+lcCursorSource = "setari"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+FOR i = 1 TO 100
+	get_setare_id(i)
+ENDFOR 
+
+ENDPROC
+
+=== frmSetari.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmSetari.lblTitlu  [eticheta]
+  props: Caption = "Setari " | Name = "lblTitlu"
+
+=== frmSetari.Buton2  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== frmSetari.Grid1  [tabel]
+  props: ColumnCount = 4 | RecordSource = "setari" | Name = "Grid1"
+
+=== frmSetari.Grid1.Column1.Header1  [header]
+  props: Caption = "Id" | Name = "Header1"
+
+=== frmSetari.Grid1.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSetari.Grid1.Column2.Header1  [header]
+  props: Caption = "Descriere" | Name = "Header1"
+
+=== frmSetari.Grid1.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSetari.Grid1.Column3.Header1  [header]
+  props: Caption = "Tip caracter" | Name = "Header1"
+
+=== frmSetari.Grid1.Column3.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSetari.Grid1.Column4.Header1  [header]
+  props: Caption = "Tip numeric" | Name = "Header1"
+
+=== frmSetari.Grid1.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmSetari.Buton3  [buton]
+  props: Name = "Buton3"
+PROCEDURE Click
+DODEFAULT()
+SELECT setari 
+LOCAL a 
+CALCULATE MAX(id) TO a 
+a=a+1
+Select setari
+Append BLANK
+REPLACE id WITH a
+RELEASE A
+thisform.grid1.column2.setfocus 
+
+
+ENDPROC
+
+=== frmSetari.Buton4  [buton]
+  props: Name = "Buton4"
+PROCEDURE Click
+DODEFAULT()
+Select setari 
+Delete
+This.Parent.grid1.SetFocus
+ENDPROC

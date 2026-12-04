@@ -1,0 +1,323 @@
+### forms/sporuriconfig_spcovid.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== SporuriConfig_SpCovid  [forma]
+  props: Caption = "Configurare sporuri conditii SARS-CoV-2 - lista sporuri SARS-CoV-2" | Name = "SporuriConfig_SpCovid"
+PROCEDURE Init
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If llSuccess
+	llSuccess = llSuccess And Thisform.GetData()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+llSuccess = llSuccess And ThisForm.grdTabel.FormatareGrid()
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lnSelectedId, lcSporConfig_UniqueId
+llSuccess = DoDefault()
+
+Store 0 To lnSelectedId
+lcSporConfig_UniqueId = ThisForm.cSporConfig_UniqueId
+If llSuccess And Used("crsSporuriConfig")
+	lnSelectedId = Nvl(crsSporuriConfig.SporId, 0)
+Endif
+If llSuccess
+	Use In Select("crsSporuriConfig")
+	Select sp.Id As SporId, Alltrim(sp.Denumire) + " (" + Alltrim(Str(sp.Id)) + ")" As DenumireSpor, Nvl(sc.iId, 00000) As SporConfigId, ;
+			Nvl(sc.nValoare, 0) As Valoare, Nvl(sc.nValoare, 0) As ValoareIni, Iif(sc.nValoare = 1, "X", " ") As xValoare ;
+		From Sporuri sp ;
+			Left Join Sporuri_Config sc On sp.Id = sc.SporId And Alltrim(Transform(Nvl(sc.UniqueId, ""))) == lcSporConfig_UniqueId ;
+		Order By sp.Denumire, sp.Id ;
+		Into Cursor crsSporuriConfig Readwrite
+	If Not Used("crsSporuriConfig")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE salvaredate
+Local llSuccess, lcMesajErr, lcAlias, lnRecno, lcSporConfig_UniqueId
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcAlias, lcSporConfig_UniqueId
+lcAlias = Alias()
+lcSporConfig_UniqueId = Thisform.cSporConfig_UniqueId
+If llSuccess And Not Used("crsSporuriConfig")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsSporuriConfigSave")
+	Select * From crsSporuriConfig Where Valoare # ValoareIni Into Cursor crsSporuriConfigSave
+	If Not Used("crsSporuriConfigSave")
+		llSucess = .F.
+	Endif
+Endif
+If llSuccess And Reccount("crsSporuriConfigSave") = 0
+	llSuccess = .F.
+	lcMesajErr = "Nu ati facut nici-o modificare in lista sporurilor !!!"
+Endif
+If llSuccess
+	Select crsSporuriConfigSave
+	Go Top
+	Scan
+		Scatter Name loRecno
+		Select Sporuri_Config
+		Do Case
+			Case loRecno.Valoare = 0
+				Delete From Sporuri_Config Where iId = loRecno.SporConfigId
+			Case loRecno.Valoare = 1
+				Insert Into Sporuri_Config (SporId, UniqueId, nValoare, cValoare) Values (loRecno.SporId, lcSporConfig_UniqueId, 1, "")
+		Endcase
+		Select crsSporuriConfigSave
+	Endscan
+Endif
+Use In Select("crsSporuriConfigSave")
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.cSporConfig_UniqueId = "SporCovid"
+
+Return llSuccess
+ENDPROC
+
+=== SporuriConfig_SpCovid.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.grdTabel.SetAll("DynamicFontBold", "iIf(Valoare = 1, .T., .F.)", "Column")
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE KeyPress
+Lparameters nKeyCode, nShiftAltCtrl
+Local llSuccess
+llSuccess = DoDefault(nKeyCode, nShiftAltCtrl)
+
+If llSuccess And Inlist(nKeyCode, 32, 13)
+	This.DblClick()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Thisform.cmdSelectie_SchimbaPozitieCurenta.Enabled And Thisform.cmdSelectie_SchimbaPozitieCurenta.Visible
+	Thisform.cmdSelectie_SchimbaPozitieCurenta.Click()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsSporuriConfig")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsSporuriConfig
+	This.RecordSource = "crsSporuriConfig"
+	This.Column1.ControlSource = "DenumireSpor"
+	This.Column2.ControlSource = "xValoare"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SporuriConfig_SpCovid.grdTabel.Column1.Header1  [header]
+  props: Caption = "Denumire (id) spor" | Name = "Header1"
+
+=== SporuriConfig_SpCovid.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SporuriConfig_SpCovid.grdTabel.Column2.Header1  [header]
+  props: Caption = "Selectie" | Name = "Header1"
+
+=== SporuriConfig_SpCovid.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== SporuriConfig_SpCovid.cmdSelectie_Toate  [buton]
+  props: Caption = "Selectie - \<Toate" | Name = "cmdSelectie_Toate"
+PROCEDURE Click
+Local llSuccess, lcMesaj, lnRecno
+llSuccess = DoDefault()
+
+Store "" To lcMesaj
+Store 0 To lnRecno
+If llSuccess
+	lcMesaj = "Ati optat pentru selectia tuturor sporurilor ca fiind spor conditii SARS-CoV-2." + Chr(13) + Chr(13) + "Confirmati ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSporuriConfig
+	lnRecno = Recno()
+	Update crsSporuriConfig Set Valoare = 1, xValoare = "X"
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== SporuriConfig_SpCovid.cmdSelectie_Niciunul  [buton]
+  props: Caption = "Selectie - \<Nicinunul" | Name = "cmdSelectie_Niciunul"
+PROCEDURE Click
+Local llSuccess, lcMesaj, lnRecno
+llSuccess = DoDefault()
+
+Store "" To lcMesaj
+Store 0 To lnRecno
+If llSuccess
+	lcMesaj = "Ati optat pentru anularea tuturor sporurilor ca fiind spor conditii SARS-CoV-2." + Chr(13) + Chr(13) + "Confirmati ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSporuriConfig
+	lnRecno = Recno()
+	Update crsSporuriConfig Set Valoare = 0, xValoare = " "
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== SporuriConfig_SpCovid.cmdSelectie_SchimbaPozitieCurenta  [buton]
+  props: Caption = "Schimba selectia - \<rand curent" | Name = "cmdSelectie_SchimbaPozitieCurenta"
+PROCEDURE Click
+Local llSuccess, lnRecno, lnSporId, lnValoareCurent
+llSuccess = DoDefault()
+
+Store 0 To lnRecno, lnSporId, lnValoareCurent
+If llSuccess
+	lnSporId = Nvl(crsSporuriConfig.SporId, 0)
+	lnValoareCurent = Nvl(crsSporuriConfig.Valoare, 0)
+	If lnSporId = 0
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSporuriConfig
+	lnRecno = Recno()
+	Update crsSporuriConfig Set Valoare = Iif(lnValoareCurent = 1, 0, 1), xValoare = Iif(lnValoareCurent = 1, " ", "X") Where SporId = lnSporId
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== SporuriConfig_SpCovid.cmdExit  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdExit"
+PROCEDURE Click
+Local llSuccess, llIesireForm, lcMesaj, lnRecno
+llSuccess = DoDefault()
+
+Store "" To lcMesaj
+Store 0 To lnRecno
+Store .T. To llIesireForm
+If Used("crsSporuriConfig")
+	Select crsSporuriConfig
+	lnRecno = Recno()
+	Count For Valoare # ValoareIni To lnDiferente
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	If lnDiferente # 0
+		lcMesaj = "Ati facut modificari ce nu au fost salvate !!!" + Chr(13) + "Daca iesiti fara salvare, modificarile efectuate se vor pierde !!!" + Chr(13) + Chr(13) + "Confirmati iesirea ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+			llIesireForm = .F.
+		Endif
+	Endif
+Endif
+If llIesireForm
+	Thisform.Release()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== SporuriConfig_SpCovid.cmdSave  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSave"
+PROCEDURE Click
+Local llSuccess, lcMesaj
+llSuccess = DoDefault()
+
+Store "" To lcMesaj
+If llSuccess
+	llSuccess = llSuccess And Thisform.ValidareDate()
+	If Not llSuccess
+		lcMesaj = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	llSuccess = llSuccess And Thisform.SalvareDate()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	lcMesajErr = "Salvare date finalizata cu succes."
+	Messagebox(lcMesajErr, 64, _Screen.Caption)
+	Thisform.Release()
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+
+ENDPROC

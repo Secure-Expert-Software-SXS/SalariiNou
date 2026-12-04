@@ -1,0 +1,729 @@
+### forms/sal13.scx
+
+=== kkjj  [dataenvironment]
+  props: Name = "kkjj"
+
+=== frmSal13  [forma]
+  props: Caption = "Initializare - Al 13-lea salariu" | Name = "frmSal13"
+PROCEDURE initializare
+DODEFAULT()
+lcBazaCurenta = dbc()
+ldDataCautata = ddatainceput
+close databases all
+
+local ntContor
+ntContor = 0
+
+open database &lcBazaCurenta
+set database to &lcBazaCurenta
+use temp in 0 exclusive
+zap in temp
+close databases all
+
+local ctTable, ntDirector, ntNrLuni
+ctTable = ''
+ntNrLuni = 0
+
+for ntContor = 1 to 12
+  wait window nowait 'LUNA : ' + alltrim( str( ntContor ) )
+
+  open database &lcBazaCurenta
+  set database to &lcBazaCurenta
+  use temp in 0
+
+  ntDirector = '\Salarii\Istoric\' + ;
+    padl( alltrim( str( ntContor ) ), 2, '0' ) + ;
+    alltrim( str( thisform.spnAnul.value ) ) + ;
+    '\DATA\MODEL'
+  ctTable = ntDirector + '\fispers.dbf'
+  if file( ctTable ) = .f.
+    close databases all
+    loop
+  endif
+  ntNrLuni = ntNrLuni + 1
+
+  select temp
+  append from ( ctTable ) for TIPCONTRACTM = 'CONTRACT DE MUNCA'
+  replace for marca < 100000 ;
+    marca2	with marca ;
+    luna	with padl( alltrim( str( marca ) ), 10, '0' ) + padl( alltrim( str( ntContor ) ), 2, '0' ) ;
+    in temp
+  replace for marca < 100000 ;
+    marca	with ( ntContor ) * 100000 + marca ;
+    in temp
+
+  close databases all
+endfor
+
+wait window nowait 'NUMAR DE LUNI : ' + alltrim( str( ntNrLuni ) )
+
+open database &lcBazaCurenta
+set database to &lcBazaCurenta
+use temp in 0
+set order to tag _luna
+use grilaimp in 0
+
+create table c:\salarii\prg\sal13\prime free ;
+  ( ;
+  marca n( 10 ), ;
+  nume c( 50 ), ;
+  funcang c( 100 ), ;
+  sal13 n( 10 ), ;
+  cass n( 10 ), ;
+  impoz n( 10 ), ;
+  restp n( 10 ) ;
+  )
+
+zap in prime
+
+local ntContor
+
+local ntSal13
+
+select temp
+goto top
+ntContor = 0
+scan
+  ntContor = ntContor + 1
+  wait window nowait 'Initializare : ' + alltrim( str( ntContor ) )
+
+  ntSal13 = iif(TIPCONTRACTM<>"GARZI",salbaza-sbcumfunc,0) + ;
+    saltar1+salmer1+indcond1 + ;
+    ( ( indco + indco1 ) / ( 1 + ( spvproc / 100 ) ) )
+
+  select prime
+  locate for marca = temp.marca2
+  if found( 'prime' ) = .f.
+    select prime
+    append blank in prime
+    replace ;
+      marca		with temp.marca2 ;
+      nume		with alltrim( temp.nume ) + ' ' + alltrim( temp.prenume ) ;
+      funcang	with temp.funcang ;
+      sal13		with ntSal13 ;
+      in prime
+  else
+    replace ;
+      sal13		with sal13 + ntSal13 ;
+      in prime
+  endif
+
+  select temp
+endscan
+use in temp
+
+local t_Sal13, t_Cass, t_Impoz, t_BazaImpoz
+
+select prime
+goto top
+ntContor = 0
+scan
+  ntContor = ntContor + 1
+  wait window nowait 'Salarii : ' + alltrim( str( ntContor ) )
+
+  t_Sal13 = sal13 / 12
+  t_Cass = t_Sal13 * 7 / 100
+  t_BazaImpoz = t_Sal13 - t_Cass
+  t_Impoz = 0
+  select grilaimp
+  locate for t_BazaImpoz >= grilaimp.de_la and t_BazaImpoz <= grilaimp.pana_la
+  if found( 'grilaimp' ) = .t.
+    t_Impoz = suma_fixa + ( ( t_BazaImpoz - grilaimp.de_la ) * grilaimp.procent )
+  endif
+
+  select prime
+  replace ;
+    sal13		with t_Sal13 ;
+    cass		with t_Cass ;
+    impoz		with t_Impoz ;
+    restp		with t_Sal13 - t_Cass - t_Impoz ;
+    in prime
+
+  select prime
+endscan
+
+
+wait window nowait 'GATA! Acum inchideti programul'
+close databases all
+
+open database &lcBazaCurenta
+set database to &lcBazaCurenta
+
+if _vfp.startmode<>4
+  clear events
+  set sysmenu to default
+  thisform.release()
+else
+  quit
+endif
+
+ENDPROC
+PROCEDURE init_bak
+DODEFAULT()
+lcBazaCurenta = dbc()
+ldDataCautata = ddatainceput
+close databases all
+
+local ntContor
+ntContor = 0
+
+open database &lcBazaCurenta
+set database to &lcBazaCurenta
+use temp in 0 exclusive
+zap in temp
+close databases all
+
+local ctTable, ntDirector, ntNrLuni
+ctTable = ''
+ntNrLuni = 0
+
+for ntContor = 1 to 12
+  wait window nowait 'LUNA : ' + alltrim( str( ntContor ) )
+
+  open database &lcBazaCurenta
+  set database to &lcBazaCurenta
+  use temp in 0
+
+  ntDirector = '\Salarii\Istoric\' + ;
+    padl( alltrim( str( ntContor ) ), 2, '0' ) + ;
+    alltrim( str( thisform.spnAnul.value ) ) + ;
+    '\DATA\MODEL'
+  ctTable = ntDirector + '\fispers.dbf'
+  if file( ctTable ) = .f.
+    close databases all
+    loop
+  endif
+  ntNrLuni = ntNrLuni + 1
+
+  select temp
+  append from ( ctTable ) for TIPCONTRACTM = 'CONTRACT DE MUNCA'
+  replace for marca < 100000 ;
+    marca2	with marca ;
+    luna	with padl( alltrim( str( marca ) ), 10, '0' ) + padl( alltrim( str( ntContor ) ), 2, '0' ) ;
+    in temp
+  replace for marca < 100000 ;
+    marca	with ( ntContor ) * 100000 + marca ;
+    in temp
+
+  close databases all
+endfor
+
+wait window nowait 'NUMAR DE LUNI : ' + alltrim( str( ntNrLuni ) )
+
+open database &lcBazaCurenta
+set database to &lcBazaCurenta
+use temp in 0 exclusive
+set order to tag _luna
+use fispers in 0
+
+local ntSal13
+select fispers
+set orde to
+set filter to
+goto top
+scan for TIPCONTRACTM = 'CONTRACT DE MUNCA'
+  wait window nowait alltrim( str( recno( 'fispers' ) ) )
+
+  select temp
+  ntSal13 = 0
+  sum iif(TIPCONTRACTM<>"GARZI",salbaza-sbcumfunc,0) + ;
+    saltar1+salmer1+indcond1 + ;
+    indco + ;
+    indco1 - ;
+    sporvec - ;
+    vechime1 ;
+    for marca2 = fispers.marca ;
+    to ntSal13
+
+  select temp
+  delete for marca2 = fispers.marca
+
+  select fispers
+  replace ;
+    prima2	with int( ntSal13 / 12 ) ;
+    in fispers
+
+  select fispers
+endscan
+
+use in fispers
+select temp
+pack
+
+use c:\salarii\prg\sal13\prime in 0 exclusive
+zap in prime
+
+select temp
+goto top
+scan
+  wait window nowait alltrim( str( recno( 'temp' ) ) )
+
+  ntSal13 = iif(TIPCONTRACTM<>"GARZI",salbaza-sbcumfunc,0) + ;
+    saltar1+salmer1+indcond1 + ;
+    indco + ;
+    indco1 - ;
+    sporvec - ;
+    vechime1
+
+  select prime
+  locate for marca = temp.marca2
+  if found( 'prime' ) = .f.
+    select prime
+    append blank in prime
+    replace ;
+      marca		with temp.marca2 ;
+      nume		with alltrim( temp.nume ) + ' ' + alltrim( temp.prenume ) ;
+      funcang	with temp.funcang ;
+      sal13		with ntSal13 / 12;
+      cass		with ( ntSal13 / 12 ) * 7 / 100 ;
+      impoz		with 0 ;
+      restp		with 0 ;
+      in prime
+  else
+    replace ;
+      sal13		with sal13 + ( ntSal13 / 12 ) ;
+      cass		with cass + ( ntSal13 / 12 ) * 7 / 100 ;
+      impoz		with impoz + 0 ;
+      restp		with restp + 0 ;
+      in prime
+  endif
+
+  select temp
+endscan
+
+wait window nowait 'GATA! Acum inchideti programul'
+close databases all
+
+open database &lcBazaCurenta
+set database to &lcBazaCurenta
+
+if _vfp.startmode<>4
+  clear events
+  set sysmenu to default
+  thisform.release()
+else
+  quit
+endif
+
+ENDPROC
+PROCEDURE calcul_sal13
+DODEFAULT()
+LOCAL lnValoare, NrGasite, lnAnul, llGasit, lcFormula, lcMesaj
+
+SELECT istoric 
+REPLACE ALL activ WITH .t. FOR luna = "200702"
+
+STORE '' TO lcFormula, lcMesaj
+STORE 0 TO m.BazaCalc, m.LuniCalc, lnAnul
+lnAnul = ThisForm.spnAnul.Value 
+lcFormula = '(SalBaza + IndCO + Val_CE)'
+*!*	lcFormula = 'iif(luna<>"200702",IIF(orelucrate<>0,(salbaza/orelucrate*zilelucrat),0),salbaza)'
+
+
+
+
+
+*!*	lcFormula = '(IIF(luna<>"200702",saltarifar,salbaza) + IndCOnd + SalMerit-cmasig-cmsoc)'
+
+SELECT cSal13
+COUNT FOR lSal13 = .t. to NrGasite
+NrCrt = 0
+GO TOP 
+SCAN FOR lSal13 = .t.
+ 
+
+	NrCrt = NrCrt + 1
+	txtMesaj = 'Procesez...   ' + ALLTRIM(STR(NrCrt * 100 / NrGasite)) + '%'
+	WAIT WINDOW txtMesaj NOWAIT 
+	SCATTER FIELDS Marca MEMVAR 
+	STORE 0 TO m.BazaCalc, m.LuniCalc
+	SELECT Istoric
+	SELECT * FROM Istoric ;
+		INTO CURSOR cIstoric ;
+		WHERE ((Marca = m.Marca) AND (VAL(LEFT(Luna,4)) = lnAnul))
+	FOR i = 1 TO 12
+		Valoare = 0
+		llGasit = .f.
+		IF ((i = MONTH(dDataInceput)) AND (lnAnul = YEAR(dDataInceput)))
+			SELECT FisPers
+			LOCATE FOR Marca = m.Marca
+			IF Activ = .t.
+				Valoare = &lcFormula
+				llGasit = .t.
+			ENDIF 
+		ELSE 
+			SELECT cIstoric
+			LOCATE FOR VAL(RIGHT(Luna,2)) = i
+			IF FOUND()
+				IF activ = .t.
+					Valoare = &lcFormula
+*!*						valoare = thisform.formula()
+					llGasit = .t.
+				ENDIF 
+			ENDIF 
+		ENDIF 
+		IF llGasit = .t.
+			m.BazaCalc = m.BazaCalc + Valoare
+			m.LuniCalc = m.LuniCalc + 1
+		ENDIF 
+	ENDFOR 	
+	SELECT cSal13
+	GATHER FIELDS BazaCalc, LuniCalc MEMVAR 
+	ThisForm.Calcul_Curent 
+	SELECT cSal13
+ENDSCAN 
+RETURN lcMesaj
+ENDPROC
+PROCEDURE calcul_curent
+DODEFAULT()
+LOCAL lcOld_Tabela
+lcOld_Tabela = ALIAS()
+SELECT cSal13
+IF cSal13.lSal13 = .t.
+	*IF cSal13.LuniCalc = 0
+	*	REPLACE Sal13 WITH 0
+	*ELSE 
+		*REPLACE Sal13 WITH ROUND((cSal13.BazaCalc / cSal13.LuniCalc), 0)
+	REPLACE Sal13 WITH ROUND((cSal13.BazaCalc / 12), 0)
+	*ENDIF 
+ENDIF 
+SELECT (lcOld_Tabela)
+ENDPROC
+PROCEDURE formula
+DODEFAULT()
+a = 0 
+If luna = "200702"
+	a = salbaza 
+Else 
+	If orelucrate<>0
+		a = (salbaza/orelucrate*(zilelucrat-orecmsoc-orecmasig-zilecmacc))
+	Else 
+		If oreco = zilelucrat
+			a = salbazazl 
+		Else 
+			a= salbaza 
+		EndIf 
+	EndIf 
+EndIf 
+
+Return a 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+SELECT cSal13
+GO TOP 
+*ThisForm.txtProcent.Value = 100.00
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+*CLOSE TABLES all
+
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF
+CREATE CURSOR cSal13 (Marca N(10), Nume C(50), SalBaza N(10), IndCO N(10), ;
+	SporVec N(10), BazaCalc N(10), LuniCalc N(2), Sal13 N(10), lSal13 L(1), Activ L(1))
+SELECT FisPers
+GO TOP 
+SCAN 
+	m.BazaCalc = 0
+	m.LuniCalc = 0
+	SCATTER FIELDS Marca, Nume, Prenume, SalBaza, IndCO, SporVec, Prima2, ;
+		BazaCalc, LuniCalc, Activ MEMVAR 
+	m.Nume = ALLTRIM(m.Nume) + ' ' + ALLTRIM(m.Prenume)
+	IF Prima2 > 0
+		m.Sal13 = m.Prima2
+		m.lSal13 = .t.
+	else
+		m.Sal13 = 0
+		m.lSal13 = .f.
+	ENDIF 
+	SELECT cSal13
+	APPEND BLANK 
+	GATHER MEMVAR 
+	SELECT FisPers
+ENDSCAN 
+SELECT cSal13
+INDEX ON Nume TAG Nume
+*WAIT WINDOW ALLTRIM(STR(RECCOUNT())) + 'Inregistrari ...'
+*BROWSE 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cSal13
+USE 
+ENDPROC
+
+=== frmSal13.lbAnul  [eticheta]
+  props: Caption = "Anul:" | Name = "lbAnul"
+
+=== frmSal13.cmdSalvare  [buton]
+  props: Caption = "Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+DODEFAULT()
+SELECT cSal13
+GO TOP 
+SCAN 
+	SCATTER FIELDS Marca, Sal13, BazaCalc, LuniCalc MEMVAR 
+	SELECT FisPers
+	LOCATE FOR (Marca = m.Marca)
+	IF FOUND()
+		REPLACE Prima2 WITH m.Sal13
+		GATHER FIELDS BazaCalc, LuniCalc MEMVAR 
+	ENDIF 
+	SELECT cSal13
+ENDSCAN 
+txtMesaj = 'Initializare al 13-lea salariu terminata...' + CHR(13) + CHR(13) + ;
+	'ATENTIE...' + CHR(13) + ;
+	'Va trebui sa dati <Calcul Salariu> din Fise Personal pentru a obtine Salariile Nete !!!'
+MESSAGEBOX(txtMesaj, 64, 'TERMINAT !!!')
+ThisForm.cmdIesire.Click
+ENDPROC
+
+=== frmSal13.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+thisform.release()
+
+ENDPROC
+
+=== frmSal13.cSal13  [tabel]
+  props: ColumnCount = 6 | RecordSource = "cSal13" | Name = "cSal13"
+
+=== frmSal13.cSal13.Column1.Header1  [header]
+  props: Caption = "Marca" | Name = "Header1"
+
+=== frmSal13.cSal13.Column1.Text1  [text]
+  props: ControlSource = "Marca" | Name = "Text1"
+
+=== frmSal13.cSal13.Column2.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== frmSal13.cSal13.Column2.Text1  [text]
+  props: ControlSource = "Nume" | Name = "Text1"
+
+=== frmSal13.cSal13.Column3.Header1  [header]
+  props: Caption = "Salariu 13" | Name = "Header1"
+
+=== frmSal13.cSal13.Column3.Text1  [text]
+  props: ControlSource = "Sal13" | InputMask = "999,999,999,999" | Name = "Text1"
+
+=== frmSal13.cSal13.Column4.Header1  [header]
+  props: Caption = "Calcul" | Name = "Header1"
+
+=== frmSal13.cSal13.Column4.Text1  [text]
+  props: ControlSource = "lSal13" | Name = "Text1"
+
+=== frmSal13.cSal13.Column4.CHECK1  [bife]
+  props: Caption = "" | ControlSource = "lSal13" | Name = "CHECK1"
+
+=== frmSal13.cSal13.Column5.Header1  [header]
+  props: Caption = "Valoare " | Name = "Header1"
+
+=== frmSal13.cSal13.Column5.Text1  [text]
+  props: ControlSource = "BazaCalc" | InputMask = "999,999,999,999" | Name = "Text1"
+PROCEDURE Valid
+DODEFAULT()
+ThisForm.Calcul_Curent 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmSal13.cSal13.Column6.Header1  [header]
+  props: Caption = "Luni" | Name = "Header1"
+
+=== frmSal13.cSal13.Column6.Text1  [text]
+  props: ControlSource = "LuniCalc" | InputMask = "99" | Name = "Text1"
+PROCEDURE Valid
+DODEFAULT()
+ThisForm.Calcul_Curent 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmSal13.cmdSelectAll  [buton]
+  props: Caption = "Selectare Toate" | Name = "cmdSelectAll"
+PROCEDURE Click
+DODEFAULT()
+LOCAL nPoz
+nPoz = RECNO()
+REPLACE ALL lSal13 WITH .t.
+GO nPoz
+ThisForm.Refresh
+ENDPROC
+
+=== frmSal13.cmdUnselectAll  [buton]
+  props: Caption = "Deselectare Toate" | Name = "cmdUnselectAll"
+PROCEDURE Click
+DODEFAULT()
+LOCAL nPoz
+nPoz = RECNO()
+REPLACE ALL lSal13 WITH .f.
+GO nPoz
+ThisForm.Refresh
+ENDPROC
+
+=== frmSal13.Optiongroup1  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+
+=== frmSal13.cmdCalcul  [buton]
+  props: Caption = "Calcul" | Name = "cmdCalcul"
+PROCEDURE Click
+DODEFAULT()
+LOCAL nPoz
+SELECT cSal13
+nPoz = RECNO()
+GO top
+IF ThisForm.Optiongroup1.Value = 2		&&	Anulare
+	SCAN
+		SCATTER MEMVAR 
+		IF m.lSal13 = .t.
+			m.Sal13 = 0
+			m.BazaCalc = 0
+			m.LuniCalc = 0
+			GATHER FIELDS Sal13, BazaCalc, LuniCalc MEMVAR 
+		ENDIF 
+	ENDSCAN 
+	txtMesaj = 'Calcul Terminat !!!'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+	GO nPoz
+	ThisForm.Refresh
+	RETURN 0
+ENDIF 
+
+***********************************************************
+***		Calcul al 13-Lea Salariu						***
+***********************************************************
+
+LOCAL txtMesaj
+STORE '' TO txtMesaj
+
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('Istoric')
+	USE Istoric IN 0 SHARED 
+ENDIF 
+
+txtMesaj = ThisForm.Calcul_Sal13()
+WAIT CLEAR 
+IF NOT EMPTY(ALLTRIM(txtMesaj))
+	MESSAGEBOX(txtMesaj, 16, 'Terminat ...')
+ELSE 
+	txtMesaj = 'Calcul Terminat !!!'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDIF 
+SELECT cSal13
+GO nPoz
+ThisForm.Refresh
+ThisForm.cSal13.Column3.SetFocus
+
+RETURN 0
+
+LOCAL lcAnul, lcLuna, llToate
+lcAnul = ALLTRIM(STR(ThisForm.spnAnul.Value))
+llToate = .t.
+IF NOT USED('Istoric')
+	USE Istoric IN 0 SHARED 
+ENDIF 
+SELECT DISTINCT RIGHT(Luna,2) as 'Luna' FROM Istoric ;
+	WHERE LEFT(Luna,4) = lcAnul INTO CURSOR cExista
+SELECT cExista
+CREATE CURSOR cPerioada (Anul C(4), Luna C(2), Gasit L(1))
+CREATE CURSOR cErori (Eroare C(50))
+SELECT cPerioada
+FOR i = 1 TO 12
+	lcLuna = PADL(ALLTRIM(STR(i)),2,'0')
+	SELECT cExista
+	LOCATE FOR Luna = lcLuna
+	IF FOUND()
+		m.Gasit = .t.
+	ELSE
+		m.Gasit = .f.
+		llToate = .f.
+		SELECT cErori
+		APPEND BLANK 
+		REPLACE Eroare WITH 'Luna ' + lcLuna + '.' + lcAnul + ' - NU sunt date !!!'
+	ENDIF 
+	SELECT cPerioada
+	APPEND BLANK 
+	REPLACE Anul WITH lcAnul
+	REPLACE Luna WITH lcLuna
+	REPLACE Gasit WITH m.Gasit
+ENDFOR 
+IF llToate = .f.
+	txtMesaj = 'Nu sunt date suficiente pentru a face calculul !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	DEFINE WINDOW Temp FROM 0,0 TO 1,1 ;
+		FONT 'Times New Roman', 9 ;
+		TITLE 'Vizualizare Erori aparute ...'
+	ACTIVATE WINDOW Temp
+	ZOOM WINDOW Temp MAX 
+	SELECT cErori
+	GO TOP 
+	BROWSE IN WINDOW Temp
+	RELEASE WINDOWS Temp
+	SELECT cPerioada
+	llToate = .t.
+	COUNT FOR Gasit = .t. to NrGasite
+	IF NrGasite = 0
+		txtMesaj = 'NU se poate continua !!!'
+		MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+		llToate = .f.
+	ENDIF 
+	IF llToate = .t.
+		txtMesaj = 'Continui calculele DOAR cu datele existente ???'
+		IF MESSAGEBOX(txtMesaj,4+32, 'CONFIRMARE !!!') <> 6
+			llToate = .f.
+		ENDIF 
+	ENDIF 
+ENDIF 
+IF llToate = .t.
+	LOCAL lnValoare
+	SELECT cSal13
+	COUNT FOR lSal13 = .t. to NrGasite
+	NrCrt = 0
+	GO TOP 
+	SCAN FOR lSal13 = .t.
+		NrCrt = NrCrt + 1
+		txtMesaj = 'Procesez...   ' + ALLTRIM(STR(NrCrt * 100 / NrGasite)) + '%'
+		WAIT WINDOW txtMesaj NOWAIT 
+		SCATTER FIELDS Marca MEMVAR 
+		SELECT Istoric
+		SUM ((SalBaza + IndCO) / 12) ;
+			FOR ((Marca = m.Marca) AND (LEFT(Luna,4) = lcAnul)) ;
+			TO lnValoare
+		SELECT cSal13
+		REPLACE Sal13 WITH lnValoare
+	ENDSCAN 
+ENDIF 
+WAIT CLEAR 
+SELECT cErori
+USE
+SELECT cExista
+USE
+SELECT cPerioada
+USE 
+SELECT Istoric
+USE 
+SELECT cSal13
+GO nPoz
+ThisForm.Refresh
+ThisForm.cSal13.Column3.SetFocus
+
+ENDPROC
+
+=== frmSal13.spnAnul  [contoar]
+  props: Value = (Year(dDataInceput)-1) | Name = "spnAnul"
+
+=== frmSal13.Text1  [text]
+  props: Name = "Text1"
+PROCEDURE Valid
+DODEFAULT()
+SELECT cSal13
+SET EXACT OFF 
+LOCATE FOR UPPER(ALLTRIM(nume))=UPPER(ALLTRIM(this.Value))
+thisform.Refresh 
+SET EXACT ON 
+
+ENDPROC

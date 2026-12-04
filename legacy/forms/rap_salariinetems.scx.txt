@@ -1,0 +1,369 @@
+### forms/rap_salariinetems.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmRap_SalariiNeteMS  [forma]
+  props: Caption = "Situatie salarii nete - MS" | Name = "frmRap_SalariiNeteMS"
+PROCEDURE getdata
+Local llSuccess, lcFunctie
+llSuccess = DoDefault()
+
+Do Case
+	Case Alltrim(Thisform.cboModAfisare.Value) == "Cor"
+		lcFunctie = "NVL(cor.CorDenum, f.Denumire)"
+	Otherwise
+		lcFunctie = "f.Denumire"
+Endcase
+If llSuccess
+	Use In Select("crsRaport")
+	Select fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As "Nume", Alltrim(Str(fp.Cnp, 13)) As "Cnp", ;
+		Proper(Nvl(&lcFunctie, fp.FuncAng)) As "Functie", ;
+		Iif(Nvl(F.Conducere, 0) = 1, Grade.Denumire, Gradatii.Denumire) As "GradGradatie", ;
+		fp.SumaCard + fp.RestPlata - fp.NormaHrana As "Salariu_Net", ;
+		fp.Retineri, fp.NormaHrana, sp.Car, fp.SumaCard + fp.RestPlata + fp.Retineri - fp.NormaHrana As "Venit_Net", ;
+		(F.ClaseSal + F.ClaseSupl) As "ClaseBaza", F.ClaseSalG2, 000 As "NumarClase", ;
+		fp.Vech_Ani, Iif(F.Conducere = 1, .T., .F.) As "Conducere" ;
+		From FisPers fp ;
+		Left Join Functii F On fp.FuncAng == F.Denumire ;
+		Left Join NomCor cor On F.CorCod = cor.CorCod ;
+		Left Join State_Plata sp On fp.Marca = sp.Marca ;
+		Left Join Grade On fp.GradId = Grade.iId ;
+		Left Join Gradatii On fp.GradatieId = Gradatii.iId ;
+		Where (fp.Activ) ;
+		Order By fp.Ordine ;
+		Into Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsSporVec")
+	Select * From SporVec Order By De_la Desc Into Cursor crsSporVec
+	If Not Used("crsSporVec")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	Go Top
+	Scan
+		lnClase = crsRaport.ClaseBaza
+		Select crsSporVec
+		Go Top
+		Locate For Between(crsRaport.Vech_Ani, De_la, Pana_la)
+		If Not Found()
+			Go Bottom
+		Endif
+		If crsRaport.Conducere
+			If crsSporVec.GradId = 2
+				lnClase = Nvl(crsRaport.ClaseSalG2, lnClase)
+			Endif
+		Else
+			lnClase = lnClase + Nvl(crsSporVec.ClaseSupl, 0)
+		Endif
+		Select crsRaport
+		Replace NumarClase With lnClase
+	Endscan
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsNumeFunctie")
+	Create Cursor crsNumeFunctie (Denumire C(100), cId C(15))
+	If Not Used("crsNumeFunctie")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsNumeFunctie
+	Insert Into crsNumeFunctie (Denumire, cId) Values ("Functiile din COR", "Cor")
+	Insert Into crsNumeFunctie (Denumire, cId) Values ("Functiile din nomenclatorul de functii", "NomFunc")
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.cboModAfisare.Value = "Cor"
+	llSuccess = llSuccess And Thisform.cmdCalcul.Click()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsRaport")
+Use In Select("crsNumeFunctie")
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_SalariiNeteMS.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_SalariiNeteMS.grdTabel  [tabel]
+  props: ColumnCount = 11 | Name = "grdTabel"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	For i = 6 To 10
+		lcComanda = "This.Column" + Alltrim(Str(i)) + ".InputMask = '999,999,999,999'"
+		&lcComanda
+	Endfor
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "Marca"
+	This.Column2.ControlSource = "Nume"
+	This.Column3.ControlSource = "CNP"
+	This.Column4.ControlSource = "Functie"
+	This.Column5.ControlSource = "GradGradatie"
+	This.Column6.ControlSource = "NumarClase"
+	This.Column7.ControlSource = "Venit_Net"
+	This.Column8.ControlSource = "Retineri"
+	This.Column9.ControlSource = "Car"
+	This.Column10.ControlSource = "Salariu_Net"
+	This.Column11.ControlSource = "NormaHrana"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_SalariiNeteMS.grdTabel.Column1.Header1  [header]
+  props: Caption = "Marca" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column2.Header1  [header]
+  props: Caption = "Nume si prenume" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column3.Header1  [header]
+  props: Caption = "CNP" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column4.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column5.Header1  [header]
+  props: Caption = "Grad / Gradatie" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column6.Header1  [header]
+  props: Caption = "Nr. clase" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column7.Header1  [header]
+  props: Caption = "Venit net" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column8.Header1  [header]
+  props: Caption = "Retineri" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column9.Header1  [header]
+  props: Caption = "CAR" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column10.Header1  [header]
+  props: Caption = "Salar net" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column10.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column11.Header1  [header]
+  props: Caption = "Norma hrana" | Name = "Header1"
+
+=== frmRap_SalariiNeteMS.grdTabel.Column11.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_SalariiNeteMS.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+DoDefault()
+Local i, NrSheets, llEroare, lnCrt
+Local oExcel As "excel.application"
+
+Select crsRaport
+llEroare = .F.
+Try
+	oExcel = Createobject("excel.application")
+Catch
+	llEroare = .T.
+Endtry
+If llEroare = .T.
+	lcMesaj = "Nu aveti excelul instalat"
+	Messagebox(lcMesaj, 48, "")
+	Return 0
+Endif
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Salarii nete"
+oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+oExcel.Cells(1,12).HorizontalAlignment = -4152
+oExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = "Salarii nete - " + Lower(LunaCuv(dDataInceput)) + " " + Alltrim(Str(Year(dDataInceput)))
+oExcel.Cells(4,1).Font.Bold = .T.
+oExcel.Range("A4:L4").MergeCells = .T.
+Select crsRaport
+lnMax = Reccount()
+lnCrt = 0
+lnCol = 6
+oExcel.Cells(lnCol, 1) = "Nr crt"
+oExcel.Cells(lnCol, 2) = "Marca"
+oExcel.Cells(lnCol, 3) = "Nume"
+oExcel.Cells(lnCol, 4) = "CNP"
+oExcel.Cells(lnCol, 5) = "Functie"
+oExcel.Cells(lnCol, 6) = "Grad / Gradatie"
+oExcel.Cells(lnCol, 7) = "Nr. clase"
+oExcel.Cells(lnCol, 8) = "Venit net"
+oExcel.Cells(lnCol, 9) = "Retineri"
+oExcel.Cells(lnCol, 10) = "CAR"
+oExcel.Cells(lnCol, 11) = "Salariu net"
+oExcel.Cells(lnCol, 12) = "Norma hrana"
+oExcel.ActiveSheet.Range("A6:L6").Columns.Font.Bold = .T.
+Go Top
+Scan
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+	oExcel.Cells(lnCol, 1) = lnCrt
+	oExcel.Cells(lnCol, 2) = crsRaport.Marca
+	oExcel.Cells(lnCol, 3) = Alltrim(crsRaport.Nume)
+	oExcel.Cells(lnCol, 4) = Alltrim(crsRaport.CNP)
+	oExcel.Cells(lnCol, 5) = Alltrim(crsRaport.Functie)
+	oExcel.Cells(lnCol, 6) = Alltrim(crsRaport.GradGradatie)
+	oExcel.Cells(lnCol, 7) = crsRaport.NumarClase
+	oExcel.Cells(lnCol, 8) = crsRaport.Venit_Net
+	oExcel.Cells(lnCol, 9) = crsRaport.Retineri
+	oExcel.Cells(lnCol, 10) = crsRaport.Car
+	oExcel.Cells(lnCol, 11) = crsRaport.Salariu_Net
+	oExcel.Cells(lnCol, 12) = crsRaport.NormaHrana
+Endscan
+Wait Window "Formatez fisier rezultat..." Nowait
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.Columns(2).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Cells(7,1).WrapText = .T.
+oExcel.Cells(7,6).WrapText = .T.
+oExcel.Rows.AutoFit()
+oExcel.Columns.AutoFit()
+For i = 8 To 12
+	oExcel.Columns(i).NumberFormat = "#,##0"
+	oExcel.Columns(i).HorizontalAlignment = -4152
+Endfor
+oExcel.Columns(1).ColumnWidth = 6
+oExcel.Columns(2).ColumnWidth = 6
+oExcel.Columns(3).ColumnWidth = 45
+oExcel.Columns(5).ColumnWidth = 45
+oExcel.Columns(4).NumberFormat = "0"
+oExcel.Columns(4).HorizontalAlignment = 2
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.ActiveSheet.Range("A6:L" + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+Wait Clear
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== frmRap_SalariiNeteMS.cboModAfisare  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsNumeFunctie.Denumire),cId" | Name = "cboModAfisare"
+
+=== frmRap_SalariiNeteMS.cmdCalcul  [buton]
+  props: Caption = "Calcul" | Name = "cmdCalcul"
+PROCEDURE Click
+Local llSuccess, lnRecno
+llSuccess = DoDefault()
+
+lnRecno = 1
+If Used("crsRaport")
+	Select crsRaport
+	lnRecno = Recno()
+Endif
+Thisform.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+If llSuccess
+	Select crsRaport
+	Go Top
+	Thisform.Refresh()
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+		Thisform.Refresh()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC

@@ -1,0 +1,370 @@
+### forms/rap_oreconcobligatoriu.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== frmRap_OreConcObligatoriu  [forma]
+  props: Caption = "Situatie numar ore concediu obligatoriu" | Name = "frmRap_OreConcObligatoriu"
+PROCEDURE raport
+LOCAL lcFiltru, lcOrdine, llOrePenObl, lcOrePenObl
+SET STEP ON 
+llOrePenObl = .t.
+lcOrePenObl = ", fp.OrePenObl"
+TRY 
+	pcFiltru = FisPers.OrePenObl
+CATCH 
+	llOrePenObl = .f.
+	lcOrePenObl = ", 0 As OrePenObl"
+ENDTRY 
+
+STORE "" TO pcFiltru
+lcFiltru = "WHERE ((Activ = .t.)"
+lcSectii = UPPER(ALLTRIM(ThisForm.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcFiltru = "Filele: " + ALLTRIM(lcSectii)
+DO CASE 
+	CASE ThisForm.optSectii.Value = 2			&&	O sectie
+		lcLitera = ALLTRIM(cStructura.DenLocM)
+		lcFiltru = lcFiltru + " AND (ALLTRIM(DenLocM) == '" + lcLitera + "')"
+		pcFiltru = pcFiltru + CHR(10) + "O sectie: " + ALLTRIM(cStructura.Sectie)
+	CASE ThisForm.optSectii.Value = 3			&&	Un grup de sectii
+		lcGrupSectieId = ALLTRIM(STR(Grupe_Sectii.iId))
+		lcFiltru = lcFiltru + " AND (s.Id IN (Select SectieId FROM Grupe_Sectii_Config WHERE GrupaId = " + ;
+			lcGrupSectieId + " AND lAcces = .t.))"
+		pcFiltru = pcFiltru + CHR(10) + "Doar sectii " + ALLTRIM(ThisForm.cboGrupSectii.DisplayValue)
+ENDCASE 
+DO CASE 
+	CASE ThisForm.optFunctii.Value = 2			&&	O functie
+		lcLitera = ALLTRIM(Functii.Denumire)
+		lcFiltru = lcFiltru + " AND (ALLTRIM(FuncAng) == '" + lcLitera + "')"
+		pcFiltru = pcFiltru + CHR(10) + "O functie: " + ALLTRIM(Functii.Denumire)
+	CASE ThisForm.optFunctii.Value = 3			&&	Un grup de functii
+		lcGrupFunctieId = ALLTRIM(STR(Grupe_Functii.iId))
+		lcFiltru = lcFiltru + " AND (f.Id IN (Select FunctieId FROM Grupe_Functii_Config WHERE GrupaId = " + ;
+			lcGrupFunctieId + " AND lAcces = .t.))"
+		pcFiltru = pcFiltru + CHR(10) + "Doar functii " + ALLTRIM(ThisForm.cboGrupFunctii.DisplayValue)
+ENDCASE 
+IF ThisForm.chkAngajat.Value = .t.				&&	Un angajat
+	lcMarca = ALLTRIM(STR(FisPers.Marca))
+	lcFiltru = lcFiltru + " AND (Marca = " + lcMarca + ")"
+	pcFiltru = pcFiltru + CHR(10) + "Un angajat: " + ALLTRIM(ThisForm.cboAngajat.DisplayValue)
+ENDIF 
+lcFiltru = lcFiltru + ")"
+lcOrdine = "Nume, Prenume"
+DO CASE 
+	CASE ThisForm.optOrdine.Value = 1
+		lcOrdine = "DenLocM, Nume, Prenume"
+	CASE ThisForm.optOrdine.Value = 2
+		lcOrdine = "Nume, Prenume"
+	CASE ThisForm.optOrdine.Value = 3
+		IF llOrePenObl
+			lcOrdine = "OrePenObl, "
+		ELSE 
+			lcOrdine = ""
+		ENDIF 
+		lcOrdine = lcOrdine + "Nume, Prenume"
+ENDCASE 
+SELECT fp.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) + " (" + ALLTRIM(STR(Marca)) + ")" As "Nume", fp.FuncAng As "Functie", ;
+		fp.DenLocM As "Sectie", (fp.OreLucrate * fp.OreRegLuc) As "OreLucrate" &lcOrePenObl ;
+	FROM FisPers fp ;
+		LEFT JOIN Struct s ON fp.DenLocM == s.Text ;
+		LEFT JOIN Functii f ON fp.FuncAng == f.Denumire ;
+	&lcFiltru ;
+	ORDER BY &lcOrdine ;
+	INTO CURSOR crsRaport
+SELECT crsRaport
+ENDPROC
+PROCEDURE export_excel
+DODEFAULT()
+LOCAL i, NrSheets, llEroare
+LOCAL oExcel AS "excel.application"
+
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = 'Ore Concediu Obligatoriu'
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = "Luna " + PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0") + "." + ;
+	PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0")
+oExcel.Cells(4,1).Value = "Situatia numarului de ore de concediu obligatoriu al angajatilor"
+oExcel.Cells(6,1).Value = pcFiltru
+oExcel.Cells(1,1).Font.Bold = .t.
+oExcel.Cells(2,1).Font.Bold = .t.
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Cells(4,1).Font.Size = 14
+oExcel.Cells(6,1).Font.Size = 8
+oExcel.ActiveSheet.Range("A4:F4").Merge
+oExcel.ActiveSheet.Range("A6:F6").Merge
+lnLat = MAX(1, OCCURS(CHR(10), pcFiltru) + 1)
+lnLat = 12.75 * lnLat
+oExcel.Rows(6).RowHeight = lnLat
+SELECT crsRaport
+lnMax = RECCOUNT()
+lnCrt = 0
+lnColStart = 8
+lnCol = lnColStart
+oExcel.Cells(lnCol, 1) = "Nr. crt."
+oExcel.Cells(lnCol, 2) = "Nume si prenume"
+oExcel.Cells(lnCol, 3) = "Functie"
+oExcel.Cells(lnCol, 4) = "Sectie"
+oExcel.Cells(lnCol, 5) = "Ore lucrate"
+oExcel.Cells(lnCol, 6) = "Ore conc. obligatoriu"
+oExcel.Activesheet.Range("A" + ALLTRIM(STR(lnColStart)) + ":F" + ALLTRIM(STR(lnColStart))).Columns.Font.Bold = .t.
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	oExcel.Cells(lnCol, 1) = ALLTRIM(STR(lnCrt))
+	oExcel.Cells(lnCol, 2) = ALLTRIM(crsRaport.Nume)
+	oExcel.Cells(lnCol, 3) = ALLTRIM(crsRaport.Functie)
+	oExcel.Cells(lnCol, 4) = ALLTRIM(crsRaport.Sectie)
+	oExcel.Cells(lnCol, 5) = ALLTRIM(STR(crsRaport.OreLucrate, 10, 0))
+	oExcel.Cells(lnCol, 6) = ALLTRIM(STR(crsRaport.OrePenObl, 10, 0))
+ENDSCAN 
+oExcel.Range("A" + ALLTRIM(STR(lnColStart)) + ":F" + ALLTRIM(STR(lnCol))).Select 
+oExcel.Selection.Borders(1).LineStyle = 1
+oExcel.Selection.Borders(2).LineStyle = 1
+oExcel.Selection.Borders(3).LineStyle = 1
+oExcel.Selection.Borders(4).LineStyle = 1
+oExcel.Selection.Font.Size = 8
+oExcel.Activesheet.Range("B1:F" + ALLTRIM(STR(lnCol))).Columns.Autofit()
+oExcel.Columns(1).ColumnWidth = 3
+oExcel.Cells(lnColStart, 1).WrapText = .t.
+oExcel.Columns(6).ColumnWidth = 9
+oExcel.Cells(lnColStart, 6).WrapText = .t.
+oExcel.Rows(lnColStart).RowHeight = 25
+oExcel.ActiveSheet.PageSetup.Orientation = 2
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT('cStructura')
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+LOCAL lnLungime
+
+lnLungime = ParLun.bOrdine + 1
+SELECT Struct 
+SELECT Ordine, LEFT(ALLTRIM(Text), lnLungime - 1) as 'Litera', ;
+	Text as 'DenLocM', SPACE(50) as 'Sectie' FROM Struct ;
+	WHERE OCCURS(".", Ordine) >= 1 INTO CURSOR cStructura READWRITE 
+SELECT cStructura
+REPLACE ALL Sectie WITH RIGHT(ALLTRIM(DenLocM), LEN(ALLTRIM(DenLocM)) - lnLungime)
+GO TOP 
+
+
+
+*!*	IF NOT USED('Date_Soc')
+*!*		USE Date_Soc IN 0 SHARED 
+*!*	ENDIF 
+*!*	IF NOT USED('FisPers')
+*!*		USE FisPers IN 0 SHARED 
+*!*	ENDIF 
+*!*	IF NOT USED('Struct')
+*!*		USE Struct IN 0 SHARED 
+*!*	ENDIF 
+*!*	IF NOT USED("Grupe_Sectii")
+*!*		USE Grupe_Sectii IN 0 SHARED 
+*!*	ENDIF 
+*!*	SELECT Grupe_Sectii 
+*!*	SET ORDER TO Denumire
+*!*	IF NOT USED("Grupe_Sectii_Config")
+*!*		USE Grupe_Sectii_Config IN 0 SHARED 
+*!*	ENDIF 
+*!*	IF NOT USED('Functii')
+*!*		USE Functii IN 0 SHARED 
+*!*	ENDIF 
+*!*	IF NOT USED("Grupe_Functii")
+*!*		USE Grupe_Functii IN 0 SHARED 
+*!*	ENDIF 
+*!*	SELECT Grupe_Functii
+*!*	SET ORDER TO Denumire
+*!*	IF NOT USED("Grupe_Functii_Config")
+*!*		USE Grupe_Functii_Config IN 0 SHARED 
+*!*	ENDIF 
+*!*	IF NOT USED('State_Plata')
+*!*		USE State_Plata IN 0 SHARED 
+*!*	ENDIF 
+*!*	IF NOT USED('Setari')
+*!*		USE Setari IN 0 SHARED 
+*!*	ENDIF 
+*!*	IF NOT USED('ParLun')
+*!*		USE ParLun IN 0 SHARED 
+*!*	ENDIF 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.optSectii.Click()
+ThisForm.optFunctii.Click()
+ThisForm.chkAngajat.Click()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+WAIT CLEAR 
+ThisForm.Refresh()
+ENDPROC
+
+=== frmRap_OreConcObligatoriu.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_OreConcObligatoriu.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcFiltru
+STORE "" TO pcFiltru
+ThisForm.Raport()
+SELECT crsRaport 
+IF RECCOUNT() > 0
+	IF ThisForm.optAfisare.Value = 1
+		REPORT FORM ConcediuObligatoriu TO PRINTER PROMPT PREVIEW 
+	ELSE 
+		ThisForm.Export_Excel()
+	ENDIF 
+ELSE 
+	MESSAGEBOX("Nu sunt date conform selectiei.", 48, "")
+ENDIF 
+USE IN SELECT('crsRaport')
+RELEASE pcFiltru
+ENDPROC
+
+=== frmRap_OreConcObligatoriu.optSectii  [butoaneradio]
+  props: Value = 1 | Name = "optSectii"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboGrupSectii.Enabled = .f.
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboSectii.Enabled = .t.
+		ThisForm.cboGrupSectii.Enabled = .f.
+	CASE This.Value = 3		&&	O Sectie
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboGrupSectii.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_OreConcObligatoriu.cboSectii  [combo]
+  props: RowSourceType = 2 | RowSource = "Alltrim(cStructura.DenLocM)" | Name = "cboSectii"
+
+=== frmRap_OreConcObligatoriu.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_OreConcObligatoriu.Eticheta3  [eticheta]
+  props: Caption = "Filele" | Name = "Eticheta3"
+
+=== frmRap_OreConcObligatoriu.Buton1  [buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== frmRap_OreConcObligatoriu.optOrdine  [butoaneradio]
+  props: Value = 2 | Name = "optOrdine"
+
+=== frmRap_OreConcObligatoriu.cboGrupSectii  [combo]
+  props: RowSourceType = 2 | RowSource = "Alltrim(Grupe_Sectii.Denumire),iId" | Value = 0 | Name = "cboGrupSectii"
+
+=== frmRap_OreConcObligatoriu.cboAngajat  [combo]
+  props: RowSourceType = 2 | RowSource = 'Alltrim(FisPers.Nume) + " " + ALLTRIM(FisPers.Prenume) + " - " + ALLTRIM(FisPers.FuncAng),Marca' | Name = "cboAngajat"
+
+=== frmRap_OreConcObligatoriu.chkAngajat  [bife]
+  props: Caption = "Un angajat" | Value = .F. | Name = "chkAngajat"
+PROCEDURE Init
+DODEFAULT()
+This.Enabled = GetRight("frmRap_centralizator_salarii_Angajati")
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+IF This.Value = .t.
+	ThisForm.cboAngajat.Enabled = .t.
+ELSE 
+	ThisForm.cboAngajat.Enabled = .f.
+ENDIF 
+ENDPROC
+
+=== frmRap_OreConcObligatoriu.optFunctii  [butoaneradio]
+  props: Value = 1 | Name = "optFunctii"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboFunctie.Enabled = .f.
+		ThisForm.cboGrupFunctii.Enabled = .f.
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboFunctie.Enabled = .t.
+		ThisForm.cboGrupFunctii.Enabled = .f.
+	CASE This.Value = 3		&&	O Sectie
+		ThisForm.cboFunctie.Enabled = .f.
+		ThisForm.cboGrupFunctii.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_OreConcObligatoriu.cboFunctie  [combo]
+  props: RowSourceType = 2 | RowSource = "Alltrim(Functii.Denumire),Id" | Name = "cboFunctie"
+
+=== frmRap_OreConcObligatoriu.cboGrupFunctii  [combo]
+  props: RowSourceType = 2 | RowSource = "Alltrim(Grupe_Functii.Denumire),iId" | Value = 0 | Name = "cboGrupFunctii"
+
+=== frmRap_OreConcObligatoriu.optAfisare  [butoaneradio]
+  props: Value = 1 | Name = "optAfisare"

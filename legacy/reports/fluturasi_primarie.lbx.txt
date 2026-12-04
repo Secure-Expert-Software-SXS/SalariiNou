@@ -1,0 +1,152 @@
+### reports/fluturasi_primarie.lbx
+DRIVER=winspool
+DEVICE=Bullzip PDF Printer
+OUTPUT=BULLZIP
+ORIENTATION=1
+PAPERSIZE=9
+SCALE=100
+ASCII=0
+COPIES=1
+DEFAULTSOURCE=1
+PRINTQUALITY=600
+COLOR=2
+YRESOLUTION=600
+TTOPTION=2
+COLLATE=1
+
+
+denlocm
+
+
+
+
+"Nume:"
+alltrim(nume)+' '+alltrim(prenume)
+"Sectia:"
+"Functie:"
+"Salariu de incadrare:"
+"Salariu realizat:"
+"Salariu de merit:"
+"Spor vechime:"
+"Indemnizatie CO:"
+"BRUT:"
+"CASS 6.5%:"
+"CAS 9.5%:"
+"Aj. somaj 1%:"
+"Impozit:"
+"Avansuri:"
+"Avans CO:"
+"Rest plata:"
+denlocm
+
+funcang
+SalIncadrare
+SalBaza
+salmerit+salmer1
+vechime1+sporvec
+indco+ indco1
+cmsoc+cmsoc1+cmasig+ cmasig1
+venitbrut+venbr1
+suma7+ suma71
+suma5+ suma51
+suma1+ suma11
+impozit+ impozit1
+
+avans
+avansco
+restplata+iif( card != 0, 0, salnet1 )
+""
+IIF(spvproc<>0,ALLTRIM(STR( spvproc))+'%','')
+oreco
+"zile"
+orecmsoc+orecmasig
+"zile"
+orelucrate
+"zile"
+
+"Indemnizatie CM:"
+"Ore suplimentare:"
+sumoresup
+ores100
+"ore"
+"Nopti:"
+sumanoapte+oren1
+orenoapte
+"ore"
+"Indemn. de conducere:"
+indcond+indcond1
+""
+"Spor CFP:"
+sporcfp
+"CAR:"
+car
+"Chirii:"
+chirii
+"Popriri:"
+popriri
+"Virari cont personal:"
+viraricont
+"Garantii:"
+garantii
+
+"Luna:"
+"Anul:"
+lunacuv(ddatainceput)
+year(ddatainceput)
+"Nr."
+v
+"Card:"
+card
+
+
+"Al 13-lea salariu, prime:"
+prima2 + prime
+"Ore 75%"
+"Ore 100%"
+"Ore 150%"
+ore150
+"ore"
+ore200
+"ore"
+ore300
+"ore"
+cRaport_DenumireSpital
+cRaport_AdresaSpital
+
+"Salariu de baza:"
+salbazazl
+valore150
+valore200
+valore300
+"Penalizare:"
+
+"Diferente:"
+diferente
+
+"Numar persoane in intretinere:"
+pers_intretinere
+"Alte sporuri:"
+spor2 + Garzi
+"Diferente NET:"
+-Spor21
+"Alte Retineri:"
+ColMedici + sindicat
+"Total Retineri:"
+Tot_Ret
+
+SumaPen
+orepen
+"ore"
+"Prima Vacanta:"
+"0"
+0
+
+
+
+
+Top = 123
+Left = 290
+Width = 377
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

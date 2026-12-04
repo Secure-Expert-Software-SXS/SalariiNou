@@ -1,0 +1,41 @@
+### reports/situatie_concedii.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: alltrim(dtoc(ddatainceput))+" - "+alltrim(dtoc(ddatasfarsit))
+[obj5]  :: "SITUATIE CONCEDIU"
+[obj8]  :: _concedii.marca
+[obj8]  :: alltrim(_concedii.nume)+" "+alltrim( _concedii.prenume)
+[obj8]  :: _concedii.covechime
+[obj8]  :: _concedii.cofidelitate
+[obj8]  :: _concedii.cosectie
+[obj8]  :: _concedii.cosectie+ _concedii.covechime+ _concedii.cofidelitate
+[obj8]  :: _concedii.anul_curent
+[obj8]  :: _concedii.covechime+ _concedii.cofidelitate+ _concedii.cosectie+ - _concedii.anul_curent
+[obj5]  :: "Marca"
+[obj5]  :: "Numele si prenumele"
+[obj5]  :: "Vechime"
+[obj5]  :: "Fidelit."
+[obj5]  :: "Sectie"
+[obj5]  :: "Zile efectuate"
+[obj5]  :: "Ramase"
+[obj5]  :: "TOTAL"
+[obj5]  :: "Nr zile cuvenite"
+[obj8]  :: alltrim(DENLOCM)
+[obj8]  :: "Pagrina "+alltrim(str(_pageno))+" din  "+alltrim(str(_pagetotal))
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj18] _nrcrt :: 0
+[obj25] dataenvironment :: Top = 109
+Left = 208
+Width = 520
+Height = 333
+DataSource = .NULL.
+Name = "Dataenvironment"

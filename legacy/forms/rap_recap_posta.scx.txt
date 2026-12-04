@@ -1,0 +1,77 @@
+### forms/rap_recap_posta.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_recap_posta  [forma]
+  props: Caption = "Recapitulatie Posta" | Name = "frmRap_recap_posta"
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('Posta')
+	USE Posta IN 0 SHARED
+ENDIF
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Refresh
+WAIT CLEAR 
+ENDPROC
+
+=== frmRap_Recap_Posta.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRap_Recap_Posta.lblTitlu  [Eticheta]
+  props: Caption = "Recapitulatie Posta" | Name = "lblTitlu"
+
+=== frmRap_Recap_Posta.Command1  [Buton]
+  props: Caption = "Iesire" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_Recap_Posta.Command2  [Buton]
+  props: Caption = "Listare" | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+SELECT OfPostal, Count(Marca) as 'Nr_Man', Sum(RestPlata) as 'SumaPlata' ;
+	FROM FisPers ;
+	GROUP BY OfPostal ; 
+	WHERE (Activ = .t.) ;
+	INTO CURSOR cTemp ;
+	READWRITE 
+SELECT cTemp
+CREATE CURSOR cTotaluri (Ordonanta N(10,0), Borderouri N(10,0), TaxaPostala N(10,0), ;
+	Mandate N(10,0))
+SELECT cTemp 
+SUM SumaPlata TO m.Ordonanta
+COUNT TO m.Borderouri
+m.TaxaPostala = ROUND(m.Ordonanta * 1.35 / 100, 0)
+SUM Nr_Man TO m.Mandate
+SELECT cTotaluri
+APPEND BLANK 
+GATHER MEMVAR 
+SELECT cTemp 
+INDEX ON VAL(OfPostal) TAG OfPostal ADDITIVE 
+SELECT cTemp 
+REPORT FORM Recap_Posta TO PRINTER PROMPT PREVIEW 
+SELECT cTemp
+USE 
+SELECT cTotaluri
+USE 
+ENDPROC
+
+=== frmRap_Recap_Posta.Container1  [container]
+  props: Name = "Container1"
+
+=== frmRap_Recap_Posta.Container2  [container]
+  props: Name = "Container2"
+
+=== frmRap_Recap_Posta.Eticheta2  [Eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"

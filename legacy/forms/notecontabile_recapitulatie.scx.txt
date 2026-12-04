@@ -1,0 +1,800 @@
+### forms/notecontabile_recapitulatie.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== NOTECONTABILE_RECAPITULATIE  [forma]
+  props: Caption = "Recapitulatie salarii - contabilitate" | Name = "NOTECONTABILE_RECAPITULATIE"
+PROCEDURE exportexcel
+Local llSuccess, lcMesajErr, pcSubtitlu, i, NrSheets
+Local oExcel As "Excel.Application"
+llSuccess = DoDefault()
+
+pcSubtitlu = "Recapitulatie salarii - contabilitate"
+If llSuccess
+	Select * From crsRaport Into Cursor crsRaportExcel
+	If Not Used("crsRaportExcel")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaportExcel
+	Go Top
+	Try
+		oExcel = Createobject("excel.application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti excelul instalat."
+	Endtry
+Endif
+
+If llSuccess
+	NrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = NrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Recapitulatie"
+	oExcel.ActiveSheet.Range("A1:D1").MergeCells = .T.
+	oExcel.Cells(1,1).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Range("A3:D3").MergeCells = .T.
+	oExcel.Cells(3,1).HorizontalAlignment = 3
+	oExcel.ActiveSheet.Range("A5:D5").MergeCells = .T.
+	oExcel.Cells(5,1).HorizontalAlignment = 2
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.Cells(3,1).Value = "RECAPITULATIE SALARII - CONTABILITATE"
+	oExcel.Cells(5,1).Value = "Luna " + LunaCuv(dDataInceput) + " " + Alltrim(Transform(Nvl(Thisform.cboAnul.Value, Year(dDataInceput))))
+	oExcel.Cells(1,1).Font.Bold = .T.
+	oExcel.Cells(3,1).Font.Bold = .T.
+	Select crsRaportExcel
+	lnMax = Reccount()
+	lnCrt = 0
+	lnCol = 6
+	lnColStart = lnCol
+	lcColStart = Alltrim(Str(lnCol))
+	oExcel.Cells(lnCol, 2) = "Valoare angajat"
+	oExcel.Cells(lnCol, 3) = "Valoare angajator"
+	oExcel.Cells(lnCol, 4) = "Valoare"
+	oExcel.Cells(lnCol, 7) = "Valoare angajat"
+	oExcel.Cells(lnCol, 8) = "Valoare angajator"
+	oExcel.Cells(lnCol, 9) = "Valoare"
+	oExcel.ActiveSheet.Range("A5:D5").Columns.Font.Bold = .T.
+	oExcel.ActiveSheet.Range("F5:I5").Columns.Font.Bold = .T.
+	lcColoanaA = "A"
+	lcColoanaD = "D"
+	lnColoana1 = 1
+	lnColMaxR1 = 0
+	lnColMaxR2 = 0
+	Go Top
+	Scan
+		Scatter Name loRecno
+		If Alltrim(loRecno.UniqueId) == "Recapitulatie_Titlu"
+			lcColoanaA = "F"
+			lcColoanaD = "I"
+			lnColoana1 = 6
+			lnColMaxR1 = lnCol - 1
+			lnCol = lnColStart
+		Endif
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		oExcel.Cells(lnCol, lnColoana1) = Rtrim(loRecno.Descriere)
+		If Nvl(loRecno.ValoareAngajat, 0) # 0
+			oExcel.Cells(lnCol, lnColoana1 + 1) = Alltrim(Str(loRecno.ValoareAngajat))
+		Endif
+		If Nvl(loRecno.ValoareAngajator, 0) # 0
+			oExcel.Cells(lnCol, lnColoana1 + 2) = Alltrim(Str(loRecno.ValoareAngajator))
+		Endif
+		If Nvl(loRecno.Valoare, 0) # 0
+			oExcel.Cells(lnCol, lnColoana1 + 3) = Alltrim(Str(loRecno.Valoare))
+		Endif
+		If loRecno.nFontBold = 1
+			oExcel.ActiveSheet.Range(lcColoanaA + Alltrim(Str(lnCol)) + ":" + lcColoanaD + Alltrim(Str(lnCol))).Font.Bold = .T.
+		Endif
+	Endscan
+	lnColMaxR2 = lnCol
+	lnCol = Max(lnColMaxR1, lnColMaxR2)
+	For lnI = 2 To 4
+		oExcel.ActiveSheet.Columns(lnI).HorizontalAlignment = 4
+		oExcel.ActiveSheet.Columns(lnI).Columns.NumberFormat = "#,##0"
+	Endfor
+	For lnI = 7 To 9
+		oExcel.ActiveSheet.Columns(lnI).HorizontalAlignment = 4
+		oExcel.ActiveSheet.Columns(lnI).Columns.NumberFormat = "#,##0"
+	Endfor
+	oExcel.ActiveSheet.Range("A" + lcColStart + ":D" +  Alltrim(Str(lnColMaxR1))).BorderS.LineStyle = 1
+	oExcel.ActiveSheet.Range("F" + lcColStart + ":I" +  Alltrim(Str(lnColMaxR2))).BorderS.LineStyle = 1
+	oExcel.ActiveSheet.Range("A1:D" + Alltrim(Str(lnColMaxR1))).Columns.AutoFit()
+	oExcel.ActiveSheet.Range("F1:I" + Alltrim(Str(lnColMaxR2))).Columns.AutoFit()
+	oExcel.Cells(1,1).Activate()
+	oExcel.Visible=.T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+Use In Select("crsRaportExcel")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Set NullDisplay To Thisform.NullDisplay
+Use In Select("crsAni_RecapitulatieContabilitate")
+Use In Select("crsLuni_RecapitulatieContabilitate")
+Use In Select("crsRaport")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, lcMesajErr, lnLuna, lnAnul
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lnAnul = Year(dDataInceput)
+lnLuna = Month(dDataInceput)
+If llSuccess
+	Thisform.cboLuna.Value = lnLuna
+	Thisform.cboAnul.Value = lnAnul
+Endif
+Use In Select("crsRaport")
+llSuccess = llSuccess And Thisform.cmdAfisareDate.Click()
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lcMesajErr, lnAnul
+llSuccess = DoDefault()
+
+Thisform.NullDisplay = Set("Nulldisplay")
+Set NullDisplay To ""
+lcMesajErr = ""
+lnAnul = Year(dDataInceput)
+llSuccess = llSuccess And Creaza_Cursor_Luni("crsLuni_RecapitulatieContabilitate", Set("Datasession"))
+If llSuccess
+	Create Cursor crsAni_RecapitulatieContabilitate (cAnul C(4))
+	If Not Used("crsAni_RecapitulatieContabilitate")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	For lnI = lnAnul - 25 To lnAnul + 25
+		Insert Into crsAni_RecapitulatieContabilitate (cAnul) Values (Padl(Alltrim(Str(lnI)), 4, "0"))
+	Endfor
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcMesajErr, lnLuna, lnAnul, lnValoareAngajat, lnValoareAngajator, lnValoare, lnValoareRestPlataCash
+Local lnValoareNormaHranaAngajati, lnValoareNormaHranaAngajatiVb, lnIncludNormaHranaVenitBrut1, lcArticolNormaHrana, lcArticolTicheteMasa, lnArticolIdNormaHrana, lnArticolIdTicheteMasa
+LOCAL lnNormaHrana_Impozit, lnBonuriMasa_Impozit, lnNormaHrana_Cas, lnNormaHrana_Cass
+Local loRecno, loRecnoAb, loContributiiAngajator
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcArticolNormaHrana, lcArticolTicheteMasa
+Store 0 To lnValoareNormaHranaAngajati, lnValoareNormaHranaAngajatiVb, lnIncludNormaHranaVenitBrut1, lnArticolIdNormaHrana, lnArticolIdTicheteMasa, lnNormaHrana_Impozit, lnBonuriMasa_Impozit, lnNormaHrana_Cas, lnNormaHrana_Cass
+lnLuna = Int(Val(Alltrim(Transform(Nvl(Thisform.cboLuna.Value, Month(dDataInceput))))))
+lnAnul = Int(Val(Alltrim(Transform(Nvl(Thisform.cboAnul.Value, Year(dDataInceput))))))
+lnIncludNormaHranaVenitBrut1 = Get_Setare_Id(131)
+lnIncludNormaHranaVenitBrut1 = Iif(Vartype(lnIncludNormaHranaVenitBrut1) = "N" And Inlist(lnIncludNormaHranaVenitBrut1, 0, 1), lnIncludNormaHranaVenitBrut1, 0)
+If llSuccess
+	Use In Select("crsNoteContabile_Definire")
+	Select ncd.iId, ncd.Explicatii, ncd.Cont_Db, ncd.Cont_Cr, ncd.ArticolId, Left(ncd.Formula, 200) As Formula, ncd.Formula As Formula_Memo, ncd.Ordine ;
+		From NoteContabile_Definire ncd ;
+		Into Cursor crsNoteContabile_Definire
+	If Not Used("crsNoteContabile_Definire")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsNoteContabile_ValoriLuna")
+	Select ncv.NotaId, ncv.Cont_Db, ncv.Cont_Cr, ncv.Explicatii, ncd.ArticolId As ArticolId_NcDefinire, ;
+			Nvl(ncv.ArticolId, 000000) As ArticolId, Nvl(ab.Articol, Space(100)) As Articol, ab.Denumire As ArticolDenumire, ;
+			ncd.Formula, ncd.Ordine, ncs.TipUniqueId, ncs.TipSuma, Sum(ncv.Valoare) As Valoare ;
+		From NoteContabile_Valori ncv ;
+			Left Join crsNoteContabile_Definire ncd On ncv.NotaId = ncd.iId ;
+			Left Join NoteContabile_Struct ncs On ncd.Formula == ncs.UniqueId ;
+			Left Join Articol ab On ncv.ArticolId = ab.iId ;
+		Where ((ncv.Luna = lnLuna) And (ncv.Anul = lnAnul)) ;
+		Group By ncv.NotaId, ncv.Cont_Db, ncv.Cont_Cr, ncv.Explicatii, ncd.ArticolId, ncv.ArticolId, ab.Articol, ab.Denumire, ;
+			ncd.Formula, ncd.Ordine, ncs.TipUniqueId, ncs.TipSuma ;
+		Having (Nvl(Sum(ncv.Valoare), 0) # 0) ;
+		Order By ncd.Ordine, ncv.NotaId ;
+		Into Cursor crsNoteContabile_ValoriLuna Readwrite
+	If Not Used("crsNoteContabile_ValoriLuna")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsNoteContabile_ValoriLuna
+	Update crsNoteContabile_ValoriLuna Set Valoare = -1 * Valoare Where NotaId = 38
+	Go Top
+	Scan For Isnull(TipUniqueId)
+		Scatter Name loRecno Memo
+		loRecno.Formula = Alltrim(loRecno.Formula)
+		lnFormula = Alines(laFormula, loRecno.Formula, 1, "+", "-", "/", "*", ",", ";")
+		lcFormula = ""
+		lcFormula = Alltrim(Iif(Vartype(laFormula[1]) = "C", laFormula[1], ""))
+		If Not Empty(lcFormula)
+			Select NoteContabile_Struct
+			Go Top
+			Locate For UniqueId = lcFormula
+			If Found()
+				loRecno.TipUniqueId = Alltrim(NoteContabile_Struct.TipUniqueId)
+				loRecno.TipSuma = Alltrim(NoteContabile_Struct.TipSuma)
+			Endif
+		Endif
+		Select crsNoteContabile_ValoriLuna
+		Gather Fields TipUniqueId, TipSuma Name loRecno
+	Endscan
+Endif
+If llSuccess
+	Use In Select("crsArticoleRaport")
+	Select Distinct ArticolId, Articol, ArticolDenumire From crsNoteContabile_ValoriLuna Where Nvl(ArticolId, 0) # 0 Order By Articol Into Cursor crsArticoleRaport
+	If Not Used("crsArticoleRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRetineri")
+	Select Distinct NotaId, Formula, Explicatii, ArticolId_NcDefinire, Ordine From crsNoteContabile_ValoriLuna Where Alltrim(TipUniqueId) == "Angajat" And Alltrim(TipSuma) == "Retineri" Order By Ordine Into Cursor crsRetineri
+	If Not Used("crsRetineri")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsFisPers")
+	Select fp.Marca, fp.Nume, fp.Prenume, fp.DenLocM, fp.FuncAng, fp.SumaCard, fp.RestPlata From FisPers fp Where fp.Activ Into Cursor crsFisPers
+	If Not Used("crsFisPers")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	loContributiiAngajator = SumeUnitate("crsFisPers", 0)
+	Update crsNoteContabile_ValoriLuna Set Valoare = loContributiiAngajator.FnuassValPlata Where Alltrim(Formula) == "FnuassUnitate" 
+	Use In Select("crsRaport")
+	Create Cursor crsRaport (UniqueId C(150), Descriere C(250), ValoareAngajat N(13, 3) Null, ValoareAngajator N(13, 3) Null, Valoare N(13, 3) Null, nFontBold I(4))
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	SET STEP ON 
+	lnValoareNormaHranaAngajatiVb = 0
+	Select crsNoteContabile_ValoriLuna
+	If lnIncludNormaHranaVenitBrut1 = 1
+		Locate For Alltrim(Formula) == "NormaHranaAngajat"
+		If Found()
+			lnValoareNormaHranaAngajati = Nvl(crsNoteContabile_ValoriLuna.Valoare, 0)
+			lnArticolIdNormaHrana = Nvl(ArticolId, 0)
+			lcArticolNormaHrana = Nvl(Articol, "")
+			lnValoareNormaHranaAngajatiVb = lnValoareNormaHranaAngajati
+		Endif
+		Go Top
+	Endif
+	Locate For Alltrim(Formula) == "ImpozitBmAngajat"
+	If Found()
+		lnArticolIdTicheteMasa = Nvl(ArticolId, 0)
+		lcArticolTicheteMasa = Nvl(Articol, "")
+	Endif
+	Go Top
+	Store .Null. To lnValoareAngajat, lnValoareAngajator, lnValoare
+	Select crsRaport
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("SumeBrute_Total", "Total sume brute angajati, din care:", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Select crsNoteContabile_ValoriLuna
+	Sum Valoare For Alltrim(TipUniqueId) == "Angajat" And Alltrim(TipSuma) == "Sporuri" And Not Inlist(Alltrim(Formula), "CmUnitate", "CmAsigurari", "NormaHranaAngajat") To lnValoare
+	lnValoare = lnValoare + lnValoareNormaHranaAngajatiVb
+	Select crsRaport
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("SumeBrute_Brut1", "     Venit brut 1", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Select crsNoteContabile_ValoriLuna
+	Sum Valoare For Alltrim(TipUniqueId) == "Angajat" And Alltrim(TipSuma) == "Sporuri" And Not Inlist(Alltrim(Formula), "CmAsigurari", "NormaHranaAngajat") To lnValoare
+	lnValoare = lnValoare + lnValoareNormaHranaAngajatiVb
+	Select crsRaport
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("SumeBrute_BrutCm", "     Venit brut 1 si concedii medicale unitate", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Select crsNoteContabile_ValoriLuna
+	Sum Valoare For Alltrim(TipUniqueId) == "Angajat" And Alltrim(TipSuma) == "Sporuri" And Not Inlist(Alltrim(Formula), "NormaHranaAngajat") To lnValoare
+	Select crsRaport
+	lnValoare = lnValoare + lnValoareNormaHranaAngajatiVb
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("SumeBrute_Brut2", "     Venit brut 2", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	If lnIncludNormaHranaVenitBrut1 # 1
+		Select crsNoteContabile_ValoriLuna
+		Sum Valoare For Inlist(Alltrim(Formula), "NormaHranaAngajat") To lnValoare
+		Select crsRaport
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("NormaHranaAngajati", "     Norma hrana angajati", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+		Select crsNoteContabile_ValoriLuna
+		Sum Valoare For Alltrim(TipUniqueId) == "Angajat" And Alltrim(TipSuma) == "Sporuri" And Not Inlist(Alltrim(Formula), "CmAsigurari") To lnValoare
+		Select crsRaport
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("SumeBrute_Brut2_NormaHrana", "     Venit brut 2 cu norma hrana", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Endif
+	lcFiltru = "Alltrim(TipUniqueId) == 'Angajat' And Alltrim(TipSuma) == 'Sporuri'"
+	Select crsNoteContabile_ValoriLuna
+	Sum Valoare For &lcFiltru To lnValoare
+	If lnValoare # 0
+		Select crsRaport
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("SumeBrute_DetaliereArticoleGeneral", "Total sume brute angajati, detaliat pe articole bugetare:", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+		Select crsArticoleRaport
+		Go Top
+		Scan For Nvl(ArticolId, 0) # 0
+			Scatter Name loRecno
+			Select crsNoteContabile_ValoriLuna
+			Sum Valoare For Alltrim(TipUniqueId) == "Angajat" And Alltrim(TipSuma) == "Sporuri" And Alltrim(Articol) == Alltrim(loRecno.Articol) To lnValoare
+			If Nvl(lnValoare, 0) # 0
+				Select crsRaport
+				Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("SumeBrute_DetaliereArticole_" + Alltrim(loRecno.Articol), "     " + Alltrim(loRecno.Articol), lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+			Endif
+			Select crsArticoleRaport
+		Endscan
+	Endif
+	lcFiltru = "Alltrim(TipUniqueId) == 'Angajat' And Alltrim(TipSuma) == 'Retineri'"
+	Select crsNoteContabile_ValoriLuna
+	Sum Valoare For &lcFiltru To lnValoare
+	Select crsRaport
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajati_DetaliereGeneral", "Total retineri angajati, din care:", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Select crsNoteContabile_ValoriLuna
+	Sum Valoare To lnNormaHrana_Impozit For Alltrim(Formula) == "ImpozitNhAngajat"
+	Sum Valoare To lnBonuriMasa_Impozit For Alltrim(Formula) == "ImpozitBmAngajat"
+	Sum Valoare To lnNormaHrana_Cas For Alltrim(Formula) == "CasAngajatNh"
+	Sum Valoare To lnNormaHrana_Cass For Alltrim(Formula) == "CassAngajatNh"
+	Select crsRetineri
+	Go Top
+	Scan For ArticolId_NcDefinire = -1
+		Scatter Name loRecno
+		lcTab = "     "
+		lcTabs = lcTab
+		loRecno.Explicatii = Alltrim(Strtran(loRecno.Explicatii, "PERSONAL -", ""))
+		loRecno.Explicatii = Upper(Left(loRecno.Explicatii, 1)) + Lower(Right(loRecno.Explicatii, Len(loRecno.Explicatii) - 1))
+		lcFiltruCurent = lcFiltru + " And NotaId = " + Alltrim(Str(loRecno.NotaId))
+		Select crsNoteContabile_ValoriLuna
+		Sum Valoare For &lcFiltruCurent To lnValoare
+		If Alltrim(loRecno.Formula) == "ImpozitSalariuAngajat"
+			Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajati_" + Alltrim(loRecno.Formula) + "_Salariu", lcTab + "Impozitul pe venit", lnValoareAngajat, lnValoareAngajator, lnValoare + lnNormaHrana_Impozit + lnBonuriMasa_Impozit, 0)
+			lcTab = lcTab + lcTab
+		Endif
+		If Alltrim(loRecno.Formula) == "CassAngajat"
+			lnValoare = lnValoare + lnNormaHrana_Cas
+		Endif
+		If Alltrim(loRecno.Formula) == "CasAngajat"
+			lnValoare = lnValoare + lnNormaHrana_Cass
+		Endif
+		Select crsRaport
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajati_" + Alltrim(loRecno.Formula), lcTab + loRecno.Explicatii, lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+		Select crsNoteContabile_ValoriLuna
+		Go Top
+		Scan For &lcFiltruCurent
+			Scatter Name loRecnoAb
+			loRecnoAb.Articol = Alltrim(loRecnoAb.Articol)
+			lnValoare = loRecnoAb.Valoare
+			Select crsRaport
+			Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajati_" + Alltrim(loRecno.Formula) + "_" + loRecnoAb.Articol, lcTab + lcTabS + loRecnoAb.Articol, lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+			Select crsNoteContabile_ValoriLuna
+		Endscan
+		If Alltrim(loRecno.Formula) == "ImpozitSalariuAngajat"
+			Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajati_ImpozitNormaHrana" + "_" + lcArticolNormaHrana, lcTab + lcArticolNormaHrana, .Null., .Null., lnNormaHrana_Impozit, 0)
+			Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajati_ImpozitTicheteMasa" + "_" + lcArticolTicheteMasa, lcTab + lcArticolTicheteMasa, .Null., .Null., lnBonuriMasa_Impozit, 0)
+		Endif
+		If Alltrim(loRecno.Formula) == "CassAngajat"
+			Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajati_CassNormaHrana" + "_" + lcArticolNormaHrana, lcTab + lcTabS + lcArticolNormaHrana, .Null., .Null., lnNormaHrana_Cass, 0)
+		Endif
+		If Alltrim(loRecno.Formula) == "CasAngajat"
+			Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajati_CasNormaHrana" + "_" + lcArticolNormaHrana, lcTab + lcTabS + lcArticolNormaHrana, .Null., .Null., lnNormaHrana_Cas, 0)
+		Endif
+		Select crsRetineri
+	Endscan
+	Select crsRetineri
+	Go Top
+	Scan For ArticolId_NcDefinire # -1 And Not Inlist(Alltrim(Formula), "ImpozitSalariuAngajat", "ImpozitBmAngajat", "ImpozitNhAngajat", "CassAngajat", "CassAngajatNh", "CasAngajat", "CasAngajatNh")
+		Scatter Name loRecno
+		loRecno.Explicatii = Alltrim(Strtran(loRecno.Explicatii, "PERSONAL -", ""))
+		loRecno.Explicatii = Upper(Left(loRecno.Explicatii, 1)) + Lower(Right(loRecno.Explicatii, Len(loRecno.Explicatii) - 1))
+		lcFiltruCurent = lcFiltru + " And NotaId = " + Alltrim(Str(loRecno.NotaId))
+		Select crsNoteContabile_ValoriLuna
+		Sum Valoare For &lcFiltruCurent To lnValoare
+		Select crsRaport
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajati_" + Alltrim(loRecno.Formula), "     " + loRecno.Explicatii, lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+		Select crsRetineri
+	Endscan
+	Select crsRaport
+	lnValoare = loContributiiAngajator.CasVal + loContributiiAngajator.SomajVal + loContributiiAngajator.CassVal + ;
+		loContributiiAngajator.FondAccValPlata + loContributiiAngajator.FnuassValPlata + ;
+		loContributiiAngajator.CasUnitAferentAngajati_Valoare + loContributiiAngajator.CassUnitAferentAngajati_Valoare+ ;
+		loContributiiAngajator.Cam_Val + loContributiiAngajator.FondHandicap
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RandLiber0", "", .Null., .Null., .Null., 0)
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_Total", "Total datorii unitate BASS:", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	lnValoare = loContributiiAngajator.CasVal + loContributiiAngajator.CasUnit_ValoareTotala
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_Cas", "     CAS angajator 10.03.01", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	lnValoare = loContributiiAngajator.SomajVal
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_Somaj", "     Somaj angajator 10.03.02", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	lnValoare = loContributiiAngajator.CassVal
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_Cass", "     CASS angajator 10.03.03", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	lnValoare = loContributiiAngajator.FondAccValPlata
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_Faambp", "     FAAMBP angajator 10.03.04", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	lnValoare = loContributiiAngajator.FnuassValPlata
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_Fnuass", "     FNUASS angajator de plata / de recuperat 10.03.06", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	lnValoare = loContributiiAngajator.Cam_Val
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_FondHandicap", "     Contrib. asiguratorie de munca 10.03.07", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	lnValoare = loContributiiAngajator.CasUnitAferentAngajati_Valoare
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_CasAferentAngajati", "     Contrib. CAS angajati platita de unitate in numele angajatilor 10.03.08", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	lnValoare = loContributiiAngajator.CassUnitAferentAngajati_Valoare
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_CassAferentAngajati", "     Contrib. CASS angajati platita de unitate in numele angajatilor 10.03.08", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	lnValoare = loContributiiAngajator.FondHandicap
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RetineriAngajator_FondHandicap", "     Fond de handicap angajator 59.40.00", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+Endif
+If llSuccess
+	Use In Select("crsRecapitulatieOp_CentralizatArticol_Bass")
+	Select Articol, Sum(Iif(TipUniqueId = "Angajat", Valoare, 0000000000.000)) As ValoareAngajat, ;
+			Sum(Iif(Alltrim(TipUniqueId) == "Unitate", Valoare, 0000000000.000)) As ValoareAngajator, ;
+			Sum(Valoare) As Valoare ;
+		From crsNoteContabile_ValoriLuna ;
+		Where Inlist(Alltrim(Formula), "CasAngajat", "SomajAngajat", "CassAngajat", "CasUnitate", "CasUnitateNh", "SomajUnitate", "CassUnitate", "CassUnitateNh", "FondAccidenteUnitate", "FnuassUnitate") ;
+		Group By Articol ;
+		Order By Articol ;
+		Into Cursor crsRecapitulatieOp_CentralizatArticol_Bass
+	If Not Used("crsRecapitulatieOp_CentralizatArticol_Bass")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRecapitulatieOp_CentralizatArticol_Bs")
+	Select Articol, Sum(Iif(TipUniqueId = "Angajat", Valoare, 0000000000.000)) As ValoareAngajat, ;
+			Sum(Iif(Alltrim(TipUniqueId) == "Unitate", Valoare, 0000000000.000)) As ValoareAngajator, ;
+			Sum(Valoare) As Valoare ;
+		From crsNoteContabile_ValoriLuna ;
+		Where Inlist(Alltrim(Formula), "ImpozitSalariuAngajat", "ImpozitBmAngajat", "ImpozitNhAngajat") ;
+		Group By Articol ;
+		Order By Articol ;
+		Into Cursor crsRecapitulatieOp_CentralizatArticol_Bs
+	If Not Used("crsRecapitulatieOp_CentralizatArticol_Bs")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRecapitulatieOp_AlteRetineriAngajati")
+	Select NotaId, Explicatii, Ordine, Sum(Iif(TipUniqueId = "Angajat", Valoare, 0000000000.000)) As ValoareAngajat, ;
+			Sum(Iif(Alltrim(TipUniqueId) == "Unitate", Valoare, 0000000000.000)) As ValoareAngajator, ;
+			Sum(Valoare) As Valoare ;
+		From crsNoteContabile_ValoriLuna ;
+		Where ((Alltrim(TipSuma) == "Retineri") And (Alltrim(TipUniqueId) == "Angajat") And ;
+			(Not Inlist(Alltrim(Formula), "ImpozitSalariuAngajat", "ImpozitBmAngajat", "ImpozitNhAngajat", "ImpozitBmAngajat", "CasAngajat", "CasAngajatNh", "CassAngajat", "CassAngajatNh", "SomajAngajat"))) ;
+		Group By NotaId, Explicatii, Ordine ;
+		Order By Ordine ;
+		Into Cursor crsRecapitulatieOp_AlteRetineriAngajati
+	If Not Used("crsRecapitulatieOp_AlteRetineriAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRecapitulatieOp_CentralizareSumeAngajati")
+	Select Articol, Sum(Iif(Alltrim(TipSuma) = "Sporuri", Valoare, 0000000000.000)) As VenitBrut, ;
+			Sum(Iif(Alltrim(TipSuma) = "Retineri" And Not Inlist(Alltrim(Formula), "AlteRetineri"), Valoare, 0000000000.000)) As RetineriAngajat, ;
+			0000000000.000 As RestPlata, ;
+			Sum(Iif(Alltrim(TipSuma) = "Retineri" And Inlist(Alltrim(Formula), "AlteRetineri"), Valoare, 0000000000.000)) As AlteRetineriAngajat, ;
+			0000000000.000 As TotalPlata, 0000000000.000 As TotalPlata_Virament, 0000000000.000 As TotalPlata_Numerar ;
+		From crsNoteContabile_ValoriLuna ;
+		Where Alltrim(TipUniqueId) == "Angajat" ;
+		Group By Articol ;
+		Order By Articol ;
+		Into Cursor crsRecapitulatieOp_CentralizareSumeAngajati Readwrite
+	If Used("crsRecapitulatieOp_CentralizareSumeAngajati")
+		lnValoareRestPlataCash = 0
+		Select crsFisPers
+		Sum RestPlata To lnValoareRestPlataCash
+		Go Top
+		Select crsRecapitulatieOp_CentralizareSumeAngajati
+		Replace All RestPlata With VenitBrut - RetineriAngajat, TotalPlata With VenitBrut - RetineriAngajat - AlteRetineriAngajat
+		Replace All TotalPlata_Numerar With lnValoareRestPlataCash For Alltrim(Articol) == "10.01.01"
+		Replace All TotalPlata_Virament With TotalPlata - TotalPlata_Numerar
+		Go Top
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRecapitulatieOp_CheltuieliSalariale")
+	Select Left(Articol + Space(100), 100) As Articol, Sum(Valoare) As Valoare, 0 As nFontBold ;
+		From crsNoteContabile_ValoriLuna ;
+		Where Not Alltrim(TipSuma) == "Retineri" And Not Alltrim(Formula) == "TicheteMasa" ;
+		Group By Articol ;
+		Order By Articol ;
+		Into Cursor crsRecapitulatieOp_CheltuieliSalariale Readwrite
+	If Used("crsRecapitulatieOp_CheltuieliSalariale")
+		Select crsRecapitulatieOp_CheltuieliSalariale
+		Sum Valoare To lnValoare
+		Insert Into crsRecapitulatieOp_CheltuieliSalariale (Articol, Valoare, nFontBold) Values ("Total fond salarii", lnValoare, 1)
+		Insert Into crsRecapitulatieOp_CheltuieliSalariale (Articol, Valoare, nFontBold) Values ("Total fond salarii (fara numerar)", lnValoare - lnValoareRestPlataCash, 1)
+		Go Top
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+
+
+If llSuccess
+	Select crsRaport
+	lnValoare = .Null.
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RandLiber1", "", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_Titlu", "RECAPITULATIE OP - " + LunaCuv(dDataInceput) + " " + Alltrim(Str(lnAnul)), lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_PlatiCuOp", "Plati cu OP", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_PlatiCuOp_Bass", "     BASS", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Store 0 To lnValoareAngajat, lnValoareAngajator, lnValoare
+	Select crsRecapitulatieOp_CentralizatArticol_Bass
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Articol = Alltrim(loRecno.Articol)
+		lnValoareAngajat = lnValoareAngajat + loRecno.ValoareAngajat
+		lnValoareAngajator = lnValoareAngajator + loRecno.ValoareAngajator
+		lnValoare = lnValoare + loRecno.Valoare
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_PlatiCuOp_Bass_" + loRecno.Articol, "          " + loRecno.Articol, loRecno.ValoareAngajat, loRecno.ValoareAngajator, loRecno.Valoare, 0)
+		Select crsRecapitulatieOp_CentralizatArticol_Bass
+	Endscan
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_PlatiCuOp_Bass_TotalArticole", "          TOTAL", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Store .Null. To lnValoareAngajat, lnValoareAngajator, lnValoare
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RandLiber2", "", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_PlatiCuOp_BsFh", "     BS (Fond handicap)", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	lnValoareAngajator = loContributiiAngajator.FondHandicap
+	lnValoare = loContributiiAngajator.FondHandicap
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_PlatiCuOp_BsFh_59.40.00", "          59.40.00", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Store .Null. To lnValoareAngajat, lnValoareAngajator, lnValoare
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RandLiber3", "", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_PlatiCuOp_Bs", "     BS", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Store 0 To lnValoareAngajat, lnValoareAngajator, lnValoare
+	Select crsRecapitulatieOp_CentralizatArticol_Bs
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Articol = Alltrim(loRecno.Articol)
+		lnValoareAngajat = lnValoareAngajat + loRecno.ValoareAngajat
+		lnValoareAngajator = lnValoareAngajator + loRecno.ValoareAngajator
+		lnValoare = lnValoare + loRecno.Valoare
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_PlatiCuOp_Bs_" + loRecno.Articol, "          " + loRecno.Articol, loRecno.ValoareAngajat, loRecno.ValoareAngajator, loRecno.Valoare, 0)
+		Select crsRecapitulatieOp_CentralizatArticol_Bs
+	Endscan
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_PlatiCuOp_Bs_TotalArticole", "          TOTAL", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+
+	Store .Null. To lnValoareAngajat, lnValoareAngajator, lnValoare
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RandLiber4", "", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_SumeNeimpozabile", "     Sume neimpozabile, art. bug. 10.01.01", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Store .Null. To lnValoareAngajat, lnValoareAngajator
+	Store 0 To lnValoare
+	SELECT crsRaport 
+	Select crsRecapitulatieOp_AlteRetineriAngajati
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Explicatii = Alltrim(Strtran(loRecno.Explicatii, "PERSONAL -", ""))
+		loRecno.Explicatii = Upper(Left(loRecno.Explicatii, 1)) + Lower(Right(loRecno.Explicatii, Len(loRecno.Explicatii) - 1))
+		lnValoare = lnValoare + loRecno.Valoare
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_SumeNeimpozabile_" + loRecno.Explicatii, "          " + loRecno.Explicatii, lnValoareAngajat, lnValoareAngajator, loRecno.Valoare, 0)
+		Select crsRecapitulatieOp_CentralizatArticol_Bs
+	Endscan
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_SumeNeimpozabile_TotalArticole", "          Total de retinut prin banca", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Store .Null. To lnValoareAngajat, lnValoareAngajator, lnValoare
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RandLiber5", "", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareSumeAngajati", "Centralizare sume angajati", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Select crsRecapitulatieOp_CentralizareSumeAngajati
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Articol = Alltrim(loRecno.Articol)
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareSumeAngajati_" + loRecno.Articol, "     " + loRecno.Articol, lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareSumeAngajati_" + loRecno.Articol + "Brut", "          " + "Venit brut", lnValoareAngajat, lnValoareAngajator, loRecno.VenitBrut, 0)
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareSumeAngajati_" + loRecno.Articol + "Retineri", "          " + "Retineri angajat", lnValoareAngajat, lnValoareAngajator, loRecno.RetineriAngajat, 0)
+		If loRecno.AlteRetineriAngajat # 0
+			Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareSumeAngajati_" + loRecno.Articol + "RestPlata", "          " + "Rest plata", lnValoareAngajat, lnValoareAngajator, loRecno.RestPlata, 0)
+			Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareSumeAngajati_" + loRecno.Articol + "Alte retineri", "          " + "Alte retineri", lnValoareAngajat, lnValoareAngajator, loRecno.AlteRetineriAngajat, 0)
+		Endif
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareSumeAngajati_" + loRecno.Articol + "TotalPlata", "          " + "Total de plata, din care:", lnValoareAngajat, lnValoareAngajator, loRecno.TotalPlata, 0)
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareSumeAngajati_" + loRecno.Articol + "TotalPlata_Virament", "               " + "De virat pe card", lnValoareAngajat, lnValoareAngajator, loRecno.TotalPlata_Virament, 0)
+		If loRecno.TotalPlata_Numerar # 0
+			Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareSumeAngajati_" + loRecno.Articol + "totalPlata_Numerar", "               " + "De achitat numerar", lnValoareAngajat, lnValoareAngajator, loRecno.TotalPlata_Numerar, 0)
+		Endif
+		Select crsRecapitulatieOp_CentralizareSumeAngajati
+	Endscan
+
+
+	Store .Null. To lnValoareAngajat, lnValoareAngajator, lnValoare
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("RandLiber6", "", lnValoareAngajat, lnValoareAngajator, lnValoare, 0)
+	Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareChSalariale", "Centralizare cheltuieli salariale", lnValoareAngajat, lnValoareAngajator, lnValoare, 1)
+	Select crsRecapitulatieOp_CheltuieliSalariale
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Articol = Alltrim(loRecno.Articol)
+		Insert Into crsRaport (UniqueId, Descriere, ValoareAngajat, ValoareAngajator, Valoare, nFontBold) Values ("Recapitulatie_CentralizareChSalariale_" + loRecno.Articol, "     " + loRecno.Articol, lnValoareAngajat, lnValoareAngajator, loRecno.Valoare, loRecno.nFontBold)
+		Select crsRecapitulatieOp_CheltuieliSalariale
+	Endscan
+Endif
+*!*	Use In Select("Crsnotecontabile_definire")
+*!*	Use In Select("Crsnotecontabile_valoriluna")
+*!*	Use In Select("Crsarticoleraport")
+*!*	Use In Select("Crsretineri")
+*!*	Use In Select("Crsfispers")
+*!*	Use In Select("Crsrecapitulatieop_centralizatarticol_bass")
+*!*	Use In Select("Crsrecapitulatieop_centralizatarticol_bs")
+*!*	Use In Select("Crsrecapitulatieop_alteretineriangajati")
+*!*	Use In Select("Crsrecapitulatieop_centralizaresumeangajati")
+*!*	Use In Select("Crsrecapitulatieop_cheltuielisalariale")
+*!*	Use In Select("Zile")
+
+If llSuccess
+	Select crsRaport
+	Go Top
+Else
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== NOTECONTABILE_RECAPITULATIE.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DoDefault()
+Thisform.Release()
+ENDPROC
+
+=== NOTECONTABILE_RECAPITULATIE.cboLuna  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsLuni_RecapitulatieContabilitate.cDenumire),nNumar" | Name = "cboLuna"
+
+=== NOTECONTABILE_RECAPITULATIE.cboAnul  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsAni_RecapitulatieContabilitate.cAnul)" | Name = "cboAnul"
+
+=== NOTECONTABILE_RECAPITULATIE.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== NOTECONTABILE_RECAPITULATIE.cmdExcel  [buton]
+  props: Caption = "\<Excel" | Name = "cmdExcel"
+PROCEDURE Click
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, Thisform.ErrMesaj
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+	lcMesajErr = "Trebuie genetare datele mai intai !!!"
+Endif
+llSuccess = llSuccess And Thisform.ExportExcel()
+Thisform.grdTabel.SetFocus()
+
+If Not llSuccess
+	If Empty(lcMesajErr) And Not Empty(Thisform.ErrMesaj)
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== NOTECONTABILE_RECAPITULATIE.grdTabel  [tabel]
+  props: ColumnCount = 4 | Name = "grdTabel"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	This.Column2.InputMask = "999,999,999,999"
+	This.Column3.InputMask = "999,999,999,999"
+	This.Column4.InputMask = "999,999,999,999"
+	This.SetAll("DynamicFontBold", "Iif(nFontBold = 1, .T., .F.)", "Column")
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "Descriere"
+	This.Column2.ControlSource = "ValoareAngajat"
+	This.Column3.ControlSource = "ValoareAngajator"
+	This.Column4.ControlSource = "Valoare"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== NOTECONTABILE_RECAPITULATIE.grdTabel.Column1.Header1  [header]
+  props: Caption = "Descriere" | Name = "Header1"
+
+=== NOTECONTABILE_RECAPITULATIE.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_RECAPITULATIE.grdTabel.Column2.Header1  [header]
+  props: Caption = "Valoare angajat" | Name = "Header1"
+
+=== NOTECONTABILE_RECAPITULATIE.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_RECAPITULATIE.grdTabel.Column3.Header1  [header]
+  props: Caption = "Valoare angajator" | Name = "Header1"
+
+=== NOTECONTABILE_RECAPITULATIE.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_RECAPITULATIE.grdTabel.Column4.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== NOTECONTABILE_RECAPITULATIE.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== NOTECONTABILE_RECAPITULATIE.cmdAfisareDate  [buton]
+  props: Caption = "Generare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcUniqueId
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, Thisform.ErrMesaj, lcUniqueId
+If Used("crsRaport")
+	lcUniqueId = Nvl(crsRaport.UniqueId, "")
+Endif
+Thisform.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+Thisform.Refresh()
+If llSuccess And Not Empty(lcUniqueId)
+	Select crsRaport
+	Locate For UniqueId == lcUniqueId
+	If Not Found()
+		Go Top
+	Endif
+Endif
+Thisform.grdTabel.SetFocus()
+If Not llSuccess
+	If Empty(lcMesajErr) And Not Empty(Thisform.ErrMesaj)
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC

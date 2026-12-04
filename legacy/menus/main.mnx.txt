@@ -1,0 +1,190 @@
+### menus/main.mnx
+ ->  
+ ->  
+\<Configurare ->  
+ ->  
+\<Utilizatori -> do form utilizatori 
+Grupe utilizatori -> do form utilizatori_grupe 
+Drepturi utilizatori -> do form Utilizatori_Drepturi 
+Schimbare parola -> do form Utilizatori_Schimbare_Parola 
+\- ->  
+ ->  
+\<Initializare program -> do form perlucr 
+\<Structura societati -> do form struct 
+\- ->  
+\<Grupe sectii -> do form grupe_sectii 
+Grupe \<functii -> DO FORM Grupe_Functii 
+\<Zile libere -> do form Calendar_All 
+\- ->  
+\<Setari -> do form setari 
+\<Curatare state plata -> do FORM CuratareStatePlata 
+\- ->  
+ ->  
+\<Iesire ->  DO Iesire
+\<Nomenclatoare ->  
+ ->  
+Concedii \<medicale -> Do form confcm 
+\<Concedii -> do form GrConcedii 
+\- ->  
+ ->  
+\<Deduceri -> do form deduceri 
+\<Sporuri -> do form Sporuri 
+Grila spor \<vechime -> do form GrSporVec 
+\<Retineri -> do form grretin 
+\<Prime -> do form grprime 
+\- ->  
+ ->  
+Grila \<impozitare -> do form grimp 
+Configurare structura unitate (sectii) ->  DO FORM StructConfig
+Configurare sporuri SARS-CoV-2 ->  
+ ->  
+Lista sporuri de conditii SARS-CoV-2 ->  Do Form SporuriConfig_SpCovid
+Lista sporuri anulate de sporul de conditii SARS-CoV-2 ->  Do Form SporuriConfig_SpAnulez
+\- ->  
+ ->  
+Parametri \<lunari -> do form ParametriLuna 
+Re\<gim de lucru -> do form regluc 
+\<Functii -> do form functii 
+Stu\<dii -> do form studii 
+Prof\<esii -> do form profesii 
+Speciali\<tati -> do form specialitati 
+Motive suspendare -> do form Motive_s 
+Date societate -> Do Form Date_Soc 
+Garzi -> Do Form grGarzi 
+Ore garzi -> Do Form grGarzi_Ore 
+Surse de finantare -> do form surse_finantare 
+Sindicate -> do form sindicate 
+Raport S1 -> DO FORM Rap_S1_Config 
+Raport trimestrial S1 -> DO FORM Rap_S1_Trim_Config 
+Articole bugetare -> DO FORM Articole_Bugetare 
+Configurare gestiuni - sectii -> DO FORM Articole_Bugetare_Gestiuni 
+Banci -> DO FORM Banci 
+Grade handicap -> DO FORM Handicap_Grade 
+Ore concediu obligatoriu -> DO FORM OreConcObligatoriu 
+Plafonari ->  
+ ->  
+Plafonare sporuri ->  Do Form PlafonareSporuri
+Configurare reducere drepturi salariale -> DO FORM Adm_ReducereDrepturiSalariale 
+Contabilitate ->  
+ ->  
+Definire note contabile ->  Do Form NoteContabile_Definire
+Configurare surse finantare & programe sectii unitate ->  Do Form NoteContabile_Sectii
+Nota contabila lunara ->  Do Form NoteContabile_Valori
+Listare nota contabila lunara ->  Do Form NoteContabile_Valori_Listare
+Recapitulatie salarii - contabilitate ->  Do Form NoteContabile_Recapitulatie
+\<Personal ->  
+ ->  
+\<Fise personal -> do form fispers 
+\<Generare state plata -> DO FORM Generare_State_Plata 
+Generare numar zile calendaristice lucrate - Fond handicap ->  Do Form Generare_NumarZileCalendaristiceLucrate_FondHandicap
+Import conturi IBAN -> do form Imp_Banca 
+Prime anagajati -> do form Prime 
+Generare salarii incadrare angajati conform sumelor aferente functiei ->  Do Form Generare_Salarii_Angajati_CfFunctie
+Initializare al 13-lea salariu -> do form sal13 
+Export lista carduri -> do form expcard 
+Indexare salarii tarifare -> Do Form Indexari 
+Ajutor deces -> Do Form AjutorDeces 
+Sume compensatorii (februarie 2018) ->  
+ ->  
+Generare simulare luna curenta cu datele lunii februarie ->  Do Form SumeCompensatorii_Export
+Generare sume compensatorii in luna curenta din datele simularii ->  Do Form SumeCompensatorii_Import
+Planificare concedii odihna ->  
+ ->  
+Raport planificare concedii odihna ->  Do Form PlanificareConcedii_Raport
+Planificare concedii odihna - nr. zile in functie de vechime ->  Do Form PlanificareConcedii_ZileCoVechimeMunca
+Planificare concedii odihna - nr. zile concediu odihna suplimentar in functie de gradul de handicap ->  Do Form PlanificareConcedii_ZileCoGradeHandicap
+Planificare concedii odihna - nr. zile concediu odihna suplimentar in functie de locul de munca ->  Do Form PlanificareConcedii_ZileCoSectii
+Planificare concedii odihna - nr. zile concediu odihna suplimentar in functie de sporuri ->  Do Form PlanificareConcedii_ZileCoSporuri
+Vizualizare retineri -> do form retineri 
+Vizualizare sporuri -> DO FORM Sporuri_Vizualizare 
+Bonuri de masa -> DO FORM Bonuri_Masa 
+Norma hrana ->  Do Form Rap_NormaHranaAngajati
+Concedii -> DO FORM fp_co_all 
+Salarii decembrie 2009 -> DO FORM Sal2009 
+\<Tiparire ->  
+ ->  
+State plata ->  Do Form Rap_State
+State plata istoric ->  Do Form Rap_State_Multilunar
+Fluturasi angajati ->  Do Form Rap_Fluturasi
+Recapitulatie salarii ->  Do Form Rap_Recapitulatie
+Recapitulatie retineri ->  Do Form Rap_Rec_Retineri
+Centralizator cheltuieli ->  Do Form Rap_Cheltuieli
+Centralizator salarii ->  If Year(dDataInceput) >= 2018
+	Do Form Rap_Centralizator_Salarii
+Else
+	Do Form Rap_Centralizator_Salarii_2017
+Endif
+Lista burse de rezidentiat ->  DO FORM Rap_BurseRezidentiat
+Centralizator institut ->  Do Form Rap_Centralizator_Salarii_Conta
+Borderou mandate posta ->  DO FORM Rap_BorderouMandatePosta
+Detaliate sume angajati pe articole bugetare ->  DO FORM Rap_RetineriDetaliatePeArticoleBugetare
+Lista angajati pentru care CAS, CASS unitate se calculeaza la nivelul salariului minim pe economie ->  Do Form Rap_ListaAngajati_SumeCasCassUnitateCalculateSalMinim
+Influente financiare ->  Do Form Rap_InfluenteFinanciare
+Lista indemnizatii cf. OG 42 / 2023 ->  Do Form Rap_SumeAngajatiOg63_2023
+Stat functii ->  
+ ->  
+Stat functii - Macheta 1 -> do form Rap_Statfunctii_M1 
+Stat functii - Macheta 2 -> do form Rap_Statfunctii_M2 
+Stat functii - Macheta 3 -> do form Rap_Statfunctii_M3 
+Cercetare statistica S2 ->  
+ ->  
+Cercetare statistica S2 - Cap. 1 -> do form Rap_CercetareStatistica_S2_Cap1 
+Cercetare statistica S2 - Cap. 2 (v1) -> do form Rap_CercetareStatistica_S2_Cap2 
+Cercetare statistica S2 - Cap. 2 (v2) -> do form Rap_CercetareStatistica_S2_Cap2_V2 
+Lista personal ->  
+ ->  
+Lista persoane cu handicap -> DO FORM Rap_Handicap_Lista 
+Lista numar angajati / sectii -> DO FORM Rap_Angajati_Sectii 
+Personal angajat / plecat in perioada -> DO FORM Rap_PersonalAngajatPlecatPerioada 
+Lista categorii personal pe grupe de varsta -> DO FORM Rap_Personal_GrupeVarsta 
+Pontaj ->  Do Form Pontaj
+Centralizator retineri ->  Do Form CentralizatorRetineri
+Centralizator sporuri ->  Do Form CentralizatorSporuri
+Retineri CCM / sindicat ->  Do Form Retineri_Sindicat_Paul
+Concedii medicale ->  
+ ->  
+Concedii medicale ->  Do Form Rap_CM
+Concedii medicale - sume ->  Do Form Rap_CM_Sume
+Concedii ->  Do Form Rap_CO
+Stat avansuri & CO ->  Do Form StatAvans
+Angajati care au schimbat sporul de vechime ->  Do Form Rap_Sp_Vechime
+Garzi angajati ->  Do Form Rap_GarziAngajati
+Fluturasi avans ->  Do Form FluturasiAvans
+Export salarii ->  
+ ->  
+Transparenta veniturilor salariale ->  Do Form Exp_TransparentaVenituriSalariale
+Export D112 ->  Do Form ExpD112
+Export D100 ->  Do Form ExpD100
+Export L153 ->  Do Form ExpL153
+Export D205 ->  Do Form ExpD205
+Export M500 ->  Do Form ExpM500
+Salarii nete - MS ->  Do Form Rap_SalariiNeteMS
+Export salarii banca ->  Do Form ExpBanca
+Export date in fise fiscale ->  Do Form ExpFFis
+Export date in CAS ->  Do Form ExpCas
+Export date somaj ->  Do Form ExpSomaj
+Export Date FNUASS ->  Do Form Exp_FNUASS
+Lista prime ->  Do Form Lista_Premii
+Prime angajati ->  Do Form Lista_Prime
+Lista al 13 - lea salariu ->  Do Form Lista_Sal13
+Lista indexari salarii tarifare ->  Do Form Rap_Indexari
+Planificare concedii ->  Do Form Planificare_Concedii
+Istoric ->  
+ ->  
+Centralizator salarii angajati - istoric ->  Do Form Rap_CentralizatorSalarii_Istoric
+Centralizator 6 luni ->  Do Form Centralizator
+Istoric salarii pentru banca ->  Do Form Rap_IstoricBanca
+Centralizator salarii nete angajati ->  Do Form Rap_SalariiNete
+Raportari S1 ->  
+ ->  
+Raport lunar S1 -> DO FORM Rap_S1 
+Raport trimestrial S1 -> DO FORM Rap_S1_Trim 
+Cercetare statistica S1 - lunar -> DO FORM Rap_CercetareStatistica_S1 
+Raport lunar - Contabilitate tip S1 -> DO FORM Rap_Contabilitate_S1 
+Articole bugetare ->  
+ ->  
+Raport articole bugetare ->  Do Form Articole_Bugetare_Sume
+Raport articole bugetare / sectii ->  Do Form Rap_Articole_Bugetare
+Ore concediu obligatoriu ->  Do Form Rap_OreConcObligatoriu
+Lista numar zile calendaristice lucrate - fond handicap ->  Do Form Rap_FondHandicap
+Fise evaluare ->  Do Form Rap_Fise_Evaluare

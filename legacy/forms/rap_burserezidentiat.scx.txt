@@ -1,0 +1,507 @@
+### forms/rap_burserezidentiat.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Rap_BurseRezidentiat  [forma]
+  props: Caption = "Raport - Burse de rezidentiat" | Name = "Rap_BurseRezidentiat"
+PROCEDURE getdata
+Local llSuccess, lcFiltru, lcCodRezident, lnTipUnitate, lcNumeUnitate
+llSuccess = DoDefault()
+
+If llSuccess
+	lcFiltru = "WHERE ((NVL(tb.iId, 0) # 0) AND ((fp.ValBursa_C # 0) OR (fp.ValBursa_D # 0) OR (fp.ValBursa # 0)))"
+	If Thisform.lPrimaIntrare
+		lcFiltru = "WHERE .f."
+	Endif
+	lcCodRezident = "fp.CodRez"
+	Try
+		lVar = FisPers.CodRez
+	Catch
+		lcCodRezident = "''"
+	Endtry
+	lcAnStudiu = "fp.AnStudiu"
+	Try
+		lVar = FisPers.AnStudiu
+	Catch
+		lcAnStudiu = "''"
+	Endtry
+	lnTipUnitate = Get_Setare_Id(105)
+	lnTipUnitate = Iif(Vartype(lnTipUnitate) = "N", lnTipUnitate, 0)
+	lcNumeUnitate = ""
+	TRY 
+		lcNumeUnitate = Date_Soc.Nume_Soc
+	CATCH 
+	ENDTRY 
+	lcNumeUnitate = IIF(VARTYPE(lcNumeUnitate) = "C", ALLTRIM(lcNumeUnitate), "")
+	ThisForm.cTipUnitate = "Tipul unitatii: " + ALLTRIM(STR(lnTipUnitate))
+	ThisForm.cNumeUnitate = "Unitatea angajatoare: " + lcNumeUnitate
+	Use In Select("crsRaport")
+	Select 00000 As Nr_Crt, lnTipUnitate As Tip_Unitate, lcNumeUnitate As Unitate_Angajatoare, fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As Nume_Prenume, ;
+		ALLTRIM(Str(fp.Cnp, 13, 0)) As Cnp, &lcCodRezident As Cod_Rezident, fp.Grad As Specialitate, &lcAnStudiu As An_Studiu, ;
+		fp.VenitBrut - fp.Garzi As Salariu_Brut, 000000 As Exceptie, fp.ValBursa_D As Regularizari, fp.ValBursa As Suma_Plata, .F. As lTotal ;
+		FROM FisPers fp ;
+		LEFT Join BurseRezidenti_TipBurse tb On fp.TipBursaId = tb.iId ;
+		&lcFiltru ;
+		ORDER By fp.Ordine ;
+		INTO Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	Replace All Nr_Crt With Recno()
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE initializaredate
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+lnId = 0
+If Used("crsRaport")
+	lnId = Nvl(crsRaport.Marca, 0)
+Endif
+Thisform.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+If llSuccess
+	Thisform.Refresh()
+	If lnId > 0
+		Locate For Marca = lnId
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.Refresh()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE excelangajati
+*!*	Local i, NrSheets, llEroare, lnColoane, vFields, lcColoanaEnd, lcCORCod, lcSex
+*!*	Local oExcel As "excel.application"
+*!*	DoDefault()
+
+*!*	If Not Used("crsAngajatiRaport")
+*!*		lcMesaj = "Eroare interna (nu este pregatita lista angajatilor)."
+*!*		Messagebox(lcMesaj, 48, _Screen.Caption)
+*!*		Return 0
+*!*	Endif
+*!*	Select crsAngajatiRaport
+*!*	llEroare = .F.
+*!*	Try
+*!*		oExcel = Createobject("excel.application")
+*!*	Catch
+*!*		llEroare = .T.
+*!*	Endtry
+*!*	If llEroare = .T.
+*!*		lcMesaj = "Nu aveti excelul instalat"
+*!*		Messagebox(lcMesaj, 48, "")
+*!*		Return 0
+*!*	Endif
+*!*	NrSheets = oExcel.SheetsInNewWorkBook
+*!*	oExcel.SheetsInNewWorkBook = 1
+*!*	oExcel.Workbooks.Add
+*!*	oExcel.SheetsInNewWorkBook = NrSheets
+*!*	oExcel.ActiveWorkbook.ActiveSheet.Name = "Angajati"
+*!*	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+*!*	oExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+*!*	oExcel.Cells(4,1).Value = Thisform.cTitluExcel
+*!*	oExcel.Cells(4,1).Font.Bold = .T.
+*!*	oExcel.Range("A4:G4").MergeCells = .T.
+*!*	oExcel.Cells(6, 1) = "Marca"
+*!*	oExcel.Cells(6, 2) = "Nume"
+*!*	oExcel.Cells(6, 3) = "CNP"
+*!*	oExcel.Cells(6, 4) = "Functie"
+*!*	oExcel.Cells(6, 5) = "Sectie"
+*!*	oExcel.Cells(6, 6) = "Norma"
+*!*	oExcel.Cells(6, 7) = "Brut2"
+*!*	oExcel.Cells(6, 8) = "Garzi minus"
+*!*	oExcel.Cells(6, 9) = "Garzi plus"
+*!*	oExcel.Cells(6, 10) = "Tichete masa"
+*!*	oExcel.Cells(6, 11) = "Pozitie in raport"
+*!*	oExcel.ActiveSheet.Range("A6:K6").Columns.Font.Bold = .T.
+*!*	lnCol = 6
+*!*	lnCrt = 0
+*!*	Select crsAngajatiRaport
+*!*	Count To lnMax
+*!*	Go Top
+*!*	Scan
+*!*		lnCrt = lnCrt + 1
+*!*		lnCol = lnCol + 1
+*!*		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+*!*		oExcel.Cells(lnCol, 1) = crsAngajatiRaport.Marca
+*!*		oExcel.Cells(lnCol, 2) = Alltrim(crsAngajatiRaport.Nume)
+*!*		oExcel.Cells(lnCol, 3) = Alltrim(crsAngajatiRaport.Cnp)
+*!*		oExcel.Cells(lnCol, 4) = Alltrim(crsAngajatiRaport.Functie)
+*!*		oExcel.Cells(lnCol, 5) = Alltrim(crsAngajatiRaport.Sectie)
+*!*		oExcel.Cells(lnCol, 6) = Alltrim(Str(crsAngajatiRaport.Norma_Ang, 5, 1))
+*!*		oExcel.Cells(lnCol, 7) = Alltrim(Str(crsAngajatiRaport.Brut2, 10, 0))
+*!*		oExcel.Cells(lnCol, 8) = Alltrim(Str(crsAngajatiRaport.ValGarziPlus, 10, 0))
+*!*		oExcel.Cells(lnCol, 9) = Alltrim(Str(crsAngajatiRaport.ValGarziMinus, 10, 0))
+*!*		oExcel.Cells(lnCol, 10) = Alltrim(Str(crsAngajatiRaport.ValBonuri, 10, 0))
+*!*		oExcel.Cells(lnCol, 11) = Alltrim(crsAngajatiRaport.Nr_Crt)
+*!*	Endscan
+*!*	Wait Window "Formatez fisier rezultat..." Nowait
+*!*	oExcel.Columns(1).HorizontalAlignment = -4152
+*!*	oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+*!*	oExcel.Cells(6,1).WrapText = .T.
+*!*	For lnI = 7 To 10
+*!*		oExcel.Columns(lnI).NumberFormat = "#,##0"
+*!*	Endfor
+*!*	oExcel.Columns.AutoFit()
+*!*	oExcel.Rows.AutoFit()
+*!*	oExcel.Cells(4,1).HorizontalAlignment = 3
+*!*	oExcel.Columns[1].ColumnWidth = 6
+*!*	oExcel.Columns[3].NumberFormat = "0000000000000"
+*!*	oExcel.ActiveSheet.Range("A6:K" + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+*!*	Wait Clear
+*!*	oExcel.Visible=.T.
+*!*	oExcel.Cells(1,1).Activate
+*!*	oExcel.WindowState = -4140
+*!*	oExcel.WindowState = -4137
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsRaport")
+Use In Select("Zile")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.InitializareDate()
+If llSuccess
+	Thisform.grdTabel.SetAll("DynamicFontBold", "IIF(lTotal, .t., .f.)", "Column")
+Endif
+ThisForm.cmdAfisareDate.Click()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.lPrimaIntrare = .T.
+ThisForm.cTipUnitate = ""
+ThisForm.cNumeUnitate = ""
+
+Return llSuccess
+ENDPROC
+
+=== Rap_BurseRezidentiat.grdTabel  [tabel]
+  props: ColumnCount = 10 | Name = "grdTabel"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+*!*	lnColoane = This.ColumnCount
+*!*	If llSuccess
+*!*		Use In Select("crsFromatareGrid")
+*!*		Select 0000 As NrC, * From crsCapTabel ct Where lGrid Order By Ordine Into Cursor crsFromatareGrid Readwrite
+*!*		If Not Used("crsFromatareGrid")
+*!*			llSuccess = .F.
+*!*		Endif
+*!*	Endif
+*!*	If llSuccess
+*!*		Select crsFromatareGrid
+*!*		Replace All NrC With Recno()
+*!*		Go Top
+*!*		For lnI = 1 To lnColoane
+*!*			lcCaption = .Null.
+*!*			Select crsFromatareGrid
+*!*			Go Top
+*!*			Locate For NrC = lnI
+*!*			If Found()
+*!*				lcCaption = crsFromatareGrid.cDenumire
+*!*			Endif
+*!*			lcCaption = Iif(Vartype(lcCaption) = "C", Alltrim(lcCaption), "Coloana " + Alltrim(Str(lnI)))
+*!*			lcComanda = "This.Column" + Alltrim(Str(1)) + ".Header1.Caption = '" + lcCaption + "'"
+*!*			&lcComanda
+*!*		Endfor
+*!*	Endif
+*!*	Use In Select("crsFromatareGrid")
+
+Return llSuccess
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "Nr_Crt"
+	This.Column2.ControlSource = "Nume_Prenume"
+	This.Column3.ControlSource = "Cnp"
+	This.Column4.ControlSource = "Cod_Rezident"
+	This.Column5.ControlSource = "Specialitate"
+	This.Column6.ControlSource = "An_Studiu"
+	This.Column7.ControlSource = "Salariu_Brut"
+	This.Column8.ControlSource = "Exceptie"
+	This.Column9.ControlSource = "Regularizari"
+	This.Column10.ControlSource = "Suma_Plata"
+
+	This.Column7.InputMask = "999,999,999,999"
+	This.Column8.InputMask = "999,999,999,999"
+	This.Column9.InputMask = "999,999,999,999"
+	This.Column10.InputMask = "999,999,999,999"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Rap_BurseRezidentiat.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nr crt" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column2.Header1  [header]
+  props: Caption = "Nume si prenume" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column3.Header1  [header]
+  props: Caption = "CNP" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column4.Header1  [header]
+  props: Caption = "Cod rezident" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column5.Header1  [header]
+  props: Caption = "Specialitate" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column6.Header1  [header]
+  props: Caption = "An studiu" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column7.Header1  [header]
+  props: Caption = "Sal. brut" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column8.Header1  [header]
+  props: Caption = "Exceptii" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column9.Header1  [header]
+  props: Caption = "Regularizari" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column10.Header1  [header]
+  props: Caption = "Suma plata" | Name = "Header1"
+
+=== Rap_BurseRezidentiat.grdTabel.Column10.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Rap_BurseRezidentiat.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lnRecno, lnNrSheets, lnNrCrt, lnNrMax
+Local oExcel As "Excel.Application"
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store 0 To lnNrCrt, lnNrMax
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+	lcMesajErr = "Eroare interna - nu este pregatita lista angajatilor"
+Endif
+If llSuccess
+	Try
+		oExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la initializarea Excel-ului (Probabil nu aveti excel-ul instalat)"
+	Endtry
+Endif
+If llSuccess
+	Select crsRaport
+	lnRecno = Recno()
+	lnNrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add()
+	oExcel.SheetsInNewWorkBook = lnNrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Raportare_Burse_Rezidentiat"
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+	lcCodFiscal = Date_Soc.CodFiscal
+	lcCodFiscal = "Cod fiscal: " + IIF(VARTYPE(lcCodFiscal) = "C", ALLTRIM(lcCodFiscal), "-")
+	oExcel.Cells(3,1).Value = lcCodFiscal
+	oExcel.Cells(4,1).Value = "Situatie privind acordarea burselor de rezidentiat pentru luna " + Lower(LunaCuv(dDataInceput)) + " " + Alltrim(Str(Year(dDataInceput)))
+	oExcel.Cells(4,1).WrapText = .T.
+	oExcel.Cells(4,1).Font.Bold = .T.
+	oExcel.Range("A4:L4").MergeCells = .T.
+	oExcel.Cells(5,12) = "ANEXA Nr. 2"
+	*ln4Height = oExcel.Rows(4).RowHeight * 2
+	oExcel.Cells(6, 1) = "Nr. crt."
+	oExcel.Cells(6, 2) = "Tipul unitatii"
+	oExcel.Cells(6, 3) = "Unitatea angajatoare"
+	oExcel.Cells(6, 4) = "Numele si prenumele"
+	oExcel.Cells(6, 5) = "CNP"
+	oExcel.Cells(6, 6) = "Codul de rezident"
+	oExcel.Cells(6, 7) = "Specialitatea"
+	oExcel.Cells(6, 8) = "Anul de studiu"
+	oExcel.Cells(6, 9) = "Salariul brut in luna de raportare"
+	oExcel.Cells(6, 10) = "Exceptii de la acordarea bursei de rezidentiat"
+	oExcel.Cells(6, 11) = "Regularizari pentru luna anterioara"
+	oExcel.Cells(6, 12) = "Suma de plata (lei)"
+	oExcel.ActiveSheet.Range("A6:L6").Columns.Font.Bold = .T.
+	For lnI = 1 To 12
+		oExcel.Cells(7, lnI) = lnI
+	Endfor
+	lnCol = 7
+	lnColStart = lnCol
+	lnNrCrt = 0
+	Select crsRaport
+	Count To lnNrMax
+	Go Top
+	Scan
+		lnNrCrt = lnNrCrt + 1
+		lnCol = lnCol + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnNrCrt / lnNrMax * 100)) + "%" Nowait
+		oExcel.Cells(lnCol, 1) = Alltrim(Str(crsRaport.Nr_Crt, 10, 0))
+		oExcel.Cells(lnCol, 2) = Alltrim(Str(crsRaport.Tip_Unitate))
+		oExcel.Cells(lnCol, 3) = Alltrim(crsRaport.Unitate_Angajatoare)
+		oExcel.Cells(lnCol, 4) = Alltrim(crsRaport.Nume_Prenume)
+		oExcel.Cells(lnCol, 5) = Alltrim(crsRaport.Cnp)
+		oExcel.Cells(lnCol, 6).NumberFormat = "@"
+		oExcel.Cells(lnCol, 6) = Alltrim(crsRaport.Cod_Rezident)
+		oExcel.Cells(lnCol, 7) = Alltrim(crsRaport.Specialitate)
+		oExcel.Cells(lnCol, 8).NumberFormat = "@"
+		oExcel.Cells(lnCol, 8) = Alltrim(crsRaport.An_Studiu)
+		oExcel.Cells(lnCol, 9) = Alltrim(Str(crsRaport.Salariu_Brut, 10, 0))
+		oExcel.Cells(lnCol, 10) = Alltrim(Str(crsRaport.Exceptie, 10, 0))
+		oExcel.Cells(lnCol, 11) = Alltrim(Str(crsRaport.Regularizari, 10, 0))
+		oExcel.Cells(lnCol, 12) = Alltrim(Str(crsRaport.Suma_Plata, 10, 0))
+	Endscan
+	Wait Window "Formatez fisier rezultat..." Nowait
+	oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+	oExcel.Columns(1).NumberFormat = '#,##0'
+	oExcel.Columns(2).NumberFormat = '#,##0'
+	oExcel.Columns(5).NumberFormat = '#############'
+	oExcel.Columns(9).NumberFormat = '#,##0'
+	oExcel.Columns(10).NumberFormat = '#,##0'
+	oExcel.Columns(11).NumberFormat = '#,##0'
+	oExcel.Columns(12).NumberFormat = '#,##0'
+	oExcel.Columns(9).HorizontalAlignment = -4152
+	oExcel.Columns(10).HorizontalAlignment = -4152
+	oExcel.Columns(11).HorizontalAlignment = -4152
+	oExcel.Columns(12).HorizontalAlignment = -4152
+	oExcel.Columns.AutoFit()
+	oExcel.Rows.AutoFit()
+	oExcel.Columns(1).ColumnWidth = 7
+	oExcel.Columns(2).ColumnWidth = 7
+	oExcel.Cells(6,2).WrapText = .T.
+	oExcel.Columns(6).ColumnWidth = 9
+	oExcel.Cells(6,6).WrapText = .T.
+	oExcel.Columns(8).ColumnWidth = 8
+	oExcel.Cells(6,8).WrapText = .T.
+	oExcel.Columns(9).ColumnWidth = 10
+	oExcel.Cells(6,9).WrapText = .T.
+	oExcel.Columns(10).ColumnWidth = 10
+	oExcel.Cells(6,10).WrapText = .T.
+	oExcel.Columns(11).ColumnWidth = 11
+	oExcel.Cells(6,11).WrapText = .T.
+	oExcel.Columns(12).ColumnWidth = 10
+	oExcel.Cells(6,12).WrapText = .T.
+	oExcel.Rows.AutoFit()
+	oExcel.Rows(6).HorizontalAlignment = 3
+	oExcel.Rows(7).HorizontalAlignment = 3
+	oExcel.Cells(4,1).HorizontalAlignment = 3
+	oExcel.ActiveSheet.Range("A6:L" + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	FOR lnI = 1 TO 4
+		lcFunctie = ""
+		lcNume = ""
+		lcComanda = "lcFunctie = Date_Soc.Func_Semnat" + ALLTRIM(STR(lnI))
+		&lcComanda
+		lcComanda = "lcNume = Date_Soc.Nume_Semnat" + ALLTRIM(STR(lnI))
+		&lcComanda
+		lcFunctie = IIF(VARTYPE(lcFunctie) = "C", ALLTRIM(lcFunctie), "")
+		lcNume = IIF(VARTYPE(lcNume) = "C", " " + ALLTRIM(lcNume), "")
+		lcFunctie = lcFunctie + IIF(Not EMPTY(lcFunctie), ",", "")
+		lnCol = lnCol + 2
+		oExcel.Cells(lnCol, 2) = lcFunctie + lcNume
+	ENDFOR 
+	Wait Clear
+	Select crsRaport
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Top
+	Endif
+	oExcel.Visible=.T.
+	oExcel.Cells(1,1).Activate
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Rap_BurseRezidentiat.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== Rap_BurseRezidentiat.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.lPrimaIntrare = .F.
+llSuccess = llSuccess And Thisform.InitializareDate()
+
+Return llSuccess
+ENDPROC
+
+=== Rap_BurseRezidentiat.txtTipUnitate  [text]
+  props: ControlSource = "ThisForm.cTipUnitate" | Name = "txtTipUnitate"
+
+=== Rap_BurseRezidentiat.txtNumeUnitate  [text]
+  props: ControlSource = "ThisForm.cNumeUnitate" | Name = "txtNumeUnitate"

@@ -1,0 +1,660 @@
+### forms/functii_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== frmFunctii_edit  [forma]
+  props: Caption = "Editare functie" | Name = "frmFunctii_edit"
+PROCEDURE validari
+Local lcMesajEroare, lnAlta
+DoDefault()
+
+lcMesajEroare = ""
+If Empty(Alltrim(Thisform.oPozitie.Denumire))
+	lcMesajEroare = lcMesajEroare + "  - numele functiei trebuie introdus" + Chr(13)
+Else
+	Select Count(Id) As "Numar" From Functii Where Denumire == Thisform.oPozitie.Denumire And Id # Thisform.oPozitie.Id Into Cursor crsNumar
+	lnPozitii = Nvl(crsNumar.Numar, 0)
+	Use In Select("crsNumar")
+	If lnPozitii > 0
+		lcMesajEroare = lcMesajEroare + "  - functia exista deja in baza de date" + Chr(13)
+	Endif
+Endif
+
+If Not Empty(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la introducerea datelor." + Chr(13) + lcMesajEroare
+Else
+	lnAlta = 0
+	If Used("crsNomenclatorM500_Functii")
+		lnAlta = Nvl(crsNomenclatorM500_Functii.Alta, 0)
+	Endif
+	If lnAlta = 0
+		Thisform.oPozitie.AltFc_M5 = ""
+		Thisform.oPozitie.ExpFc_M5 = ""
+	Endif
+Endif
+
+Return lcMesajEroare
+ENDPROC
+PROCEDURE setcontrols
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.txtDenumire.ControlSource = "ThisForm.oPozitie.Denumire"
+Thisform.txtBonuri_Masa.ControlSource = "ThisForm.oPozitie.Bonuri_Masa"
+Thisform.cboUmF.ControlSource = "ThisForm.oPozitie.UMF"
+Thisform.txtLinieGarda.ControlSource = "ThisForm.oPozitie.LinieGarda"
+Thisform.cboConducere.ControlSource = "ThisForm.oPozitie.Conducere"
+Thisform.cboGradManual.ControlSource = "ThisForm.oPozitie.GradManual"
+Thisform.cboCOR.ControlSource = "ThisForm.oPozitie.CORCod"
+Thisform.cboFunctieOug20_2016.ControlSource = "ThisForm.oPozitie.Anexa20Id"
+ThisForm.txtSalGr0.Controlsource = "ThisForm.oPozitie.SalGr0"
+ThisForm.txtSalGr1.Controlsource = "ThisForm.oPozitie.SalGr1"
+ThisForm.txtSalGr2.Controlsource = "ThisForm.oPozitie.SalGr2"
+ThisForm.txtSalGr3.Controlsource = "ThisForm.oPozitie.SalGr3"
+ThisForm.txtSalGr4.Controlsource = "ThisForm.oPozitie.SalGr4"
+ThisForm.txtSalGr5.Controlsource = "ThisForm.oPozitie.SalGr5"
+Thisform.cboTip.ControlSource = "ThisForm.oPozitie.TipId"
+Thisform.txtFunctie_L153.ControlSource = "ThisForm.oPozitie.Functie_L153"
+Thisform.txtAltFc_L153.ControlSource = "ThisForm.oPozitie.AltFc_L3"
+Thisform.txtExpFc_L153.ControlSource = "ThisForm.oPozitie.ExpFc_L3"
+Thisform.cboGradProfesional_L153.ControlSource = "ThisForm.oPozitie.GradPId_L3"
+Thisform.cboFunctie_M500.ControlSource = "ThisForm.oPozitie.FcId_M5"
+Thisform.txtAltFc_M5.ControlSource = "ThisForm.oPozitie.AltFc_M5"
+Thisform.txtExpFc_M5.ControlSource = "ThisForm.oPozitie.ExpFc_M5"
+Thisform.cboGradProfesional_M500.ControlSource = "ThisForm.oPozitie.GradPId_M5"
+Thisform.cboNivelStudii_M500.ControlSource = "ThisForm.oPozitie.NivStId_M5"
+Thisform.cboTipPersonalOug63.ControlSource = "ThisForm.oPozitie.TipAng_O63"
+Thisform.txtSal_Min.ControlSource = "ThisForm.oPozitie.Sal_Minim"
+Thisform.txtSal_Max.ControlSource = "ThisForm.oPozitie.Sal_Maxim"
+Thisform.cboAnexa.ControlSource = "ThisForm.oPozitie.Anexa"
+Thisform.cboAnexaId.ControlSource = "ThisForm.oPozitie.AnexaId"
+Thisform.txtAnexa_L284.ControlSource = "ThisForm.oPozitie.Anexa_284"
+Thisform.txtDenumireAnexa_L284.ControlSource = "ThisForm.oPozitie.DenAnx284"
+Thisform.txtClaseSal.ControlSource = "ThisForm.oPozitie.ClaseSal"
+Thisform.txtCoefG1.ControlSource = "ThisForm.oPozitie.CoefG1"
+Thisform.txtClaseSalg2.ControlSource = "ThisForm.oPozitie.ClaseSalg2"
+Thisform.txtCoefG2.ControlSource = "ThisForm.oPozitie.CoefG2"
+Thisform.txtClaseSupl.ControlSource = "ThisForm.oPozitie.ClaseSupl"
+
+Return llSuccess
+ENDPROC
+PROCEDURE getfunctiianexa
+Parameters pcAnexa
+Local llSuccess, lcAnexa
+llSuccess = DoDefault()
+
+lcAnexa = ""
+If Vartype(pcAnexa) = "C"
+	lcAnexa = Alltrim(pcAnexa)
+Endif
+If llSuccess
+	Use In Select("crsAnexeFunctii")
+	Select Id, Anexa, Denumire, Alltrim(Denumire) + " - " + Alltrim(Anexa) As "DenumireAnexa" ;
+		From Anexe_Functii ;
+		Where Anexa == lcAnexa ;
+		Order By Denumire ;
+		Into Cursor crsAnexeFunctii
+	If Not Used("crsAnexeFunctii")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getfunctieoug202016_combo
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+If llSuccess
+	lnId = Thisform.cboFunctieOug20_2016.Value
+	lnId = Iif(Vartype(lnId) = "N", lnId, 0)
+Endif
+llSuccess = llSuccess And Thisform.GetFunctieOug202016()
+If llSuccess
+	Select crsFunctiiAnexe_Oug20_2016_EditFunctie
+	Go Top
+	Locate For iId = lnId
+	If Not Found()
+		Go Top
+		lnId = 0
+	Endif
+	Thisform.cboFunctieOug20_2016.Value = Alltrim(Str(lnId))
+	ThisForm.oPozitie.Anexa20Id = ThisForm.cboFunctieOug20_2016.Value
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getfunctieoug202016
+Local llSuccess, lnConducere, lcAnexa, lcAnexa2, lcTipUnitate
+llSuccess = DoDefault()
+
+lnConducere = ThisForm.oPozitie.Conducere
+lnConducere = IIF(VARTYPE(lnConducere) = "N" And INLIST(lnConducere, 0, 1), lnConducere, 0)
+IF lnConducere = 1
+	lcAnexa = "Anexa_1"
+	lcAnexa2 = ""
+	lcTipUnitate = Alltrim(Transform(Nvl(Get_Setare_Id(115), "")))
+ELSE 
+	lcAnexa = "Anexa_2"
+	lcAnexa2 = "Anexa_4"
+	lcTipUnitate = Alltrim(Transform(Nvl(Get_Setare_Id(116), "")))
+ENDIF 
+llSuccess = llSuccess And Get_Functii_Anexe("crsFunctiiAnexe_Oug20_2016_EditFunctie", lcAnexa, lcAnexa2, lcTipUnitate, LEFT(DTOS(dDataInceput), 6), "", "Denumire_Anexa, Anexa, TipUnituId, IdAnexa", 1, 100)
+
+Return llSuccess
+ENDPROC
+PROCEDURE get_nomenclatoare_m500
+Local llSuccess, lcCoduriFunctii, lcFiltru
+llSuccess = DoDefault()
+
+lcFiltru = ""
+lcCoduriFunctii = Get_Setare_Id(121)
+lcCoduriFunctii = Iif(Vartype(lcCoduriFunctii) = "C", Alltrim(lcCoduriFunctii), "")
+lcCoduriFunctii = Iif(Not Empty(lcCoduriFunctii), "Inlist(LEFT(ALLTRIM(Cod), 1)," + lcCoduriFunctii + ")", "")
+lcFiltru = Iif(Empty(lcFiltru), "", " And ") + "(" + lcCoduriFunctii + ")"
+lcFiltru = Iif(Empty(lcFiltru), "", "Where ") + lcFiltru
+If llSuccess
+	Use In Select("crsNomenclatorL153_Grad")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll From NomenclatorL153_Grad Order By Denumire, Cod Into Cursor crsNomenclatorL153_Grad
+	If Not Used("crsNomenclatorL153_Grad")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsNomenclatorM500_Functii")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + "; anexa " + Iif(Empty(Alltrim(Anexa)), "-", Alltrim(Anexa)) + ")" As DenumireAll ;
+		FROM NomenclatorM500_Functii ;
+		&lcFiltru ;
+		ORDER By Denumire, Cod ;
+		INTO Cursor crsNomenclatorM500_Functii
+	If Not Used("crsNomenclatorM500_Functii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsNomenclatorM500_Grad")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll From NomenclatorM500_Grad Order By Denumire, Cod Into Cursor crsNomenclatorM500_Grad
+	If Not Used("crsNomenclatorM500_Grad")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsNomenclatorM500_Studii")
+	Select iId, Cod, Denumire, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll From NomenclatorM500_Studii Order By Denumire, Cod Into Cursor crsNomenclatorM500_Studii
+	If Not Used("crsNomenclatorM500_Studii")
+		llSuccess = .F.
+	Endif
+Endif
+
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+
+Use In Select("crsAnexe")
+Use In Select("crsAnexeFunctii")
+Use In Select("crsFunctiiAnexe_Oug20_2016_EditFunctie")
+Use In Select("crsNomenclatorL153_Grad")
+Use In Select("crsNomenclatorM500_Functii")
+Use In Select("crsNomenclatorM500_Grad")
+Use In Select("crsNomenclatorM500_Studii")
+Use In Select("crsTipuriPersoanaOug63_2023_EditFunctie")
+
+Return Thisform.lSalvat
+ENDPROC
+PROCEDURE Init
+Parameters poPozitie
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.lSalvat = .F.
+Thisform.oPozitie = poPozitie
+Thisform.Caption = "Configurare functie (Nr. " + Alltrim(Str(Thisform.oPozitie.Id)) + ")"
+If llSuccess
+	Select Distinct Anexa From Anexe_Functii Order By Anexa Into Cursor crsAnexe
+	If Not Used("crsAnexe")
+		llSuccess = .F.
+	Endif
+Endif
+llSuccess = llSuccess And Thisform.GetFunctieOug202016()
+llSuccess = llSuccess And Thisform.GetFunctiiAnexa(Thisform.oPozitie.Anexa)
+llSuccess = llSuccess And ThisForm.Get_Nomenclatoare_M500()
+llSuccess = llSuccess And GetListaTipPersonal_Oug63_2023("crsTipuriPersoanaOug63_2023_EditFunctie", 1, 0, 0, "")
+Thisform.oPozitie.GradPId_L3 = Alltrim(Transform(Nvl(Thisform.oPozitie.GradPId_L3, 0)))
+Thisform.oPozitie.GradPId_M5 = Alltrim(Transform(Nvl(Thisform.oPozitie.GradPId_M5, 0)))
+Thisform.oPozitie.FcId_M5 = Alltrim(Transform(Nvl(Thisform.oPozitie.FcId_M5, 0)))
+Thisform.oPozitie.NivStId_M5 = Alltrim(Transform(Nvl(Thisform.oPozitie.NivStId_M5, 0)))
+llSuccess = llSuccess And Thisform.SetControls()
+If llSuccess
+	Thisform.cboAnexa.InteractiveChange()
+	Thisform.Refresh()
+Endif
+ThisForm.cboFunctie_M500.LostFocus()
+ThisForm.cboConducere.InteractiveChange()
+ThisForm.txtFunctie_L153.LostFocus()
+
+Return llSuccess
+ENDPROC
+
+=== frmFunctii_edit.btnNou  [buton]
+  props: Caption = "\<Salvare" | Name = "btnNou"
+PROCEDURE Click
+Local llSuccess, lcMesaj
+llSuccess = DoDefault()
+
+lcMesaj = Thisform.Validari()
+If Empty(lcMesaj)
+	Thisform.lSalvat = .T.
+	Thisform.oPozitie.Anexa20Id = Int(Val(Alltrim(Transform(Nvl(Thisform.oPozitie.Anexa20Id, 0)))))
+	Thisform.oPozitie.TipId = Int(Val(Alltrim(Transform(Nvl(Thisform.oPozitie.TipId, 0)))))
+	Thisform.oPozitie.GradPId_L3 = Int(Val(Alltrim(Transform(Nvl(Thisform.oPozitie.GradPId_L3, 0)))))
+	Thisform.oPozitie.GradPId_M5 = Int(Val(Alltrim(Transform(Nvl(Thisform.oPozitie.GradPId_M5, 0)))))
+	Thisform.oPozitie.FcId_M5 = Int(Val(Alltrim(Transform(Nvl(Thisform.oPozitie.FcId_M5, 0)))))
+	Thisform.oPozitie.NivStId_M5 = Int(Val(Alltrim(Transform(Nvl(Thisform.oPozitie.NivStId_M5, 0)))))
+	ThisForm.Release()
+Else
+	Messagebox(lcMesaj, 48, "")
+	llSuccess = .F.
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFunctii_edit.btnIesire  [buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== frmFunctii_edit.txtDenumire  [text]
+  props: InputMask = "" | Name = "txtDenumire"
+
+=== frmFunctii_edit.txtSal_Min  [text]
+  props: InputMask = "999,999,999" | Name = "txtSal_Min"
+
+=== frmFunctii_edit.Eticheta2  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"
+
+=== frmFunctii_edit.txtSal_Max  [text]
+  props: InputMask = "999,999,999" | Name = "txtSal_Max"
+
+=== frmFunctii_edit.txtBonuri_Masa  [text]
+  props: Name = "txtBonuri_Masa"
+
+=== frmFunctii_edit.Eticheta5  [eticheta]
+  props: Caption = "Bonuri masa implicit" | Name = "Eticheta5"
+
+=== frmFunctii_edit.Eticheta4  [eticheta]
+  props: Caption = "Salariu maxim" | Name = "Eticheta4"
+
+=== frmFunctii_edit.Eticheta3  [eticheta]
+  props: Caption = "Salariu minim" | Name = "Eticheta3"
+
+=== frmFunctii_edit.cboUMF  [cbodanu]
+  props: Name = "cboUMF"
+
+=== frmFunctii_edit.Eticheta1  [eticheta]
+  props: Caption = "UMF" | Name = "Eticheta1"
+
+=== frmFunctii_edit.cboCOR  [combo]
+  props: RowSourceType = 6 | RowSource = 'Alltrim(NomCOR.CORDenum) + " - " + Alltrim(NomCOR.CORCod),CORCod' | Name = "cboCOR"
+PROCEDURE RightClick
+DO FORM Cor_Caut TO lcCorCod
+IF NOT EMPTY(ALLTRIM(NVL(lcCorCod, "")))
+	This.Value = lcCorCod
+	This.Refresh()
+ENDIF 
+
+ENDPROC
+PROCEDURE GotFocus
+ThisForm.lblInfo.Visible = .T.
+ENDPROC
+PROCEDURE LostFocus
+ThisForm.lblInfo.Visible = .f.
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+IF nKeyCode = -1
+	This.RightClick()
+ENDIF 
+ENDPROC
+
+=== frmFunctii_edit.cboAnexa  [combo]
+  props: RowSourceType = 6 | RowSource = "crsAnexe.Anexa" | Name = "cboAnexa"
+PROCEDURE InteractiveChange
+LOCAL lcAnexa
+lcAnexa = ""
+TRY 
+	lcAnexa = ALLTRIM(This.Value)
+CATCH 
+ENDTRY 
+ThisForm.oPozitie.Anexa = ALLTRIM(This.Value)
+ThisForm.GetFunctiiAnexa(lcAnexa)
+SELECT crsAnexeFunctii
+ThisForm.cboAnexaId.Requery()
+ThisForm.cboAnexaId.Refresh()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmFunctii_edit.cboAnexaId  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsAnexeFunctii.DenumireAnexa),Id" | Name = "cboAnexaId"
+
+=== frmFunctii_edit.Eticheta6  [eticheta]
+  props: Caption = "Cod COR" | Name = "Eticheta6"
+
+=== frmFunctii_edit.Eticheta7  [eticheta]
+  props: Caption = "Anexa fct. (L 330)" | Name = "Eticheta7"
+
+=== frmFunctii_edit.cboConducere  [cbodanu]
+  props: Name = "cboConducere"
+PROCEDURE InteractiveChange
+Local llSuccess
+llSuccess = DoDefault()
+
+If This.Value = 1
+	Thisform.cboGradManual.Enabled = .T.
+Else
+	Thisform.cboGradManual.Enabled = .F.
+	ThisForm.oPozitie.GradManual = 0
+Endif
+Thisform.cboGradManual.Refresh()
+
+Return llSuccess
+ENDPROC
+
+=== frmFunctii_edit.Eticheta8  [eticheta]
+  props: Caption = "Functie conducere" | Name = "Eticheta8"
+
+=== frmFunctii_edit.cboTip  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(Functii_StatFunctii.Denumire),iId" | Name = "cboTip"
+
+=== frmFunctii_edit.Eticheta9  [eticheta]
+  props: Caption = "Grupa" | Name = "Eticheta9"
+
+=== frmFunctii_edit.lblInfo  [eticheta]
+  props: Caption = "F2 - Selectie din lista" | Name = "lblInfo"
+
+=== frmFunctii_edit.txtClaseSal  [text]
+  props: Name = "txtClaseSal"
+
+=== frmFunctii_edit.Eticheta10  [eticheta]
+  props: Caption = "Clase salarizare baza / grad 1" | Name = "Eticheta10"
+
+=== frmFunctii_edit.txtClaseSupl  [text]
+  props: Name = "txtClaseSupl"
+
+=== frmFunctii_edit.Eticheta11  [eticheta]
+  props: Caption = "Clase suplimentare functie" | Name = "Eticheta11"
+
+=== frmFunctii_edit.txtClaseSalg2  [text]
+  props: Name = "txtClaseSalg2"
+
+=== frmFunctii_edit.Eticheta12  [eticheta]
+  props: Caption = "Clase salarizare grad 2" | Name = "Eticheta12"
+
+=== frmFunctii_edit.txtCoefG1  [text]
+  props: Name = "txtCoefG1"
+
+=== frmFunctii_edit.Eticheta13  [eticheta]
+  props: Caption = "Coeficient ierarhizare baza / grad 1" | Name = "Eticheta13"
+
+=== frmFunctii_edit.txtCoefG2  [text]
+  props: Name = "txtCoefG2"
+
+=== frmFunctii_edit.Eticheta14  [eticheta]
+  props: Caption = "Coeficient ierarhizare grad 2" | Name = "Eticheta14"
+
+=== frmFunctii_edit.Eticheta15  [eticheta]
+  props: Caption = "Anexa fct. (L 284)" | Name = "Eticheta15"
+
+=== frmFunctii_edit.txtAnexa_L284  [text]
+  props: Name = "txtAnexa_L284"
+
+=== frmFunctii_edit.txtDenumireAnexa_L284  [text]
+  props: Name = "txtDenumireAnexa_L284"
+
+=== frmFunctii_edit.Buton1  [buton]
+  props: Caption = "..." | Name = "Buton1"
+PROCEDURE Click
+ThisForm.txtDenumireAnexa_L284.Value = NVL(crsAnexeFunctii.Denumire, "")
+ThisForm.txtDenumireAnexa_L284.Refresh()
+ThisForm.txtDenumireAnexa_L284.SetFocus()
+ENDPROC
+
+=== frmFunctii_edit.cboFunctieOug20_2016  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsFunctiiAnexe_Oug20_2016_EditFunctie.Denumire_Anexa),iId" | Name = "cboFunctieOug20_2016"
+PROCEDURE GotFocus
+Local llSuccess, lcRowSource, lcId
+llSuccess = DoDefault()
+
+If llSuccess
+	lcId = ALLTRIM(TRANSFORM(NVL(This.Value, 0)))
+	lcRowSource = This.RowSource
+	This.RowSource = ""
+	Thisform.GetFunctieOug202016_Combo()
+	This.RowSource = lcRowSource
+	This.Requery()
+	This.Value = lcId
+	This.Requery()
+	This.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE InteractiveChange
+NODEFAULT
+ENDPROC
+
+=== frmFunctii_edit.Eticheta16  [eticheta]
+  props: Caption = "Functie OUG 20/2016" | Name = "Eticheta16"
+
+=== frmFunctii_edit.cboFunctie_M500  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsNomenclatorM500_Functii.DenumireAll),iId" | Name = "cboFunctie_M500"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+PROCEDURE LostFocus
+Local llSuccess, lnAlta
+llSuccess = DoDefault()
+
+lnAlta = 0
+If Used("crsNomenclatorM500_Functii")
+	lnAlta = Nvl(crsNomenclatorM500_Functii.Alta, 0)
+Endif
+If lnAlta = 1
+	ThisForm.txtAltFc_M5.Enabled = .T.
+	Thisform.txtExpFc_M5.Enabled = .T.
+Else
+	Thisform.txtAltFc_M5.Enabled = .F.
+	Thisform.txtExpFc_M5.Enabled = .F.
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFunctii_edit.Eticheta17  [eticheta]
+  props: Caption = "Functie declaratie M500" | Name = "Eticheta17"
+
+=== frmFunctii_edit.cboGradProfesional_M500  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsNomenclatorM500_Grad.DenumireAll),iId" | Name = "cboGradProfesional_M500"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== frmFunctii_edit.Eticheta18  [eticheta]
+  props: Caption = "Grad profesional (M500)" | Name = "Eticheta18"
+
+=== frmFunctii_edit.txtAltFc_M5  [text]
+  props: InputMask = "" | Name = "txtAltFc_M5"
+
+=== frmFunctii_edit.Eticheta19  [eticheta]
+  props: Caption = "Alta functie" | Name = "Eticheta19"
+
+=== frmFunctii_edit.txtExpFc_M5  [text]
+  props: InputMask = "" | Name = "txtExpFc_M5"
+
+=== frmFunctii_edit.Eticheta20  [eticheta]
+  props: Caption = "Explicatie alta functie" | Name = "Eticheta20"
+
+=== frmFunctii_edit.cboNivelStudii_M500  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsNomenclatorM500_Studii.DenumireAll),iId" | Name = "cboNivelStudii_M500"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== frmFunctii_edit.Eticheta21  [eticheta]
+  props: Caption = "Nivel studii" | Name = "Eticheta21"
+
+=== frmFunctii_edit.cboGradManual  [cbodanu]
+  props: Name = "cboGradManual"
+
+=== frmFunctii_edit.Eticheta22  [eticheta]
+  props: Caption = "Nu calculez automat gradul" | Name = "Eticheta22"
+
+=== frmFunctii_edit.txtLinieGarda  [text]
+  props: Name = "txtLinieGarda"
+
+=== frmFunctii_edit.Eticheta23  [eticheta]
+  props: Caption = "Numar implicit linie garda" | Name = "Eticheta23"
+
+=== frmFunctii_edit.txtSalGr0  [text]
+  props: InputMask = "999,999,999" | Name = "txtSalGr0"
+
+=== frmFunctii_edit.Eticheta24  [eticheta]
+  props: Caption = "Salariu gr. 0" | Name = "Eticheta24"
+
+=== frmFunctii_edit.txtSalGr1  [text]
+  props: InputMask = "999,999,999" | Name = "txtSalGr1"
+
+=== frmFunctii_edit.Eticheta25  [eticheta]
+  props: Caption = "Salariu gr. 1" | Name = "Eticheta25"
+
+=== frmFunctii_edit.txtSalGr2  [text]
+  props: InputMask = "999,999,999" | Name = "txtSalGr2"
+
+=== frmFunctii_edit.Eticheta26  [eticheta]
+  props: Caption = "Salariu gr. 2" | Name = "Eticheta26"
+
+=== frmFunctii_edit.txtSalGr3  [text]
+  props: InputMask = "999,999,999" | Name = "txtSalGr3"
+
+=== frmFunctii_edit.Eticheta27  [eticheta]
+  props: Caption = "Salariu gr. 3" | Name = "Eticheta27"
+
+=== frmFunctii_edit.txtSalGr4  [text]
+  props: InputMask = "999,999,999" | Name = "txtSalGr4"
+
+=== frmFunctii_edit.Eticheta28  [eticheta]
+  props: Caption = "Salariu gr. 4" | Name = "Eticheta28"
+
+=== frmFunctii_edit.txtSalGr5  [text]
+  props: InputMask = "999,999,999" | Name = "txtSalGr5"
+
+=== frmFunctii_edit.Eticheta29  [eticheta]
+  props: Caption = "Salariu gr. 5" | Name = "Eticheta29"
+
+=== frmFunctii_edit.Eticheta30  [eticheta]
+  props: Caption = "Functie declaratie L153" | Name = "Eticheta30"
+
+=== frmFunctii_edit.cboGradProfesional_L153  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsNomenclatorM500_Grad.DenumireAll),iId" | Name = "cboGradProfesional_L153"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== frmFunctii_edit.Eticheta31  [eticheta]
+  props: Caption = "Grad profesional (L153)" | Name = "Eticheta31"
+
+=== frmFunctii_edit.txtAltFc_L153  [text]
+  props: InputMask = "" | Name = "txtAltFc_L153"
+
+=== frmFunctii_edit.Eticheta32  [eticheta]
+  props: Caption = "Alta functie" | Name = "Eticheta32"
+
+=== frmFunctii_edit.txtExpFc_L153  [text]
+  props: InputMask = "" | Name = "txtExpFc_L153"
+
+=== frmFunctii_edit.Eticheta33  [eticheta]
+  props: Caption = "Explicatie alta functie" | Name = "Eticheta33"
+
+=== frmFunctii_edit.txtFunctie_L153  [text]
+  props: Name = "txtFunctie_L153"
+PROCEDURE LostFocus
+Local llSuccess, lnAlta
+llSuccess = DoDefault()
+
+lnAlta = 0
+If Pemstatus(Thisform.oPozitie, "CodFunctie_L153", 5) And Upper(Right(Alltrim(Thisform.oPozitie.CodFunctie_L153), 8)) == "XXX.XX.X"
+	lnAlta = 1
+Endif
+If lnAlta = 1
+	Thisform.txtAltFc_L153.Enabled = .T.
+	Thisform.txtExpFc_L153.Enabled = .T.
+Else
+	Thisform.txtAltFc_L153.Enabled = .F.
+	Thisform.txtExpFc_L153.Enabled = .F.
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmFunctii_edit.cmdFunctie_L153  [buton]
+  props: Caption = "..." | Name = "cmdFunctie_L153"
+PROCEDURE Click
+Local llSuccess, lnFunctieId, lcDenumireFunctie, lcCodFunctie, loRecord
+llSuccess = DoDefault()
+
+lnFunctieId = Thisform.oPozitie.FcId_L3
+loRecord = Newobject("Empty")
+AddProperty(loRecord, "FunctieId", 0)
+If llSuccess
+	Do Form Functii_SeekFunctieL153 With lnFunctieId, Alltrim(Thisform.oPozitie.Denumire) To loRecord
+	If loRecord.FunctieId # 0
+		Thisform.oPozitie.FcId_L3 = loRecord.FunctieId
+		Thisform.oPozitie.Functie_L153 = Alltrim(loRecord.Functie_L153) + " (" + Alltrim(loRecord.CodFunctie_L153) + ")"
+		Thisform.oPozitie.CodFunctie_L153 = Alltrim(loRecord.CodFunctie_L153)
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+Thisform.Refresh()
+ThisForm.txtFunctie_L153.LostFocus()
+Thisform.txtFunctie_L153.SetFocus()
+
+Return llSuccess
+
+ENDPROC
+
+=== frmFunctii_edit.cboTipPersonalOug63  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsTipuriPersoanaOug63_2023_EditFunctie.Denumire), UniqueId" | Name = "cboTipPersonalOug63"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== frmFunctii_edit.Eticheta34  [eticheta]
+  props: Caption = "Tip personal cf. OG 42 / 2023" | Name = "Eticheta34"

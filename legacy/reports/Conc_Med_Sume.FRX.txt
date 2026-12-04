@@ -1,0 +1,75 @@
+### reports/Conc_Med_Sume.FRX
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9
+COLOR=2 :: 
+[obj5]  :: "SUME CONCEDII MEDICALE"
+[obj8]  :: Nume
+[obj8]  :: Nrc
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Nrcrt"
+[obj5]  :: "Nume"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: pcSubtitlu
+[obj5]  :: "BC Zile"
+[obj8]  :: Zile_Baza_Calc
+[obj8]  :: Baza_Calcul
+[obj8]  :: ALLTRIM(STR(Marca))
+[obj5]  :: "Marca"
+[obj8]  :: Alltrim(Nume_CM)
+[obj5]  :: "Zile cal"
+[obj5]  :: "Zile luc"
+[obj8]  :: iNrZile
+[obj8]  :: Zile_lc
+[obj8]  :: Suma_Ind_Ang + Suma_Ind_Bug + Suma_Ind_Fas
+[obj5]  :: "Valoare lc"
+[obj5]  :: "BC Val"
+[obj5]  :: "BC / zi"
+[obj8]  :: Med_Zi_BC
+[obj8]  :: Cuant_Indemn
+[obj5]  :: "Indemn / zi"
+[obj5]  :: "Angajator / zile"
+[obj8]  :: Zile_Ind_Ang
+[obj8]  :: Suma_Ind_Ang
+[obj5]  :: "Angajator / val"
+[obj5]  :: "Buget / zile"
+[obj8]  :: Zile_Ind_Bug
+[obj8]  :: Suma_Ind_Bug
+[obj5]  :: "Buget / val"
+[obj5]  :: "FAS / zile"
+[obj8]  :: Zile_Ind_Fas
+[obj8]  :: Suma_Ind_Fas
+[obj5]  :: "FAS / val"
+[obj5]  :: "Concediu medical"
+[obj8]  :: ALLTRIM(Seria) + " - " + ALLTRIM(Numar) + IIF(Initial = .t., " / Initial", "")
+[obj5]  :: "Serie - Numar CM"
+[obj8]  :: Suma_Ind_Ang + Suma_Ind_Bug + Suma_Ind_Fas
+[obj8]  :: Suma_Ind_Ang
+[obj8]  :: Suma_Ind_Bug
+[obj8]  :: Suma_Ind_Fas
+[obj8]  :: "Total general:"
+[obj8]  :: Zile_lc
+[obj8]  :: Zile_Ind_Ang
+[obj8]  :: Zile_Ind_Bug
+[obj8]  :: Zile_Ind_Fas
+[obj8]  :: Perioada
+[obj5]  :: "Perioada"
+[obj8]  :: Procent_Indemnizatie
+[obj5]  :: "Procent indemn"
+[obj8]  :: ALLTRIM(Cod_Indemn) + " - " + ALLTRIM(Nume_CM)
+[obj18] NrC :: 0
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

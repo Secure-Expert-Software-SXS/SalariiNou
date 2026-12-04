@@ -1,0 +1,128 @@
+### forms/grupe_functii_config.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Grupe_Sectii  [cursor]
+  props: Name = "Grupe_Sectii"
+
+=== Dataenvironment.Grupe_Sectii_Config  [cursor]
+  props: Name = "Grupe_Sectii_Config"
+
+=== Dataenvironment.Struct  [cursor]
+  props: Name = "Struct"
+
+=== frmGrupe_functii_config  [forma]
+  props: Caption = "Configurare grupa sectii" | Name = "frmGrupe_functii_config"
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsGrupe_Functii_Config"
+ThisForm.grdTabel.Column1.ControlSource = "Functie"
+ThisForm.grdTabel.Column2.ControlSource = "lAcces"
+ThisForm.grdTabel.SetAll("DynamicForeColor", "IIF(lAcces, RGB(255,0,0), RGB(0,0,0))", "Column")
+
+ENDPROC
+PROCEDURE get_data
+DODEFAULT()
+SELECT NVL(gfc.iId, 0) As "iId", gfc.GrupaId, gf.Denumire As "GrupaFunctii", ;
+		f.Id As "FunctieId", f.Denumire As "Functie", NVL(gfc.lAcces, .f.) As "lAcces" ;
+	FROM Functii f ;
+		LEFT JOIN Grupe_Functii_Config gfc ON gfc.FunctieId = f.Id AND gfc.GrupaId = ThisForm.oPozitie.iId ;
+		LEFT JOIN Grupe_Functii gf ON gfc.GrupaId = gf.iId ;
+	ORDER BY f.Denumire ;
+	INTO CURSOR crsGrupe_Functii_Config READWRITE 
+
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+
+*!*	poPozitie = CreateObject("Empty")
+*!*	AddProperty(poPozitie, "iId", 1)
+*!*	AddProperty(poPozitie, "Denumire", ALLTRIM("MEDICI"))
+ThisForm.oPozitie = poPozitie
+ThisForm.txtDenumire.Value = ALLTRIM(ThisForm.oPozitie.Denumire) + " (" + ALLTRIM(STR(ThisForm.oPozitie.iId)) + ")"
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsGrupe_Functii_Config")
+ENDPROC
+
+=== Grupe_Functii_Config.txtDenumire  [text]
+  props: Name = "txtDenumire"
+
+=== Grupe_Functii_Config.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nKeyCode = 13 OR nKeyCode = 32
+	This.DblClick()
+ENDIF 
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.btnSchimbare.Click()
+ENDPROC
+
+=== Grupe_Functii_Config.grdTabel.Column1.Header1  [header]
+  props: Caption = "  Sectie" | Name = "Header1"
+
+=== Grupe_Functii_Config.grdTabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== Grupe_Functii_Config.grdTabel.Column2.Header1  [header]
+  props: Caption = "" | Name = "Header1"
+
+=== Grupe_Functii_Config.grdTabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== Grupe_Functii_Config.grdTabel.Column2.Check1  [bife]
+  props: Name = "Check1"
+
+=== Grupe_Functii_Config.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== Grupe_Functii_Config.btnSalvare  [buton]
+  props: Caption = "Salvare" | Name = "btnSalvare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnPozitie, lnId, lnGrupaId, lnSectieId, llAcces
+SELECT crsGrupe_Functii_Config
+lnPozitie = RECNO()
+GO TOP 
+SCAN 
+	lnId = NVL(crsGrupe_Functii_Config.iId, 0)
+	lnGrupaId = ThisForm.oPozitie.iId
+	lnFunctieId = crsGrupe_Functii_Config.FunctieId
+	llAcces = crsGrupe_Functii_Config.lAcces
+	SELECT Grupe_Functii_Config
+	IF lnId = 0
+		INSERT INTO Grupe_Functii_Config (GrupaId, FunctieId, lAcces) ;
+			VALUES (lnGrupaId, lnFunctieId, llAcces)
+	ELSE 
+		UPDATE Grupe_Functii_Config SET lAcces = llAcces WHERE iId = lnId
+	ENDIF 
+	SELECT crsGrupe_Functii_Config
+ENDSCAN 
+MESSAGEBOX("Salvare terminata.", 64, "")
+ThisForm.btnIesire.Click()
+ENDPROC
+
+=== Grupe_Functii_Config.Eticheta1  [eticheta]
+  props: Caption = "Nume" | Name = "Eticheta1"
+
+=== Grupe_Functii_Config.btnSchimbare  [buton]
+  props: Caption = "Schimbare" | Name = "btnSchimbare"
+PROCEDURE Click
+DODEFAULT()
+SELECT crsGrupe_Functii_Config
+REPLACE lAcces WITH NOT crsGrupe_Functii_Config.lAcces
+ENDPROC

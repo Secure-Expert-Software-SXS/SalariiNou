@@ -1,0 +1,447 @@
+### forms/bonuri_masa_export.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== frmBonuri_Masa_Export  [forma]
+  props: Caption = "Export tichete de masa" | Name = "frmBonuri_Masa_Export"
+PROCEDURE get_data
+LOCAL lnAnul, lnLuna, ldData, loRecno, lnZileLucratoareLuna
+DODEFAULT()
+ 
+lnAnul = YEAR(ThisForm.dData)
+lnLuna = MONTH(ThisForm.dData)
+ldData = DATE(lnAnul, lnLuna, 1)
+ldDataE = GOMONTH(ldData, 1) - 1
+*lnZileLucratoareLuna = ZileLucratoarePerioada(ldData, ldDataE)
+lnZileLucratoareLuna = ZileLuc1(ldData)
+SELECT fp.DenLocM As "Sectie", fp.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) As "Nume", fp.FuncAng As "Functie", ;
+		fp.Drept_Bonuri, fp.OreLucrate, fp.BM_Manual, NVL(bm.NrBonuri, 000) As "NrBonuri", IIF(ISNULL(bm.NrBonuri), .t., .f.) As "lModific", ;
+		fp.Nume As NumeAng, fp.Prenume As PrenumeAng, fp.Cnp As CnpAng, fp.Ordine ;
+	FROM FisPers fp ;
+		LEFT JOIN Bonuri_Masa bm ON ((fp.Marca = bm.Marca ) AND (bm.Anul = lnAnul) AND (bm.Luna = lnLuna)) ;
+	WHERE ((fp.Activ)) ;
+	ORDER BY fp.DenLocM, fp.Ordine ;
+	INTO CURSOR crsRaport READWRITE 
+
+IF ldData > dDataInceput
+	SELECT fp.DenLocM As "Sectie", fp.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) As "Nume", fp.FuncAng As "Functie", ;
+			fp.Drept_Bonuri, fp.OreLucrate, fp.BM_Manual, NVL(bm.NrBonuri, 000) As "NrBonuri", IIF(ISNULL(bm.NrBonuri), .t., .f.) As "lModific", ;
+			fp.Nume As NumeAng, fp.Prenume As PrenumeAng, fp.Cnp As CnpAng, fp.Ordine, fp.DataContractM, fp.DataIncetare ;
+		FROM FisPers fp ;
+			LEFT JOIN Bonuri_Masa bm ON ((fp.Marca = bm.Marca ) AND (bm.Anul = lnAnul) AND (bm.Luna = lnLuna)) ;
+		WHERE ((Not fp.Activ) AND (fp.DataContractM <= ldDataE) AND (IIF(EMPTY(fp.DataIncetare), DATE(2999, 12, 31), fp.DataIncetare) >= ldData)) ;
+		ORDER BY fp.DenLocM, fp.Ordine ;
+		INTO CURSOR crsAngajatiLunaRaportare READWRITE 
+	SELECT crsAngajatiLunaRaportare
+	GO TOP 
+	SCAN 
+		SCATTER NAME loAngajat 
+		loAngajat.DataContractM = IIF(EMPTY(loAngajat.DataContractM), DATE(2000, 1, 1), loAngajat.DataContractM)
+		loangajat.DataIncetare = IIF(EMPTY(loAngajat.DataIncetare), DATE(2999, 12, 31), loangajat.DataIncetare)
+		loAngajat.DataContractM = MAX(loAngajat.DataContractM, ldData)
+		loangajat.DataIncetare = MIN(loAngajat.DataIncetare, ldDataE)
+		lnZileLucratoareAngajat = ZileLucratoarePerioada(loAngajat.DataContractM, loAngajat.DataIncetare)
+		REPLACE Drept_Bonuri with MIN(loAngajat.Drept_Bonuri, lnZileLucratoareAngajat)
+	ENDSCAN 
+	GO TOP 
+	SELECT crsRaport 
+	APPEND FROM DBF("crsAngajatiLunaRaportare")
+	USE IN SELECT("crsAngajatiLunaRaportare")
+	SELECT * FROM crsRaport ORDER BY Sectie, Ordine INTO CURSOR crsRaport READWRITE 
+	
+	SELECT crsRaport 
+	REPLACE ALL OreLucrate WITH lnZileLucratoareLuna
+	SELECT ca.Id_Pozitie, ca.Id As ConcediuId, ca.Marca, ca.De_La, ca.Pana_La, c.Denumire As Concediu, c.Tip, 00 As NrZileLuc ;
+		FROM ConcAng ca ;
+			LEFT JOIN Concedii c ON ca.Id = c.Id ;
+			LEFT JOIN FisPers fp ON ca.Marca = fp.Marca ;
+		WHERE ((c.Tip = 3) AND (not ((ca.De_La > ldDataE) OR (Pana_La < ldData)))) ;
+		ORDER BY c.Denumire, fp.Nume, fp.Prenume, ca.Marca ;
+		INTO CURSOR crsConcediiFaraBonuri READWRITE 
+	SELECT crsConcediiFaraBonuri
+	GO TOP 
+	SCAN 
+		SCATTER NAME loRecno
+		loRecno.De_La = MAX(ldData, loRecno.De_La)
+		loRecno.Pana_La = MIN(ldDataE, loRecno.Pana_La)
+		loRecno.NrZileLuc = ZileLucratoarePerioada(loRecno.De_La, loRecno.Pana_La)
+		GATHER FIELDS De_La, Pana_La, NrZileLuc NAME loRecno 
+	ENDSCAN 
+	SELECT Marca, SUM(NrZileLuc) As NrZileLuc FROM crsConcediiFaraBonuri GROUP BY Marca INTO CURSOR crsConcediiFaraBonuri
+	SELECT crsConcediiFaraBonuri
+	GO TOP 
+	SCAN 
+		SCATTER NAME loRecno 
+		SELECT crsRaport 
+		REPLACE ALL OreLucrate WITH MAX(0, OreLucrate - loRecno.NrZileLuc) FOR Marca = loRecno.Marca
+		SELECT crsConcediiFaraBonuri
+	ENDSCAN 
+	USE IN SELECT("crsConcediiFaraBonuri")
+ENDIF 
+SELECT crsRaport 
+REPLACE ALL NrBonuri WITH IIF(ldData <= dDataInceput, IIF(BM_Manual, NrBonuri, IIF(ldData = dDataInceput, MIN(Drept_Bonuri, OreLucrate), Drept_Bonuri)), MIN(Drept_Bonuri, OreLucrate)) FOR lModific
+SUM NrBonuri TO ThisForm.NrBonuri
+GO TOP 
+
+ENDPROC
+PROCEDURE formataregrid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsRaport"
+ThisForm.grdTabel.Column1.ControlSource = "Sectie"
+ThisForm.grdTabel.Column2.ControlSource = "Nume"
+ThisForm.grdTabel.Column3.ControlSource = "Marca"
+ThisForm.grdTabel.Column4.ControlSource = "Functie"
+ThisForm.grdTabel.Column5.ControlSource = "Drept_Bonuri"
+ThisForm.grdTabel.Column6.ControlSource = "NrBonuri"
+*ThisForm.grdTabel.SetAll("DynamicForeColor", "IIF(BETWEEN(NrBonuri, 0, Drept), RGB(0,0,0), RGB(255,0,0))", "Column")
+
+ENDPROC
+PROCEDURE Unload
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+USE IN SELECT("crsRaport")
+USE IN SELECT("Zile")
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Init
+PARAMETERS pdData
+DODEFAULT()
+
+IF VARTYPE(pdData) # "D"
+	*pdData = DATE(2013, 9, 1)
+	pdData = dDataInceput
+	pdData = GOMONTH(dDataInceput, 1)
+ENDIF 
+*!*	IF pdData > dDataSfarsit
+*!*		pdData = dDataInceput
+*!*	ENDIF 
+ThisForm.dData = pdData
+ThisForm.Caption = ThisForm.Caption + " - " + ALLTRIM(LunaCuv(pdData)) + " " + ALLTRIM(STR(YEAR(pdData)))
+ThisForm.Get_Data()
+ThisForm.FormatareGrid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmBonuri_Masa_Export.grdTabel  [tabel]
+  props: ColumnCount = 6 | Name = "grdTabel"
+
+=== frmBonuri_Masa_Export.grdTabel.Column1.Header1  [header]
+  props: Caption = " Sectie" | Name = "Header1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column2.Header1  [header]
+  props: Caption = " Nume si prenume" | Name = "Header1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column3.Header1  [header]
+  props: Caption = " Marca " | Name = "Header1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column4.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column5.Header1  [header]
+  props: Caption = "Drept bonuri" | Name = "Header1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column6.Header1  [header]
+  props: Caption = "Numar bonuri" | Name = "Header1"
+
+=== frmBonuri_Masa_Export.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmBonuri_Masa_Export.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmBonuri_Masa_Export.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+LOCAL pcSubtitlu, i, NrSheets, llEroare, llSuccess, lcLuna, lcCenterHeader, lnCrt, lnMax, lcWait, lnCaractereCodSectie
+LOCAL lcFormulaDr, lcFormulaDif, lcFormulaNrB
+LOCAL oExcel AS "excel.application"
+DODEFAULT()
+
+llSuccess = .t.
+lnCaractereCodSectie = Get_Setare_Id(69)
+IF NOT (VARTYPE(lnCaractereCodSectie) = "N" AND lnCaractereCodSectie > 0)
+	lnCaractereCodSectie = 5
+ENDIF 
+lnCaractereCodSectie = lnCaractereCodSectie + 1
+lcCenterHeader = CHR(13) + "Tichete masa - " + LunaCuv(ThisForm.dData) + " " + LEFT(DTOS(ThisForm.dData), 4)
+
+lcWait = "Procesez." + CHR(13)
+WAIT WINDOW NOWAIT lcWait + "Pregatesc datele..."
+CREATE CURSOR crsLiniiSubTotaluri (NrLinie I(4))
+lcLuna = LEFT(DTOS(dDataInceput), 6)
+IF llSuccess
+	TRY 
+		oExcel = CreateObject("Excel.Application")
+	CATCH 
+		llSuccess = .f.
+	ENDTRY 
+	IF llSuccess = .f.
+		lcMesaj = "Nu aveti excelul instalat."
+		MESSAGEBOX(lcMesaj, 48, "")
+	ENDIF 
+ENDIF 
+IF llSuccess
+	NrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 3
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = NrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = 'Bonuri_Detaliat'
+	oExcel.ActiveSheet.Columns(4).HorizontalAlignment = 4
+	oExcel.ActiveSheet.Columns(4).Columns.NumberFormat = "#0"
+	oExcel.ActiveSheet.Columns(5).HorizontalAlignment = 4
+	oExcel.ActiveSheet.Columns(5).Columns.NumberFormat = "#0"
+	oExcel.ActiveSheet.Columns(6).HorizontalAlignment = 4
+	oExcel.ActiveSheet.Columns(6).Columns.NumberFormat = "#0"
+	lnLinie = -1
+	SELECT Sectie, SUM(NrBonuri) As "NrBonuri" GROUP BY Sectie FROM crsRaport INTO CURSOR crsSectii
+	SELECT crsRaport
+	COUNT TO lnMax
+	lnCrt = 0
+	SELECT crsSectii 
+	GO TOP 
+	SCAN 
+		lcSectie = UPPER(ALLTRIM(crsSectii.Sectie))
+		lnLinie = lnLinie + 1
+		IF RECNO() > 1
+			oExcel.Rows(lnLinie).PageBreak = -4135
+		ENDIF 
+		lnLinie = lnLinie + 1
+		oExcel.Cells(lnLinie, 1).Value = lcSectie
+		oExcel.Cells(lnLinie, 1).Font.Bold = .t.
+		lnLinie = lnLinie + 1
+		oExcel.Cells(lnLinie, 1) = "Nume si prenume"
+		oExcel.Cells(lnLinie, 2) = "Marca"
+		oExcel.Cells(lnLinie, 3) = "Functie"
+		oExcel.Cells(lnLinie, 4) = "Drept"
+		oExcel.Cells(lnLinie, 5) = "Dif."
+		oExcel.Cells(lnLinie, 6) = "Nr. bonuri"
+		oExcel.Cells(lnLinie, 7) = "Seria de la .... pana la ...."
+		oExcel.Cells(lnLinie, 8) = "Semnatura"
+		lnLinieStartSectie = lnLinie + 1
+		SELECT crsRaport 
+		GO TOP 
+		SCAN FOR UPPER(ALLTRIM(Sectie)) == lcSectie 
+			lnCrt = lnCrt + 1
+			WAIT WINDOW NOWAIT lcWait + "Pas 1 - angajati - " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%"
+			lnLinie = lnLinie + 1
+			oExcel.Cells(lnLinie, 1) = ALLTRIM(crsRaport.Nume)
+			oExcel.Cells(lnLinie, 2) = ALLTRIM(STR(crsRaport.Marca))
+			oExcel.Cells(lnLinie, 3) = ALLTRIM(crsRaport.Functie)
+			oExcel.Cells(lnLinie, 4) = ALLTRIM(STR(NrBonuri))
+			oExcel.Cells(lnLinie, 5) = "0"
+			oExcel.Cells(lnLinie, 6) = "=D" + ALLTRIM(STR(lnLinie)) + "+E" + ALLTRIM(STR(lnLinie))
+			oExcel.Cells(lnLinie, 9) = lcSectie
+			SELECT crsRaport 
+		ENDSCAN 
+		lnLinie = lnLinie + 1
+		oExcel.Cells(lnLinie, 1) = "TOTAL SECTIE"
+		lcComanda = "oExcel.Cells(" + ALLTRIM(STR(lnLinie)) + ", 4) = '=SUM(D" + ;
+			ALLTRIM(STR(lnLinieStartsectie)) + ":D" + ALLTRIM(STR(lnLinie - 1)) + ")'"
+		&lcComanda
+		lcComanda = "oExcel.Cells(" + ALLTRIM(STR(lnLinie)) + ", 5) = '=SUM(E" + ;
+			ALLTRIM(STR(lnLinieStartsectie)) + ":E" + ALLTRIM(STR(lnLinie - 1)) + ")'"
+		&lcComanda
+
+		lcComanda = "oExcel.Cells(" + ALLTRIM(STR(lnLinie)) + ", 6) = '=SUM(F" + ;
+			ALLTRIM(STR(lnLinieStartsectie)) + ":F" + ALLTRIM(STR(lnLinie - 1)) + ")'"
+		&lcComanda
+		INSERT INTO crsLiniiSubTotaluri (NrLinie) VALUES (lnLinie)
+		oExcel.Activesheet.RANGE("A" + ALLTRIM(STR(lnLinieStartSectie - 1)) + ":H" +  ALLTRIM(STR(lnLinie))).Borders.LineStyle = 1
+		lnLinie = lnLinie + 2
+		oExcel.Cells(lnLinie, 1) = ALLTRIM(Date_Soc.Func_Semnat1)
+		oExcel.Cells(lnLinie, 3) = ALLTRIM(Date_Soc.Func_Semnat2)
+		oExcel.Cells(lnLinie, 7) = ALLTRIM(Date_Soc.Func_Semnat3)
+		lnLinie = lnLinie + 2
+		oExcel.Cells(lnLinie, 7) = ALLTRIM(Date_Soc.Func_Semnat4)
+		lnLinie = lnLinie + 1
+		SELECT crsSectii
+	ENDSCAN 
+	lnLinie = lnLinie + 2
+	oExcel.Rows(lnLinie).PageBreak = -4135
+	lnLinie = lnLinie + 2
+	oExcel.Cells(lnLinie, 1).Value = "TOTAL GENERAL"
+	STORE "" TO lcFormulaDr, lcFormulaDif, lcFormulaNrB
+
+	SELECT crsLiniiSubTotaluri
+	GO TOP 
+	SCAN 
+		IF RECNO() > 1
+			lcFormulaDr = lcFormulaDr + "+"
+			lcFormulaDif = lcFormulaDif + "+"
+			lcFormulaNrB = lcFormulaNrB + "+"
+		ELSE 
+			lcFormulaDr = lcFormulaDr + "="
+			lcFormulaDif = lcFormulaDif + "="
+			lcFormulaNrB = lcFormulaNrB + "="
+		ENDIF 
+		lcFormulaDr = lcFormulaDr + "D" + ALLTRIM(TRANSFORM(crsLiniiSubTotaluri.NrLinie))
+		lcFormulaDif = lcFormulaDif + "E" + ALLTRIM(TRANSFORM(crsLiniiSubTotaluri.NrLinie))
+		lcFormulaNrB = lcFormulaNrB + "F" + ALLTRIM(TRANSFORM(crsLiniiSubTotaluri.NrLinie))
+		SELECT crsLiniiSubTotaluri
+	ENDSCAN 
+		lcComanda = "oExcel.Cells(" + ALLTRIM(STR(lnLinie)) + ", 4) = '" + lcFormulaDr + "'"
+		&lcComanda
+		lcComanda = "oExcel.Cells(" + ALLTRIM(STR(lnLinie)) + ", 5) = '" + lcFormulaDif + "'"
+		&lcComanda
+		lcComanda = "oExcel.Cells(" + ALLTRIM(STR(lnLinie)) + ", 6) = '" + lcFormulaNrB + "'"
+		&lcComanda
+	oExcel.Activesheet.RANGE("A" + ALLTRIM(STR(lnLinie)) + ":H" +  ALLTRIM(STR(lnLinie))).Borders.LineStyle = 1
+	oExcel.Cells(lnLinie, 1).Font.Bold = .t.
+	oExcel.Cells(lnLinie, 4).Font.Bold = .t.
+	oExcel.Cells(lnLinie, 5).Font.Bold = .t.
+	oExcel.Cells(lnLinie, 6).Font.Bold = .t.
+
+	lnLinie = lnLinie + 2
+	oExcel.Cells(lnLinie, 1) = ALLTRIM(Date_Soc.Func_Semnat1)
+	oExcel.Cells(lnLinie, 3) = ALLTRIM(Date_Soc.Func_Semnat2)
+	oExcel.Cells(lnLinie, 7) = ALLTRIM(Date_Soc.Func_Semnat3)
+	lnLinie = lnLinie + 2
+	oExcel.Cells(lnLinie, 7) = ALLTRIM(Date_Soc.Func_Semnat4)
+	lnLinie = lnLinie + 1
+
+	oExcel.Activesheet.RANGE("A1:H" + ALLTRIM(STR(lnLinie))).COLUMNS.AUTOFIT()
+	oExcel.Columns(4).NumberFormat = '#,##0'
+	oExcel.Columns(5).NumberFormat = '#,##0'
+	oExcel.Columns(6).NumberFormat = '#,##0'
+	oExcel.Activesheet.Columns("A:A").ColumnWidth=30
+	oExcel.Activesheet.Columns("C:C").ColumnWidth=30
+	oExcel.Activesheet.PageSetup.Orientation = 2
+	oExcel.Activesheet.PageSetup.LeftHeader = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+	oExcel.Activesheet.PageSetup.CenterHeader = lcCenterHeader
+	oExcel.ActiveSheet.Columns(9).Hidden = .t.
+	oExcel.Cells(1,1).Activate()
+	lnLinieMaxDetalii = lnLinie
+	lnLinieMaxDetalii = lnLinie + 100
+	
+	WAIT WINDOW NOWAIT lcWait + "Pas 2 - centralizator..."
+	oExcel.ActiveWorkbook.Sheets(2).Select
+	oExcel.ActiveWorkbook.ActiveSheet.Name = 'Bonuri_Centralizat'
+	oExcel.ActiveSheet.Columns(2).HorizontalAlignment = 4
+	oExcel.ActiveSheet.Columns(2).Columns.NumberFormat = "#0"
+	oExcel.Activesheet.PageSetup.LeftHeader = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+	oExcel.Activesheet.PageSetup.CenterHeader = lcCenterHeader
+	lnLinie = 2
+	lnLinieStart = lnLinie + 1
+	oExcel.Cells(lnLinie, 1) = "Sectie"
+	oExcel.Cells(lnLinie, 2) = "Nr. bonuri"
+	SELECT crsSectii 
+	GO TOP 
+	SCAN 
+		lnLinie = lnLinie + 1
+		oExcel.Cells(lnLinie, 1) = ALLTRIM(crsSectii.Sectie)
+		lcComanda = "=SUMIF(Bonuri_Detaliat!$I$1:$I$" + ;
+			ALLTRIM(STR(lnLinieMaxDetalii)) + ",$A" + ALLTRIM(STR(lnLinie)) + ",Bonuri_Detaliat!$F$1:$F$" + ;
+			ALLTRIM(STR(lnLinieMaxDetalii)) + ")"
+		oExcel.Cells(lnLinie, 2).Formula = lcComanda
+	ENDSCAN 
+	lnLinie = lnLinie + 1
+	oExcel.Cells(lnLinie, 1) = "TOTAL GENERAL"
+	lcComanda = "oExcel.Cells(" + ALLTRIM(STR(lnLinie)) + ", 2) = '=SUM(B" + ;
+		ALLTRIM(STR(lnLinieStart)) + ":B" + ALLTRIM(STR(lnLinie - 1)) + ")'"
+	&lcComanda
+	oExcel.Cells(lnLinie + 2, 1) = ALLTRIM(Date_Soc.Func_Semnat1)
+	oExcel.Cells(lnLinie + 4, 1) = ALLTRIM(Date_Soc.Func_Semnat2)
+	oExcel.Cells(lnLinie + 6, 1) = ALLTRIM(Date_Soc.Func_Semnat3)
+	oExcel.Cells(lnLinie + 8, 1) = ALLTRIM(Date_Soc.Func_Semnat4)
+	oExcel.Activesheet.RANGE("A1:B" + ALLTRIM(STR(lnLinie))).COLUMNS.AUTOFIT()
+	oExcel.Columns(2).NumberFormat = '#,##0'
+	oExcel.Activesheet.RANGE("A" + ALLTRIM(STR(lnLinieStart - 1)) + ":B" +  ALLTRIM(STR(lnLinie))).Borders.LineStyle = 1
+
+	WAIT WINDOW NOWAIT lcWait + "Pas 3 - bonuri angajati..."
+	oExcel.ActiveWorkbook.Sheets(3).Select
+	oExcel.ActiveWorkbook.ActiveSheet.Name = 'Bonuri_Angajati'
+	oExcel.ActiveSheet.Columns(1).Columns.NumberFormat = "#0"
+	oExcel.ActiveSheet.Columns(5).Columns.NumberFormat = "#############"
+	oExcel.ActiveSheet.Columns(6).HorizontalAlignment = 4
+	oExcel.ActiveSheet.Columns(6).Columns.NumberFormat = "#0"
+	oExcel.ActiveSheet.Range("A1:G1").MergeCells = .t.
+	oExcel.ActiveSheet.Range("A3:G3").MergeCells = .t.
+	oExcel.Cells(1, 1) = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+	oExcel.Cells(3, 1) = lcCenterHeader
+	lnLinieStart = 5
+	lnLinie = lnLinieStart
+	oExcel.Cells(lnLinie, 1) = "Marca"
+	oExcel.Cells(lnLinie, 2) = "Sectie"
+	oExcel.Cells(lnLinie, 3) = "Nume"
+	oExcel.Cells(lnLinie, 4) = "Prenume"
+	oExcel.Cells(lnLinie, 5) = "Functie"
+	oExcel.Cells(lnLinie, 6) = "CNP"
+	oExcel.Cells(lnLinie, 7) = "Nr. bonuri"
+	SELECT crsRaport 
+	GO TOP 
+	SCAN 
+		lnLinie = lnLinie + 1
+		oExcel.Cells(lnLinie, 1) = ALLTRIM(STR(crsRaport.Marca))
+		*oExcel.Cells(lnLinie, 2) = ALLTRIM(crsRaport.Sectie)
+		oExcel.Cells(lnLinie, 2) = RIGHT(ALLTRIM(crsRaport.Sectie), LEN(ALLTRIM(crsRaport.Sectie)) - lnCaractereCodSectie)
+		oExcel.Cells(lnLinie, 3) = ALLTRIM(crsRaport.NumeAng)
+		oExcel.Cells(lnLinie, 4) = ALLTRIM(crsRaport.PrenumeAng)
+		oExcel.Cells(lnLinie, 5) = ALLTRIM(crsRaport.Functie)
+		oExcel.Cells(lnLinie, 6) = ALLTRIM(STR(crsRaport.CnpAng, 13, 0))
+		lcComanda = "=SUMIF(Bonuri_Detaliat!$B$1:$B$" + ;
+			ALLTRIM(STR(lnLinieMaxDetalii)) + ",$A" + ALLTRIM(STR(lnLinie)) + ",Bonuri_Detaliat!$F$1:$F$" + ;
+			ALLTRIM(STR(lnLinieMaxDetalii)) + ")"
+		oExcel.Cells(lnLinie, 7).Formula = lcComanda
+	ENDSCAN 
+	oExcel.Activesheet.RANGE("A1:G" + ALLTRIM(STR(lnLinie))).COLUMNS.AUTOFIT()
+	oExcel.ActiveSheet.Columns(1).HorizontalAlignment = 2
+	oExcel.ActiveSheet.Columns(7).HorizontalAlignment = 4
+	oExcel.Cells(3, 1).HorizontalAlignment = 3
+	oExcel.Columns(7).NumberFormat = '#,##0'
+	oExcel.Activesheet.RANGE("A" + ALLTRIM(STR(lnLinieStart)) + ":G" +  ALLTRIM(STR(lnLinie))).Borders.LineStyle = 1
+
+	WAIT CLEAR 
+	oExcel.ActiveWorkbook.Sheets(1).Select
+	oExcel.Visible = .T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+ENDIF 
+USE IN SELECT("crsSectii")
+USE IN SELECT("crsLiniiSubTotaluri")
+ENDPROC
+
+=== frmBonuri_Masa_Export.txtNrBonuri  [text]
+  props: ControlSource = "ThisForm.NrBonuri" | InputMask = "999,999,999" | Name = "txtNrBonuri"
+
+=== frmBonuri_Masa_Export.Eticheta1  [eticheta]
+  props: Caption = "Nr. bonuri" | Name = "Eticheta1"

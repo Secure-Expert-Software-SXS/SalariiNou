@@ -1,0 +1,450 @@
+### forms/rap_fise_evaluare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmRap_Fise_Evaluare  [forma]
+  props: Caption = "Fise de evaluare" | Name = "frmRap_Fise_Evaluare"
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsSectii")
+Use In Select("crsAngajati")
+Use In Select("crsEvaluatori")
+Use In Select("crsOrdineDate")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsOrdineDate")
+	Create Cursor crsOrdineDate (cDenumire C(100), cOrdine C(50))
+	If Not Used("crsOrdineDate")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Ordine state plata", "fp.Ordine, fp.Marca")
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Sectie, nume si prenume angajati", "fp.DenLocM, fp.Nume, fp.Prenume, fp.Marca")
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Sectie, marca", "fp.DenLocM, fp.Marca, fp.Nume, fp.Prenume")
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Sectie, functie, nume si prenume angajati", "fp.DenLocM, fp.FuncAng, fp.Nume, fp.Prenume, fp.Marca")
+	Insert Into crsOrdineDate (cDenumire, cOrdine) Values ("Sectie, functie, marca", "fp.DenLocM, fp.FuncAng, fp.Marca")
+	Go Top
+	Use In Select("crsFormatRaport")
+	Create Cursor crsFormatRaport (iId I(4) Autoinc, UniqueId C(50), Denumire C(200))
+	If Not Used("crsFormatRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Insert Into crsFormatRaport (UniqueId, Denumire) Values ("FunctiiExecutie", "Format raport - functii executie")
+	Insert Into crsFormatRaport (UniqueId, Denumire) Values ("FunctiiConducere", "Format raport - functii conducere")
+	Insert Into crsFormatRaport (UniqueId, Denumire) Values ("FunctiiCustom", "Format raport - format extern")
+	Go Top
+	Use In Select("crsSectii")
+	Select Distinct DenLocM As "Sectie" From FisPers Order By DenLocM Into Cursor crsSectii Readwrite
+	If Not Used("crsSectii")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSectii
+	Insert Into crsSectii (Sectie) Values (" TOATE")
+	Select Sectie From crsSectii Order By Sectie Into Cursor crsSectii
+	Select crsSectii
+	Use In Select("crsEvaluatori")
+	Select Marca, Alltrim(Nume) + " " + Alltrim(Prenume) As "Nume", Funcang, ;
+			Alltrim(Nume) + " " + Alltrim(Prenume) + " (" + Alltrim(Str(Marca)) + ") - " + Alltrim(Funcang) As "Denumire" ;
+		From FisPers ;
+		Where ((Empty(DataIncetare)) Or (Year(DataIncetare) >= Year(dDataSfarsit) - 5)) ;
+		Order By Nume, Prenume ;
+		Into Cursor crsEvaluatori
+	If Not Used("crsEvaluatori")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.cboSectie.ListIndex = 1
+	Thisform.cboOrdine.ListIndex = 1
+	Thisform.grdLista.RecordSource = ""
+	Thisform.txtDataS.Value = Date(Year(dDataInceput) - 1, 1, 1)
+	Thisform.txtDataE.Value = Gomonth(Thisform.txtDataS.Value, 12) - 1
+	Thisform.txtdata.Value = dDataSfarsit
+	Thisform.optAfisareAngajati.Value = 3
+	ThisForm.cboFormatRaport.Value = "FunctiiExecutie"
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_Fise_Evaluare.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+Local llSuccess, lcMesaj, lcNumeEv, lcFunctieEv, lcPerioadaEv, lcDataEv, lcCale, lcFile, lcFormatRaport
+llSuccess = DoDefault()
+
+lcNumeEv = Alltrim(Thisform.txtNumeE.Value)
+lcFunctieEv = Alltrim(Thisform.txtFunctieE.Value)
+If Not Empty(Thisform.txtDataS.Value) And Not Empty(Thisform.txtDataE.Value)
+	lcPerioadaEv = Dtoc(Thisform.txtDataS.Value) + " - " + Dtoc(Thisform.txtDataE.Value)
+Else
+	lcPerioadaEv = ""
+Endif
+If Not Empty(Thisform.txtData.Value)
+	lcDataEv = Dtoc(Thisform.txtData.Value)
+Endif
+If llSuccess
+	Use In Select("crsRaport")
+	Select a.Marca, a.Nume, a.Prenume, a.Functie, lcNumeEv As "Nume_Evaluator", lcFunctieEv As "Functie_Evaluator", ;
+		lcPerioadaEv As "Perioada_Evaluata", lcDataEv As "Data_Evaluare" ;
+		From crsAngajati a ;
+		Where lSelect ;
+		Into Cursor crsRaport
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	Go Top
+	If Reccount() > 0
+		lcFormatRaport = Alltrim(Transform(Nvl(Thisform.cboFormatRaport.Value, "")))
+		Do Case
+			Case lcFormatRaport = "FunctiiExecutie"
+				Report Form Fisa_Evaluare_Fc_Executie To Printer Prompt Preview
+			Case lcFormatRaport = "FunctiiConducere"
+				Report Form Fisa_Evaluare_Fc_Conducere To Printer Prompt Preview
+			Otherwise
+				lcCale = Addbs(Fullpath(Curdir())) + "Reports\"
+				lcFile = Addbs(lcCale) + "Fisa_Evaluare"
+				If File(lcFile + ".frx")
+					Report Form (lcFile) To Printer Prompt Preview
+				Else
+					lcMesaj = "Eroare la identificarea fisierului raport" + Chr(13) + lcFile + ".frx"
+					Messagebox(lcMesaj, 48, _Screen.Caption)
+				Endif
+		Endcase
+	Else
+		lcMesaj = "Nu ati selectat niciun angajat."
+		Messagebox(lcMesaj, 64, _Screen.Caption)
+	Endif
+Endif
+Use In Select("crsRaport")
+Select crsAngajati
+ENDPROC
+
+=== frmRap_Fise_Evaluare.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_Fise_Evaluare.cboSectie  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsSectii.Sectie)" | Name = "cboSectie"
+
+=== frmRap_Fise_Evaluare.Eticheta1  [eticheta]
+  props: Caption = "Sectie" | Name = "Eticheta1"
+
+=== frmRap_Fise_Evaluare.cmdAfisare  [buton]
+  props: Caption = "Afisare angajati" | Name = "cmdAfisare"
+PROCEDURE Click
+Local llSuccess, lcSectie, lcOrdine, lcFiltru, lnMarca, ldDataS, ldDataE
+llSuccess = DoDefault()
+
+lcSectie = Upper(Alltrim(Thisform.cboSectie.Value))
+ldDataS = Thisform.txtDataS.Value
+ldDataE = Thisform.txtDataE.Value
+lnMarca = 0
+If Used("crsAngajati")
+	lnMarca = Nvl(crsAngajati.Marca, 0)
+Endif
+If llSuccess And Empty(lcSectie)
+	lcMesaj = "Selectati o sectie!!!"
+	Messagebox(lcMesaj, 48, _Screen.Caption)
+	llSuccess = .F.
+Endif
+If llSuccess
+	Thisform.grdLista.RecordSource = ""
+	lcFiltru = "Where ((.t.)"
+	Do Case
+		Case Thisform.optAfisareAngajati.Value = 1		&&	Doar angajatii activi
+			lcFiltru = lcFiltru + " And (fp.Activ)"
+		Case Thisform.optAfisareAngajati.Value = 3		&&	Doar angajatii activi si cei plecati in perioada de evaluare
+			lcFiltru = lcFiltru + " And (((fp.Activ) Or (Between(fp.DataIncetare, CtoD('" + Dtoc(ldDataS) + "'), CtoD('" + Dtoc(ldDataE) + "')))) And (fp.DataContractM <= Ctod('" + Dtoc(ldDataE) + "')))"
+		Case Thisform.optAfisareAngajati.Value = 4		&&	Doar angajatii plecati in perioada de evaluare
+			lcFiltru = lcFiltru + " And (Between(fp.DataIncetare, CtoD('" + Dtoc(ldDataS) + "'), CtoD('" + Dtoc(ldDataE) + "')))"
+	Endcase
+	If Not lcSectie == "TOATE"
+		lcFiltru = lcFiltru + " AND (ALLTRIM(fp.DenLocM) == '" + lcSectie + "')"
+	Endif
+	lcFiltru = lcFiltru + ")"
+	lcOrdine = Alltrim(Transform(Nvl(Thisform.cboOrdine.Value, "")))
+	If Empty(lcOrdine)
+		lcOrdine = "fp.DenLocM, fp.Nume, fp.Prenume"
+	Endif
+	Use In Select("crsAngajati")
+	Select fp.Marca, fp.Nume, fp.Prenume, Alltrim(Str(fp.CNP, 13, 0)) As "CNP", fp.FuncAng As "Functie", fp.DataIncetare As DataIncetareCM, .F. As "lSelect" ;
+		From FisPers fp ;
+		&lcFiltru ;
+		Order By &lcOrdine ;
+		Into Cursor crsAngajati Readwrite
+	If Not Used("crsAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsAngajati
+	Go Top
+	Thisform.grdLista.FormatareGrid()
+	Thisform.Refresh()
+	If lnMarca # 0
+		Locate For Marca = lnMarca
+		If Not Found()
+			Go Top
+		Endif
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_Fise_Evaluare.grdLista  [tabel]
+  props: ColumnCount = 7 | Name = "grdLista"
+PROCEDURE formataregrid
+SELECT crsAngajati
+
+This.RecordSource = "crsAngajati"
+
+This.Column1.ControlSource = "Marca"
+This.Column2.ControlSource = "Nume"
+This.Column3.ControlSource = "Prenume"
+This.Column4.ControlSource = "CNP"
+This.Column5.ControlSource = "Functie"
+This.Column6.ControlSource = "lSelect"
+This.Column7.ControlSource = "DataIncetareCM"
+
+This.SetAll("DynamicForeColor", "IIF(lSelect, RGB(255,0,0), RGB(0,0,0))", "Column")
+This.SetAll("DynamicFontBold", "IIF(lSelect, .t., .f.)", "Column")
+ENDPROC
+PROCEDURE DblClick
+ThisForm.cmdSchimba.Click()
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nKeyCode = 13 OR nKeyCode = 32
+	This.DblClick()
+ENDIF 
+ENDPROC
+
+=== frmRap_Fise_Evaluare.grdLista.Column1.Header1  [header]
+  props: Caption = "Marca " | Name = "Header1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column2.Header1  [header]
+  props: Caption = " Nume" | Name = "Header1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column3.Header1  [header]
+  props: Caption = " Prenume" | Name = "Header1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column4.Header1  [header]
+  props: Caption = " CNP" | Name = "Header1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column5.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column6.Header1  [header]
+  props: Caption = "Selectat" | Name = "Header1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column6.Bife1  [bife]
+  props: Name = "Bife1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column7.Header1  [header]
+  props: Caption = "Data incetare" | Name = "Header1"
+
+=== frmRap_Fise_Evaluare.grdLista.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_Fise_Evaluare.cmdSchimba  [buton]
+  props: Caption = "Schimba selectia" | Name = "cmdSchimba"
+PROCEDURE Click
+Local llSuccess, lnMarca
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsAngajati")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsAngajati
+	lnMarca = Nvl(crsAngajati.Marca, 0)
+	lnRecno = Recno()
+	Update crsAngajati Set lSelect = Not lSelect Where Marca = lnMarca
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Bott
+	Endif
+Endif
+ThisForm.grdLista.Refresh()
+ThisForm.grdLista.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_Fise_Evaluare.Eticheta2  [eticheta]
+  props: Caption = "Perioada evaluata" | Name = "Eticheta2"
+
+=== frmRap_Fise_Evaluare.Eticheta3  [eticheta]
+  props: Caption = "Data evaluarii" | Name = "Eticheta3"
+
+=== frmRap_Fise_Evaluare.Eticheta4  [eticheta]
+  props: Caption = "Nume evaluator" | Name = "Eticheta4"
+
+=== frmRap_Fise_Evaluare.Eticheta5  [eticheta]
+  props: Caption = "Functie evaluator" | Name = "Eticheta5"
+
+=== frmRap_Fise_Evaluare.txtDataS  [text]
+  props: Name = "txtDataS"
+
+=== frmRap_Fise_Evaluare.txtData  [text]
+  props: Name = "txtData"
+
+=== frmRap_Fise_Evaluare.txtNumeE  [text]
+  props: Name = "txtNumeE"
+
+=== frmRap_Fise_Evaluare.txtFunctieE  [text]
+  props: Name = "txtFunctieE"
+
+=== frmRap_Fise_Evaluare.txtDataE  [text]
+  props: Name = "txtDataE"
+
+=== frmRap_Fise_Evaluare.cboEvaluatori  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsEvaluatori.Denumire),Marca" | Name = "cboEvaluatori"
+PROCEDURE InteractiveChange
+LOCAL lnMarca
+DODEFAULT()
+
+lnMarca = VAL(ALLTRIM(TRANSFORM(NVL(This.Value, 0))))
+IF lnMarca # 0
+	SELECT crsEvaluatori 
+	ThisForm.txtNumeE.Value = ALLTRIM(crsEvaluatori.Nume)
+	ThisForm.txtFunctieE.Value = ALLTRIM(crsEvaluatori.FuncAng)
+ENDIF 
+ThisForm.Refresh()
+ENDPROC
+
+=== frmRap_Fise_Evaluare.Eticheta6  [eticheta]
+  props: Caption = "Evaluator" | Name = "Eticheta6"
+
+=== frmRap_Fise_Evaluare.cboOrdine  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsOrdineDate.cDenumire),cOrdine" | Name = "cboOrdine"
+
+=== frmRap_Fise_Evaluare.Eticheta7  [eticheta]
+  props: Caption = "Ordine afisare" | Name = "Eticheta7"
+
+=== frmRap_Fise_Evaluare.cmdEditReportFile  [buton]
+  props: Caption = "Modificare fisier raport" | Name = "cmdEditReportFile"
+PROCEDURE Click
+LOCAL lcCale, lcFile
+DODEFAULT()
+
+lcCale = ADDBS(FULLPATH(CURDIR())) + "REPORTS\"
+lcFile = ADDBS(lcCale) + "FISA_EVALUARE"
+MODIFY REPORT (lcFile)
+ENDPROC
+
+=== frmRap_Fise_Evaluare.optAfisareAngajati  [butoaneradio]
+  props: Value = 1 | Name = "optAfisareAngajati"
+
+=== frmRap_Fise_Evaluare.cboFormatRaport  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsFormatRaport.Denumire),UniqueId" | Name = "cboFormatRaport"
+
+=== frmRap_Fise_Evaluare.cmdSelectToti  [buton]
+  props: Caption = "Selecteaza toti angajatii" | Name = "cmdSelectToti"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsAngajati")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsAngajati
+	lnRecno = Recno()
+	Update crsAngajati Set lSelect = .T.
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Bott
+	Endif
+Endif
+ThisForm.grdLista.Refresh()
+ThisForm.grdLista.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_Fise_Evaluare.cmdSelectNiciunul  [buton]
+  props: Caption = "Deselecteaza toti angajatii" | Name = "cmdSelectNiciunul"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsAngajati")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsAngajati
+	lnRecno = Recno()
+	Update crsAngajati Set lSelect = .F.
+	If lnRecno <= Reccount()
+		Go Record lnRecno
+	Else
+		Go Bott
+	Endif
+Endif
+ThisForm.grdLista.Refresh()
+ThisForm.grdLista.SetFocus()
+
+Return llSuccess
+ENDPROC

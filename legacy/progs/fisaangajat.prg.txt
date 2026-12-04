@@ -1,0 +1,240 @@
+Procedure FisaAngajat_GetValoare
+	Parameters parMarca, parUniqueId, parTip, parFunctieReturnValoare
+	Local llSuccess, lcMesajErr, lcAlias, llFisierDeschis, lValoareRetur, lnValoareRetur, lcValoareRetur, lcValoareCaut, lcFunctie
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcAlias, lcValoareRetur, lcValoareCaut, lcFunctie
+	Store 0 To lnValoareRetur
+	Store .T. To llFisierDeschis
+	Store .Null. To lValoareRetur
+	parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+	parUniqueId = Iif(Vartype(parUniqueId) = "C", Alltrim(parUniqueId), "")
+	parTip = Iif(Vartype(parTip) = "C" And Inlist(parTip, "N", "C"), parTip, "")
+	parFunctieReturnValoare = Iif(Vartype(parFunctieReturnValoare) = "C", Alltrim(parFunctieReturnValoare), "")
+	lcAlias = Alias()
+	If llSuccess And parMarca = 0
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (marca angajat) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+	Endif
+	If llSuccess And Empty(parUniqueId)
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (Identificator) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+	Endif
+	If llSuccess And Empty(parTip)
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (tip valoare) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+	Endif
+	If llSuccess
+		If Not Used("FisaAngajat")
+			Set Database To Luna
+			Try
+				Use FisaAngajat In 0 Shared
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "Eroare la deschiderea fisierului <FisaAngajat> pentru preluarea valorii !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+			Endtry
+		Endif
+	Endif
+	If llSuccess
+		lcValoareCaut = Padl(Alltrim(Str(parMarca)), 15, "0") + Alltrim(parUniqueId)
+		Select FisaAngajat
+		Set Order To MarcaUId
+		Go Top
+		Seek lcValoareCaut
+		If Found()
+			lnValoareRetur = Nvl(FisaAngajat.Valoare, 0)
+			lcValoareRetur = Alltrim(Nvl(FisaAngajat.ValoareC, ""))
+		Else
+			lnValoareRetur = 0
+			lcValoareRetur = ""
+		Endif
+		Do Case
+			Case parTip == "N"
+				lValoareRetur = lnValoareRetur
+			Case parTip == "C"
+				lValoareRetur = lcValoareRetur
+			Otherwise
+				llSuccess = .F.
+		Endcase
+		If Not Empty(parFunctieReturnValoare)
+			lcFunctie = Strtran(parFunctieReturnValoare, "%", "lValoareRetur")
+			Try
+				lValoareRetur = &lcFunctie
+			Catch
+			Endtry
+		Endif
+	Endif
+	If Not llFisierDeschis
+		Use In Select("FisaAngajat")
+	Endif
+	If Not Empty(lcAlias) And Used(lcAlias)
+		Select (lcAlias)
+	Endif
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+	Endif
+	
+	Return lValoareRetur
+
+Procedure FisaAngajat_SetValoare
+	Parameters parMarca, parUniqueId, parValoare
+	Local llSuccess, lcMesajErr, lcAlias, llFisierDeschis
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcAlias
+	Store 0 To lnValoareRetur
+	Store .T. To llFisierDeschis
+	Store .Null. To lValoareRetur
+	parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+	parUniqueId = Iif(Vartype(parUniqueId) = "C", Alltrim(parUniqueId), "")
+	lcAlias = Alias()
+	If llSuccess And parMarca = 0
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (marca angajat) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+	Endif
+	If llSuccess And Empty(parUniqueId)
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (Identificator) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+	Endif
+	If llSuccess
+		If Not Used("FisaAngajat")
+			Set Database To Luna
+			Try
+				Use FisaAngajat In 0 Shared
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "Eroare la deschiderea fisierului <FisaAngajat> pentru preluarea valorii !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+			Endtry
+		Endif
+	Endif
+	If llSuccess
+		lcValoareCaut = Padl(Alltrim(Str(parMarca)), 15, "0") + Alltrim(parUniqueId)
+		Select FisaAngajat
+		Set Order To MarcaUId
+		Go Top
+		Seek lcValoareCaut
+		If Not Found()
+			Insert Into FisaAngajat (Marca, UniqueId) Values (parMarca, parUniqueId)
+		Endif
+		If Vartype(parValoare) = "N"
+			Replace Valoare With parValoare
+		Else
+			Replace ValoareC With Alltrim(Transform(Nvl(parValoare, "")))
+		Endif
+	Endif
+	If Not llFisierDeschis
+		Use In Select("FisaAngajat")
+	Endif
+	If Not Empty(lcAlias) And Used(lcAlias)
+		Select (lcAlias)
+	Endif
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return llSuccess
+
+Procedure FisaAngajat_GetListaValori
+	Parameters parCursorResult, parId, parMarca, parUniqueId, parFiltruSuplimentar, parOrdineDate
+	Local llSuccess, lcMesajErr, lcAlias, llFisierDeschis, lcFiltru, lcOrdine
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcAlias, lcFiltru, lcOrdine
+	Store .T. To llFisierDeschis
+	parCursorResult = Iif(Vartype(parCursorResult) = "C", Alltrim(parCursorResult), "")
+	parCursorResult = Iif(Empty(parCursorResult), "crsFisaAngajat_GetListaValori", parCursorResult)
+	parId = Iif(Vartype(parId) = "N", parId, 0)
+	parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+	parUniqueId = Iif(Vartype(parUniqueId) = "C", Alltrim(parUniqueId), "")
+	parFiltruSuplimentar = Iif(Vartype(parFiltruSuplimentar) = "C", Alltrim(parFiltruSuplimentar), "")
+	parFiltruSuplimentar = Iif(Left(Upper(parFiltruSuplimentar), 3) == "AND", Alltrim(Right(parFiltruSuplimentar, Len(parFiltruSuplimentar) - 3)), parFiltruSuplimentar)
+	parOrdineDate = Iif(Vartype(parOrdineDate) = "C", Alltrim(parOrdineDate), "")
+	parOrdineDate = Iif(Empty(parOrdineDate), "", Iif(Left(Upper(parOrdineDate), 8) == "ORDER BY", "", "Order By ") + parOrdineDate)
+	If llSuccess
+		If Not Used("FisaAngajat")
+			Set Database To Luna
+			Try
+				Use FisaAngajat In 0 Shared
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "Eroare la deschiderea fisierului <FisaAngajat> pentru preluarea valorii !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+			Endtry
+		Endif
+	Endif
+	If llSuccess
+		lcFiltru = ""
+		If parId # 0
+			lcFiltru = lcFiltru + Iif(Empty(lcFiltru), "", " And ") + "(fa.iId = " + Alltrim(Str(parId)) + ")"
+		Endif
+		If parMarca # 0
+			lcFiltru = lcFiltru + Iif(Empty(lcFiltru), "", " And ") + "(fa.Marca = " + Alltrim(Str(parMarca)) + ")"
+		Endif
+		If Not Empty(parUniqueId)
+			lcFiltru = lcFiltru + Iif(Empty(lcFiltru), "", " And ") + "(fa.UniqueId == '" + parUniqueId + "')"
+		Endif
+		lcFiltru = lcFiltru + parFiltruSuplimentar
+		lcFiltru = Iif(Empty(lcFiltru), "", "Where (" + lcFiltru + ")")
+		lcOrdine = parOrdineDate + ", fa.iId"
+		Use In Select(parCursorResult)
+		Select iId, Marca, UniqueId, Valoare, ValoareC From FisaAngajat fa &lcFiltru &lcOrdine Into Cursor (parCursorResult) Readwrite
+		If Not Used(parCursorResult)
+			llSuccess = .F.
+		Endif
+	Endif
+	If Not llFisierDeschis
+		Use In Select("FisaAngajat")
+	Endif
+	If Not Empty(lcAlias) And Used(lcAlias)
+		Select (lcAlias)
+	Endif
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return llSuccess
+
+Procedure FisaAngajat_DeleteValoare
+	Parameters parMarca, parUniqueId
+	Local llSuccess, lcMesajErr, lcAlias, llFisierDeschis
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcAlias
+	Store 0 To lnValoareRetur
+	Store .T. To llFisierDeschis
+	Store .Null. To lValoareRetur
+	parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+	parUniqueId = Iif(Vartype(parUniqueId) = "C", Alltrim(parUniqueId), "")
+	lcAlias = Alias()
+	If llSuccess And parMarca = 0
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (marca angajat) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+	Endif
+	If llSuccess And Empty(parUniqueId)
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (Identificator) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+	Endif
+	If llSuccess
+		If Not Used("FisaAngajat")
+			Set Database To Luna
+			Try
+				Use FisaAngajat In 0 Shared
+			Catch
+				llSuccess = .F.
+				lcMesajErr = "Eroare la deschiderea fisierului <FisaAngajat> pentru preluarea valorii !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+			Endtry
+		Endif
+	Endif
+	If llSuccess
+		Delete From FisaAngajat Where Marca = parMarca And Alltrim(UniqueId) == parUniqueId
+	Endif
+	If Not llFisierDeschis
+		Use In Select("FisaAngajat")
+	Endif
+	If Not Empty(lcAlias) And Used(lcAlias)
+		Select (lcAlias)
+	Endif
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+	Endif
+
+	Return llSuccess

@@ -1,0 +1,111 @@
+### forms/grsporuri_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.ret  [cursor]
+  props: Name = "ret"
+
+=== frmGrsporuri_edit  [forma]
+  props: Caption = "Grila sporuri" | Name = "frmGrsporuri_edit"
+PROCEDURE validari
+PARAMETERS plAfiseazaMesaj
+DODEFAULT(plAfiseazaMesaj)
+LOCAL lcMesaj, llSuccess
+
+lcMesaj = ""
+llSuccess = .t.
+IF EMPTY(ALLTRIM(ThisForm.oPozitie.Denumire))
+	lcMesaj = lcMesaj + CHR(13) + "  - denumirea trebuie introdusa."
+ENDIF 
+IF NOT BETWEEN(ThisForm.oPozitie.Procent, 0, 100)
+	lcMesaj = lcMesaj + CHR(13) + "  - procentul trebuie sa fie intre 0 si 100"
+ENDIF 
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = "Sunt erori la introducerea datelor" + lcMesaj
+	llSuccess = .f.
+	IF plAfiseazaMesaj
+		MESSAGEBOX(lcMesaj, 48, "")
+	ENDIF 
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+
+ThisForm.oPozitie = poPozitie
+DO CASE 
+	CASE ThisForm.oPozitie.Action = "New"
+		ThisForm.Caption = "Adaugare spor"
+	CASE ThisForm.oPozitie.Action = "Edit"
+		ThisForm.Caption = "Modificare spor"
+	OTHERWISE 
+		ThisForm.Caption = "Vizualizare spor"
+		ThisForm.cmdSave.Enabled = .f.
+ENDCASE 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oPozitie
+ENDPROC
+
+=== GRSPORURI_EDIT.Container1  [container]
+  props: Name = "Container1"
+
+=== GRSPORURI_EDIT.cmdSave  [Buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+DODEFAULT()
+IF ThisForm.Validari(.t.)
+	ThisForm.oPozitie.lSalvat = .t.
+	ThisForm.cmdCancel.Click()
+ENDIF 
+ENDPROC
+
+=== GRSPORURI_EDIT.cmdCancel  [Buton]
+  props: Caption = "Renuntare" | Name = "cmdCancel"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== GRSPORURI_EDIT.txtDenumire  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | Name = "txtDenumire"
+
+=== GRSPORURI_EDIT.Eticheta2  [Eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"
+
+=== GRSPORURI_EDIT.cboModCalcul  [Combo]
+  props: RowSourceType = 1 | RowSource = "Procent Salar,Procent Garzi,Suma fixa" | ControlSource = "ThisForm.oPozitie.ModCalcul" | Name = "cboModCalcul"
+
+=== GRSPORURI_EDIT.Eticheta1  [Eticheta]
+  props: Caption = "Mod de calcul" | Name = "Eticheta1"
+
+=== GRSPORURI_EDIT.txtId  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Id" | Name = "txtId"
+
+=== GRSPORURI_EDIT.txtProcent  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Procent" | InputMask = "999.99%" | Name = "txtProcent"
+
+=== GRSPORURI_EDIT.txtValoare  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Valoare" | InputMask = "999,999,999" | Name = "txtValoare"
+
+=== GRSPORURI_EDIT.txtTip  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Tip" | InputMask = "999" | Name = "txtTip"
+
+=== GRSPORURI_EDIT.txtAbreviere  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Abreviere" | Name = "txtAbreviere"
+
+=== GRSPORURI_EDIT.Eticheta8  [Eticheta]
+  props: Caption = "Tip" | Name = "Eticheta8"
+
+=== GRSPORURI_EDIT.Eticheta7  [Eticheta]
+  props: Caption = "Valoare" | Name = "Eticheta7"
+
+=== GRSPORURI_EDIT.Eticheta6  [Eticheta]
+  props: Caption = "Procent" | Name = "Eticheta6"
+
+=== GRSPORURI_EDIT.Eticheta5  [Eticheta]
+  props: Caption = "Abreviere" | Name = "Eticheta5"

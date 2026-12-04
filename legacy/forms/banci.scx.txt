@@ -1,0 +1,240 @@
+### forms/banci.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmBanci  [forma]
+  props: Caption = "Lista banci" | Name = "frmBanci"
+PROCEDURE checkanalitice
+DODEFAULT()
+LOCAL lcTabela, lnPozitie, lnPozitieCurenta, lcArticol, lnArticol, lnInregistrari
+lcTabela = ALIAS()
+SELECT Articol
+lnPozitie = RECNO()
+GO TOP 
+SCAN 
+	lnPozitieCurenta = RECNO()
+	lcArticol = ALLTRIM(Articol.Articol) + "."
+	lnArticol = LEN(lcArticol)
+	COUNT FOR LEFT(ALLTRIM(Articol), lnArticol) == lcArticol TO lnInregistrari
+	GO RECORD lnPozitieCurenta
+	IF lnInregistrari > 0
+		REPLACE Analitice WITH .t.
+	ELSE 
+		REPLACE Analitice WITH .f.
+	ENDIF 
+ENDSCAN 
+TRY 
+	GO RECORD lnPozitie
+CATCH 
+	GO BOTTOM 
+ENDTRY 
+IF NOT EMPTY(lcTabela)
+	SELECT (lcTabela)
+ENDIF 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+
+ENDPROC
+
+=== frmBanci.Tabel  [Tabel]
+  props: ColumnCount = 3 | RecordSource = "Banci" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.Buton4.Click 
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmBanci.Tabel.Column1.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== frmBanci.Tabel.Column1.Text1  [Text]
+  props: ControlSource = "Nume" | Name = "Text1"
+
+=== frmBanci.Tabel.Column2.Header1  [header]
+  props: Caption = "Nume Fisier Export" | Name = "Header1"
+
+=== frmBanci.Tabel.Column2.Text1  [Text]
+  props: ControlSource = "Nume_Exp" | Name = "Text1"
+
+=== frmBanci.Tabel.Column3.Header1  [header]
+  props: Caption = "Cale Fisier Export" | Name = "Header1"
+
+=== frmBanci.Tabel.Column3.Text1  [Text]
+  props: ControlSource = "Cale_Exp" | Name = "Text1"
+
+=== frmBanci.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", 0)
+AddProperty(loPozitie, "Nume", "")
+AddProperty(loPozitie, "Card", .f.)
+AddProperty(loPozitie, "Nume_Exp", "")
+AddProperty(loPozitie, "Cale_Exp", "")
+DO FORM Banci_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	SELECT Banci
+	INSERT INTO Banci (Nume, Card, Nume_Exp, Cale_Exp) ;
+		VALUES (loPozitie.Nume, loPozitie.Card, loPozitie.Nume_Exp, loPozitie.Cale_Exp)
+ENDIF 
+SELECT Banci
+SET ORDER TO Nume
+ThisForm.Refresh 
+ENDPROC
+
+=== frmBanci.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, llDeschis
+llDeschis = .t.
+SELECT BAnci
+IF EOF() OR BOF()
+	lcMesaj = "Nu aveti ce sterge..."
+	MESSAGEBOX(lcMEsaj, 16, "")
+	RETURN 0
+ENDIF 
+llDeschis = .t.
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+	llDeschis = .f.
+ENDIF 
+SELECT FisPers 
+SET FILTER TO 
+COUNT FOR ALLTRIM(Banca) == ALLTRIM(Banci.Nume) TO lnPozitii
+IF llDeschis = .f.
+	USE IN SELECT('FisPers')
+ENDIF 
+IF lnPozitii > 0
+	lcMesaj = "Aveti angajati care au cont la aceasta banca." + CHR(13) + "Nu pot face stergerea."
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+lcMesaj = 'Ati selectat pentru stergere banca ' + ALLTRIM(Banci.Nume) + CHR(13) + CHR(13) + ;
+	"Confirmati ?"
+lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+IF lnRaspuns = 6
+	SELECT Banci
+	lnId_Sterg = Banci.iId
+	SKIP 
+	IF NOT EOF()
+		lnId = Banci.iId
+	ELSE 
+		lnId = 0
+	ENDIF 
+	DELETE FROM Banci WHERE iId = lnId_Sterg
+	GO TOP 
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO BOTTOM 
+	ENDIF 
+ENDIF 
+ThisForm.Tabel.SetFocus
+ThisForm.Refresh
+ENDPROC
+
+=== frmBanci.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmBanci.Buton4  [Buton]
+  props: Name = "Buton4"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult, llDeschis, lcBanca
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", Banci.iId)
+AddProperty(loPozitie, "Nume", Banci.Nume)
+AddProperty(loPozitie, "Card", Banci.Card)
+AddProperty(loPozitie, "Nume_Exp", Banci.Nume_Exp)
+AddProperty(loPozitie, "Cale_Exp", Banci.Cale_Exp)
+DO FORM Banci_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	SELECT Banci
+	lcBanca = ALLTRIM(Banci.Nume)
+	UPDATE Banci SET Nume = loPozitie.Nume, ;
+			Card = loPozitie.Card, ;
+			Nume_Exp = loPozitie.Nume_Exp, ;
+			Cale_Exp = loPozitie.Cale_Exp ;
+		WHERE iId = loPozitie.iId
+	IF NOT ALLTRIM(loPozitie.Nume) == lcBanca
+		llDeschis = .t.
+		IF NOT USED('FisPers')
+			USE FisPers IN 0 SHARED 
+			llDeschis = .f.
+		ENDIF 
+		SELECT FisPers 
+		UPDATE FisPers SET Banca = ALLTRIM(loPozitie.Nume) WHERE ALLTRIM(Banca) == lcBanca
+		IF llDeschis = .f.
+			USE IN SELECT('FisPers')
+		ENDIF 
+	ENDIF 
+	SELECT Banci
+	LOCATE FOR iId = loPozitie.iId
+	IF NOT FOUND()
+		GO BOTTOM 
+	ENDIF 
+ENDIF 
+ThisForm.Refresh 
+ThisForm.Tabel.SetFocus 
+ENDPROC
+
+=== frmBanci.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmBanci.Buton1  [Buton]
+  props: Caption = "Configurare Fisier Export" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId_Banca", Banci.iId)
+AddProperty(loPozitie, "Nume", Banci.Nume)
+DO FORM Banci_Cfg WITH loPozitie TO llResult
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC

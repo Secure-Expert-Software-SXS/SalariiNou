@@ -1,0 +1,209 @@
+### forms/stat_plata.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmStat_plata  [forma]
+  props: Caption = "Stat Plata" | Name = "frmStat_plata"
+PROCEDURE Init
+DODEFAULT()
+SELECT cFisPers
+GO TOP 
+ThisForm.Optiongroup2.Click 
+WAIT CLEAR 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC OldListIndex, MarcaAngajat, OldListIndexs, pcSectie
+WAIT WINDOW 'Va rog asteptati...' + CHR(13) + 'Pregatesc datele.' NOWAIT 
+OldListIndex = 1
+OldListIndexs = 1
+MarcaAngajat = 0
+pcSectie = ''
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED
+ENDIF
+SELECT DISTINCT DenLocm ;
+	FROM FisPers ;
+	WHERE NOT EMPTY(ALLTRIM(DenLocM)) ;
+	INTO CURSOR cSectii ;
+	ORDER BY DenLocM
+SELECT Marca, (ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume)) as 'Nume', ;
+	DenLocM, FuncAng, Avans ;
+	FROM FisPers ;
+	INTO CURSOR cFisPers ;
+	ORDER BY Nume
+SELECT cFisPers
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cFisPers
+USE 
+
+ENDPROC
+
+=== frmStat_Plata.Container1  [container]
+  props: Name = "Container1"
+
+=== frmStat_Plata.Container2  [container]
+  props: Name = "Container2"
+
+=== frmStat_Plata.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmStat_Plata.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmStat_Plata.lblTitlu  [Eticheta]
+  props: Caption = "Stat Plata" | Name = "lblTitlu"
+
+=== frmStat_Plata.btnIesire  [Buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmStat_Plata.btnListare  [Buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL tmpFiltru, tmpOrdine, tmpRaport
+tmpFiltru = ''
+tmpOrdine = ''
+tmpRaport = ''
+IF ThisForm.chkActiv.Value = 1		&&	Doar cei activi
+	tmpFiltru = ' (Activ = .t.)'
+ENDIF 
+DO CASE 
+	CASE ThisForm.Optiongroup2.Value = 1		&&	Toti angajatii
+		*
+	CASE ThisForm.Optiongroup2.Value = 2		&&	O Sectie
+		IF EMPTY(tmpFiltru)
+			tmpFiltru = ' (ALLTRIM(DenLocM) == ALLTRIM(pcSectie))'
+		ELSE 
+			tmpFiltru = tmpFiltru + ' AND (ALLTRIM(DenLocM) == ALLTRIM(pcSectie))'
+		ENDIF 
+	CASE ThisForm.Optiongroup2.Value = 3		&&	Un Angajat
+		IF EMPTY(tmpFiltru)
+			tmpFiltru = ' (Marca == MarcaAngajat)'
+		ELSE 
+			tmpFiltru = tmpFiltru + ' AND (Marca == MarcaAngajat)'
+		ENDIF 
+ENDCASE 
+tmpRaport = 'StatPrimarie'
+DO CASE 
+	CASE ThisForm.Optiongroup1.Value = 1		&&	Pensionari si Nepensionari
+		*
+	CASE ThisForm.Optiongroup1.Value = 2		&&	Pensionari 
+		IF EMPTY(tmpFiltru)
+			tmpFiltru = ' (Pensionar = .t.)'
+		ELSE 
+			tmpFiltru = tmpFiltru + ' AND (Pensionar = .t.)'
+		ENDIF 
+	CASE ThisForm.Optiongroup1.Value = 3		&&	Nepensionari
+		IF EMPTY(tmpFiltru)
+			tmpFiltru = ' (Pensionar = .f.)'
+		ELSE 
+			tmpFiltru = tmpFiltru + ' AND (Pensionar = .f.)'
+		ENDIF 
+ENDCASE 
+DO CASE 
+	CASE ThisForm.Optiongroup3.Value = 1		&&	Toti angajatii
+		*
+	CASE ThisForm.Optiongroup3.Value = 2		&&	Functionarii Publici
+		IF EMPTY(tmpFiltru)
+			tmpFiltru = ' (Functionar = .t.)'
+		ELSE 
+			tmpFiltru = tmpFiltru + ' AND (Functionar = .t.)'
+		ENDIF 
+	CASE ThisForm.Optiongroup3.Value = 3		&&	Cei care nu sunt functionari publici
+		IF EMPTY(tmpFiltru)
+			tmpFiltru = ' (Functionar = .f.)'
+		ELSE 
+			tmpFiltru = tmpFiltru + ' AND (Functionar = .f.)'
+		ENDIF 
+ENDCASE 
+IF NOT EMPTY(TmpFiltru)	
+	tmpFiltru = 'WHERE ' + tmpFiltru
+ENDIF 
+IF ThisForm.chkPensionar.Value = 1
+	tmpOrdine = 'Pensionar,'
+	tmpRaport = 'StatPrimariep'
+ENDIF 
+tmpOrdine = tmpOrdine + 'DenLocM, Nume, Prenume'
+SELECT * from FisPers ;
+	ORDER BY &tmpOrdine ;
+	&tmpFiltru ;
+	INTO CURSOR cTemp
+tmpRaport = SYS(5) + CURDIR() + 'Reports\' + tmpRaport
+SELECT ctemp
+IF RECCOUNT() > 0
+	REPORT FORM &tmpRaport TO PRINTER PROMPT PREVIEW 
+ELSE 
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDIF 
+SELECT cTemp 
+USE 
+ENDPROC
+
+=== frmStat_Plata.Optiongroup2  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .t.
+		ThisForm.cboSectii.ListIndex = OldListIndexs
+	CASE This.Value = 3		&&	Un Angajat
+		ThisForm.cboAngajat.Enabled = .t.
+		ThisForm.cboAngajat.ListIndex = OldListIndex
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmStat_Plata.cboAngajat  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cFisPers.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = cFisPers.Marca
+ENDPROC
+
+=== frmStat_Plata.Eticheta2  [Eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== frmStat_Plata.chkActiv  [Bife]
+  props: Caption = "Doar Angajatii Activi" | Value = 1 | Name = "chkActiv"
+
+=== frmStat_Plata.cboSectii  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cSectii.DenLocM" | Name = "cboSectii"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndexs = This.ListIndex
+pcSectie = ALLTRIM(cSectii.DenLocM)
+ENDPROC
+
+=== frmStat_Plata.chkPensionar  [Bife]
+  props: Caption = "Separat Pensionari / Nepensionari" | Value = 1 | Name = "chkPensionar"
+
+=== frmStat_Plata.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+
+=== frmStat_Plata.Optiongroup3  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup3"

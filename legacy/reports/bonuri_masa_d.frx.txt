@@ -1,0 +1,49 @@
+### reports/bonuri_masa_d.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj9]  :: denlocm
+[obj8]  :: NrBonuri
+[obj8]  :: "TOTAL SECTIA : "+alltrim(denlocm)
+[obj8]  :: "Pagina "+alltrim(str(_pageno))+" din " +alltrim(str (_pagetotal))
+[obj8]  :: NrBonuri
+[obj8]  :: "TOTAL general : "
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: ALLTRIM(Nume) + " " + ALLTRIM(Prenume)
+[obj8]  :: OreLucrate
+[obj8]  :: Nr_Crt
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Marca"
+[obj5]  :: "Bonuri"
+[obj5]  :: "CNP"
+[obj8]  :: CNP
+[obj8]  :: Dtoc(Date()) + " / " + Left(Time(),5)
+[obj8]  :: pcSubtitlu
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Tabel nominal cu persoanele care beneficiaza de bonuri valorice"
+[obj8]  :: Marca
+[obj8]  :: NrBonuri
+[obj8]  :: "SECTIA : "+alltrim(denlocm)
+[obj5]  :: "Nume si prenume"
+[obj5]  :: "Zile lucrate"
+[obj5]  :: "Serie de la ... pana la "
+[obj5]  :: "Semnatura"
+[obj5]  :: "Drept"
+[obj8]  :: Drept
+[obj8]  :: FuncAng
+[obj5]  :: "Functie"
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj18] Nr_Crt :: 0
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

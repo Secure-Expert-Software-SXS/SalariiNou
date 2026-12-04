@@ -1,0 +1,65 @@
+### forms/get_string.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Get_String  [forma]
+  props: Caption = "Specificare text" | Name = "Get_String"
+PROCEDURE Init
+Parameters parText, parTextDenumire, parCaptionForm, parCaptionButonOk, parCaptionButonCancel
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Caption = _vfp.Caption
+ThisForm.ReturnValue = ""
+parText = Iif(Vartype(parText) = "C", Alltrim(parText), "")
+parTextDenumire = Iif(Vartype(parTextDenumire) = "C", Alltrim(parTextDenumire), "")
+parTextDenumire = Iif(Empty(parTextDenumire), Thisform.lblDenumire.Caption, parTextDenumire)
+parCaptionForm = Iif(Vartype(parCaptionForm) = "C", Alltrim(parCaptionForm), "")
+parCaptionForm = Iif(Empty(parCaptionForm), Thisform.Caption, parCaptionForm)
+parCaptionButonOk = Iif(Vartype(parCaptionButonOk) = "C", Alltrim(parCaptionButonOk), "")
+parCaptionButonOk = Iif(Empty(parCaptionButonOk), Thisform.cmdOk.Caption, parCaptionButonOk)
+parCaptionButonCancel = Iif(Vartype(parCaptionButonCancel) = "C", Alltrim(parCaptionButonCancel), "")
+parCaptionButonCancel = Iif(Empty(parCaptionButonCancel), Thisform.cmdCancel.Caption, parCaptionButonCancel)
+
+If llSuccess
+	Thisform.Caption = parCaptionForm
+	Thisform.lblDenumire.Caption = parTextDenumire
+	Thisform.txtDenumire.Value = parText
+	Thisform.cmdOk.Caption = parCaptionButonOk
+	Thisform.cmdCancel.Caption = parCaptionButonCancel
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== Get_String.cmdOk  [buton]
+  props: Caption = "Selectie" | Name = "cmdOk"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ReturnValue = Alltrim(Thisform.txtDenumire.Value)
+Thisform.Release()
+
+Return llSuccess
+
+ENDPROC
+
+=== Get_String.cmdCancel  [buton]
+  props: Caption = "Renuntare" | Name = "cmdCancel"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+ThisForm.ReturnValue = .Null.
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== Get_String.lblDenumire  [eticheta]
+  props: Caption = "Denumire" | Name = "lblDenumire"
+
+=== Get_String.txtDenumire  [text]
+  props: Name = "txtDenumire"

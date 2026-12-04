@@ -1,0 +1,309 @@
+### forms/oresuplimentare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmOresuplimentare  [forma]
+  props: Caption = "Introducere ore suplimentare" | Name = "frmOresuplimentare"
+PROCEDURE formataretabel
+DODEFAULT()
+ThisForm.Tabel1.RecordSource = 'cSal'
+ThisForm.Tabel1.ColumnCount = 5
+ThisForm.Tabel1.Column1.ControlSource = 'De_la'
+ThisForm.Tabel1.Column2.ControlSource = 'Pana_la'
+ThisForm.Tabel1.Column3.ControlSource = 'OreS150'
+ThisForm.Tabel1.Column4.ControlSource = 'OreS200'
+ThisForm.Tabel1.Column5.ControlSource = 'OreS300'
+
+ENDPROC
+PROCEDURE calcul
+DODEFAULT()
+SELECT cSal
+IF RECCOUNT() <> 1
+	ThisForm.txtValOre150.Value = 0
+	ThisForm.txtValOre200.Value = 0
+	ThisForm.txtValOre300.Value = 0
+	ThisForm.txtValoare.Value = 0
+	ThisForm.Eticheta2.Caption = '2 Salarii Tarifare. NU calculez Valorile.'
+	RETURN 0
+ENDIF
+SELECT cSalariat
+SCATTER FIELDS SalBazaZL, OreRegLuc MEMVAR 
+tmpNrZile = ZileLuc1(dDataInceput)
+IF ((tmpNrZile = 0) OR (m.OreRegLuc = 0))
+	nSuma00 = 0
+ELSE 
+	nSuma00 = m.SalBazaZL / tmpNrZile / m.OreRegLuc
+ENDIF 
+SELECT cSal
+SCATTER FIELDS OreS150, OreS200, OreS300 MEMVAR 
+m.ValOre150 = ROUND(nSuma00 * m.OreS150 * 1.75, 0)
+m.ValOre200 = ROUND(nSuma00 * m.OreS200 * 2.00, 0)
+m.ValOre300 = ROUND(nSuma00 * m.OreS300 * 2.50, 0)
+m.Valoare = m.ValOre150 + m.ValOre200 + m.ValOre300
+
+ThisForm.txtValOre150.Value = m.ValOre150
+ThisForm.txtValOre200.Value = m.ValOre200
+ThisForm.txtValOre300.Value = m.ValOre300
+ThisForm.txtValoare.Value = m.Valoare
+ThisForm.Eticheta2.Caption = '(la Salariul de Baza de ' + ;
+	ALLTRIM(STR(m.SalBazaZL)) + ' lei si ' + ALLTRIM(STR(tmpNrZile)) + ;
+	' de zile lucratoare).'
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Init
+PARAMETERS tmpMarca
+DODEFAULT(tmpMarca)
+*tmpMarca = 130
+ThisForm.lSalvat = .f.
+SELECT FisPers
+SELECT * From FisPers WHERE Marca = tmpMarca INTO CURSOR cSalariat
+SELECT cSalariat
+THISFORM.lblNumeAngajat.CAPTION = ALLTRIM(cSalariat.Nume) + ' ' + ALLTRIM(cSalariat.prenume)
+*!*	SELECT Marca, De_la, Pana_la From SalariiTarifare ;
+*!*		WHERE ((De_La <= dDataSfarsit) AND (Marca = cSalariat.Marca) ;
+*!*		AND (IIF(pana_la = {}, Marca = cSalariat.Marca, Pana_la >= dDataInceput)) ;
+*!*		AND NOT DELETED()) ;
+*!*		ORDER BY De_la INTO CURSOR cSal READWRITE 
+*!*	SELECT cSal
+SELECT Marca, De_la, Pana_la From SalariiTarifare ;
+	WHERE ((Marca = cSalariat.Marca) AND NOT DELETED()) ;
+	ORDER BY De_la INTO CURSOR cSala READWRITE 
+SELECT cSala
+GO top
+SCAN
+	SCATTER FIELDS De_la, Pana_la MEMVAR 
+	IF m.de_la > dDataSfarsit
+		DELETE 
+		LOOP 
+	ENDIF
+	IF m.Pana_la = {}
+		m.Pana_la = dDataSfarsit
+		GATHER FIELDS Pana_la MEMVAR 
+	ENDIF 
+	IF m.Pana_la < dDataInceput
+		DELETE 
+		LOOP
+	ENDIF 
+ENDSCAN 
+SELECT * From cSala INTO CURSOR cSal READWRITE 
+SELECT cSala
+USE
+SELECT cSal
+ALTER TABLE cSal ADD OreS150 N(10)
+ALTER TABLE cSal ADD OreS200 N(10)
+ALTER TABLE cSal ADD OreS300 N(10)
+IF RECCOUNT() = 0
+	APPEND BLANK 
+	Replace Marca WITH cSalariat.Marca
+ENDIF 
+SELECT cSal
+GO TOP 
+IF De_la < dDataInceput
+	Replace De_la WITH dDataInceput
+ENDIF
+GO BOTTOM 
+IF pana_la > dDataSfarsit
+	REPLACE Pana_La WITH dDataSfarsit
+ENDIF 
+SELECT * From OreSpeciale WHERE Marca = cSalariat.Marca INTO CURSOR cOreS
+SELECT cSal
+SCAN
+	SCATTER FIELDS Marca, De_la, Pana_la MEMVAR 
+	Select cOreS
+	LOCATE FOR ((De_La = m.De_la) AND (Pana_la = m.Pana_la))
+	IF FOUND()
+		SCATTER FIELDS Ores150, Ores200, Ores300 MEMVAR 
+	ELSE
+		SCATTER FIELDS Ores150, Ores200, Ores300 MEMVAR BLANK 
+	ENDIF 		
+	SELECT cSal
+	GATHER FIELDS Ores150, Ores200, Ores300 MEMVAR 
+	SELECT cSal
+ENDSCAN 
+SELECT cOres
+USE
+SELECT cSal
+GO TOP 
+Thisform.FormatareTabel 
+*BROWSE
+ThisForm.Tabel1.Column3.SetFocus 
+ThisForm.Calcul 
+ThisForm.Refresh
+
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('FisPers')
+	USE FisPers AGAIN IN 0 SHARED
+ENDIF
+IF NOT USED('OreSpeciale')
+	USE OreSpeciale AGAIN IN  0 SHARED
+ENDIF
+IF NOT USED('SalariiTarifare')
+	USE SalariiTarifare AGAIN IN 0 SHARED
+ENDIF
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+tmpNrOre = 0
+SELECT cSal
+GO top
+SCAN
+	SCATTER FIELDS Ores150, Ores200, Ores300 MEMVAR 
+	tmpNrOre = tmpNrOre + m.Ores150 + m.Ores200 + m.Ores300
+ENDSCAN 
+USE IN SELECT("cSal")
+USE IN SELECT("cSalariat")
+RETURN ThisForm.lSalvat
+ENDPROC
+
+=== ORESUPLIMENTARE.Eticheta1  [Eticheta]
+  props: Caption = "Introduceti numarul de ore suplimentare pentru" | Name = "Eticheta1"
+
+=== ORESUPLIMENTARE.lblNumeAngajat  [Eticheta]
+  props: Caption = "a" | Name = "lblNumeAngajat"
+
+=== ORESUPLIMENTARE.btnValidare  [Buton]
+  props: Caption = "Salvare" | Name = "btnValidare"
+PROCEDURE Click
+DODEFAULT()
+SELECT cSal
+GO TOP 
+SCAN
+	SCATTER MEMVAR
+	SELECT OreSpeciale
+	GO TOP 
+	LOCATE FOR ((Marca = m.Marca) AND (De_la = m.De_la) AND (Pana_la = m.Pana_la))
+	IF FOUND()
+		GATHER FIELDS OreS150, OreS200, OreS300 MEMVAR 
+	ELSE
+		APPEND BLANK 
+		GATHER FIELDS Marca, De_la, Pana_la, OreS150, OreS200, OreS300 MEMVAR 
+	ENDIF
+	SELECT cSal
+ENDSCAN 
+IF RECCOUNT() = 1
+	SELECT fp
+	REPLACE Ore150 WITH m.Ores150
+	REPLACE Ore200 WITH m.OreS200
+	REPLACE Ore300 WITH m.OreS300
+	REPLACE SumOreSup WITH ThisForm.txtValoare.Value
+	REPLACE ValOre150 WITH ThisForm.txtValOre150.Value
+	REPLACE ValOre200 WITH ThisForm.txtValOre200.Value
+	REPLACE ValOre300 WITH ThisForm.txtValOre300.Value 
+ELSE 
+	SELECT fp
+	REPLACE SumOreSup WITH 0
+	REPLACE ValOre150 WITH 0
+	REPLACE ValOre200 WITH 0
+	REPLACE ValOre300 WITH 0
+ENDIF 
+*WAIT WINDOW 'Validare Terminata' NOWAIT 
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== ORESUPLIMENTARE.btnIesire  [Buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== ORESUPLIMENTARE.Tabel1  [Tabel]
+  props: ColumnCount = 5 | RecordSource = "OreSpeciale" | Name = "Tabel1"
+
+=== ORESUPLIMENTARE.Tabel1.Column1.Header1  [header]
+  props: Caption = "De la data" | Name = "Header1"
+
+=== ORESUPLIMENTARE.Tabel1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== ORESUPLIMENTARE.Tabel1.Column2.Header1  [header]
+  props: Caption = "Pana la data" | Name = "Header1"
+
+=== ORESUPLIMENTARE.Tabel1.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== ORESUPLIMENTARE.Tabel1.Column3.Header1  [header]
+  props: Caption = "Ore 75%" | Name = "Header1"
+
+=== ORESUPLIMENTARE.Tabel1.Column3.Text1  [Text]
+  props: Name = "Text1"
+PROCEDURE Valid
+DODEFAULT()
+ThisForm.btnCalcul.Click 
+ENDPROC
+
+=== ORESUPLIMENTARE.Tabel1.Column4.Header1  [header]
+  props: Caption = "Ore 100%" | Name = "Header1"
+
+=== ORESUPLIMENTARE.Tabel1.Column4.Text1  [Text]
+  props: Name = "Text1"
+PROCEDURE Valid
+DODEFAULT()
+ThisForm.btnCalcul.Click 
+ENDPROC
+
+=== ORESUPLIMENTARE.Tabel1.Column5.Header1  [header]
+  props: Caption = "Ore 150%" | Name = "Header1"
+
+=== ORESUPLIMENTARE.Tabel1.Column5.Text1  [Text]
+  props: Name = "Text1"
+PROCEDURE Valid
+DODEFAULT()
+ThisForm.btnCalcul.Click 
+ENDPROC
+
+=== ORESUPLIMENTARE.btnCalcul  [Buton]
+  props: Caption = "Calculare" | Name = "btnCalcul"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Calcul
+ThisForm.Refresh 
+ENDPROC
+
+=== ORESUPLIMENTARE.txtValOre300  [Text]
+  props: ControlSource = "" | InputMask = "999,999,999" | Name = "txtValOre300"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+
+ENDPROC
+
+=== ORESUPLIMENTARE.txtValOre150  [Text]
+  props: ControlSource = "" | InputMask = "999,999,999" | Name = "txtValOre150"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+
+ENDPROC
+
+=== ORESUPLIMENTARE.txtValOre200  [Text]
+  props: ControlSource = "" | InputMask = "999,999,999" | Name = "txtValOre200"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+
+ENDPROC
+
+=== ORESUPLIMENTARE.txtValoare  [Text]
+  props: ControlSource = "" | InputMask = "999,999,999" | Name = "txtValoare"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+
+ENDPROC
+
+=== ORESUPLIMENTARE.Eticheta2  [Eticheta]
+  props: Caption = "Valoare:" | Name = "Eticheta2"
+
+=== ORESUPLIMENTARE.Eticheta9  [Eticheta]
+  props: Caption = "Valoare:" | Name = "Eticheta9"

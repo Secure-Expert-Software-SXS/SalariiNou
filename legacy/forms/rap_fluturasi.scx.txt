@@ -1,0 +1,688 @@
+### forms/rap_fluturasi.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== Dataenvironment.Cursor13  [cursor]
+  props: Name = "Cursor13"
+
+=== Dataenvironment.Cursor14  [cursor]
+  props: Name = "Cursor14"
+
+=== Dataenvironment.Cursor15  [cursor]
+  props: Name = "Cursor15"
+
+=== frmRap_fluturasi  [forma]
+  props: Caption = "Listare fluturasi" | Name = "frmRap_fluturasi"
+PROCEDURE cursor
+DODEFAULT()
+LOCAL lcFiltru, lcSectii, lcOrdine
+
+CREATE CURSOR cFluturasi (Tip C(1), Nrc N(10), Marca N(10), Nume C(100), DenLocM C(100), ;
+	Descriere C(50), Val_Mic C(25), UM C(10), Valoare N(15,3), Brut N(10), Net N(10), Card N(10))
+lcSectii = UPPER(ALLTRIM(ThisForm.txtLitere.Value))
+lcFiltru = "WHERE ((OCCURS(LEFT(UPPER(ALLTRIM(fp.DenLocM)),1), '" + lcSectii + "') > 0)"
+DO CASE 
+	CASE ThisForm.optAngajati.Value = 2		&&	O Sectie
+		lcSectie = ALLTRIM(ThisForm.cboSectii.DisplayValue)
+		lcFiltru = lcFiltru + " AND (ALLTRIM(fp.DenLocM) == '" + lcSectie + "')"
+	CASE ThisForm.optAngajati.Value = 3		&&	Un Angajat
+		lcMarca = ALLTRIM(STR(cFisPers.Marca))
+		lcFiltru = lcFiltru + " AND (fp.Marca = " + lcMarca + ")"
+ENDCASE 
+lcFiltru = lcFiltru + ")"
+DO CASE 
+	CASE ThisForm.cboOrdineListare.ListIndex = 1
+		lcordine = "fp.DenLocM, fp.Nume, fp.Prenume"
+	CASE ThisForm.cboOrdineListare.ListIndex = 2
+		lcordine = "fp.Nume, fp.Prenume"
+	CASE ThisForm.cboOrdineListare.ListIndex = 3
+		lcordine = "fp.Ordine"
+	OTHERWISE 
+		lcOrdine = "fp.Nume, fp.Prenume"
+ENDCASE 
+lcOrdine = lcOrdine + ", fp.Nume, fp.Prenume"
+SELECT fp.Marca, fp.Nume, fp.Prenume, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) as "Nume_Complet", ;
+	fp.DenLocM ;
+	FROM FisPers fp ;
+	&lcFiltru ;
+	ORDER BY &lcOrdine ;
+	INTO CURSOR cRaport
+
+SELECT cRaport 
+IF RECCOUNT() > 0
+	GO TOP 
+	SCAN 
+		SCATTER MEMVAR 
+		SELECT State_Plata
+		GO TOP 
+		LOCATE FOR Marca = m.Marca
+		IF NOT FOUND()
+			LOOP 
+		ENDIF 
+		m.Nrc = State_Plata.Nrc
+		m.Tip = "1"
+		m.Nume = ALLTRIM(m.Nume_Complet)
+		m.Brut = State_Plata.VenBr2
+		m.Net = State_Plata.SumaCard + State_Plata.RestPlata
+		m.Card = State_Plata.SumaCard
+		SELECT cFluturasi 
+		m.Descriere = "Salariu de incadrare:"
+		m.Val_Mic = ""
+		m.UM = ""
+		m.Valoare = State_Plata.Sal_Inc
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Salariu realizat:"
+		m.Val_Mic = ALLTRIM(STR(State_Plata.OreLucrate, 15,1))
+		m.UM = "h"
+		m.Valoare = State_Plata.SalBaza
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Indemnizatia de conducere:"
+		m.Val_Mic = IIF(State_Plata.IndCondp # 0, ALLTRIM(STR(State_Plata.IndCondp,15,2)),"")
+		m.UM = IIF(State_Plata.IndCondp # 0, "%", "")
+		m.Valoare = State_Plata.IndCond
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Salariu de merit:"
+		m.Val_Mic = IIF(State_Plata.SalMeritp # 0, ALLTRIM(STR(State_Plata.SalMeritp,15,2)),"")
+		m.UM = IIF(State_Plata.SalMeritp # 0, "%", "")
+		m.Valoare = State_Plata.SalMerit
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Ore suplimentare"
+		m.Val_Mic = IIF(State_Plata.OreSupl # 0, State_Plata.OreSupl, "")
+		m.UM = IIF(State_Plata.OreSupl # 0, "h", "")
+		m.Valoare = State_Plata.ValSupl
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Ore majorate:"
+		m.Val_Mic = IIF(State_Plata.OreDuble # 0, State_Plata.OreDuble, "")
+		m.UM = IIF(State_Plata.OreDuble # 0, "h", "")
+		m.Valoare = State_Plata.ValDuble
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Nopti:"
+		m.Val_Mic = IIF(State_Plata.OreNoapte # 0, State_Plata.OreNoapte, "")
+		m.UM = IIF(State_Plata.OreNoapte # 0, "h", "")
+		m.Valoare = State_Plata.ValNoapte
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Spor ture:"
+		m.Val_Mic = IIF(State_Plata.Sp3Turep # 0, State_Plata.Sp3Turep, "")
+		m.UM = IIF(State_Plata.Sp3Turep # 0, "%", "")
+		m.Valoare = State_Plata.Val3Ture
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Garzi simple:"
+		m.Val_Mic = IIF(State_Plata.OreGarda_s # 0, State_Plata.OreGarda_s, "")
+		m.UM = IIF(State_Plata.OreGarda_s # 0, "h", "")
+		m.Valoare = State_Plata.ValGarzi_s
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Garzi duble:"
+		m.Val_Mic = IIF(State_Plata.OreGarda_d + State_Plata.OreGarda_2 # 0, State_Plata.OreGarda_d + State_plata.OreGarda_2, "")
+		m.UM = IIF(State_Plata.OreGarda_d + State_Plata.OreGarda_2 # 0, "h", "")
+		m.Valoare = State_Plata.ValGarzi_d + State_Plata.Val_Garzi_2
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Spor vechime:"
+		m.Val_Mic = IIF(State_Plata.SpVecp # 0, State_Plata.SpVecp, "")
+		m.UM = IIF(State_Plata.SpVecp # 0, "%", "")
+		m.Valoare = State_Plata.SpVec
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Indemnizatie CO:"
+		m.Val_Mic = IIF(State_Plata.OreCO # 0, State_Plata.OreCO, "")
+		m.UM = IIF(State_Plata.OreCO # 0, "h", "")
+		m.Valoare = State_Plata.ValCO
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Al 13-lea salariu, prime:"
+		m.Val_Mic = ""
+		m.UM = ""
+		m.Valoare = State_Plata.Prime
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Diferente:"
+		m.Val_Mic = ""
+		m.UM = ""
+		m.Valoare = State_Plata.Dif
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Indemnizatie CM:"
+		m.Val_Mic = IIF(State_Plata.OreCmSoc + State_Plata.OreCmAsig + State_Plata.ZileCmAcc # 0, State_Plata.OreCmSoc + State_Plata.OreCmAsig + State_Plata.ZileCmAcc, "")
+		m.UM = IIF(State_Plata.OreCmSoc + State_Plata.OreCmAsig + State_Plata.ZileCmAcc # 0, "h", "")
+		m.Valoare = State_Plata.CMSoc + State_Plata.CMAsig + State_Plata.CMDif + State_Plata.CmAcc
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Tip = "2"
+		m.Descriere = "Numar persoane in intretinere:"
+		m.Val_Mic = ""
+		m.UM = ""
+		m.Valoare = State_Plata.NrPers
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "CAS " + ALLTRIM(STR(ParLun.PensSal, 15, 2)) + "% :"
+		m.Valoare = State_Plata.CASS
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "CASS " + ALLTRIM(STR(ParLun.CassSal, 15, 2)) + "% :"
+		m.Valoare = State_Plata.CAS
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Ajutor somaj " + ALLTRIM(STR(ParLun.SomajSal, 15, 2)) + "% :"
+		m.Valoare = State_Plata.Somaj
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Impozit:"
+		m.Valoare = State_Plata.Impozit
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Avans CO:"
+		m.Valoare = State_Plata.AvansCO
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Avans:"
+		m.Valoare = State_Plata.Avans
+		APPEND BLANK 
+		GATHER MEMVAR 
+
+		m.Descriere = "Diferente NET:"
+		m.Valoare = State_Plata.DifNet
+		APPEND BLANK 
+		GATHER MEMVAR 
+		m.Descriere = "Alte retineri:"
+		m.Valoare = State_Plata.AlteRet
+		APPEND BLANK 
+		GATHER MEMVAR 
+		
+		SELECT cRaport 
+	ENDSCAN 
+	SELECT cFluturasi
+ELSE 
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDIF 
+
+USE IN SELECT("cRaport")
+ENDPROC
+PROCEDURE lista_sporuri
+DoDefault()
+Local lnValoareSporuri
+
+lnValoareSporuri = 0
+Select sa.id_spor, sa.Marca, sa.Id, sa.De_La_Data, sa.Pana_la_da, sa.Val_lc, s.Denumire ;
+	From spang sa Left Join sporuri s On sa.Id = s.Id ;
+	Where ((s.Tip # 4) And (s.Tip # 6) And (sa.Marca = cRaport.Marca)) ;
+	Into Cursor crsSporuri
+Select crsSporuri
+Go Top
+Scan
+	Scatter Fields De_La_Data, Pana_la_da Memvar
+	If Empty(m.De_La_Data)
+		m.De_La_Data = Gomonth(dDataInceput, -1)
+	Endif
+	If Empty(m.Pana_la_da)
+		m.Pana_la_da = Gomonth(dDataSfarsit, 1)
+	Endif
+	If m.Pana_la_da < m.De_La_Data
+		Loop
+	Endif
+	If m.De_La_Data > dDataSfarsit
+		Loop
+	Endif
+	If m.Pana_la_da < dDataInceput
+		Loop
+	Endif
+	m.Descriere = Proper(Alltrim(Transform(Nvl(crsSporuri.Denumire, ""))))
+	m.Descriere = Upper(Left(m.Descriere, 1)) + Lower(Right(m.Descriere, Len(m.Descriere) - 1))
+	m.Val_Mic = ""
+	m.UM = ""
+	m.Valoare = crsSporuri.Val_lc
+	Select cFluturasi
+	Append Blank
+	Gather Memvar
+	Replace Tip With "1"
+	lnValoareSporuri = lnValoareSporuri + m.Valoare
+	Select crsSporuri
+Endscan
+Use In Select("crsSporuri")
+Return lnValoareSporuri
+
+ENDPROC
+PROCEDURE lista_retineri
+DoDefault()
+Local lnValoareRetineri, lcFiltru
+
+lnValoareRetineri = 0
+lcFiltru = ""
+Select FisPers
+Go Top
+Locate For Marca = cRaport.Marca
+If Found()
+	If Iif(Empty(FisPers.DataIncetare), dDataSfarsit, FisPers.DataIncetare) < dDataSfarsit
+		lnAvansId = Get_Setare_Id(81)
+		lcFiltru = lcFiltru + " AND (ra.Id = " + Alltrim(Str(lnAvansId)) + ")"
+	Endif
+Endif
+Select ra.Marca, ra.Id, ra.De_La, ra.Pana_La, ra.Valoare, r.Denumire ;
+	From RetAng ra Left Join Retineri r On ra.Id = r.Id ;
+	Where ((ra.Marca = cRaport.Marca) And (Not r.AvansCO) &lcFiltru) ;
+	Into Cursor crsRetineri
+Select crsRetineri
+Go Top
+Scan
+	Scatter Fields De_La, Pana_La Memvar
+	If Empty(m.De_La)
+		m.De_La = Gomonth(dDataInceput, -1)
+	Endif
+	If Empty(m.Pana_La)
+		m.Pana_La = Gomonth(dDataSfarsit, 1)
+	Endif
+	If m.Pana_La < m.De_La
+		Loop
+	Endif
+	If m.De_La > dDataSfarsit
+		Loop
+	Endif
+	If m.Pana_La < dDataInceput
+		Loop
+	Endif
+	lnValoareRetineri = lnValoareRetineri + crsRetineri.Valoare
+	m.Descriere = Proper(Alltrim(Transform(Nvl(crsRetineri.Denumire, ""))))
+	m.Descriere = Upper(Left(m.Descriere, 1)) + Lower(Right(m.Descriere, Len(m.Descriere) - 1))
+	m.Val_Mic = ""
+	m.UM = ""
+	m.Valoare = crsRetineri.Valoare
+	Select cFluturasi
+	Append Blank
+	Gather Memvar
+	Replace Tip With "2"
+	Select crsRetineri
+Endscan
+Use In Select("crsRetineri")
+Return lnValoareRetineri
+
+ENDPROC
+PROCEDURE lista_prime
+Local lnValoarePrime
+DoDefault()
+
+lnValoarePrime = 0
+Select pa.Id_Pozitie, pa.Marca, pa.Id, pa.Valoare, pa.Data, p.Denumire ;
+	From PrimeAng pa Left Join Prime p On pa.Id = p.Id ;
+	Where ((pa.Marca = cRaport.Marca) And (Between(pa.Data, dDataInceput, dDataSfarsit))) ;
+	Into Cursor crsPrime
+Select crsPrime
+Go Top
+Scan
+	m.Descriere = Proper(Alltrim(Transform(Nvl(crsPrime.Denumire, ""))))
+	m.Descriere = Upper(Left(m.Descriere, 1)) + Lower(Right(m.Descriere, Len(m.Descriere) - 1))
+	m.Val_Mic = ""
+	m.UM = ""
+	m.Valoare = crsPrime.Valoare
+	Select cFluturasi
+	Append Blank
+	Gather Memvar
+	Replace Tip With "1"
+	lnValoarePrime = lnValoarePrime + m.Valoare
+	Select crsPrime
+Endscan
+Use In Select("crsPrime")
+Return lnValoarePrime
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+SELECT DISTINCT DenLocm ;
+	FROM FisPers ;
+	WHERE NOT EMPTY(ALLTRIM(DenLocM)) ;
+	INTO CURSOR crsSectii ;
+	ORDER BY DenLocM
+SELECT Marca, (ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume)) as 'Nume', ;
+	DenLocM, FuncAng, Avans ;
+	FROM FisPers ;
+	INTO CURSOR crsFisPers ;
+	ORDER BY Nume
+SELECT crsFisPers
+GO TOP 
+ThisForm.optAngajati.Click 
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+WAIT CLEAR 
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+Public OldListIndex, MarcaAngajat, OldListIndexs, pcSectie
+Local llSuccess, lnIncludNormaHranaVenitBrut1
+llSuccess = DoDefault()
+
+If llSuccess
+	Wait Window 'Va rog asteptati...' + Chr(13) + 'Pregatesc datele.' Nowait
+	OldListIndex = 1
+	OldListIndexs = 1
+	MarcaAngajat = 0
+	pcSectie = ''
+	lnIncludNormaHranaVenitBrut1 = Get_Setare_Id(131)
+	lnIncludNormaHranaVenitBrut1 = Iif(Vartype(lnIncludNormaHranaVenitBrut1) = "N" And Inlist(lnIncludNormaHranaVenitBrut1, 0, 1), lnIncludNormaHranaVenitBrut1, 0)
+	ThisForm.nIncludNormaHranaVenitBrut1 = lnIncludNormaHranaVenitBrut1
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+Use In Select("crsFisPers")
+Use In Select("crsSectii")
+ENDPROC
+
+=== frmRap_fluturasi.Container1  [container]
+  props: Name = "Container1"
+
+=== frmRap_fluturasi.Container2  [container]
+  props: Name = "Container2"
+
+=== frmRap_fluturasi.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_fluturasi.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+Local lcFiltru, lcSectii, lcOrdine, lcDenumireContributieSindicatNemembri
+DoDefault()
+
+oApp.Raport.OptiuneRaport1 = Thisform.nIncludNormaHranaVenitBrut1
+lcDenumireContributieSindicatNemembri = "Contributie CCM"
+Create Cursor cFluturasi (Tip C(1), Nrc N(10), Marca N(10), Nume C(100), DenLocM C(100), Functie C(150), ;
+	Descriere C(50), Val_Mic C(25), UM C(10), Valoare N(15,3), Brut N(10), Net N(10), NormaHrana N(10), TotalPlata N(10), Card N(10), RestPlata N(10))
+lcSectii = Upper(Alltrim(Thisform.txtLitere.Value))
+lcFiltru = "Where ((Activ = .t.) And (Occurs(Left(Upper(Alltrim(fp.DenLocM)),1), '" + lcSectii + "') > 0)"
+Do Case
+	Case Thisform.optAngajati.Value = 2		&&	O Sectie
+		lcSectie = Alltrim(Thisform.cboSectii.DisplayValue)
+		lcFiltru = lcFiltru + " And (Alltrim(fp.DenLocM) == '" + lcSectie + "')"
+	Case Thisform.optAngajati.Value = 3		&&	Un Angajat
+		lcMarca = Alltrim(Str(crsFisPers.Marca))
+		lcFiltru = lcFiltru + " And (fp.Marca = " + lcMarca + ")"
+Endcase
+lcFiltru = lcFiltru + ")"
+Do Case
+	Case Thisform.cboOrdineListare.ListIndex = 1
+		lcOrdine = "fp.DenLocM, fp.Nume, fp.Prenume"
+	Case Thisform.cboOrdineListare.ListIndex = 2
+		lcOrdine = "fp.Nume, fp.Prenume"
+	Case Thisform.cboOrdineListare.ListIndex = 3
+		lcOrdine = "fp.Ordine"
+	Otherwise
+		lcOrdine = "fp.Nume, fp.Prenume"
+Endcase
+lcOrdine = lcOrdine + ", fp.Nume, fp.Prenume"
+Select fp.DenLocM, fp.Marca, fp.Nume, fp.Prenume, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As "Nume_Complet", fp.FuncAng As Functie, ;
+		Nvl(s.Denumire, "(nemembru sindicat)") As "Sindicat", Iif(fct.Conducere = 1, "Grad", "Gradatie") As Grad_Gradatie, ;
+		Iif(fct.Conducere = 1, Grade.nGrad, Gradatii.nGradatie) As nGrad_Gradatie ;
+	From FisPers fp ;
+		Left Join Sindicate s On fp.Id_Sindicat = s.Id_Sindicat;
+		Left Join Grade On fp.GradId = Grade.iId ;
+		Left Join Gradatii On fp.GradatieId = Gradatii.iId ;
+		Left Join Functii fct On fp.FuncAng == fct.Denumire ;
+	&lcFiltru ;
+	Order By &lcOrdine ;
+	Into Cursor cRaport
+lnSporuri = 0
+lnaSporuri = 0
+lnRetineri = 0
+lnPrime = 0
+Select FisPers
+Set Order To Marca
+Select cRaport
+If Reccount() > 0
+	Go Top
+	Scan
+		Scatter Memvar
+		Select FisPers
+		Go Top
+		Seek m.Marca
+		If Found()
+			llMSindicat = FisPers.mSindicat
+		Else
+			llMSindicat = .F.
+		Endif
+		Select State_Plata
+		Go Top
+		Locate For Marca = m.Marca
+		If Not Found()
+			Loop
+		Endif
+		m.Nrc = State_Plata.Nrc
+		m.Tip = "1"
+		m.Nume = Alltrim(m.Nume_Complet)
+		m.Functie = Alltrim(m.Functie)
+		m.Brut = State_Plata.VenBr2
+		m.Net = State_Plata.SumaCard + State_Plata.RestPlata
+		If Thisform.nIncludNormaHranaVenitBrut1 = 0
+			m.Net = m.Net - State_Plata.NormaHrana
+		Endif
+		m.NormaHrana = State_Plata.NormaHrana
+		m.TotalPlata = m.Net
+		If Thisform.nIncludNormaHranaVenitBrut1 = 0
+			m.TotalPlata = m.TotalPlata + m.NormaHrana
+		Endif
+		m.Card = State_Plata.SumaCard
+		m.RestPlata = m.TotalPlata - m.Card
+		lnSporuri = 0
+		lnaSporuri = 0
+		lnRetineri = 0
+		lnPrime = 0
+		Insert Into cFluturasi (Tip, Nrc, Marca, Nume, DenLocM, Functie, Descriere, Val_Mic, UM, Valoare, Brut, Net, Card) Values ;
+			(m.Tip, m.Nrc, m.Marca, m.Nume, m.DenLocM, m.Functie, m.Grad_Gradatie, "", "", nGrad_Gradatie, 0, 0, 0)
+		Select Fluturasi
+		Go Top
+		Scan
+			m.Descriere = Alltrim(Textmerge(Fluturasi.Descriere))
+			If Fluturasi.iId = 29 And Not llMSindicat
+				m.Descriere = lcDenumireContributieSindicatNemembri
+			Endif
+			m.Tip = Alltrim(Fluturasi.Tip)
+			Do Case
+				Case Upper(Alltrim(Fluturasi.Tip)) = "LS"
+					lnValoare = Thisform.Lista_Sporuri()
+					lnSporuri = lnSporuri + lnValoare
+				Case Upper(Alltrim(Fluturasi.Tip)) = "LP"
+					lnValoare = Thisform.Lista_Prime()
+					lnPrime = lnPrime + lnValoare
+				Case Upper(Alltrim(Fluturasi.Tip)) = "LR"
+					lnValoare = Thisform.Lista_Retineri()
+					lnRetineri = lnRetineri + lnValoare
+				Case Upper(Alltrim(Fluturasi.Tip)) = "AS"
+					m.Tip = "1"
+					If Thisform.nIncludNormaHranaVenitBrut1 = 1 And m.NormaHrana # 0
+						Insert Into cFluturasi (Tip, Nrc, Marca, Nume, DenLocM, Descriere, Val_Mic, UM, Valoare, Brut, Net, NormaHrana, TotalPlata, Card, RestPlata) Values ;
+							(m.Tip, m.Nrc, m.Marca, m.Nume, m.DenLocM, "Indemnizatie hrana", "", "", m.NormaHrana, m.Brut, m.Net, m.NormaHrana, m.TotalPlata, m.Card, m.RestPlata)
+					Endif
+					m.Val_Mic = ""
+					m.UM = ""
+					m.Valoare = State_Plata.VenBr2_i - lnSporuri - lnPrime
+					If Thisform.nIncludNormaHranaVenitBrut1 = 1
+						m.Valoare = m.Valoare - m.NormaHrana
+					Endif
+				Case Upper(Alltrim(Fluturasi.Tip)) = "AR"
+					m.Val_Mic = ""
+					m.UM = ""
+					m.Valoare = m.Brut - lnRetineri - m.Net
+					m.Tip = "2"
+				OTHERWISE
+					lcValoare = Alltrim(Fluturasi.Val_Mic)
+					If Empty(lcValoare)
+						m.Val_Mic = 0
+					Else
+						m.Val_Mic = &lcValoare
+					Endif
+					m.UM = Alltrim(Fluturasi.UM)
+					Do Case
+						Case m.UM = "%"
+							lnZecimale = 2
+						Case m.UM = "h"
+							lnZecimale = 1
+						Otherwise
+							lnZecimale = 0
+					Endcase
+					If m.Val_Mic # 0
+						m.Val_Mic = Alltrim(Str(m.Val_Mic, 15, lnZecimale))
+					Else
+						m.Val_Mic = ""
+						m.UM = ""
+					Endif
+					lcValoare = Alltrim(Fluturasi.Valoare)
+					If Empty(lcValoare)
+						m.Valoare = 0
+					Else
+						m.Valoare = &lcValoare
+					Endif
+					If ((Alltrim(Fluturasi.Tip) = "1") And (Fluturasi.Suma))
+						lnSporuri = lnSporuri + m.Valoare
+					Endif
+					If ((Alltrim(Fluturasi.Tip) = "2") And (Fluturasi.Suma))
+						lnRetineri = lnRetineri + m.Valoare
+					Endif
+			Endcase
+			If Not (Left(Alltrim(Fluturasi.Tip), 1) = "L")
+				If Not ((Val(m.Val_Mic) = 0) And (m.Valoare = 0) And (Fluturasi.Afisare = .F.))
+					Select cFluturasi
+					Append Blank
+					Gather Memvar
+				Endif
+			Endif
+			Select Fluturasi
+		Endscan
+		Select cRaport
+	Endscan
+	Select cFluturasi
+	Label Form Fluturasi_Lista To Printer Prompt Preview
+Else
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	Messagebox(txtMesaj, 64, 'Terminat ...')
+Endif
+Use In Select("cRaport")
+Use In Select("cFluturasi")
+
+ENDPROC
+
+=== frmRap_fluturasi.optAngajati  [butoaneradio]
+  props: Value = 1 | Name = "optAngajati"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .t.
+		ThisForm.cboSectii.ListIndex = OldListIndexs
+	CASE This.Value = 3		&&	Un Angajat
+		ThisForm.cboAngajat.Enabled = .t.
+		ThisForm.cboAngajat.ListIndex = OldListIndex
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_fluturasi.cboAngajat  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "crsFisPers.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = crsFisPers.Marca
+ENDPROC
+
+=== frmRap_fluturasi.Eticheta2  [eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== frmRap_fluturasi.chkActiv  [bife]
+  props: Caption = "Doar Angajatii Activi" | Value = 1 | Name = "chkActiv"
+
+=== frmRap_fluturasi.cboSectii  [combo]
+  props: RowSourceType = 6 | RowSource = "crsSectii.DenLocM" | Name = "cboSectii"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndexs = This.ListIndex
+pcSectie = ALLTRIM(crsSectii.DenLocM)
+ENDPROC
+
+=== frmRap_fluturasi.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_fluturasi.Eticheta3  [eticheta]
+  props: Caption = "Sectiile" | Name = "Eticheta3"
+
+=== frmRap_fluturasi.Buton1  [buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== frmRap_fluturasi.cboOrdineListare  [combo]
+  props: ColumnCount = 1 | RowSourceType = 1 | RowSource = "Ordonare sectie / nume,Ordonare nume,Ordonare state" | Value = 1 | Name = "cboOrdineListare"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndexs = This.ListIndex
+pcSectie = ALLTRIM(crsSectii.DenLocM)
+ENDPROC
+
+=== frmRap_fluturasi.Eticheta1  [eticheta]
+  props: Caption = "Ordine listare" | Name = "Eticheta1"

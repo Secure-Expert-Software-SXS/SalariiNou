@@ -1,0 +1,183 @@
+### forms/specialitati_20161216.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmSpecialitati  [forma]
+  props: Caption = "Nomenclator specialitati" | Name = "frmSpecialitati"
+PROCEDURE Unload
+DODEFAULT()
+If Used("crMaxim")
+	Use In crmaxim
+Endif
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+
+=== frmSpecialitati.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmSpecialitati.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmSpecialitati.lblTitlu  [eticheta]
+  props: Caption = "Nomenclator specialitati angajati" | Name = "lblTitlu"
+
+=== frmSpecialitati.Tabel  [tabel]
+  props: ColumnCount = 2 | RecordSource = "Specia" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== frmSpecialitati.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr" | Name = "Header1"
+
+=== frmSpecialitati.Tabel.Column1.Text1  [text]
+  props: ControlSource = "Id" | Name = "Text1"
+
+=== frmSpecialitati.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== frmSpecialitati.Tabel.Column2.Text1  [text]
+  props: ControlSource = "Denumire" | Name = "Text1"
+
+=== frmSpecialitati.Buton1  [buton]
+  props: Name = "Buton1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "Id", 0)
+AddProperty(loPozitie, "Denumire", "")
+DO FORM Specialitati_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	SELECT Specia
+	INSERT INTO Specia (Denumire) VALUES (loPozitie.Denumire)
+ENDIF 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmSpecialitati.Buton2  [buton]
+  props: Name = "Buton2"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, llDeschis
+llDeschis = .t.
+SELECT Specia
+IF EOF() OR BOF()
+	lcMesaj = "Nu aveti ce sterge..."
+	MESSAGEBOX(lcMEsaj, 16, "")
+	RETURN 0
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+	llDeschis = .f.
+ENDIF 
+SELECT FisPers
+COUNT FOR ALLTRIM(Grad) == ALLTRIM(Specia.Denumire) TO lnGasit
+IF llDeschis = .f.
+	USE IN SELECT('FisPers')
+ENDIF 
+IF lnGasit > 0
+	lcMesaj = "Aveti angajati cu aceasta specialitate. NU pot face stergerea."
+	MESSAGEBOX(lcMEsaj, 16, "")
+	RETURN 0
+ENDIF 
+lcMesaj = 'Ati selectat pentru stergere pozitia' + CHR(13) + ;
+	ALLTRIM(Specia.Denumire) + CHR(13) + CHR(13) + ;
+	"Confirmati ?"
+lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+IF lnRaspuns = 6
+	SELECT Specia
+	lnId_Sterg = Specia.Id
+	SKIP 
+	IF NOT EOF()
+		lnId = Specia.Id
+	ELSE 
+		lnId = 0
+	ENDIF 
+	DELETE FROM Specia WHERE Id = lnId_Sterg
+	GO TOP 
+	LOCATE FOR Id = lnId
+	IF NOT FOUND()
+		GO BOTTOM 
+	ENDIF 
+ENDIF 
+ThisForm.Tabel.SetFocus
+ThisForm.Refresh
+ENDPROC
+
+=== frmSpecialitati.Buton3  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton3"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmSpecialitati.Buton4  [buton]
+  props: Name = "Buton4"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult, llDeschis, llMod_Denumire, lcOld_Denumire
+llDeschis = .t.
+llMod_Denumire = .f.
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "Id", Specia.Id)
+AddProperty(loPozitie, "Denumire", ALLTRIM(Specia.Denumire))
+DO FORM Specialitati_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	IF NOT (ALLTRIM(loPozitie.Denumire) == ALLTRIM(Specia.Denumire))
+		llMod_Denumire = .t.
+		lcOld_Denumire = ALLTRIM(Specia.Denumire)
+	ENDIF 
+	SELECT Specia
+	UPDATE Specia SET Denumire = loPozitie.Denumire ;
+		WHERE Id = loPozitie.Id
+	IF NOT USED('FisPers')
+		USE FisPers IN 0 SHARED 
+		llDeschis = .f.
+	ENDIF 
+	UPDATE FisPers SET Grad = loPozitie.Denumire WHERE ALLTRIM(Grad) == lcOld_Denumire
+	IF llDeschis = .f.
+		USE IN SELECT('FisPers')
+	ENDIF 
+	SELECT Specia
+ENDIF 
+ThisForm.Refresh 
+ThisForm.Tabel.SetFocus 
+ENDPROC

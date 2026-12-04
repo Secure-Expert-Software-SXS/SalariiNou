@@ -1,0 +1,305 @@
+### forms/rap_cheltuieli.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_cheltuieli  [forma]
+  props: Caption = "Centralizator Cheltuieli" | Name = "frmRap_cheltuieli"
+PROCEDURE data2nr
+PARAMETERS pdData
+DODEFAULT(pdData)
+
+LOCAL lnNumar
+IF EMPTY(pdData)
+	pdData = dDataInceput
+ENDIF 
+lnNumar = VAL(PADL(ALLTRIM(STR(YEAR(pdData))), 4, "0") + ;
+	PADL(ALLTRIM(STR(MONTH(pdData))), 2, "0"))
+
+
+RETURN lnNumar
+ENDPROC
+PROCEDURE raport_centralizat
+DODEFAULT()
+SELECT cFisPers 
+SELECT Id_Str, ;
+		MAX(Den_Str) as "Den_Str", ;
+		MAX(Cod_Str) as "Cod_Str", ;
+		COUNT(*) as "Persoane", ;
+		SUM(SalBaza) as "SalBaza", ;
+		SUM(IndCond) as "IndCond", ;
+		SUM(SalMerit) as "SalMerit", ;
+		SUM(SpVec) as "SpVec", ;
+		SUM(SpTitlu) as "SpTitlu", ;
+		SUM(Sp8a) as "Sp8a", ;
+		SUM(Sp8b) as "Sp8b", ;
+		SUM(SpAlte) as "SpAlte", ;
+		SUM(ValSupl) as "ValSupl", ;
+		SUM(ValDuble) as "ValDuble", ;
+		SUM(ValGarzi) as "ValGarzi", ;
+		SUM(Val3Ture) as "Val3Ture", ;
+		SUM(ValNoapte) as "ValNoapte", ;
+		SUM(ValDiverse) as "ValDiverse", ;
+		SUM(ValCO) as "ValCO", ;
+		SUM(Prime) as "Prime", ;
+		SUM(Dif) as "Dif", ;
+		SUM(VenBr1) as "VenBr1", ;
+		SUM(CMSoc) as "CMSoc", ;
+		SUM(CMAsig + CMDif + CmAcc) as "CMAsig", ;
+		SUM(VenBr2) as "VenBr2" ;
+	FROM cFisPers ;
+	GROUP BY Id_Str ;
+	INTO CURSOR cRaport READWRITE 
+SELECT cRaport
+REPLACE ALL Den_Str WITH "NEINTRODUS" FOR EMPTY(ALLTRIM(Den_Str))
+INDEX on Cod_Str TAG Cod_Str ADDITIVE 
+GO TOP 
+REPORT FORM Cheltuieli_c TO PRINTER PROMPT PREVIEW 
+IF USED('cRaport')
+	USE IN cRaport
+ENDIF 
+ENDPROC
+PROCEDURE raport_detaliat_sectii
+DODEFAULT()
+SELECT cFisPers 
+SELECT Id_Str, DenLocM, MAX(Den_Str) as "Den_Str", MAX(Cod_Str) as "Cod_Str", ;
+	COUNT(*) as "Persoane", SUM(SalBaza) as "SalBaza", ;
+	SUM(IndCond) as "IndCond", SUM(SalMerit) as "SalMerit", ;
+	SUM(SpVec) as "SpVec", SUM(SpTitlu) as "SpTitlu", ;
+	SUM(Sp8a) as "Sp8a", SUM(Sp8b) as "Sp8b", ;
+	SUM(SpAlte) as "SpAlte", SUM(ValSupl) as "ValSupl", ;
+	SUM(ValDuble) as "ValDuble", SUM(ValGarzi) as "ValGarzi", ;
+	SUM(Val3Ture) as "Val3Ture", SUM(ValNoapte) as "ValNoapte", ;
+	SUM(ValDiverse) as "ValDiverse", SUM(ValCO) as "ValCO", ;
+	SUM(Prime) as "Prime", SUM(Dif) as "Dif", ;
+	SUM(VenBr1) as "VenBr1", SUM(CMSoc) as "CMSoc", ;
+	SUM(CMAsig + CMDif + CmAcc) as "CMAsig", SUM(VenBr2) as "VenBr2" ;
+	FROM cFisPers ;
+	GROUP BY DenLocM, Id_Str ;
+	INTO CURSOR cRaport READWRITE 
+SELECT cRaport
+REPLACE ALL Den_Str WITH "NEINTRODUS" FOR EMPTY(ALLTRIM(Den_Str))
+INDEX on ALLTRIM(DenLocM) + ALLTRIM(Cod_Str) TAG Cod_Str ADDITIVE 
+GO TOP 
+REPORT FORM Cheltuieli_ds TO PRINTER PROMPT PREVIEW 
+IF USED('cRaport')
+	*USE IN cRaport
+ENDIF 
+ENDPROC
+PROCEDURE raport_floreasca
+DODEFAULT()
+PUBLIC pcFiltru
+LOCAL lcFiltru, lcFiltruSp, lnIdr
+
+STORE 0 TO lnIdr
+STORE "" TO pcFiltru
+
+lcFiltru = "WHERE ((sp.Activ = .t.)  "
+lcSectii = UPPER(ALLTRIM(ThisForm.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(sp.DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcFiltru = "Filele: " + ALLTRIM(lcSectii)
+IF ThisForm.Optiongroup2.Value = 2
+	lcLitera = ALLTRIM(ThisForm.cboSectii.Value)
+	lnLitera = LEN(lcLitera)
+	lcFiltru = lcFiltru + " AND (LEFT(sp.DenLocM, " + ALLTRIM(STR(lnLitera)) + ") == '" + ;
+		lcLitera + "')"
+	pcFiltru = pcFiltru + CHR(13) + "O sectie: " + ALLTRIM(cStructura.Sectie)
+ENDIF 
+lcFiltru = lcFiltru + ")"
+SELECT sp.*, IIF(ISNULL(fp.Id_Str), 0000, fp.Id_Str) as 'Id_Str', ;
+	IIF(ISNULL(spers.Denumire), SPACE(100), spers.Denumire) as 'Den_Str',  ;
+	IIF(ISNULL(spers.Cod), "  ", spers.Cod) as "Cod_Str" ;
+	FROM State_Plata sp LEFT JOIN fispers fp ON sp.Marca = fp.Marca ;
+		LEFT JOIN Str_Pers spers ON fp.Id_Str = spers.Id_Str ;
+	&lcFiltru ;
+	INTO CURSOR cFisPers READWRITE 
+	
+
+DO CASE 
+	CASE ThisForm.OptRaport.Value = 1	
+		ThisForm.Raport_Centralizat()
+	CASE ThisForm.OptRaport.Value = 2
+		ThisForm.Raport_Detaliat_Sectii()
+	OTHERWISE
+		***	Nimic
+ENDCASE 
+
+IF USED('cFisPers')
+	USE IN cFisPers
+ENDIF 
+ENDPROC
+PROCEDURE raport_gomoiu
+DODEFAULT()
+PUBLIC pcFiltru
+LOCAL lcFiltru, lcFiltruSp, lnIdr
+SELECT surse_finantare
+SCAN
+	sursa_finantare=ALLTRIM(surse_finantare.denumire)
+	STORE 0 TO lnIdr
+	STORE "" TO pcFiltru
+
+	lcFiltru = "WHERE ((sp.Activ = .t.) and ALLTRIM(sursa_fin)=='"+ALLTRIM(surse_finantare.denumire)+"'"
+	lcSectii = UPPER(ALLTRIM(ThisForm.txtLitere.Value))
+	lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(sp.DenLocM)),1), '" + lcSectii + ;
+		"') > 0)"
+	pcFiltru = "Filele: " + ALLTRIM(lcSectii)
+	IF ThisForm.Optiongroup2.Value = 2
+		lcLitera = ALLTRIM(ThisForm.cboSectii.Value)
+		lnLitera = LEN(lcLitera)
+		lcFiltru = lcFiltru + " AND (LEFT(sp.DenLocM, " + ALLTRIM(STR(lnLitera)) + ") == '" + ;
+			lcLitera + "')"
+		pcFiltru = pcFiltru + CHR(13) + "O sectie: " + ALLTRIM(cStructura.Sectie)
+	ENDIF 
+	lcFiltru = lcFiltru + ")"
+	SELECT sp.*, IIF(ISNULL(fp.Id_Str), 0000, fp.Id_Str) as 'Id_Str', ;
+		IIF(ISNULL(spers.Denumire), SPACE(100), spers.Denumire) as 'Den_Str',  ;
+		IIF(ISNULL(spers.Cod), "  ", spers.Cod) as "Cod_Str" ;
+		FROM State_Plata sp LEFT JOIN fispers fp ON sp.Marca = fp.Marca ;
+			LEFT JOIN Str_Pers spers ON fp.Id_Str = spers.Id_Str ;
+		&lcFiltru ;
+		INTO CURSOR cFisPers READWRITE 
+	DO CASE 
+		CASE ThisForm.OptRaport.Value = 1	
+			ThisForm.Raport_Centralizat()
+		CASE ThisForm.OptRaport.Value = 2
+			ThisForm.Raport_Detaliat_Sectii()
+		OTHERWISE
+			***	Nimic
+	ENDCASE 
+
+	IF USED('cFisPers')
+		USE IN cFisPers
+	ENDIF 
+endscan
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED('cStructura')
+	USE IN cStructura
+ENDIF 
+try_close("surse_finantare")
+try_close("craport")
+try_close("str_pers")
+try_close("setari")
+try_close("state_plata")
+try_close("struct")
+try_close("date_soc")
+try_close("fispers")
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('Struct')
+	USE Struct IN 0 SHARED 
+ENDIF 
+IF NOT USED('State_Plata')
+	USE State_Plata IN 0 SHARED 
+ENDIF 
+IF NOT USED('Setari')
+	USE Setari IN 0 SHARED 
+ENDIF 
+
+IF NOT USED('surse_finantare')
+	USE Surse_finantare IN 0 SHARED 
+ENDIF
+SELECT Struct 
+SELECT Ordine, Text as 'Litera', SPACE(50) as 'DenLocM', SPACE(50) as 'Sectie' FROM Struct ;
+	WHERE OCCURS(".", Ordine) = 1 INTO CURSOR cStructura READWRITE 
+SELECT cStructura 
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	m.Litera = ALLTRIM(m.Litera)
+	lcLitera = ALLTRIM(m.Ordine)
+	lnLitera = LEN(lcLitera)
+	SELECT Struct 
+	GO TOP 
+	LOCATE FOR ((LEFT(ALLTRIM(Ordine), lnLitera + 1) == lcLitera + "."))
+	IF FOUND()
+		m.DenLocM = ALLTRIM(Struct.Text)
+	ENDIF 
+	IF LEN(m.DenLocM) > 5
+		m.Sectie = RIGHT(m.DenLocM, LEN(DenLocM) - 5)
+	ELSE 
+		m.Sectie = m.DenLocM
+	ENDIF 
+	SELECT cStructura
+	GATHER FIELDS DenLocM, Sectie MEMVAR 
+ENDSCAN 
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Optiongroup2.Click 
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+WAIT CLEAR 
+ENDPROC
+
+=== frmRap_cheltuieli.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_cheltuieli.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+IF get_setare_id(57)=1
+	thisform.raport_floreasca
+ENDIF 
+
+IF get_setare_id(57)=2
+	thisform.raport_gomoiu
+ENDIF 
+ENDPROC
+
+=== frmRap_cheltuieli.Optiongroup2  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboSectii.Enabled = .f.
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboSectii.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_cheltuieli.cboSectii  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cStructura.DenLocM,Litera" | Name = "cboSectii"
+
+=== frmRap_cheltuieli.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_cheltuieli.Eticheta3  [eticheta]
+  props: Caption = "Filele" | Name = "Eticheta3"
+
+=== frmRap_cheltuieli.Buton1  [buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== frmRap_cheltuieli.optRaport  [butoaneradio]
+  props: Value = 1 | Name = "optRaport"

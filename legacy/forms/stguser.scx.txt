@@ -1,0 +1,69 @@
+### forms/stguser.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmStguser  [forma]
+  props: Caption = "Stergere utilizator" | Name = "frmStguser"
+PROCEDURE Init
+Parameters user_id
+DODEFAULT(user_id)
+Select users
+Seek user_id
+ThisForm.txtNumeUser.Value=users.nume
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+
+=== STERGUSER.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== STERGUSER.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== STERGUSER.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== STERGUSER.lblTitlu  [Eticheta]
+  props: Caption = "Confirmati Stergerea." | Name = "lblTitlu"
+
+=== STERGUSER.lblConfirmareStergere  [Eticheta]
+  props: Caption = "Doriti sa stergeti utilizatorul:" | Name = "lblConfirmareStergere"
+
+=== STERGUSER.btnDa  [Buton]
+  props: Caption = "\<Da" | Name = "btnDa"
+PROCEDURE Click
+DODEFAULT()
+Delete
+ThisForm.Release
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== STERGUSER.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+Thisform.release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== STERGUSER.txtNumeUser  [Text]
+  props: ControlSource = "users.nume" | Name = "txtNumeUser"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC

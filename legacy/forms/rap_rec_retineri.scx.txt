@@ -1,0 +1,1045 @@
+### forms/rap_rec_retineri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== frmRap_rec_retineri  [forma]
+  props: Caption = "Recapitulatie Retineri la Salarii" | Name = "frmRap_rec_retineri"
+PROCEDURE data2nr
+PARAMETERS pdData
+DODEFAULT(pdData)
+
+LOCAL lnNumar
+IF EMPTY(pdData)
+	pdData = dDataInceput
+ENDIF 
+lnNumar = VAL(PADL(ALLTRIM(STR(YEAR(pdData))), 4, "0") + ;
+	PADL(ALLTRIM(STR(MONTH(pdData))), 2, "0"))
+
+
+RETURN lnNumar
+ENDPROC
+PROCEDURE recapitulatie
+DODEFAULT()
+		
+		STORE 0 TO lnIdr
+		STORE "" TO pcFiltru
+		
+		lcFiltru = "WHERE (((Activ = .t.) or MONTH(ddatainceput)=12 and !EMPTY(avans)) "
+		lcSectii = UPPER(ALLTRIM(ThisForm.txtLitere.Value))
+		lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(DenLocM)),1), '" + lcSectii + ;
+			"') > 0)"
+		pcFiltru = "Filele: " + lcSectii
+		IF ThisForm.Optiongroup2.Value = 2
+			lcLitera = ALLTRIM(ThisForm.cboSectii.Value)
+			lnLitera = LEN(lcLitera)
+			lcFiltru = lcFiltru + " AND (LEFT(DenLocM, " + ALLTRIM(STR(lnLitera)) + ") == '" + ;
+				lcLitera + "')"
+			pcFiltru = pcFiltru + CHR(13) + "O sectie: " + ALLTRIM(cStructura.Sectie)
+		ENDIF 
+		lcFiltru = lcFiltru + ")"
+
+
+		SELECT * FROM FisPers &lcFiltru INTO CURSOR cFisPers
+		CREATE CURSOR cRecapitulatie (IdR I(4), Nrc I(4), Explicatii C(100), ;
+			Suma N(10,0), SumaI N(10,0), Persoane I(4),sursa_fin c(50))
+			
+			
+		SELECT cfispers 
+		SCAN FOR venitbrut-prime<=1
+			SELECT retang 
+			REPLACE ALL valoare WITH 0 FOR marca = cfispers.marca 
+		ENDSCAN 
+		
+		SELECT ra.Id, ra.Marca, ra.De_La, ra.Pana_La, ra.Valoare, fp.CasaAsigurari, r.Denumire, ra.Destinatar ;
+			FROM RetAng ra LEFT JOIN cFisPers fp ON ra.Marca = fp.Marca ;
+				LEFT JOIN Retineri r ON ra.Id = r.Id ;
+			WHERE  ((BETWEEN(ThisForm.Data2Nr(dDataInceput), ThisForm.Data2Nr(De_La), ;
+				ThisForm.Data2Nr(Pana_La))) AND (ra.Marca in (SELECT Marca FROM cFisPers WHERE salnetreal>0 AND venitbrut-prime>1))) ;
+			INTO CURSOR cRetineri
+
+		SELECT cRetineri
+
+		SELECT DISTINCT fp.CasaAsigurari, ca.casmb, ca.Denumire, 0000 as 'Persoane', ;
+				0000000000 as 'ValoareS', 0000000000 as 'ValoareA' ;
+			FROM cFisPers fp LEFT JOIN Case_Asig ca ON ;
+				ALLTRIM(fp.CasaAsigurari) == ALLTRIM(ca.Descriere) ;
+			WHERE NOT EMPTY(ALLTRIM(fp.CasaAsigurari)) ;
+			ORDER BY ca.casmb DESC, fp.CasaAsigurari ;
+			INTO CURSOR cCaseAsig READWRITE 
+			
+	Set Step On 
+		SELECT cCaseAsig
+		GO TOP 
+		SCAN FOR casmb = .f.
+			SCATTER MEMVAR 
+			SELECT cFisPers 
+			COUNT FOR ALLTRIM(CasaAsigurari) == ALLTRIM(m.CasaAsigurari) TO lnPersoane
+			SUM Suma7 FOR ALLTRIM(CasaAsigurari) == ALLTRIM(m.CasaAsigurari) TO lnValoareS
+			SUM (VenitBrut - CMAsig) ;
+				FOR ALLTRIM(CasaAsigurari) == ALLTRIM(m.CasaAsigurari)  AND !(suma7 = 0 and !Empty(handicap)) TO lnValoareA
+			lnValoareA = ROUND(lnValoareA * ParLun.CASSSoc / 100, 0)
+			SELECT cCaseAsig
+			REPLACE Persoane WITH lnPersoane
+			REPLACE ValoareS WITH lnValoareS
+			REPLACE ValoareA WITH lnValoareA
+		ENDSCAN 
+		SELECT cFisPers 
+		COUNT TO lnPersoane
+		SUM Suma7 TO lnValoareS
+		SUM (VenitBrut - CMAsig) TO lnValoareA FOR !(suma7 = 0 and !Empty(handicap)) 
+		lnValoareA = ROUND(lnValoareA * ParLun.CASSSoc / 100, 0)
+		SELECT cCaseAsig
+		SUM Persoane TO lnPersoaneE
+		SUM ValoareS TO lnValoareSE
+		SUM ValoareA TO lnValoareAE
+		GO TOP 
+		LOCATE FOR casmb = .t.
+		IF FOUND()
+			REPLACE Persoane WITH lnPersoane - lnPersoaneE
+			REPLACE ValoareS WITH lnValoareS - lnValoareSE
+			REPLACE ValoareA WITH lnValoareA - lnValoareAE
+		ENDIF 
+
+		SELECT cCaseAsig
+		SUM Persoane TO lnPersoaneE
+		SUM ValoareS TO lnValoareSE
+		SUM ValoareA TO lnValoareAE
+
+		SELECT cRecapitulatie
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "CASE DE SANATATE - " + ALLTRIM(STR(lnPersoaneE)) + " persoane"
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "   Asigurare sanatate salariati"
+		REPLACE Suma WITH lnValoareSE
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "   Asigurare sanatate unitate"
+		REPLACE Suma WITH lnValoareAE
+
+		SELECT cCaseAsig
+		GO TOP 
+		SCAN 
+			SCATTER MEMVAR 
+			SELECT cRecapitulatie
+			APPEND BLANK 
+			lnIdr = lnIdr + 1
+			REPLACE IdR WITH lnIdR
+			m.denumire = Nvl(m.denumire," - nespecificat -")
+			REPLACE Explicatii WITH ALLTRIM(m.Denumire) + " - " + ;
+				ALLTRIM(STR(m.Persoane)) + " persoane"
+			APPEND BLANK 
+			lnIdr = lnIdr + 1
+			REPLACE IdR WITH lnIdR
+			REPLACE Explicatii WITH "   Asigurare sanatate salariati"
+			REPLACE Suma WITH m.ValoareS
+			APPEND BLANK 
+			lnIdr = lnIdr + 1
+			REPLACE IdR WITH lnIdR
+			REPLACE Explicatii WITH "   Asigurare sanatate unitate"
+			REPLACE Suma WITH m.ValoareA
+			SELECT cCaseAsig
+		ENDSCAN 
+
+		SELECT cFisPers
+		SUM Retineri, Suma5, Suma1, Suma7 TO lnRetineri, lnCAS, lnSomaj, lnCASS
+		SUM BazaImp, Impozit, Avans, AvansCO, r_Sindic TO ;
+			lnBazaImp, lnImpozit, lnAvans, lnAvansCO, lnSindicat
+		lnRetineri = lnRetineri + lnCAS + lnSomaj + lnCASS + lnImpozit
+		SUM cmSoc, cmAsig, VenitBrut TO lnCMSoc, lnCMAsig, lnFdSalarii
+		SUM VenitBrut - CMAsig TO lnBrut_Somaj FOR Pensionar = .f.
+		lnFdSalarii = lnFdSalarii - lnCMAsig
+		SUM deces TO _deces 
+		
+		SELECT cRecapitulatie
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Impozit"
+		REPLACE Suma WITH lnImpozit
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Contributia CAS salariati " + ALLTRIM(STR(ParLun.PensSal,6,2)) + "%"
+		REPLACE Suma WITH lnCAS
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Contributia ajutor somaj " + ALLTRIM(STR(ParLun.SomajSal,6,2)) + "%"
+		REPLACE Suma WITH lnSomaj
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Contributie constituire fond somaj " + ALLTRIM(STR(ParLun.SomCMSoc,6,2)) + "%"
+		REPLACE Suma WITH ROUND(lnBrut_Somaj * ParLun.SomCMSoc / 100, 0)
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Fond garantare " + ALLTRIM(STR(ParLun.FondRisc,6,2)) + "%"
+		REPLACE Suma WITH ROUND(lnBrut_Somaj * ParLun.FondRisc / 100, 0)
+
+
+		SELECT cFispers
+		SUM VenitBrut - CMSoc - CMAsig TO lnVenBrut1 FOR ROUND(Cas_Soc,0) = 1
+		SUM VenitBrut - CMSoc - CMAsig TO lnVenBrut2 FOR ROUND(Cas_Soc,0) = 2
+		SUM VenitBrut - CMSoc - CMAsig TO lnVenBrut
+		lnVenBrut3 = lnVenBrut - lnVenBrut1 - lnVenBrut2
+
+		LOCAL lnZileCM, lcLuna
+		lcLuna = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, '0') + ;
+			PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, '0')
+		lnZileCM = 0
+		lnCASCM = 0
+		SELECT ca.Id_cma, ca.Marca, ca.Id, ca.Zile_ind_ang, ;
+				ca.Zile_ind_bug, ca.Zile_ind_fas, cm.faambp, fp.cas_soc ;
+			FROM ConcMAng ca LEFT JOIN ConcMed cm ON ca.Id = cm.Id ;
+				LEFT JOIN cFisPers fp ON ca.Marca = fp.Marca ;
+			WHERE ((ALLTRIM(luna) = lcLuna) AND (cm.faambp = .f.) AND ;
+				(ca.Marca in (SELECT Marca FROM cFisPers))) ;
+			INTO CURSOR cTemp
+		SELECT cTemp
+		SUM Zile_ind_ang + Zile_ind_bug + Zile_ind_fas TO lnZileCM
+		SUM Zile_ind_ang + Zile_ind_bug + Zile_ind_fas TO lnZileCM1 ;
+			FOR ROUND(cas_soc,0) = 1
+		SUM Zile_ind_ang + Zile_ind_bug + Zile_ind_fas TO lnZileCM2 ;
+			FOR ROUND(cas_soc,0) = 2
+		lnZileCM3 = lnZileCM - lnZileCM1 - lnZileCM2
+		IF USED('cTemp')
+			USE IN cTemp
+		ENDIF 
+		ZileLunaL = ZileLuc1(dDataInceput)
+		IF ZileLunaL # 0
+			lnCASCM1 = ParLun.SalMin * lnZileCM1 / ZileLunaL
+			lnCASCM2 = ParLun.SalMin * lnZileCM2 / ZileLunaL
+			lnCASCM3 = ParLun.SalMin * lnZileCM3 / ZileLunaL
+		ELSE 
+			lnCASCM1 = 0
+			lnCASCM2 = 0
+			lnCASCM3 = 0
+		ENDIF 
+		lnVenBrut1 = lnVenBrut1 + lnCASCM1
+		lnVenBrut2 = lnVenBrut2 + lnCASCM2
+		lnVenBrut3 = lnVenBrut3 + lnCASCM3
+		SELECT cRecapitulatie
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Contributie Asigurari Sociale / Unitate"
+		REPLACE Suma WITH ROUND(((lnVenBrut1 * ParLun.CASSoc3 / 100) + (lnVenBrut2 * ParLun.CASSoc2 / 100) + ;
+			(lnVenBrut3 * ParLun.CASSoc1 / 100)), 0) - _deces
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Contributie Fond de Accidente " + ALLTRIM(STR(ParLun.FR,6,3)) + "%"
+		REPLACE Suma WITH ROUND((lnFdSalarii - lnCMSoc) * ParLun.FR / 100, 0)
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Avansuri"
+		REPLACE Suma WITH lnavans
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Avans Concediu Odihna"
+		REPLACE Suma WITH lnAvansCO
+
+		lnFNUASSp = Parlun.FNUASS
+		lnMaxim = lnPersoane * ParLun.SalMin * 12
+		lnBaza = MIN(lnFdSalarii, lnMaxim)
+		lnFnuassUnit = ROUND(lnBaza * lnFNUASSp / 100, 0)
+
+		SELECT cRecapitulatie
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "FNUASS de plata "
+		REPLACE Suma WITH lnFnuassUnit - lnCMAsig
+
+*!*			SELECT cFisPers
+*!*			SUM SumaCard TO lnBRD FOR UPPER(ALLTRIM(Banca)) == "BRD"
+*!*			SUM SumaCard TO lnING FOR UPPER(ALLTRIM(Banca)) == "ING BANK"
+
+*!*			SELECT cRecapitulatie
+*!*			APPEND BLANK 
+*!*			lnIdr = lnIdr + 1
+*!*			REPLACE IdR WITH lnIdR
+*!*			REPLACE Explicatii WITH "Sume pe card BRD"
+*!*			REPLACE Suma WITH lnBRD
+*!*			APPEND BLANK 
+*!*			lnIdr = lnIdr + 1
+*!*			REPLACE IdR WITH lnIdR
+*!*			REPLACE Explicatii WITH "Sume pe card ING"
+*!*			REPLACE Suma WITH lnING
+
+		SELECT DISTINCT banca FROM cfispers INTO CURSOR _banci
+		SELECT _banci 
+		SCAN 
+			SELECT cFispers 
+			SUM SumaCard TO lnBRD FOR UPPER(ALLTRIM(Banca)) == UPPER(ALLTRIM(_banci.banca))
+			IF lnBRD>0
+				SELECT cRecapitulatie
+				APPEND BLANK 
+				lnIdr = lnIdr + 1
+				REPLACE IdR WITH lnIdR
+				REPLACE Explicatii WITH "Sume pe card "+UPPER(ALLTRIM(_banci.banca))
+				REPLACE Suma WITH lnBRD
+			ENDIF 
+		Endscan 
+		try_close("_banci")	
+		
+		SELECT cRecapitulatie
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Sindicat"
+		REPLACE Suma WITH lnSindicat
+
+		IF get_setare_id(3)<0 OR get_setare_id(4)<0 OR get_setare_id(5)<0
+			WAIT WINDOW "Setatii id-urile neceseare pentru a genera recapitultia cheltuielilor!" NOWAIT 
+			return
+		ENDIF 
+
+		CREATE CURSOR cId_Folosite (Id I(4))
+		APPEND BLANK 
+		REPLACE Id WITH get_setare_id(11)			&&	AvansCO
+		APPEND BLANK 
+		REPLACE Id WITH get_setare_id(10)			&&	OAMR
+		APPEND BLANK 
+		REPLACE Id WITH get_setare_id(97)			&&	OAMR reglare
+		APPEND BLANK 
+		REPLACE Id WITH get_setare_id(4)			&&	Colegiul Medicilor
+		APPEND BLANK 
+		REPLACE Id WITH get_setare_id(3)			&&	Colegiul Dentistilor
+		APPEND BLANK 
+		REPLACE Id WITH get_setare_id(5)			&&	Colegiul Bio
+		APPEND BLANK 
+		REPLACE Id WITH get_setare_id(7)			&&	Popriri
+		APPEND BLANK 
+		REPLACE Id WITH get_setare_id(1)			&&	PensiiM
+		APPEND BLANK 
+		REPLACE Id WITH 20			&&	PensiiC
+		APPEND BLANK 
+		REPLACE Id WITH get_setare_id(2)			&&	CAR
+
+		SELECT cRetineri
+		SUM Valoare FOR Id = get_setare_id(10) OR Id = get_setare_id(97) TO lnOamr
+		SUM Valoare FOR id = get_setare_id(4) TO lnMedici
+		SUM Valoare FOR id = get_setare_id(3) TO lnDentisti
+		SUM Valoare FOR id = get_setare_id(5) TO lnBio
+		SUM Valoare FOR id = get_setare_id(7) TO lnPopriri
+		SUM Valoare FOR id = get_setare_id(1) TO lnPensiiM
+		SUM Valoare FOR Id = 20 TO lnPensiiC
+		SUM Valoare FOR Id = get_setare_id(2) TO lnCAR
+
+		SELECT cRecapitulatie
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "OAMR"
+		REPLACE Suma WITH lnOamr
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Popriri"
+		REPLACE Suma WITH lnPopriri
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Pensii"
+		REPLACE Suma WITH lnPensiiM + lnPensiiC
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "CAR"
+		REPLACE Suma WITH lnCAR
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Colegiul Medicilor"
+		REPLACE Suma WITH lnMedici
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Colegiul Dentistilor"
+		REPLACE Suma WITH lnDentisti
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Colegiul biochimisti, biologi"
+		REPLACE Suma WITH lnBio
+
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH ""
+		REPLACE Suma WITH 0
+
+
+		SELECT cRetineri
+		SELECT * FROM cRetineri Where Id NOT IN (SELECT Id FROM cId_Folosite) ;
+			INTO CURSOR cRetAng
+		SELECT DISTINCT Id, IIF(ISNULL(Denumire), "", Denumire) as "Denumire" FROM cRetAng WHERE Id # 0 INTO CURSOR cRetAngDist
+		SELECT cRetAngDist
+		GO TOP 
+		SCAN 
+			SCATTER MEMVAR 
+			lnValoare = 0
+			SELECT cRetAng
+			GO TOP 
+			SCAN FOR Id = m.Id
+				SCATTER FIELDS Destinatar, Valoare MEMVAR 
+				lnValoare = lnValoare + m.Valoare
+				IF EMPTY(ALLTRIM(m.Destinatar))
+					m.Destinatar = ALLTRIM(m.Denumire)
+				ENDIF 
+				SELECT cRecapitulatie
+				APPEND BLANK 
+				lnIdr = lnIdr + 1
+				REPLACE IdR WITH lnIdR
+				REPLACE Explicatii WITH STRTRAN(ALLTRIM(m.Destinatar), CHR(10), "")
+				REPLACE Suma WITH m.Valoare
+				SELECT cRetAng
+			ENDSCAN 
+			SELECT cRecapitulatie
+			APPEND BLANK 
+			lnIdr = lnIdr + 1
+			REPLACE IdR WITH lnIdR
+			REPLACE Explicatii WITH "          TOTAL " + UPPER(ALLTRIM(m.Denumire))
+			REPLACE Suma WITH lnValoare
+			SELECT cRetAngDist
+		ENDSCAN 
+
+		****************************************************************
+		SELECT cRecapitulatie
+		REPORT FORM Rec_Retineri TO PRINTER PROMPT PREVIEW 
+
+ENDPROC
+PROCEDURE recapitulatie_gomoiu
+PARAMETERS pcFiltruSursaFinantare, pcNumeSursaFinantare
+DODEFAULT(pcFiltruSursaFinantare, pcNumeSursaFinantare)
+LOCAL loSumeUnitate
+STORE 0 TO lnIdr
+STORE "" TO pcFiltru
+ 
+lcFiltru = "WHERE (((Activ = .t.) or MONTH(ddatainceput)=12 and !EMPTY(avans)) "
+lcSectii = UPPER(ALLTRIM(ThisForm.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcFiltru = "Filele: " + lcSectii
+DO CASE 
+	CASE ThisForm.Optiongroup2.Value = 2			&&	O sectie
+		lcLitera = ALLTRIM(cStructura.DenLocM)
+		lcFiltru = lcFiltru + " AND (ALLTRIM(DenLocM) == '" + lcLitera + "')"
+		pcFiltru = pcFiltru + CHR(13) + "O sectie: " + ALLTRIM(cStructura.Sectie)
+	CASE ThisForm.Optiongroup2.Value = 3			&&	Un grup de sectii
+		lcGrupSectieId = ALLTRIM(STR(Grupe_Sectii.iId))
+		lcFiltru = lcFiltru + " AND (s.Id IN (Select SectieId FROM Grupe_Sectii_Config WHERE GrupaId = " + ;
+			lcGrupSectieId + " AND lAcces = .t.))"
+		pcFiltru = pcFiltru + CHR(13) + "Doar sectiile din " + ALLTRIM(ThisForm.cboGrupSectii.DisplayValue)
+ENDCASE 
+lcFiltru = lcFiltru + ")" + pcFiltruSursaFinantare
+
+SELECT fp.*, s.Id ;
+	FROM FisPers fp LEFT JOIN Struct s ON fp.DenLocm == s.Text ;
+	&lcFiltru INTO CURSOR cFisPers READWRITE 
+SELECT cFisPers 
+REPLACE ALL ImpBonuri WITH ImpBonuri + ImpBMSupl
+REPLACE ALL OreCmAsig WITH OreCmAsig + ZileCmAcc, CmAsig WITH CmAsig + CmAcc
+GO TOP 
+CREATE CURSOR cRecapitulatie (IdR I(4), Nrc I(4), Explicatii C(100), ;
+	Suma N(10,0), SumaI N(10,0), Persoane I(4),sursa_fin c(50))
+	
+SELECT ra.Id, ra.Marca, ra.De_La, ra.Pana_La, ra.Valoare, fp.CasaAsigurari, r.Denumire, ra.Destinatar ;
+	FROM RetAng ra LEFT JOIN cFisPers fp ON ra.Marca = fp.Marca ;
+		LEFT JOIN Retineri r ON ra.Id = r.Id ;
+	WHERE  ((BETWEEN(ThisForm.Data2Nr(dDataInceput), ThisForm.Data2Nr(De_La), ;
+		ThisForm.Data2Nr(Pana_La))) AND (ra.Marca in (SELECT Marca FROM cFisPers WHERE salnetreal>0))) ;
+	INTO CURSOR cRetineri
+SELECT DISTINCT fp.CasaAsigurari, ca.casmb, ca.Denumire, 0000 as 'Persoane', ;
+		0000000000 as 'ValoareS', 0000000000 as 'ValoareA' ;
+	FROM cFisPers fp LEFT JOIN Case_Asig ca ON ;
+		ALLTRIM(fp.CasaAsigurari) == ALLTRIM(ca.Descriere) ;
+	WHERE NOT EMPTY(ALLTRIM(fp.CasaAsigurari)) ;
+	ORDER BY ca.casmb DESC, fp.CasaAsigurari ;
+	INTO CURSOR cCaseAsig READWRITE 
+SELECT cCaseAsig
+GO TOP 
+SCAN FOR casmb = .f.
+	SCATTER MEMVAR 
+	SELECT cFisPers 
+	COUNT FOR ALLTRIM(CasaAsigurari) == ALLTRIM(m.CasaAsigurari) TO lnPersoane
+	SUM Suma7 FOR ALLTRIM(CasaAsigurari) == ALLTRIM(m.CasaAsigurari) TO lnValoareS
+	SUM (VenitBrut - CMAsig) ;
+		FOR ALLTRIM(CasaAsigurari) == ALLTRIM(m.CasaAsigurari) TO lnValoareA
+	lnValoareA = ROUND(lnValoareA * ParLun.CASSSoc / 100, 0)
+	SELECT Marca FROM cFisPers WHERE ALLTRIM(CasaAsigurari) == ALLTRIM(m.CasaAsigurari) INTO CURSOR crsTemporar
+	loSumeUnitate = SumeUnitate("crsTemporar")
+	lnValoareA = loSumeUnitate.CASSVal
+	USE IN SELECT("crsTemporar")
+	SELECT cCaseAsig
+	REPLACE Persoane WITH lnPersoane
+	REPLACE ValoareS WITH lnValoareS
+	REPLACE ValoareA WITH lnValoareA
+ENDSCAN 
+loSumeUnitate = SumeUnitate("cFisPers")
+SELECT cFisPers 
+COUNT TO lnPersoane
+SUM Suma7 TO lnValoareS
+SUM (VenitBrut - CMAsig) TO lnValoareA
+lnValoareA = ROUND(lnValoareA * ParLun.CASSSoc / 100, 0)
+lnValoareA = loSumeUnitate.CASSVal
+SELECT cCaseAsig
+SUM Persoane TO lnPersoaneE
+SUM ValoareS TO lnValoareSE
+SUM ValoareA TO lnValoareAE
+GO TOP 
+LOCATE FOR casmb = .t.
+IF FOUND()
+	REPLACE Persoane WITH lnPersoane - lnPersoaneE
+	REPLACE ValoareS WITH lnValoareS - lnValoareSE
+	REPLACE ValoareA WITH lnValoareA - lnValoareAE
+ENDIF 
+
+SELECT cCaseAsig
+SUM Persoane TO lnPersoaneE
+SUM ValoareS TO lnValoareSE
+SUM ValoareA TO lnValoareAE
+
+SELECT cRecapitulatie
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "CASE DE SANATATE - " + ALLTRIM(STR(lnPersoaneE)) + " persoane"
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "   Asigurare sanatate salariati"
+REPLACE Suma WITH lnValoareSE
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "   Asigurare sanatate unitate"
+REPLACE Suma WITH lnValoareAE
+
+SELECT cCaseAsig
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	SELECT cRecapitulatie
+	APPEND BLANK 
+	lnIdr = lnIdr + 1
+	REPLACE IdR WITH lnIdR
+	REPLACE Explicatii WITH ALLTRIM(Nvl(m.Denumire,"")) + " - " + ;
+		ALLTRIM(STR(Nvl(m.Persoane,0))) + " persoane"
+	APPEND BLANK 
+	lnIdr = lnIdr + 1
+	REPLACE IdR WITH lnIdR
+	REPLACE Explicatii WITH "   Asigurare sanatate salariati"
+	REPLACE Suma WITH m.ValoareS
+	APPEND BLANK 
+	lnIdr = lnIdr + 1
+	REPLACE IdR WITH lnIdR
+	REPLACE Explicatii WITH "   Asigurare sanatate unitate"
+	REPLACE Suma WITH m.ValoareA
+	SELECT cCaseAsig
+ENDSCAN 
+
+SELECT cFisPers
+SUM Retineri, Suma5, Suma1, Suma7 TO lnRetineri, lnCAS, lnSomaj, lnCASS
+SUM BazaImp, Impozit, Avans, AvansCO, r_Sindic, ImpBonuri TO ;
+	lnBazaImp, lnImpozit, lnAvans, lnAvansCO, lnSindicat, lnImpBonuri
+lnRetineri = lnRetineri + lnCAS + lnSomaj + lnCASS + lnImpozit
+SUM cmSoc, cmAsig, VenitBrut TO lnCMSoc, lnCMAsig, lnFdSalarii
+SUM VenitBrut - CMAsig TO lnBrut_Somaj FOR Pensionar = .f.
+lnFdSalarii = lnFdSalarii - lnCMAsig
+
+SELECT cRecapitulatie
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Impozit"
+REPLACE Suma WITH lnImpozit
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Contributia CAS salariati " + ALLTRIM(STR(ParLun.PensSal,6,2)) + "%"
+REPLACE Suma WITH lnCAS
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Contributia ajutor somaj " + ALLTRIM(STR(ParLun.SomajSal,6,2)) + "%"
+REPLACE Suma WITH lnSomaj
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Contributie constituire fond somaj " + ALLTRIM(STR(ParLun.SomCMSoc,6,2)) + "%"
+*!*	REPLACE Suma WITH ROUND(lnBrut_Somaj * ParLun.SomCMSoc / 100, 0)
+REPLACE Suma WITH loSumeUnitate.SomajVal
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Impozit tichete de masa " + ALLTRIM(STR(ParLun.Imp_BM,6,2)) + "%"
+REPLACE Suma WITH lnImpBonuri
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Fond garantare " + ALLTRIM(STR(ParLun.FondRisc,6,2)) + "%"
+REPLACE Suma WITH ROUND(lnBrut_Somaj * ParLun.FondRisc / 100, 0)
+
+
+SELECT cFispers
+SUM VenitBrut - CMSoc - CMAsig TO lnVenBrut1 FOR ROUND(Cas_Soc,0) = 1
+SUM VenitBrut - CMSoc - CMAsig TO lnVenBrut2 FOR ROUND(Cas_Soc,0) = 2
+SUM VenitBrut - CMSoc - CMAsig TO lnVenBrut
+lnVenBrut3 = lnVenBrut - lnVenBrut1 - lnVenBrut2
+
+LOCAL lnZileCM, lcLuna
+lcLuna = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, '0') + ;
+	PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, '0')
+lnZileCM = 0
+lnCASCM = 0
+SELECT ca.Id_cma, ca.Marca, ca.Id, ca.Zile_ind_ang, ;
+		ca.Zile_ind_bug, ca.Zile_ind_fas, cm.faambp, fp.cas_soc ;
+	FROM ConcMAng ca LEFT JOIN ConcMed cm ON ca.Id = cm.Id ;
+		LEFT JOIN cFisPers fp ON ca.Marca = fp.Marca ;
+	WHERE ((ALLTRIM(luna) = lcLuna) AND (cm.faambp = .f.) AND ;
+		(ca.Marca in (SELECT Marca FROM cFisPers))) ;
+	INTO CURSOR cTemp
+SELECT cTemp
+SUM Zile_ind_ang + Zile_ind_bug + Zile_ind_fas TO lnZileCM
+SUM Zile_ind_ang + Zile_ind_bug + Zile_ind_fas TO lnZileCM1 ;
+	FOR ROUND(cas_soc,0) = 1
+SUM Zile_ind_ang + Zile_ind_bug + Zile_ind_fas TO lnZileCM2 ;
+	FOR ROUND(cas_soc,0) = 2
+lnZileCM3 = lnZileCM - lnZileCM1 - lnZileCM2
+IF USED('cTemp')
+	USE IN cTemp
+ENDIF 
+ZileLunaL = ZileLuc1(dDataInceput)
+IF ZileLunaL # 0
+	lnCASCM1 = ParLun.SalMin * lnZileCM1 / ZileLunaL
+	lnCASCM2 = ParLun.SalMin * lnZileCM2 / ZileLunaL
+	lnCASCM3 = ParLun.SalMin * lnZileCM3 / ZileLunaL
+ELSE 
+	lnCASCM1 = 0
+	lnCASCM2 = 0
+	lnCASCM3 = 0
+ENDIF 
+lnVenBrut1 = lnVenBrut1 + lnCASCM1
+lnVenBrut2 = lnVenBrut2 + lnCASCM2
+lnVenBrut3 = lnVenBrut3 + lnCASCM3
+SELECT cRecapitulatie
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Contributie Asigurari Sociale / Unitate"
+*!*	REPLACE Suma WITH ROUND(((lnVenBrut1 * ParLun.CASSoc3 / 100) + (lnVenBrut2 * ParLun.CASSoc2 / 100) + ;
+*!*		(lnVenBrut3 * ParLun.CASSoc1 / 100)), 0)
+REPLACE Suma WITH loSumeUnitate.CASVal
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Contributie Fond de Accidente " + ALLTRIM(STR(ParLun.FR,6,3)) + "%"
+*!*	REPLACE Suma WITH ROUND((lnFdSalarii - lnCMSoc) * ParLun.FR / 100, 0)
+REPLACE Suma WITH loSumeUnitate.FondAccVal
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Avansuri"
+REPLACE Suma WITH lnavans
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Avans Concediu Odihna"
+REPLACE Suma WITH lnAvansCO
+
+lnFNUASSp = Parlun.FNUASS
+lnMaxim = lnPersoane * ParLun.SalMin * 12
+lnBaza = MIN(lnFdSalarii, lnMaxim)
+lnFnuassUnit = ROUND(lnBaza * lnFNUASSp / 100, 0)
+
+SELECT cRecapitulatie
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "FNUASS de plata "
+*!*	REPLACE Suma WITH lnFnuassUnit - lnCMAsig
+REPLACE Suma WITH loSumeUnitate.FNUASSValPlata
+
+SELECT DISTINCT banca FROM cfispers INTO CURSOR _banci
+SELECT _banci 
+SCAN 
+	SELECT cFispers 
+	SUM SumaCard TO lnBRD FOR UPPER(ALLTRIM(Banca)) == UPPER(ALLTRIM(_banci.banca))
+	IF lnBRD>0
+		SELECT cRecapitulatie
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH "Sume pe card "+UPPER(ALLTRIM(_banci.banca))
+		REPLACE Suma WITH lnBRD
+	ENDIF 
+Endscan 
+try_close("_banci")	
+	
+SELECT cRecapitulatie 
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Sindicat"
+REPLACE Suma WITH lnSindicat
+
+SELECT cFispers 
+SUM r_Sindic FOR mSindicat = .f. TO lnSindicatCCM
+SUM r_Sindic FOR mSindicat = .t. TO lnSindicatS
+
+SELECT cRecapitulatie
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "		CCM"
+REPLACE Suma WITH lnSindicatCCM
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "		Sindicat"
+REPLACE Suma WITH lnSindicatS
+
+SELECT Sindicate
+SCAN FOR Id_Sindicat > 0
+	lcDenumire = ALLTRIM(Sindicate.Denumire)
+	SELECT cFisPers 
+	SUM r_Sindic FOR Id_Sindicat = Sindicate.Id_Sindicat TO lnSindicat
+	IF lnSindicat # 0
+		SELECT cRecapitulatie
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE Idr WITH lnIdr
+		REPLACE Explicatii WITH "				" + lcDenumire
+		REPLACE Suma WITH lnSindicat
+	ENDIF 
+	SELECT Sindicate 
+ENDSCAN 
+
+SELECT cRecapitulatie 
+IF get_setare_id(3)<0 OR get_setare_id(4)<0 OR get_setare_id(5)<0
+	WAIT WINDOW "Setatii id-urile neceseare pentru a genera recapitultia cheltuielilor!" NOWAIT 
+	return
+ENDIF 
+
+CREATE CURSOR cId_Folosite (Id I(4))
+APPEND BLANK 
+REPLACE Id WITH get_setare_id(11)			&&	AvansCO
+APPEND BLANK 
+REPLACE Id WITH get_setare_id(10)			&&	OAMR
+APPEND BLANK 
+REPLACE Id WITH get_setare_id(97)			&&	OAMR - reglare
+APPEND BLANK 
+REPLACE Id WITH get_setare_id(4)			&&	Colegiul Medicilor
+APPEND BLANK 
+REPLACE Id WITH get_setare_id(3)			&&	Colegiul Dentistilor
+APPEND BLANK 
+REPLACE Id WITH get_setare_id(5)			&&	Colegiul Bio
+APPEND BLANK 
+REPLACE Id WITH get_setare_id(7)			&&	Popriri
+APPEND BLANK 
+REPLACE Id WITH get_setare_id(72)			&&	SINDICAT MEDICI(SMSR)
+APPEND BLANK 
+REPLACE Id WITH get_setare_id(12)			&&	SINDICAT (FSMAPR)
+APPEND BLANK 
+REPLACE Id WITH 19			&&	PensiiM
+APPEND BLANK 
+REPLACE Id WITH 20			&&	PensiiC
+APPEND BLANK 
+REPLACE Id WITH 4			&&	CAR
+APPEND BLANK 
+REPLACE Id WITH 31			&&	CAR CARITAS
+SELECT cRetineri
+SUM Valoare FOR Id = get_setare_id(10) OR Id = get_setare_id(97) TO lnOamr
+SUM Valoare FOR id = get_setare_id(4) TO lnMedici
+SUM Valoare FOR id = get_setare_id(3) TO lnSMSR
+SUM Valoare FOR id = get_setare_id(5) TO lnBio
+SUM Valoare FOR id = get_setare_id(7) TO lnPopriri
+SUM Valoare FOR id = get_setare_id(72) TO lnDentisti
+SUM Valoare FOR id = get_setare_id(12) TO lnFsmapr
+SUM Valoare FOR id = 19 TO lnPensiiM
+SUM Valoare FOR Id = 20 TO lnPensiiC
+SUM Valoare FOR Id = 4 OR Id = 31 TO lnCAR
+
+SELECT cRecapitulatie
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "OAMR"
+REPLACE Suma WITH lnOamr
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Popriri"
+REPLACE Suma WITH lnPopriri
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Pensii"
+REPLACE Suma WITH lnPensiiM + lnPensiiC
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "CAR"
+REPLACE Suma WITH lnCAR
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Colegiul Medicilor"
+REPLACE Suma WITH lnMedici
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Sindicat medici (SMSR)"
+REPLACE Suma WITH lnSMSR
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "FSMAPR"
+REPLACE Suma WITH lnFsmapr
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH "Colegiul biochimisti, biologi"
+REPLACE Suma WITH lnBio
+
+APPEND BLANK 
+lnIdr = lnIdr + 1
+REPLACE IdR WITH lnIdR
+REPLACE Explicatii WITH ""
+REPLACE Suma WITH 0
+
+
+SELECT cRetineri
+SELECT * FROM cRetineri Where Id NOT IN (SELECT Id FROM cId_Folosite) ;
+	INTO CURSOR cRetAng
+SELECT DISTINCT Id, IIF(ISNULL(Denumire), "", Denumire) as "Denumire" FROM cRetAng WHERE Id # 0 INTO CURSOR cRetAngDist
+SELECT cRetAngDist
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	lnValoare = 0
+	SELECT cRetAng
+	GO TOP 
+	SCAN FOR Id = m.Id
+		SCATTER FIELDS Destinatar, Valoare MEMVAR 
+		lnValoare = lnValoare + m.Valoare
+		IF EMPTY(ALLTRIM(m.Destinatar))
+			m.Destinatar = ALLTRIM(m.Denumire)
+		ENDIF 
+		SELECT cRecapitulatie
+		APPEND BLANK 
+		lnIdr = lnIdr + 1
+		REPLACE IdR WITH lnIdR
+		REPLACE Explicatii WITH STRTRAN(ALLTRIM(m.Destinatar), CHR(10), "")
+		REPLACE Suma WITH m.Valoare
+		SELECT cRetAng
+	ENDSCAN 
+	SELECT cRecapitulatie
+	APPEND BLANK 
+	lnIdr = lnIdr + 1
+	REPLACE IdR WITH lnIdR
+	REPLACE Explicatii WITH "          TOTAL " + UPPER(ALLTRIM(m.Denumire))
+	REPLACE Suma WITH lnValoare
+	SELECT cRetAngDist
+ENDSCAN 
+
+****************************************************************
+
+SELECT cRecapitulatie
+replace ALL sursa_fin WITH pcNumeSursaFinantare
+REPORT FORM Rec_Retineri TO PRINTER PROMPT PREVIEW 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED('cStructura')
+	USE IN cStructura
+ENDIF 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+LOCAL lnLungime
+
+lnLungime = ParLun.bOrdine + 1
+SELECT Struct 
+SELECT Id, Ordine, LEFT(Text, 1) as 'Litera', Text as 'DenLocM', Text as 'Sectie' FROM Struct ;
+	WHERE OCCURS(".", Ordine) = 1 INTO CURSOR cStructura READWRITE 
+SELECT cStructura 
+REPLACE ALL Sectie WITH RIGHT(ALLTRIM(Sectie), LEN(ALLTRIM(Sectie)) - lnLungime)
+GO TOP 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Optiongroup2.Click 
+ThisForm.Buton1.Click 
+WAIT CLEAR 
+ENDPROC
+
+=== frmRap_rec_retineri.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_rec_retineri.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcFiltru
+LOCAL lcFiltru, lcFiltruSp, lnIdr
+
+IF get_setare_id(57)=1
+	WAIT WINDOW "Recapitulatie SCUB" NOWAIT 
+	thisform.recapitulatie
+ENDIF 
+
+IF get_setare_id(57)=2
+	WAIT WINDOW "Recapitulatie - Paulescu" NOWAIT 
+	LOCAL lcFinantare
+	
+	IF ThisForm.chkFinantare.Value = .t.
+		SELECT surse_finantare
+		SCAN 
+			lcNumeFinantare = ALLTRIM(Surse_Finantare.Denumire)
+			lcFinantare = " AND (ALLTRIM(Sursa_Fin) == '" + lcNumeFinantare + "')"
+			ThisForm.Recapitulatie_Gomoiu(lcFinantare, lcNumeFinantare)
+			SELECT surse_finantare
+		ENDSCAN 
+	ELSE 
+		ThisForm.Recapitulatie_Gomoiu("", " - Toate")
+	ENDIF 
+ENDIF 
+
+
+IF USED('cFisPers')
+	USE IN cFisPers
+ENDIF 
+IF USED('cCaseAsig')
+	USE IN cCaseAsig
+ENDIF 
+IF USED('cRetineri')
+	USE IN cRetineri
+ENDIF 
+IF NOT USED('cRetAng')
+	USE IN cRetAng
+ENDIF 
+IF NOT USED('cRetAngDist')
+	USE IN cRetAngDist
+ENDIF 
+IF USED('cRecapitulatie')
+	USE IN cRecapitulatie
+ENDIF 
+ENDPROC
+
+=== frmRap_rec_retineri.Optiongroup2  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboGrupSectii.Enabled = .f.
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboSectii.Enabled = .t.
+		ThisForm.cboGrupSectii.Enabled = .f.
+	CASE This.Value = 3		&&	O Sectie
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboGrupSectii.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_rec_retineri.cboSectii  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(cStructura.DenLocM),Id" | Name = "cboSectii"
+
+=== frmRap_rec_retineri.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_rec_retineri.Eticheta3  [eticheta]
+  props: Caption = "Sectiile" | Name = "Eticheta3"
+
+=== frmRap_rec_retineri.Buton1  [buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== frmRap_rec_retineri.chkFinantare  [bife]
+  props: Caption = "Defalcat pe surse de finantare " | Value = .F. | Name = "chkFinantare"
+
+=== frmRap_rec_retineri.cboGrupSectii  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(Grupe_Sectii.Denumire),iId" | Name = "cboGrupSectii"

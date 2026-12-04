@@ -1,0 +1,449 @@
+### forms/bonuri_masa.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== frmBonuri_masa  [forma]
+  props: Caption = "Tichete de masa" | Name = "frmBonuri_masa"
+PROCEDURE get_data
+PARAMETERS lcToate
+DODEFAULT(lcToate)
+LOCAL lnPozitie, llToate
+llToate = .f.
+IF VARTYPE(lcToate) = "C"
+	IF lcToate = "ALL"
+		llToate = .t.
+	ENDIF 
+ENDIF 
+lnPozitie = 0
+SELECT vBonuri_Masa
+IF NOT (EOF() OR BOF())
+	lnPozitie = vBonuri_Masa.iId
+ENDIF 
+_nLuna = ThisForm.cboLuna.ListIndex 
+_nAnul = ThisForm.spAnul.Value 
+_cNume = "%"
+_cLitera = "%"
+_cDenLocM = "%"
+_cFuncAng = "%"
+IF llToate = .f.
+	_cNume = ALLTRIM(ThisForm.txtNume.Value) + "%"
+ENDIF 
+IF ThisForm.optFiltru.Value = 2 AND llToate = .f.
+	_cLitera = ALLTRIM(ThisForm.cboLitere.DisplayValue) + "%"
+ENDIF 
+IF ThisForm.optFiltru.Value = 3 AND llToate = .f.
+	_cDenLocM = ALLTRIM(ThisForm.cboSectii.DisplayValue)
+ENDIF 
+IF ThisForm.chkFunctie.Value = 1
+	_cFuncAng = ALLTRIM(ThisForm.cboFunctie.DisplayValue)
+ENDIF 
+REQUERY()
+SUM NrBonuri TO ThisForm.NrBonuri
+GO TOP 
+LOCATE FOR iId = lnPozitie
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ENDPROC
+PROCEDURE formataregrid
+DODEFAULT()
+ThisForm.Tabel.RecordSource = "vBonuri_Masa"
+ThisForm.Tabel.Column1.ControlSource = "ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume)"
+ThisForm.Tabel.Column2.ControlSource = "FuncAng"
+ThisForm.Tabel.Column3.ControlSource = "Zile_Luc"
+ThisForm.Tabel.Column4.ControlSource = "OreLucrate"
+ThisForm.Tabel.Column5.ControlSource = "Drept"
+ThisForm.Tabel.Column6.ControlSource = "NrBonuri"
+ThisForm.Tabel.SetAll("DynamicForeColor", "IIF(BETWEEN(NrBonuri, 0, Drept), RGB(0,0,0), RGB(255,0,0))", "Column")
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT('cStructura')
+USE IN SELECT('cFila')
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+SELECT Text as "DenLocM" FROM Struct ORDER BY Text INTO CURSOR cStructura
+SELECT DISTINCT LEFT(Text,1) as "Litera" FROM struct INTO CURSOR cFila
+ThisForm.cboLuna.ListIndex = MONTH(dDataInceput)
+ThisForm.spAnul.Value = YEAR(dDataInceput)
+ThisForm.optFiltru.Click 
+ThisForm.FunctieId = 0
+ThisForm.cboFunctie.Value = 0
+ThisForm.Get_Data()
+ThisForm.FormatareGrid()
+ThisForm.Refresh 
+ENDPROC
+
+=== frmBonuri_masa.txtNrBonuri  [text]
+  props: ControlSource = "ThisForm.NrBonuri" | InputMask = "999,999,999" | Name = "txtNrBonuri"
+
+=== frmBonuri_masa.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmBonuri_masa.btnCalcul  [buton]
+  props: Caption = "Calcul" | Name = "btnCalcul"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnAnul, lnLuna, lnMarca, lnZileLuc, lnOreLucrate, lnDrept, lnBonuri, lcFiltru, lnCrt, lnMax, lnPozitie
+WAIT WINDOW NOWAIT "Asteptati... Operatii pregatitoare."
+SELECT vBonuri_Masa
+lnPozitie = RECNO()
+lnLuna = ThisForm.cboLuna.ListIndex 
+lnAnul = ThisForm.spAnul.Value 
+SELECT Bonuri_Masa
+UPDATE Bonuri_Masa SET NrBonuri = 0, Update = .f. WHERE Luna = lnLuna AND Anul = lnAnul
+ThisForm.Get_Data("ALL")
+lnZileLuc = ZileLuc1(dDataInceput)
+lcFiltru = "Activ = .t."
+SELECT FisPers 
+COUNT FOR &lcFiltru TO lnMax
+lnCrt = 0
+GO TOP 
+SCAN FOR &lcFiltru
+	lnCrt = lnCrt + 1
+	WAIT WINDOW NOWAIT "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%"
+	lnMarca = FisPers.Marca
+	lnNorma = IIF(FisPers.Sal_8_Ore, 1.0, 0.5)
+	lnOreLucrate = ROUND(lnNorma * FisPers.OreLucrate, 0)
+	lnDrept = FisPers.Drept_Bonuri
+	IF FisPers.Fara_Bonuri = .t.
+		lnDrept = 0
+	ENDIF 
+	lnBonuri = MIN(lnZileLuc, lnOreLucrate, lnDrept)
+	SELECT vBonuri_Masa
+	GO TOP 
+	LOCATE FOR Marca = lnMarca
+	IF NOT FOUND()
+		INSERT INTO Bonuri_Masa (Anul, Luna, Marca, Zile_Luc, OreLucrate, Drept, NrBonuri, Update) ;
+			VALUES (lnAnul, lnLuna, lnMarca, lnZileLuc, lnOreLucrate, lnDrept, lnBonuri, .t.)
+	ELSE 
+		lnId = vBonuri_Masa.iId
+		UPDATE Bonuri_Masa SET Zile_Luc = lnZileLuc, OreLucrate = lnOreLucrate, ;
+			Drept = lnDrept, NrBonuri = lnBonuri, Update = .t. WHERE iId = lnId
+	ENDIF 
+	SELECT FisPers 
+ENDSCAN 
+DELETE FROM Bonuri_Masa WHERE ((Update = .f.) AND (Luna = lnLuna) AND (Anul = lnAnul))
+WAIT CLEAR 
+ThisForm.Get_Data()
+TRY 
+	GO RECORD lnPozitie
+CATCH 
+	GO BOTTOM 
+ENDTRY 
+MESSAGEBOX("Numar de bonuri calculat.", 64, "")
+ThisForm.Refresh 
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmBonuri_masa.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmBonuri_masa.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmBonuri_masa.btnAfiseaza  [buton]
+  props: Caption = "Afiseaza" | Name = "btnAfiseaza"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Get_Data()
+IF ((MONTH(dDataInceput) = ThisForm.cboLuna.ListIndex) AND (YEAR(dDataInceput) = ThisForm.spAnul.Value))
+	ThisForm.btnModificare.Enabled = .t.
+	ThisForm.cmdImport.Enabled = .t.
+ELSE 
+	ThisForm.btnModificare.Enabled = .f.
+	ThisForm.cmdImport.Enabled = .f.
+ENDIF 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmBonuri_masa.Tabel  [tabel]
+  props: ColumnCount = 6 | RecordSource = "vBonuri_Masa" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.btnModificare.Click 
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== frmBonuri_masa.Tabel.Column1.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== frmBonuri_masa.Tabel.Column1.Text1  [text]
+  props: ControlSource = "" | Name = "Text1"
+
+=== frmBonuri_masa.Tabel.Column2.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== frmBonuri_masa.Tabel.Column2.Text1  [text]
+  props: ControlSource = "" | Name = "Text1"
+
+=== frmBonuri_masa.Tabel.Column3.Header1  [header]
+  props: Caption = "Zile lucratoare " | Name = "Header1"
+
+=== frmBonuri_masa.Tabel.Column3.Text1  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "Text1"
+
+=== frmBonuri_masa.Tabel.Column4.Header1  [header]
+  props: Caption = "Zile lucrate " | Name = "Header1"
+
+=== frmBonuri_masa.Tabel.Column4.Text1  [text]
+  props: ControlSource = "" | InputMask = "9,999,999 Lei" | Name = "Text1"
+
+=== frmBonuri_masa.Tabel.Column5.Header1  [header]
+  props: Caption = "Drept " | Name = "Header1"
+
+=== frmBonuri_masa.Tabel.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmBonuri_masa.Tabel.Column6.Header1  [header]
+  props: Caption = "Bonuri masa " | Name = "Header1"
+
+=== frmBonuri_masa.Tabel.Column6.Text1  [text]
+  props: Name = "Text1"
+
+=== frmBonuri_masa.optFiltru  [butoaneradio]
+  props: Value = 1 | Name = "optFiltru"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboLitere.Enabled = .f.
+		ThisForm.cboSectii.Enabled = .f.
+	CASE This.Value = 2		&&	O Fila
+		ThisForm.cboLitere.Enabled = .t.
+		ThisForm.cboSectii.Enabled = .f.
+	CASE This.Value = 3		&&	O Sectie
+		ThisForm.cboLitere.Enabled = .f.
+		ThisForm.cboSectii.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmBonuri_masa.cboLitere  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cFila.Litera" | Name = "cboLitere"
+
+=== frmBonuri_masa.cboSectii  [combo]
+  props: ColumnCount = 1 | RowSourceType = 2 | RowSource = "cStructura.DenLocM" | Name = "cboSectii"
+
+=== frmBonuri_masa.txtNume  [text]
+  props: ControlSource = "" | Name = "txtNume"
+
+=== frmBonuri_masa.Eticheta3  [eticheta]
+  props: Caption = "Nume" | Name = "Eticheta3"
+
+=== frmBonuri_masa.optRaport  [butoaneradio]
+  props: Value = 1 | Name = "optRaport"
+
+=== frmBonuri_masa.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcSubtitlu
+LOCAL llDeschis, loPozitie, llResult, lcOrdine
+SELECT vBonuri_Masa
+IF RECCOUNT() < 1
+	lcMesaj = "Nu sunt date conform selectiei."
+	MESSAGEBOX(lcMesaj, 16, "")
+	RELEASE pcSubTitlu
+	RETURN 0
+ENDIF 
+
+llDeschis = .t.
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+	llDeschis = .f.
+ENDIF 
+pcSubtitlu = "Luna   " + ALLTRIM(ThisForm.cboLuna.DisplayValue ) + " " + ALLTRIM(STR(ThisForm.spAnul.Value))
+DO CASE 
+	CASE ThisForm.optFiltru.Value = 2
+		pcSubtitlu = pcSubtitlu + CHR(13) + "O Fila: " + ALLTRIM(ThisForm.cboLitere.DisplayValue)
+	CASE ThisForm.optFiltru.Value = 3
+		pcSubtitlu = pcSubtitlu + CHR(13) + "O Sectie: " + ALLTRIM(ThisForm.cboSectii.DisplayValue)
+ENDCASE 
+IF ThisForm.chkFunctie.Value = 1
+	pcSubTitlu = pcSubTitlu + CHR(13) + "O functie: " + ALLTRIM(ThisForm.cboFunctie.DisplayValue)
+ENDIF 
+IF NOT EMPTY(ALLTRIM(ThisForm.txtNume.Value))
+	pcSubTitlu = pcSubTitlu + CHR(13) + "Parte din nume: " + ALLTRIM(ThisForm.txtNume.Value)
+ENDIF 
+IF ThisForm.optRaport.Value = 1
+	IF ThisForm.optOrdonare.Value = 1
+		lcOrdine = "DenLocM, Nume, Prenume"
+	ELSE 
+		lcOrdine = "DenLocM, Ordine, Nume, Prenume"
+	ENDIF 
+	SELECT * FROM vBonuri_Masa ORDER BY &lcOrdine INTO CURSOR cRaport 
+	SELECT cRaport 
+	REPORT FORM Bonuri_Masa_d TO PRINTER PROMPT PREVIEW 
+ELSE 
+	lnLungime = get_setare_id(69)
+	SELECT SPACE(lnLungime) as "Litera", DenLocM, SUM(NrBonuri) as "NrBonuri", ;
+		SUM(IIF(NrBonuri > 0, NrBonuri, 0)) as "NrBonuriDrept" ;
+		FROM vBonuri_Masa ;
+		GROUP BY DenLocM ;
+		ORDER BY DenLocM ;
+		INTO CURSOR cRaport READWRITE 
+	SELECT cRaport 
+	REPLACE ALL Litera WITH LEFT(DenLocM, lnLungime)
+	DELETE ALL FOR ((NrBonuri = 0) AND (NrBonuriDrept = 0))
+	GO TOP 
+	REPORT FORM Bonuri_Masa_c TO PRINTER PROMPT PREVIEW 
+ENDIF 
+IF llDeschis = .f.
+	USE IN SELECT('Date_Soc')
+ENDIF 
+USE IN cRaport 
+RELEASE pcSubtitlu 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmBonuri_masa.Eticheta4  [eticheta]
+  props: Caption = "Conditii afisare" | Name = "Eticheta4"
+
+=== frmBonuri_masa.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== frmBonuri_masa.spAnul  [contoar]
+  props: Name = "spAnul"
+
+=== frmBonuri_masa.cboLuna  [combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "Ianuarie,01,Februarie,02,Martie,03,Aprilie,04,Mai,05,Iunie,06,Iulie,07,August,08,Septembrie,09,Octombrie,10,Noiembrie,11,Decembrie,12" | ControlSource = "" | Name = "cboLuna"
+
+=== frmBonuri_masa.btnModificare  [buton]
+  props: Caption = "Modificare numar bonuri" | Name = "btnModificare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult
+IF This.Enabled
+	loPozitie = CreateObject("Empty")
+	AddProperty(loPozitie, "Marca", vBonuri_Masa.Marca)
+	AddProperty(loPozitie, "NumePrenume", ALLTRIM(vBonuri_Masa.Nume) + " " + ALLTRIM(vBonuri_Masa.Prenume))
+	AddProperty(loPozitie, "OreLucrate", vBonuri_Masa.OreLucrate)
+	AddProperty(loPozitie, "Drept", vBonuri_Masa.Drept)
+	AddProperty(loPozitie, "NrBonuri", vBonuri_Masa.NrBonuri)
+	DO FORM Bonuri_Masa_Edit WITH loPozitie TO llResult
+	IF llResult = .t.
+		lnId = vBonuri_Masa.iId
+		lnBonuri = loPozitie.NrBonuri
+		UPDATE Bonuri_Masa SET NrBonuri = lnBonuri WHERE iId = lnId
+		ThisForm.Get_Data()
+		ThisForm.Refresh 
+	ENDIF 
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmBonuri_masa.chkFunctie  [bife]
+  props: Caption = "O functie" | Name = "chkFunctie"
+PROCEDURE Click
+DODEFAULT()
+IF This.Value = 1
+	ThisForm.cboFunctie.Enabled = .t.
+	ThisForm.cboFunctie.Value = ThisForm.FunctieId 
+ELSE 
+	ThisForm.cboFunctie.Enabled = .f.
+	ThisForm.FunctieId = ThisForm.cboFunctie.Value
+	ThisForm.cboFunctie.Value = 0
+ENDIF 
+ThisForm.cboFunctie.Refresh 
+ENDPROC
+
+=== frmBonuri_masa.cboFunctie  [combo]
+  props: RowSourceType = 2 | RowSource = "ALLTRIM(Functii.Denumire),Id" | Name = "cboFunctie"
+
+=== frmBonuri_masa.optOrdonare  [butoaneradio]
+  props: Value = 1 | Name = "optOrdonare"
+
+=== frmBonuri_masa.cmdExport  [buton]
+  props: Caption = "Export Excel" | Name = "cmdExport"
+PROCEDURE Click
+LOCAL ldData
+DODEFAULT()
+
+ldData = DATE(ThisForm.spAnul.Value, ThisForm.cboLuna.ListIndex, 1)
+DO FORM Bonuri_Masa_Export WITH ldData
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmBonuri_masa.cmdImport  [buton]
+  props: Caption = "Import Excel luna curenta" | Name = "cmdImport"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+DO FORM Bonuri_Masa_Import
+ThisForm.btnAfiseaza.Click()
+ENDPROC
+
+=== frmBonuri_masa.Eticheta2  [eticheta]
+  props: Caption = "Total tichete masa" | Name = "Eticheta2"

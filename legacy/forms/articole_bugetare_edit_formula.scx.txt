@@ -1,0 +1,46 @@
+### forms/articole_bugetare_edit_formula.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmArticole_bugetare_edit_formula  [forma]
+  props: Caption = "Cautare formula" | Name = "frmArticole_bugetare_edit_formula"
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.lSalvat = .f.
+ThisForm.oPozitie = poPozitie
+SELECT Articol_Campuri
+GO TOP 
+ThisForm.cboFormula.Value = Articol_Campuri.iId
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.lSalvat 
+ENDPROC
+
+=== frmArticole_Bugetare_Edit_Formula.btnNou  [Buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+SELECT Articol_Campuri
+ThisForm.oPozitie.Formula = ALLTRIM(Articol_Campuri.Formula)
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== frmArticole_Bugetare_Edit_Formula.btnIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmArticole_Bugetare_Edit_Formula.Eticheta1  [Eticheta]
+  props: Caption = "Formula" | Name = "Eticheta1"
+
+=== frmArticole_Bugetare_Edit_Formula.cboFormula  [Combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(Articol_Campuri.Denumire),iId" | Name = "cboFormula"

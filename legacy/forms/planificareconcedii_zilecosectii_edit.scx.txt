@@ -1,0 +1,141 @@
+### forms/planificareconcedii_zilecosectii_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== PlanificareConcedii_ZileCoSectii  [forma]
+  props: Caption = "Editare numar de zile concediu odihna" | Name = "PlanificareConcedii_ZileCoSectii"
+PROCEDURE salvaredate
+Local llSuccess, lcMesajErr, loRecord
+llSuccess = DoDefault()
+
+loRecord = Thisform.oRecord
+lcMesajErr = ""
+If llSuccess And Thisform.oParametru.Action = "Edit"
+	Update Struct Set Zile_Conc = loRecord.Zile_Conc Where Id = loRecord.iId
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la salvarea datelor !!!" + Chr(13) + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE validaredate
+Local llSuccess, lcMesajErr, loRecord, lcMesaj
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If Not Between(Thisform.oRecord.Zile_Conc, 0, 99.99)
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - numarul de zile de concediu de odihna incorect"
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la validarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+Store 0 To lnId
+lnId = ThisForm.oParametru.iId
+If llSuccess
+	Use In Select("crsCatalog_GetData_Edit")
+	Select tb.Id As iId, tb.Text As Denumire, tb.Zile_Conc ;
+		From Struct tb ;
+		Where tb.Id = lnId ;
+		Into Cursor crsCatalog_GetData_Edit Readwrite
+	If Not Used("crsCatalog_GetData_Edit")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsCatalog_GetData_Edit
+	If Reccount("crsCatalog_GetData_Edit") < 1
+		Append Blank
+	Endif
+	Scatter Name Thisform.oRecord
+Endif
+Use In Select("crsCatalog_GetData_Edit")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters parParametru
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ErrMesaj = ""
+Thisform.oParametru = parParametru
+If llSuccess And Vartype(Thisform.oParametru) # "O"
+	llSuccess = .F.
+	Thisform.ErrMesaj = "Parametru primit incorect (tip) !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+Endif
+llSuccess = llSuccess And Thisform.GetData()
+If llSuccess
+Else
+	If Not Empty(Thisform.ErrMesaj)
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ReturnValue = .F.
+
+Return llSuccess
+ENDPROC
+
+=== PlanificareConcedii_ZileCoSectii.cmdSalvare  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ErrMesaj = ""
+llSuccess = llSuccess And Thisform.ValidareDate()
+llSuccess = llSuccess And Thisform.SalvareDate()
+If llSuccess
+	Thisform.ReturnValue = .T.
+	Thisform.Release()
+Else
+	If Not Empty(Thisform.ErrMesaj)
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== PlanificareConcedii_ZileCoSectii.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DoDefault()
+Thisform.Release()
+ENDPROC
+
+=== PlanificareConcedii_ZileCoSectii.txtId  [text_id]
+  props: ControlSource = "ThisForm.oRecord.iId" | Name = "txtId"
+
+=== PlanificareConcedii_ZileCoSectii.Eticheta1  [eticheta]
+  props: Caption = "Sectie" | Name = "Eticheta1"
+
+=== PlanificareConcedii_ZileCoSectii.Eticheta3  [eticheta]
+  props: Caption = "Nr. zile concediu odihna" | Name = "Eticheta3"
+
+=== PlanificareConcedii_ZileCoSectii.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oRecord.Denumire" | Name = "txtDenumire"
+
+=== PlanificareConcedii_ZileCoSectii.txtZileConcediu  [text]
+  props: ControlSource = "ThisForm.oRecord.Zile_Conc" | Name = "txtZileConcediu"

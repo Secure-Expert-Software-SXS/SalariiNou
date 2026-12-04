@@ -1,0 +1,144 @@
+### forms/login.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Utilizatori_Grupe  [cursor]
+  props: Name = "Utilizatori_Grupe"
+
+=== frmLogin  [forma]
+  props: Caption = "Logare utilizator" | Name = "frmLogin"
+PROCEDURE Activate
+Local llSuccess
+If Thisform.nLogonAutomat = 1
+	Thisform.cmdAccepta.Click()
+Endif
+llSuccess = DoDefault()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Return Thisform.lSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+*llSuccess = DoDefault()
+llSuccess = .t.
+
+If llSuccess
+	WriteLog(This.Name, "I", "Initializare fereastra " + Alltrim(This.Name) + "; Luna " + Left(Dtos(dDataInceput), 6))
+	Thisform.lSuccess = .F.
+	Thisform.nLogonAutomat = Val(ReadFromIni("Logon", "Log_Automat", 0))
+	Thisform.cUserName = Alltrim(ReadFromIni("Logon", "UserName", ""))
+	Thisform.cPassWord = Alltrim(ReadFromIni("Logon", "Password", ""))
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmLogin.imgAtentie  [image]
+  props: Name = "imgAtentie"
+
+=== frmLogin.lblNumeUser  [eticheta]
+  props: Caption = "Username" | Name = "lblNumeUser"
+
+=== frmLogin.txtUserName  [text]
+  props: Name = "txtUserName"
+PROCEDURE MouseMove
+LPARAMETERS nbutton, nshift, nxcoord, nycoord
+DODEFAULT(nbutton, nshift, nxcoord, nycoord)
+THISFORM.efecte1.highlightme(THIS)
+
+
+ENDPROC
+
+=== frmLogin.lblParolaUser  [eticheta]
+  props: Caption = "Parola" | Name = "lblParolaUser"
+
+=== frmLogin.txtParola  [text]
+  props: Name = "txtParola"
+PROCEDURE MouseMove
+LPARAMETERS nbutton, nshift, nxcoord, nycoord
+DODEFAULT(nbutton, nshift, nxcoord, nycoord)
+THISFORM.efecte1.highlightme(THIS)
+ENDPROC
+
+=== frmLogin.cmdAccepta  [buton]
+  props: Caption = "A\<ccepta" | Name = "cmdAccepta"
+PROCEDURE MouseMove
+LPARAMETERS nbutton, nshift, nxcoord, nycoord
+DODEFAULT(nbutton, nshift, nxcoord, nycoord)
+THISFORM.efecte1.highlightme(THIS)
+
+ENDPROC
+PROCEDURE Click
+Local llSuccess, lcUsername, lcParola, llSuccess, loUser
+llSuccess = DoDefault()
+*llSuccess = .t.
+
+If llSuccess
+	If Thisform.nLogonAutomat = 1
+		lcUsername = Thisform.cUserName
+		lcParola = Thisform.cPassWord
+	Else
+		lcUsername = Alltrim(Thisform.txtUsername.Value)
+		lcParola = Alltrim(Thisform.txtParola.Value)
+		lcParola = Str2Pass(lcParola)
+	Endif
+	Select u.iId, u.UserName, u.Nume, u.Parola, u.GrupaId, Nvl(ug.Denumire, "") As "Grupa", Nvl(ug.lAdmin, .F.) As "Administrator" ;
+		From Utilizatori u Left Join Utilizatori_Grupe ug On u.GrupaId = ug.iId ;
+		Where Alltrim(u.UserName) == lcUsername ;
+		Into Cursor crsUser
+	llSuccess = .F.
+	Select crsUser
+	If Reccount() > 0
+		If Alltrim(Parola) == lcParola
+			llSuccess = .T.
+			Scatter Fields iId, UserName, Nume, GrupaId, Grupa, Administrator Name loUser
+			loUser.UserName = Alltrim(loUser.UserName)
+			loUser.Nume = Alltrim(loUser.Nume)
+			loUser.Grupa = Alltrim(loUser.Grupa)
+			If Pemstatus(oApp,"oUser",5)
+				oApp.RemoveObject("oUser")
+			Endif
+			oApp.AddProperty("oUser", loUser)
+		Endif
+	Endif
+	Use In Select("crsUser")
+	Thisform.lSuccess = llSuccess
+	If Not llSuccess
+		lcMesaj = "Username sau parola gresite."
+		Messagebox(lcMesaj, 48, "")
+	Else
+		Thisform.Release()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmLogin.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE MouseMove
+LPARAMETERS nbutton, nshift, nxcoord, nycoord
+DODEFAULT(nbutton, nshift, nxcoord, nycoord)
+THISFORM.efecte1.highlightme(THIS)
+
+ENDPROC
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== frmLogin.efecte1  [efecte]
+  props: Name = "efecte1"

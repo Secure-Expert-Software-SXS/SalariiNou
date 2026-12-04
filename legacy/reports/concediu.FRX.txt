@@ -1,0 +1,24 @@
+### reports/concediu.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9 :: 
+[obj5]  :: "NU Se aproba  Manager,"
+[obj5]  :: "Nr.______/_______"
+[obj8]  :: "Marca  "+alltrim(str(fp.marca))
+[obj5]  :: "DOMNULE MANAGER"
+[obj8]  :: aaa
+[obj5]  :: "De acord Sef sectie(serviciul),"
+[obj5]  :: "Semnatura salariatului"
+[obj5]  :: "_________________________________"
+[obj5]  :: "(semnatura)"
+[obj5]  :: "__________________________"
+[obj5]  :: "Este programat in concediu de odihnaincepand cu data de       Referent Serv.Org.Muncii,____________________________________"
+[obj5]  :: "De acord cu preluarea sarcinilorpe perioada concediuli de odihna"
+[obj5]  :: "_________________________________"
+[obj5]  :: "DOMNULUI MANAGER GENERAL AL SPITALULUI CLINIC DE URGENTA BUCURESTI"
+[obj8]  :: _DATA1
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

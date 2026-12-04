@@ -1,0 +1,42 @@
+### reports/planificare_concedii.frx
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9
+COLOR=2 :: 
+[obj9]  :: denlocm
+[obj8]  :: nrcrt
+[obj8]  :: marca
+[obj8]  :: alltrim(nume)+" "+alltrim(prenume)
+[obj8]  :: vechime
+[obj8]  :: sectie
+[obj8]  :: fidelitate
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Marca"
+[obj5]  :: "Numele si prenumele "
+[obj5]  :: "Zile Co"
+[obj5]  :: "Norm"
+[obj5]  :: "Supl"
+[obj5]  :: "Fid."
+[obj5]  :: "IAN"
+[obj5]  :: "FEB"
+[obj5]  :: "MAR"
+[obj5]  :: "APR"
+[obj5]  :: "MAI"
+[obj5]  :: "IUN"
+[obj5]  :: "IUL"
+[obj5]  :: "AUG"
+[obj5]  :: "SEP"
+[obj5]  :: "OCT"
+[obj5]  :: "NOI"
+[obj5]  :: "DEC"
+[obj5]  :: "Repartitia pe luni a zilelor de CO"
+[obj5]  :: "GRAFIC PENTRU PROGRAMAREA CONCEDIILOR DE ODIHNA             PENTRU ANUL 2008"
+[obj5]  :: "COMPARTIMENT"
+[obj5]  :: "SEMNATURA SEFULUI DE COMPARTIMENT ....................."
+[obj8]  :: get_sectie()
+[obj18] nrcrt :: 0
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

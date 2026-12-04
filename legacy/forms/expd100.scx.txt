@@ -1,0 +1,576 @@
+### forms/expd100.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== ExpD100  [forma]
+  props: Caption = "Export declaratie D100" | Name = "ExpD100"
+PROCEDURE redenumeste_fisier_cudata
+Parameters pcFileName
+Local llSuccess, lcPath, lcNewPath, lcFileName, lcNewFileName
+llSuccess = DoDefault()
+
+lcFileName = ""
+lcPath = ""
+If Vartype(pcFileName) = "C"
+	lcFileName = Alltrim(pcFileName)
+Endif
+If Not Empty(lcFileName)
+	lcPath = Justpath(lcFileName)
+	If Not Empty(lcPath)
+		lcPath = Addbs(Fullpath(lcPath))
+	Endif
+	lcNewPath = lcPath
+	If Not Empty(lcNewPath)
+		lcNewPath = Addbs(lcNewPath) + "Backup"
+		If Not Directory(lcNewPath)
+			Mkdir(lcNewPath)
+		Endif
+		lcNewPath = Addbs(lcNewPath)
+	Endif
+	lcFileName = Justfname(lcFileName)
+	lcTime = Time()
+	lcTime = Left(lcTime, 2) + Substr(lcTime, 4, 2) + Substr(lcTime, 7, 2)
+	lcNewFileName = Left(lcFileName, Len(lcFileName) - 4) + "_" + Dtos(Date()) + "_" + lcTime + Right(lcFileName, 4)
+	If File(lcPath + lcFileName)
+		Try
+			Rename (lcPath + lcFileName) To (lcNewPath + lcNewFileName)
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE generare_declaratie
+Local llSuccess, lcMesajErr, loRecno, loDetaliu, lnDeclaratieId, lnFondHandicap, lcLunaRaportare, lcScadentaPlata, loSumeUnitate, lnTotalPlataA
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcLunaRaportare, lcScadentaPlata
+Store 0 To lnFondHandicap, lnTotalPlataA, lnDeclaratieId
+loRecno = Thisform.oDeclaratie
+If llSuccess
+	Use In Select("crsFisPersDeclaratieD100")
+	Select * From FisPers Where Activ Into Cursor crsFisPersDeclaratieD100
+	If Used("crsFisPersDeclaratieD100")
+		loSumeUnitate = SumeUnitate("crsFisPersDeclaratieD100", 0)
+		lnFondHandicap = loSumeUnitate.FondHandicap
+	Else
+		llSuccess = .F.
+	Endif
+	Use In Select("crsFisPersDeclaratieD100")
+Endif
+If llSuccess
+	Select Declaratie100
+	If Thisform.oDeclaratie.iId = 0
+		Append Blank
+	Else
+		Go Top
+		Locate For iId = Thisform.oDeclaratie.iId
+		If Not Found()
+			Append Blank
+		Endif
+	Endif
+	Removeproperty(loRecno, "iId")
+	Gather Name loRecno
+	lnDeclaratieId = Nvl(Declaratie100.iId, 0)
+	AddProperty(loRecno, "iId", lnDeclaratieId)
+	Select Declaratie100_Sume
+	Go Top
+	Locate For AntetId = loRecno.iId
+	If Not Found()
+		Append Blank
+	Endif
+	Scatter Name loDetaliu
+	Removeproperty(loDetaliu, "iId")
+	loDetaliu.AntetId = Thisform.oDeclaratie.iId
+	loDetaliu.CodOblig = "810"
+	loDetaliu.CodBugetar = "5503XXXXXX"
+	loDetaliu.Scadenta = Gomonth(Date(Thisform.oDeclaratie.Anul, Thisform.oDeclaratie.Luna, 25), 1)
+	lcLunaRaportare = Dtos(Date(Thisform.oDeclaratie.Anul, Thisform.oDeclaratie.Luna, 1))
+	lcLunaRaportare = Substr(lcLunaRaportare, 5, 2) + Substr(lcLunaRaportare, 3, 2)
+	lcScadentaPlata = Dtos(loDetaliu.Scadenta)
+	lcScadentaPlata = Right(lcScadentaPlata, 2) + Substr(lcScadentaPlata, 5, 2) + Substr(lcScadentaPlata, 3, 2)
+	loDetaliu.NrEvidenta = "10" + Alltrim(loDetaliu.CodOblig) + "01" + lcLunaRaportare + lcScadentaPlata + "0000"
+	lnCifraControl = 0
+	For lnI = 1 To Len(loDetaliu.NrEvidenta)
+		lnChar = Int(Val(Alltrim(Transform(Substr(loDetaliu.NrEvidenta, lnI, 1)))))
+		lnCifraControl = lnCifraControl + lnChar
+	Endfor
+	lnCifraControl = Padl(Alltrim(Transform(lnCifraControl)), 2, "0")
+	loDetaliu.NrEvidenta = loDetaliu.NrEvidenta + lnCifraControl
+	loDetaliu.Cota = 0
+	loDetaliu.SumaDat = lnFondHandicap
+	loDetaliu.SumaDed = 0
+	loDetaliu.SumaSpons = 0
+	loDetaliu.SumaAmef = 0
+	loDetaliu.SumaBonif = 0
+	loDetaliu.SumaPlata = lnFondHandicap
+	loDetaliu.SumaRest = 0
+	Gather Name loDetaliu
+	lnTotalPlataA = lnTotalPlataA + loDetaliu.SumaDat + loDetaliu.SumaDed + loDetaliu.SumaPlata + loDetaliu.SumaRest
+	Update Declaratie100 Set TotalPl = lnTotalPlataA Where iId = lnDeclaratieId
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE dbf2xml
+Local llSuccess, lcMesajErr, lcLuna, lcFisierXml, lcCaleExport, lcFileXml, loAntet, loSume
+Local loXml As MsXml2.DOMDocument, loDeclaratie As MsXml2.IXmlDOMNode
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcLuna, lcCaleExport, lcFileXml
+Store .Null. To lcFisierXml
+lcLuna = Padl(Alltrim(Str(Thisform.oDeclaratie.Anul)), 4, "0") + Padl(Alltrim(Str(Thisform.oDeclaratie.Luna)), 2, "0")
+lcCaleExport = Addbs(Alltrim(Thisform.txtCaleExport.Value))
+lcFileXml = Alltrim(Date_Soc.CodFiscal) + "_" + Left(lcLuna, 4) + "_" + Right(lcLuna, 2) + ".xml"
+If llSuccess And (Not Used("Declaratie100") Or Not Used("Declaratie100_Sume"))
+	llSuccess = .F.
+	lcMesajErr = "Unul sau mai multe fisiere cu datele pentru declaratie nu sunt deschise !!!"
+Endif
+If llSuccess And Thisform.oDeclaratie.iId = 0
+	llSuccess = .F.
+	lcMesajErr = "Nu aveti generata declaratia aferenta lunii de lucru !!!"
+Endif
+If llSuccess And Not Directory(Thisform.txtCaleExport.Value)
+	llSuccess = .F.
+	lcMesajErr = "Directorul pentru exportul fisierelor nu exista. Nu pot face exportul datelor !!!"
+Endif
+If llSuccess
+	loAntet = Thisform.oDeclaratie
+	loXml = Createobject("MsXml2.DOMDocument")
+	loXml.AppendChild(loXml.CreateNode("PROCESSINGINSTRUCTION", "xml",""))
+	loDeclaratie = loXml.AppendChild(loXml.CreateNode("Element", "declaratie100", ""))
+	loDeclaratie.SetAttribute("luna", Alltrim(Str(loAntet.Luna)))
+	loDeclaratie.SetAttribute("an", Alltrim(Str(loAntet.Anul)))
+	loDeclaratie.SetAttribute("d_anulare", Alltrim(Str(loAntet.Anulare)))
+	If Int(Val(Alltrim(Transform(loAntet.TemeiAnul)))) # 0
+		loDeclaratie.SetAttribute("temei", Alltrim(Transform(loAntet.TemeiAnul)))
+	Endif
+	If loAntet.Succ # 0
+		loDeclaratie.SetAttribute("d_succ", Alltrim(Str(loAntet.Succ)))
+		loDeclaratie.SetAttribute("cifS", Alltrim(loAntet.CifSucc))
+	Endif
+	If loAntet.Pj_Dizolva # 0
+		loDeclaratie.SetAttribute("d_dizolv", Alltrim(Str(loAntet.Pj_Dizolva)))
+	Endif
+	loDeclaratie.SetAttribute("nume_declar", Alltrim(loAntet.Nume_Decl))
+	loDeclaratie.SetAttribute("prenume_declar", Alltrim(loAntet.Pren_Decl))
+	loDeclaratie.SetAttribute("functie_declar", Alltrim(loAntet.Func_Decl))
+	loDeclaratie.SetAttribute("cui", Alltrim(loAntet.Cif_Inst))
+	loDeclaratie.SetAttribute("den", Alltrim(loAntet.Den_Inst))
+	loDeclaratie.SetAttribute("adresa", Alltrim(loAntet.Adresa))
+	If Not Empty(Alltrim(loAntet.Telefon))
+		loDeclaratie.SetAttribute("telefon", Alltrim(loAntet.Telefon))
+	Endif
+	If Not Empty(Alltrim(loAntet.Fax))
+		loDeclaratie.SetAttribute("fax", Alltrim(loAntet.Fax))
+	Endif
+	If Not Empty(Alltrim(loAntet.eMail))
+		loDeclaratie.SetAttribute("mail", Alltrim(loAntet.eMail))
+	Endif
+	loDeclaratie.SetAttribute("totalPlata_A", Alltrim(Str(loAntet.TotalPl)))
+	loDeclaratie.SetAttribute("xmlns", "mfp:anaf:dgti:d100:declaratie:v2")
+
+	Select Declaratie100_Sume
+	Go Top
+	Scan For AntetId = loAntet.iId
+		Scatter Name loSume
+		loDeclaratie_Sume = loDeclaratie.AppendChild(loXml.CreateNode("Element", "obligatie", ""))
+		loDeclaratie_Sume.SetAttribute("cod_oblig", Alltrim(loSume.CodOblig))
+		loDeclaratie_Sume.SetAttribute("cod_bugetar", Alltrim(loSume.CodBugetar))
+		loDeclaratie_Sume.SetAttribute("scadenta", Dtoc(loSume.Scadenta))
+		loDeclaratie_Sume.SetAttribute("nr_evid", Alltrim(loSume.NrEvidenta))
+		If loSume.Cota # 0
+			loDeclaratie_Sume.SetAttribute("cota", Alltrim(Str(loSume.Cota)))
+		Endif
+		loDeclaratie_Sume.SetAttribute("suma_dat", Alltrim(Str(loSume.SumaDat)))
+		loDeclaratie_Sume.SetAttribute("suma_ded", Alltrim(Str(loSume.SumaDed)))
+		loDeclaratie_Sume.SetAttribute("suma_spons", Alltrim(Str(loSume.SumaSpons)))
+		loDeclaratie_Sume.SetAttribute("suma_AMEF", Alltrim(Str(loSume.SumaAMEF)))
+		loDeclaratie_Sume.SetAttribute("suma_bonif", Alltrim(Str(loSume.SumaBonif)))
+		loDeclaratie_Sume.SetAttribute("suma_plata", Alltrim(Str(loSume.SumaPlata)))
+		loDeclaratie_Sume.SetAttribute("suma_rest", Alltrim(Str(loSume.SumaRest)))
+		Select Declaratie100_Sume
+	Endscan
+	lcFisierXml = lcCaleExport + lcFileXml
+	Thisform.Redenumeste_Fisier_cuData(lcFisierXml)
+	Thisform.Redenumeste_Fisier_cuData(lcFisierXml + ".err.txt")
+	loXml.Save(lcFisierXml)
+Endif
+If Not llSuccess
+	Thisform.cMesajErr = lcMesajErr
+Endif
+
+Return lcFisierXml
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("Zile")
+Use In Select("crsTemeiAnulare")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, llSucceed, lcMesajErr, lcCaleExport
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcCaleExport
+If llSuccess
+	Thisform.nAnul = Year(dDataInceput)
+	Thisform.nLuna = Month(dDataInceput)
+	If Reccount("Date_Soc") < 1
+		llSuccess = .F.
+		lcMesajErr = "Configurarea unitatii nu exista !!!" + Chr(13) + Chr(13) + "Rulati mai intai <Date societate> din meniul <Nomenclatoare> !!!"
+	Endif
+Endif
+If llSuccess
+	lcCaleExport = Alltrim(Transform(Nvl(Get_Setare_Id(140), "")))
+	Select Date_Soc
+	Go Top
+	Scatter Name Thisform.oDateSocietate
+	Thisform.txtCaleExport.Value = lcCaleExport
+	Thisform.txtCaleValidator.Value = Upper(Alltrim(Date_Soc.CaleV_D112))
+	Select Declaratie100
+	Go Top
+	Locate For Luna = Thisform.nLuna And Anul = Thisform.nAnul
+	If Found()
+		Scatter Name Thisform.oDeclaratie
+	Else
+		Scatter Name Thisform.oDeclaratie Blank
+		Thisform.oDeclaratie.iId = 0
+		Thisform.oDeclaratie.Luna = Thisform.nLuna
+		Thisform.oDeclaratie.Anul = Thisform.nAnul
+		Thisform.oDeclaratie.Den_Inst = Alltrim(Transform(Nvl(Thisform.oDateSocietate.Nume_Soc, "")))
+		Thisform.oDeclaratie.Cif_Inst = Alltrim(Transform(Nvl(Thisform.oDateSocietate.CodFiscal, "")))
+		Thisform.oDeclaratie.Adresa = Alltrim(Transform(Nvl(Thisform.oDateSocietate.Adr_SediuS, "")))
+		Thisform.oDeclaratie.Telefon = Alltrim(Transform(Nvl(Thisform.oDateSocietate.Telefon, "")))
+		Thisform.oDeclaratie.Fax = Alltrim(Transform(Nvl(Thisform.oDateSocietate.Fax, "")))
+		Thisform.oDeclaratie.Email = Alltrim(Transform(Nvl(Thisform.oDateSocietate.Email, "")))
+		Thisform.oDeclaratie.Nume_Decl = Alltrim(Transform(Nvl(Thisform.oDateSocietate.sNume, "")))
+		Thisform.oDeclaratie.Pren_Decl = Alltrim(Transform(Nvl(Thisform.oDateSocietate.sPrenume, "")))
+		Thisform.oDeclaratie.Func_Decl = Alltrim(Transform(Nvl(Thisform.oDateSocietate.sFunctie, "")))
+		Thisform.oDeclaratie.Anulare = 0
+		Thisform.oDeclaratie.TemeiAnul = "0"
+		Thisform.oDeclaratie.Succ = 0
+		Thisform.oDeclaratie.CifSucc = ""
+		Thisform.oDeclaratie.Pj_Dizolva = 0
+		Thisform.oDeclaratie.TotalPl = 0
+	Endif
+Endif
+If llSuccess
+	Thisform.oDeclaratie.TemeiAnul = Alltrim(Transform(Nvl(Thisform.oDeclaratie.TemeiAnul, 0)))
+	Thisform.cboAnulare.RowSource = "Alltrim(crsTemeiAnulare.Denumire), iId"
+	ThisForm.chkAnulare.Click()
+	ThisForm.chkSucc.Click()
+Endif
+ThisForm.cmdGenerare.SetFocus()
+Thisform.Refresh()
+
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsTemeiAnulare")
+	Create Cursor crsTemeiAnulare (iId I(4), Denumire C(100))
+	If Not Used("crsTemeiAnulare")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsTemeiAnulare
+	Insert Into crsTemeiAnulare (iId, Denumire) Values (0, "Nu este cazul...")
+	Insert Into crsTemeiAnulare (iId, Denumire) Values (1, "1 - Art.105, alin(6), lit.a) din Legea nr.207/2015")
+	Insert Into crsTemeiAnulare (iId, Denumire) Values (2, "2 - Art.105, alin(6), lit.b) din Legea nr.207/2015")
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== ExpD100.lbAnul  [eticheta]
+  props: Caption = "Anul" | Name = "lbAnul"
+
+=== ExpD100.spnAnul  [contoar]
+  props: Value = 0 | ControlSource = "Thisform.oDeclaratie.Anul" | Name = "spnAnul"
+
+=== ExpD100.cmdExportXml  [buton]
+  props: Caption = " P2 - Export fisier xml" | Name = "cmdExportXml"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcXml
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+lcXml = .Null.
+If llSuccess
+	lcXml = Thisform.Dbf2Xml()
+	If Not Isnull(lcXml)
+		Messagebox("Generarea fisierului <xml> terminata.", 64, _Screen.Caption)
+	Else
+		llSuccess = .F.
+		lcMesajErr = Thisform.cMesajErr
+	Endif
+Endif
+If llSuccess
+	lcValidator = Addbs(Alltrim(Date_Soc.CaleV_D112)) + "DUKIntegrator.jar"
+	If File(lcXml) And File(lcValidator) And Thisform.chkLansareValidator.Value = 1
+		Wait Window Nowait "Asteptati lansarea validatorului..."
+		Declare Integer ShellExecute In  ;
+			Shell32.Dll Integer,  ;
+			String, String, String,  ;
+			String, Integer
+		lcParams = Proper(lcXml)
+		ShellExecute(0, "Open", lcValidator, lcParams, "", 1)
+		Wait Clear
+	Endif
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 16, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== ExpD100.cmdStergeDeclaratie  [buton]
+  props: Caption = "Sterge declaratie" | Name = "cmdStergeDeclaratie"
+PROCEDURE Click
+Parameters plNuAfisezMesaj
+Local llSuccess, lcMesajErr, lcMesaj, lnDeclaratieId, llStergDeclaratie, lcAlias
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Store .F. To llStergDeclaratie
+plNuAfisezMesaj = Iif(Vartype(plNuAfisezMesaj) = "L", plNuAfisezMesaj, .F.)
+lnDeclaratieId = Thisform.oDeclaratie.iId
+lcAlias = Alias()
+If llSuccess And Thisform.oDeclaratie.iId = 0
+	llSuccess = .F.
+	lcMesajErr = "Nu exista nici-o declaratie generata pentru a fi stearsa !!!"
+Endif
+If llSuccess
+	If plNuAfisezMesaj
+		llStergDeclaratie = .T.
+	Else
+		lcMesaj = "Ati optat pentru stergerea declaratiei aferente lunii " + LunaCuv(Date(Thisform.oDeclaratie.Anul, Thisform.oDeclaratie.Luna, 1)) + " " + Alltrim(Str(Thisform.oDeclaratie.Anul)) + "." + Chr(13) + Chr(13) + "Confirmati ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) = 6
+			llStergDeclaratie = .T.
+		Endif
+	Endif
+Endif
+If llSuccess And llStergDeclaratie
+	Wait Window Nowait "Asteptati anularea eventualelor informatii existente in baza de date a ferente lunii specificate ..."
+	Delete From Declaratie100_Sume Where AntetId = lnDeclaratieId
+	Delete From Declaratie100 Where iId = lnDeclaratieId
+	Thisform.oDeclaratie.iId = 0
+	Wait Clear
+Endif
+If llSuccess
+	If Not plNuAfisezMesaj
+		Messagebox("Terminat.", 64, _Screen.Caption)
+	Endif
+Else
+	If Not Empty(lcMesajErr) And Not plNuAfisezMesaj
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== ExpD100.cmdGenerare  [buton]
+  props: Caption = " P1 - Generare declaratie" | Name = "cmdGenerare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Store "" To lcMesaj, Thisform.cMesajErr
+If llSuccess
+	Wait Window Nowait "Asteptati generarea si salvarea in baza de date a sumelor pentru declaratia D100 ..."
+	llSuccess = llSuccess And Thisform.Generare_Declaratie()
+	If llSuccess
+		Select Declaratie100
+		Go Top
+		Locate For iId = Thisform.oDeclaratie.iId
+		If Found()
+			Scatter Name Thisform.oDeclaratie
+		Endif
+	Endif
+Endif
+Wait Clear
+If llSuccess
+	Messagebox("Terminat.", 64, _Screen.Caption)
+Else
+	If Not Empty(Thisform.cMesajErr)
+		Messagebox(Thisform.cMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== ExpD100.cmdRenuntare  [buton]
+  props: Caption = "Iesire" | Name = "cmdRenuntare"
+PROCEDURE Click
+DoDefault()
+Thisform.Release()
+ENDPROC
+
+=== ExpD100.Label1  [eticheta]
+  props: Caption = "Luna" | Name = "Label1"
+
+=== ExpD100.spnLuna  [contoar]
+  props: Value = 0 | ControlSource = "Thisform.oDeclaratie.Luna" | Name = "spnLuna"
+
+=== ExpD100.txtCaleExport  [text]
+  props: Name = "txtCaleExport"
+
+=== ExpD100.Eticheta1  [eticheta]
+  props: Caption = "Cale export" | Name = "Eticheta1"
+
+=== ExpD100.cmdCaleExport  [buton]
+  props: Caption = "..." | Name = "cmdCaleExport"
+PROCEDURE Click
+Local llSuccess, lcCale
+llSuccess = DoDefault()
+
+If llSuccess
+	lcCale = Alltrim(Thisform.txtCaleExport.Value)
+	If Not Directory(lcCale)
+		lcCale = Fullpath(Curdir())
+	Endif
+	lcCale = Getdir(lcCale, "Selectati directorul in care se vor salava fisierele exportate.", "Cale fisiere export")
+	If Not Empty(lcCale) And Directory(lcCale)
+		Thisform.txtCaleExport.Value = Addbs(lcCale)
+		Update Setari Set Val_c = Addbs(lcCale) Where Id = 140
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== ExpD100.chkLansareValidator  [bife]
+  props: Caption = "Lansare validator dupa exportul datelor in fisierul <xml>" | Value = 1 | Name = "chkLansareValidator"
+
+=== ExpD100.txtCaleValidator  [text]
+  props: Name = "txtCaleValidator"
+
+=== ExpD100.Eticheta2  [eticheta]
+  props: Caption = "Cale validator" | Name = "Eticheta2"
+
+=== ExpD100.cmdCaleValidator  [buton]
+  props: Caption = "..." | Name = "cmdCaleValidator"
+PROCEDURE Click
+Local llSuccess, lcCale, lcDefault
+llSuccess = DoDefault()
+
+If llSuccess
+	lcDefault = Fullpath(Curdir())
+	lcCale = Justpath(Thisform.txtCaleValidator.Value)
+	If Not Directory(lcCale)
+		lcCale = Fullpath(Curdir())
+	Endif
+	Cd &lcCale
+	lcCale = Getfile("jar", "Selectati fisierul DUKIntegrator.jar")
+	If Not Empty(lcCale) And File(lcCale)
+		lcCale = Addbs(Justpath(lcCale))
+		If File(lcCale + "DUKIntegrator.jar")
+			Thisform.txtCaleValidator.Value = lcCale
+			Select Date_Soc
+			Go Top
+			Replace CaleV_D112 With lcCale
+		Else
+			lcMesaj = "Validatorul pentru D112 nu se gaseste la calea specificata..."
+			Messagebox(lcMesaj, 16, _Screen.Caption)
+		Endif
+	Endif
+	Cd &lcDefault
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== ExpD100.Eticheta4  [eticheta]
+  props: Caption = "Cod de identificare fiscala a succesorului" | Name = "Eticheta4"
+
+=== ExpD100.chkAnulare  [bife]
+  props: Caption = "Declaratie depusa dupa anularea rezervei verificarii ulterioare" | ControlSource = "Thisform.oDeclaratie.Anulare" | Name = "chkAnulare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	If This.Value = 0
+		Thisform.cboAnulare.Enabled = .F.
+		Thisform.oDeclaratie.TemeiAnul = "0"
+	Else
+		Thisform.cboAnulare.Enabled = .T.
+	Endif
+Endif
+ThisForm.Refresh()
+
+Return llSuccess
+ENDPROC
+
+=== ExpD100.cboAnulare  [combo]
+  props: RowSourceType = 6 | ControlSource = "Thisform.oDeclaratie.TemeiAnul" | Name = "cboAnulare"
+
+=== ExpD100.Eticheta3  [eticheta]
+  props: Caption = "Temeiul legal pentru corectarea declaratiei" | Name = "Eticheta3"
+
+=== ExpD100.chkSucc  [bife]
+  props: Caption = "Declaratie depusa potrivit art.90 alin.(4) din Legea nr.207/2015 privind Codul de Procedura fiscala" | ControlSource = "Thisform.oDeclaratie.Succ" | Name = "chkSucc"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	If This.Value = 0
+		Thisform.txtCifSucc.Enabled = .F.
+		Thisform.oDeclaratie.CifSucc = ""
+	Else
+		Thisform.txtCifSucc.Enabled = .T.
+	Endif
+Endif
+ThisForm.Refresh()
+
+Return llSuccess
+ENDPROC
+
+=== ExpD100.chkDizolv  [bife]
+  props: Caption = "PJ care se dizolva cu/fara lichidare" | ControlSource = "Thisform.oDeclaratie.Pj_Dizolva" | Name = "chkDizolv"
+
+=== ExpD100.txtCifSucc  [text]
+  props: ControlSource = "Thisform.oDeclaratie.CifSucc" | Name = "txtCifSucc"

@@ -1,0 +1,174 @@
+### forms/rap_sp_vechime.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== frmRap_sp_vechime  [forma]
+  props: Caption = "Lista angajati care au schimat sporul de vechime" | Name = "frmRap_sp_vechime"
+PROCEDURE Init
+DODEFAULT()
+
+ThisForm.txtDataS.Value = dDataInceput
+ThisForm.txtDataE.Value = dDataSfarsit
+
+
+ENDPROC
+
+=== frmRap_sp_vechime.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== frmRap_sp_vechime.txtDataS  [text]
+  props: Name = "txtDataS"
+PROCEDURE Valid
+This.Value = DATE(YEAR(This.Value), MONTH(This.Value), 1)
+This.Value = MAX(This.Value, dDataInceput)
+This.Refresh()
+ENDPROC
+
+=== frmRap_sp_vechime.txtDataE  [text]
+  props: Name = "txtDataE"
+PROCEDURE Valid
+This.Value = GOMONTH(DATE(YEAR(This.Value), MONTH(This.Value), 1), 1) - 1
+This.Refresh()
+ENDPROC
+
+=== frmRap_sp_vechime.optOrdine  [butoaneradio]
+  props: Value = 1 | Name = "optOrdine"
+
+=== frmRap_sp_vechime.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_sp_vechime.cmdRaport  [buton]
+  props: Caption = "Listare" | Name = "cmdRaport"
+PROCEDURE Click
+Public pcSubTitlu
+Local llSuccess, lcOrdine, lcSelect, lnLuni, ldDataS, ldDataE, lnZileLucratoare, lnZileCalendaristice, lnZileAngajat, lnZileNelucrate
+llSuccess = DoDefault()
+
+lnLuni = 0
+ldDataS = Thisform.txtDataS.Value
+ldDataE = Thisform.txtDataE.Value
+If Left(Dtos(ldDataS), 6) == Left(Dtos(ldDataE), 6)
+	pcSubTitlu = "Luna " + LunaCuv(ldDataS) + " " + Left(Dtos(ldDataS), 4)
+Else
+	pcSubTitlu = "Perioada " + LunaCuv(ldDataS) + " " + Left(Dtos(ldDataS), 4) + " - " + LunaCuv(ldDataE) + " " + Left(Dtos(ldDataE), 4)
+Endif
+ldDataS = dDataInceput
+Do While Gomonth(ldDataS, lnLuni) <= ldDataE
+	lnLuni = lnLuni + 1
+Enddo
+lcSelect = "Marca, Alltrim(Nume) + ' ' + Alltrim(Prenume) AS Nume, CNP, DenLocM, FuncAng, Vech_Ani, Vech_Luni, Vech_Zile"
+lcSelect = lcSelect + ", DataContractM, DataIncetare, Ore_CmFp + OreRegLuc * OrePen + OreAbs As ZileNelucrate"
+If llSuccess
+	Select &lcSelect, .T. As Activ From FisPers ;
+		WHERE ((DataContractM <= ldDataE) And (Empty(DataIncetare) Or (Not Empty(DataIncetare) And DataIncetare > dDataInceput))) ;
+		INTO Cursor crsFisPersAll Readwrite
+	If Not Used("crsFisPersAll")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	lnZileLucratoare = ZileLuc1(dDataInceput)
+	lnZileCalendaristice = ZileCalendaristicePerioada(dDataInceput, dDataSfarsit)
+	Select crsFisPersAll
+	Go Top
+	Scan
+		Scatter Name loFp
+		lnZileNelucrate = 0
+		lnZileAngajat = 0
+		lnZileNelucrate = loFp.ZileNelucrate
+		If loFp.DataContractM > dDataInceput
+			lnZileAngajat = ZileCalendaristicePerioada(loFp.DataContractM, Gomonth(dDataInceput, 1) - 1)
+			lnZileNelucrate = lnZileNelucrate + lnZileCalendaristice - lnZileAngajat
+		Endif
+		If lnZileNelucrate # 0
+			loFp.Vech_Zile = loFp.Vech_Zile - lnZileNelucrate
+			Do While loFp.Vech_Zile < 0
+				loFp.Vech_Luni = loFp.Vech_Luni - 1
+				loFp.Vech_Zile = loFp.Vech_Zile + lnZileCalendaristice
+			Enddo
+			If loFp.Vech_Luni < 0
+				loFp.Vech_Ani = Max(loFp.Vech_Ani - 1, 0)
+				loFp.Vech_Luni = 12 + loFp.Vech_Luni
+			Endif
+		Endif
+		Gather Fields Vech_Ani, Vech_Luni, Vech_Zile Name loFp
+	Endscan
+Endif
+If llSuccess
+	Use In Select("crsRaport_Ini")
+	Select *, Space(7) As 'Luna', Space(6) As "LunaC" From FisPers ;
+		WHERE (.F.) ;
+		INTO Cursor crsRaport_Ini Readwrite
+	If Not Used("crsRaport_Ini")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	For i = 0 To lnLuni - 1
+		ldDataInceputLuna = Gomonth(ldDataS, i)
+		lcLuna = Dtos(ldDataInceputLuna)
+		lcLunaC = Left(lcLuna, 6)
+		lcLuna = Substr(lcLuna, 5, 2) + "." + Left(lcLuna, 4)
+		Select *, lcLuna As "Luna", lcLunaC As "LunaC" From crsFisPersAll Where Activ Into Cursor crsFispers Readwrite
+		Select crsFispers
+		Go Top
+		Scan
+			Scatter Name loFp
+			loFp.Vech_Luni = loFp.Vech_Luni + i
+			If loFp.Vech_Luni > 11
+				loFp.Vech_Ani = loFp.Vech_Ani + 1
+				loFp.Vech_Luni = loFp.Vech_Luni - 12
+			Endif
+			Gather Fields Vech_Luni, Vech_Ani Name loFp
+		Endscan
+		Select * From crsFispers Where (Vech_Luni = 0) And (Vech_Ani > 0) And (Vech_Ani In (Select De_la From SporVec)) ;
+			INTO Cursor crsFispers
+		Select crsRaport_Ini
+		Append From Dbf("crsFisPers")
+	Endfor
+Endif
+If llSuccess
+	lcOrdine = Iif(Thisform.chkOrdineLuna.Value = 1, "LunaC", "")
+	If Thisform.optOrdine.Value = 1
+		lcOrdine = lcOrdine + Iif(Empty(lcOrdine), "", ", ") + "Nume, Marca"
+	Else
+		lcOrdine = lcOrdine + Iif(Empty(lcOrdine), "", ", ") + "DenLocM, Nume, Marca"
+	Endif
+	lcLunaS = Dtos(Thisform.txtDataS.Value)
+	lcLunaE = Dtos(Thisform.txtDataE.Value)
+	Use In Select("crsRaport")
+	Select * From crsRaport_Ini Where Between(LunaC, lcLunaS, lcLunaE) Order By &lcOrdine Into Cursor crsRaport
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	Report Form Modificat_Sp_Vechime To Printer Prompt Preview
+Endif
+Use In Select("crsFisPers")
+Use In Select("crsFisPersAll")
+Use In Select("crsRaport_Ini")
+Use In Select("crsRaport")
+Use In Select("Zile")
+
+
+Release pcSubTitlu
+ENDPROC
+
+=== frmRap_sp_vechime.chkOrdineLuna  [bife]
+  props: Caption = "Ordonare dupa luna in care schimba sporul de vechime" | Name = "chkOrdineLuna"

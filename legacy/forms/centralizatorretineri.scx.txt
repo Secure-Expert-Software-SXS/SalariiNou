@@ -1,0 +1,94 @@
+### forms/centralizatorretineri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmCentralizatorretineri  [forma]
+  props: Caption = "Centralizator Retineri" | Name = "frmCentralizatorretineri"
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+IF NOT USED('fispers')
+	USE fispers again IN 0 ALIAS fispers
+ENDIF
+IF NOT USED('Retineri')
+	USE Retineri IN 0 SHARED
+ENDIF 
+IF NOT USED('RetAng')
+	USE RetAng IN 0 SHARED
+ENDIF 
+ENDPROC
+
+=== CENTRALIZATORRETINERI.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== CENTRALIZATORRETINERI.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== CENTRALIZATORRETINERI.lblTitlu  [Eticheta]
+  props: Caption = "Centralizator Retineri" | Name = "lblTitlu"
+
+=== CENTRALIZATORRETINERI.Command1  [Buton]
+  props: Caption = "Listare" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+SELECT Marca, 'AVANS SALARIU' + SPACE(25) as 'Denumire', ;
+	ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'Nume', Avans as 'Valoare' ;
+	FROM FisPers ;
+	INTO CURSOR cRetineri READWRITE ;
+	WHERE ((Avans <> 0) AND (Activ = .t.))
+SELECT Marca, 'AVANS CONCEDIU' as 'Denumire', ;
+	ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'Nume', AvansCO as 'Valoare' ;
+	FROM FisPers ;
+	INTO CURSOR Tmp ;
+	WHERE ((AvansCO <> 0) AND (Activ = .t.))
+SELECT cRetineri 
+APPEND FROM DBF("Tmp")
+USE IN SELECT("Tmp")
+
+SELECT fp.Marca, ra.Id, r.Denumire, ra.De_la, ra.Pana_la, ;
+	NVL(ALLTRIM(fp.Nume)," ") + ' ' + NVL(ALLTRIM(fp.Prenume)," ") as 'Nume', ra.Valoare, ;
+		r.AvansCO ;
+	FROM RetAng ra LEFT JOIN FisPers fp ON fp.Marca = ra.Marca ;
+		LEFT JOIN Retineri r ON ra.Id = r.Id ;
+	INTO CURSOR tmpRetineri ;
+	WHERE ((BETWEEN(ALLTRIM(STR(VAL(PADL(ALLTRIM(STR(YEAR(dDataInceput))),4,'0') + ;
+		PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0')))), ;
+	ALLTRIM(STR(VAL(PADL(ALLTRIM(STR(YEAR(De_La))),4,'0') + ;
+		PADL(ALLTRIM(STR(MONTH(De_la))),2,'0')))), ;
+	ALLTRIM(STR(VAL(PADL(ALLTRIM(STR(YEAR(Pana_la))),4,'0') + ;
+		PADL(ALLTRIM(STR(MONTH(Pana_la))),2,'0')))))) AND ;
+	(NOT r.AvansCO) AND (fp.Activ = .t.))
+SELECT cRetineri 
+APPEND FROM DBF("tmpRetineri")
+USE IN SELECT("tmpRetineri")
+SELECT cRetineri
+SELECT * From cRetineri INTO CURSOR Tmp ORDER BY Denumire, Nume
+USE IN SELECT("cRetineri")
+SELECT Tmp
+IF RECCOUNT() = 0
+	txtMesaj = 'Nu sunt date conform selectiei...'
+	MESSAGEBOX(txtMesaj, 64, 'TERMINAT !!!')
+ELSE
+	IF ThisForm.optiongroup1.Value = 1
+		REPORT FORM RetineriD TO PRINTER PROMPT PREVIEW 
+	ELSE
+		REPORT FORM RetineriC TO PRINTER PROMPT PREVIEW
+	ENDIF 
+ENDIF
+USE IN SELECT("Tmp")
+ENDPROC
+
+=== CENTRALIZATORRETINERI.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"

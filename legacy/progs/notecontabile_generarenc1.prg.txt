@@ -1,0 +1,249 @@
+Procedure NoteContabile_GenerareNC1
+	Parameters parSectieId
+	Local llSuccess, lcMesajEroare, lcFiltruSectii, lnAnul, lnLuna, lcWaitMessage, lcWaitMessageS, lnCrtS, lnMaxS, lnCrt, lnMax
+
+	llSuccess = .T.
+	lcMesajEroare = ""
+	lcWaitMessage = "Asteptati generarea notei contabile..." + Space(100) + Chr(13)
+	Wait Window Nowait lcWaitMessage
+	lnAnul = Year(dDataInceput)
+	lnLuna = Month(dDataInceput)
+	If Vartype(parSectieId) # "N"
+		parSectieId = 0
+		*parSectieId = 4
+	Endif
+	Create Cursor crsTabeleDeschid (cTabel c(50), lDeschis l(1))
+	Insert Into crsTabeleDeschid (cTabel) Values ("NoteContabile_Struct")
+	Insert Into crsTabeleDeschid (cTabel) Values ("NoteContabile_Definire")
+	Insert Into crsTabeleDeschid (cTabel) Values ("NoteContabile_Valori")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Articol")
+	Insert Into crsTabeleDeschid (cTabel) Values ("State_Plata")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Struct")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Handicap_Grade")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Bonuri_Masa")
+	Insert Into crsTabeleDeschid (cTabel) Values ("Zile")
+	Select crsTabeleDeschid
+	Replace All lDeschis With .F.
+	Go Top
+	Scan
+		lcFileName = Alltrim(crsTabeleDeschid.cTabel)
+		llDeschis = .T.
+		If Not Used(lcFileName)
+			llDeschis = .F.
+			Try
+				Use (lcFileName) In 0 Shared
+			Catch
+				llSuccess = .F.
+				lcMesajEroare = "Nu am putut deschide fisierele cu datele..."
+			Endtry
+		Endif
+		If llSuccess
+			Select (lcFileName)
+			Set Filter To
+			Set Order To
+		Endif
+		Select crsTabeleDeschid
+		Replace lDeschis With llDeschis
+		If Not llSuccess
+			Exit
+		Endif
+	Endscan
+	lcFiltruSectii = ""
+	If parSectieId # 0
+		lcFiltruSectii = "WHERE Id = " + Alltrim(Transform(parSectieId))
+	Endif
+	Select Id, Text As Sectie, BugetId, ProgramId, 0 As Total From Struct &lcFiltruSectii Order By Text Into Cursor crsSectii_GenerezNC Readwrite
+	If parSectieId = 0
+		Insert Into crsSectii_GenerezNC (Id, Sectie, Total) Values (0, "INTEGRAL", 1)
+	Endif
+	Select State_Plata
+	Scatter Name loAngajat Blank
+	Select ncs.iId, ncs.UniqueId, ncs.Formula, ncs.Explicatii, ncs.Ordine, ncs.TipUniqueId, ncs.TipSuma, 0000000000 As valoare ;
+		From NoteContabile_Struct ncs ;
+		Order By ncs.Ordine ;
+		Into Cursor crsNote_StructuraValori Readwrite
+	Select ncd.iId, ncd.Explicatii, ncd.Cont_Db, ncd.Cont_Cr, ncd.ArticolId, ab.Articol, 000000 As BugetId, 000000 As ProgramId, ;
+			ncd.Formula, ncd.Ordine, 0000000000 As Valoare, ncs.TipUniqueId, ncs.TipSuma ;
+		From NoteContabile_Definire ncd ;
+			Left Join crsNote_StructuraValori ncs On ncd.Formula == ncs.UniqueId ;
+			Left Join Articol ab On ncd.ArticolId = ab.iId ;
+		Order By ncd.Ordine ;
+		Into Cursor crsNoteContabile_DefinireValori Readwrite
+	Select crsSectii_GenerezNC
+	Count To lnMaxS
+	lnCrtS = 0
+	Go Top
+	Scan
+		Scatter Name loSectie
+		lnCrtS = lnCrtS + 1
+		lcWaitMessageS = lcWaitMessage + Chr(13) + "Generez sumele pentru sectii " + Alltrim(Str(lnCrtS / lnMaxS * 100)) + "%" + Chr(13)
+		Wait Window Nowait lcWaitMessageS
+		lcFiltruS = " And ALLTRIM(DenLocM) == '" + Alltrim(loSectie.Sectie) + "'"
+		If loSectie.Total = 1
+			lcFiltruS = ""
+		Endif
+		Select * From State_Plata Where Activ &lcFiltruS Into Cursor crsAngajatiSectie
+		loUnitate = SumeUnitate("crsAngajatiSectie", 0, "I")
+		Select crsNote_StructuraValori
+		Count To lnMax
+		lnCrt = 0
+		Go Top
+		Scan
+			lnCrt = lnCrt + 1
+			Wait Window Nowait lcWaitMessageS + "Pas 1 - Calcul sume - " + Alltrim(Str(lnCrtS / lnMaxS * 100)) + "%"
+			lnValoare = 0
+			Scatter Name loRecno
+			Select crsAngajatiSectie
+			lcCamp = Alltrim(loRecno.Formula)
+			Do Case
+				Case Alltrim(loRecno.TipUniqueId) == "Angajat"
+					Sum &lcCamp To lnValoare
+				Case Alltrim(loRecno.TipUniqueId) == "Unitate"
+					lnValoare = &lcCamp
+			Endcase
+			Select crsNote_StructuraValori
+			Replace Valoare With lnValoare
+		Endscan
+		Use In Select("crsAngajatiSectie")
+		Select crsNoteContabile_DefinireValori
+		Count To lnMax
+		lnCrt = 0
+		Go Top
+		Scan
+			lnCrt = lnCrt + 1
+			Wait Window Nowait lcWaitMessageS + "Pas 1 - Calcul sume - " + Alltrim(Str(lnCrtS / lnMaxS * 100)) + "%"
+			lnValoare = 0
+			Scatter Name loNcVal
+			lnFormula = Alines(laFormula, Alltrim(crsNoteContabile_DefinireValori.Formula), 1, "+", "-", "/", "*", ",", ";")
+			Select crsNote_StructuraValori
+			For lnI = 1 To lnFormula
+				lcFormula = laFormula[lnI]
+				Sum valoare For Alltrim(UniqueId) == lcFormula To lnValoareTemp
+				lnValoare = lnValoare + lnValoareTemp
+			Endfor
+			loNcVal.valoare = lnValoare
+			If loSectie.Total = 0
+				Select NoteContabile_Valori
+				Go Top
+				Locate For Luna = lnLuna And anul = lnAnul And NotaId = loNcVal.iId And SectieId = loSectie.Id
+				If Found()
+					Replace Cont_Db With loNcVal.Cont_Db, Cont_Cr With loNcVal.Cont_Cr, Explicatii With loNcVal.Explicatii, ;
+						ArticolId With loNcVal.ArticolId, BugetId With loSectie.BugetId, ProgramId With loSectie.ProgramId, ;
+						valoare With loNcVal.valoare
+				Else
+					Insert Into NoteContabile_Valori (Luna, anul, NotaId, Cont_Db, Cont_Cr, Explicatii, ArticolId, BugetId, ProgramId, SectieId, valoare) ;
+						VALUES (lnLuna, lnAnul, loNcVal.iId, loNcVal.Cont_Db, loNcVal.Cont_Cr, loNcVal.Explicatii, loNcVal.ArticolId, loSectie.BugetId, loSectie.ProgramId, loSectie.Id, lnValoare)
+				Endif
+			Endif
+			Select crsNoteContabile_DefinireValori
+			Gather Fields valoare Name loNcVal
+		Endscan
+		Select * From crsNoteContabile_DefinireValori Where ArticolId = -1 Into Cursor crsNoteContabile_DefinireValori_DetaliereAb
+		If Used("crsNoteContabile_DefinireValori_DetaliereAb") And Reccount("crsNoteContabile_DefinireValori_DetaliereAb") > 0
+			Select ArticolId, Articol, Sum(Valoare) As ValoareSpor, 000.00000000 As ProcentFaraCm, 000.00000000 As ProcentCuCm, ;
+					0 As ValoareMaxim, 0000000000 As ValoareRetinere ;
+				From crsNoteContabile_DefinireValori ;
+				Where Alltrim(TipUniqueId) == "Angajat" And Alltrim(TipSuma) == "Sporuri" ;
+				Group By ArticolId, Articol ;
+				Order By Articol, ArticolId ;
+				Having ValoareSpor # 0 ;
+				Into Cursor crsNoteContabile_SumeAb Readwrite
+			If Used("crsNoteContabile_SumeAb")
+				Select crsNoteContabile_SumeAb
+				Sum ValoareSpor To lnSumaTotal_CuCm
+				Sum ValoareSpor For Left(Alltrim(articol), 5) == "10.01" To lnSumaTotal_FaraCm
+				Calculate Max(ValoareSpor) To lnSumaMaxim
+				Replace All ProcentCuCm With Round(ValoareSpor / lnSumaTotal_CuCm, 7), ValoareMaxim With 0
+				Replace All ProcentFaraCm With Round(ValoareSpor / lnSumaTotal_FaraCm, 7), ValoareMaxim With 0  For Left(Alltrim(articol), 5) == "10.01"
+				Go Top
+				Locate For ValoareSpor = lnSumaMaxim
+				If Found()
+					Replace ValoareMaxim With 1
+				Endif
+				Go Top
+				Select crsNoteContabile_DefinireValori_DetaliereAb
+				Go Top
+				SCAN
+					Scatter Name loRecnoSumeAb Memo
+					loRecnoSumeAb.Formula = Alltrim(Transform(Nvl(loRecnoSumeAb.Formula, "")))
+					lcProcent = "ProcentFaraCm"
+					If Inlist(loRecnoSumeAb.Formula, "ImpozitSalariuAngajat", "CassAngajat")
+						lcProcent = "ProcentCuCm"
+					Endif
+					Select crsNoteContabile_SumeAb
+					Replace All ValoareRetinere With Round(loRecnoSumeAb.Valoare * &lcProcent, 0)
+					Sum ValoareRetinere To lnValoareRetinere
+					lnValoareDiferenta = loRecnoSumeAb.Valoare - lnValoareRetinere
+					If lnValoareDiferenta # 0
+						Select crsNoteContabile_SumeAb
+						Replace All ValoareRetinere With ValoareRetinere + lnValoareDiferenta For ValoareMaxim = 1
+					Endif
+					Select NoteContabile_Valori
+					Delete From NoteContabile_Valori Where Luna = lnLuna And Anul = lnAnul And NotaId = loRecnoSumeAb.iId And SectieId = loSectie.Id And Inlist(ArticolId, 0, -1)
+					If loSectie.Total = 0
+						Select NoteContabile_Valori
+						Go Top
+						Select crsNoteContabile_SumeAb
+						Go Top
+						Scan
+							Scatter Name loRecno
+							Select NoteContabile_Valori
+							Go Top
+							Locate For Luna = lnLuna And Anul = lnAnul And NotaId = loRecnoSumeAb.iId And SectieId = loSectie.Id And ArticolId = loRecno.ArticolId
+							If Found()
+								Replace Cont_Db With loRecnoSumeAb.Cont_Db, Cont_Cr With loRecnoSumeAb.Cont_Cr, Explicatii With loRecnoSumeAb.Explicatii, ;
+									ArticolId With loRecno.ArticolId, BugetId With loSectie.BugetId, ProgramId With loSectie.ProgramId, ;
+									Valoare With loRecno.ValoareRetinere
+							Else
+								Insert Into NoteContabile_Valori (Luna, Anul, NotaId, Cont_Db, Cont_Cr, Explicatii, ArticolId, BugetId, ProgramId, SectieId, Valoare) ;
+									Values (lnLuna, lnAnul, loRecnoSumeAb.iId, loRecnoSumeAb.Cont_Db, loRecnoSumeAb.Cont_Cr, loRecnoSumeAb.Explicatii, loRecno.ArticolId, loSectie.BugetId, loSectie.ProgramId, loSectie.Id, loRecno.ValoareRetinere)
+							Endif
+							Select crsNoteContabile_SumeAb
+						Endscan
+					Endif
+					Select crsNoteContabile_DefinireValori_DetaliereAb
+				Endscan
+			Endif
+		Endif
+		Go Top
+		Select crsSectii_GenerezNC
+	Endscan
+	Select NotaId, Sum(valoare) As TotalValoare, Max(valoare) As MaxValoare ;
+		From NoteContabile_Valori ;
+		Where Luna = Month(dDataInceput) And anul = Year(dDataInceput) ;
+		Group By NotaId, Explicatii ;
+		Into Cursor crsNoteLunaCurenta
+	Select crsNoteContabile_DefinireValori
+	Go Top
+	Scan
+		Scatter Name loNcVal
+		Select crsNoteLunaCurenta
+		Go Top
+		Locate For NotaId = loNcVal.iId
+		If Found()
+			If crsNoteLunaCurenta.TotalValoare # loNcVal.valoare
+				lnDiferenta = loNcVal.valoare - crsNoteLunaCurenta.TotalValoare
+				Select NoteContabile_Valori
+				Go Top
+				Locate For anul = Year(dDataInceput) And Luna = Month(dDataInceput) And NotaId = loNcVal.iId And valoare = crsNoteLunaCurenta.MaxValoare
+				If Found()
+					Replace valoare With valoare + lnDiferenta
+				Endif
+			Endif
+		Endif
+		Select crsNoteContabile_DefinireValori
+	Endscan
+*!*		Use In Select("crsNoteLunaCurenta")
+*!*		Use In Select("crsSectii_GenerezNC")
+*!*		Use In Select("crsNote_StructuraValori")
+	Select crsTabeleDeschid
+	Go Top
+	Scan For Not lDeschis
+		lcFileName = Alltrim(crsTabeleDeschid.cTabel)
+		Use In Select(lcFileName)
+		Select crsTabeleDeschid
+	Endscan
+	Use In Select("crsTabeleDeschid")
+	Wait Clear
+
+	Return llSuccess

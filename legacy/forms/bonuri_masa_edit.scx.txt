@@ -1,0 +1,75 @@
+### forms/bonuri_masa_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmBonuri_masa_edit  [forma]
+  props: Caption = "Alocare numar de bonuri" | Name = "frmBonuri_masa_edit"
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.lSalvat 
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.lSalvat = .f.
+ThisForm.oPozitie = poPozitie
+ENDPROC
+
+=== frmBonuri_masa_edit.Container1  [container]
+  props: Name = "Container1"
+
+=== frmBonuri_masa_edit.btnNou  [buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnMaxim
+lnMaxim = MAX(0, MIN(ThisForm.oPozitie.OreLucrate, ThisForm.oPozitie.Drept))
+IF NOT BETWEEN(ThisForm.oPozitie.NrBonuri, 0, lnMaxim)
+	lcMesaj = "Numarul de bonuri alocate poate fi doar un numar intre 0 si " + ALLTRIM(STR(lnMaxim)) + CHR(13) + ;
+		"Continuati cu " + ALLTRIM(STR(ThisForm.oPozitie.NrBonuri)) + " bonuri?"
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "Atentie...")
+	IF lnRaspuns # 6
+		RETURN 0
+	ENDIF 
+ENDIF 
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== frmBonuri_masa_edit.btnIesire  [buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmBonuri_masa_edit.txtMarca  [text]
+  props: ControlSource = "ThisForm.oPozitie.Marca" | InputMask = "" | Name = "txtMarca"
+
+=== frmBonuri_masa_edit.Eticheta1  [eticheta]
+  props: Caption = "Marca" | Name = "Eticheta1"
+
+=== frmBonuri_masa_edit.txtNumePrenume  [text]
+  props: ControlSource = "ThisForm.oPozitie.NumePrenume" | Name = "txtNumePrenume"
+
+=== frmBonuri_masa_edit.Eticheta2  [eticheta]
+  props: Caption = "Nume si prenume" | Name = "Eticheta2"
+
+=== frmBonuri_masa_edit.txtOreLucrate  [text]
+  props: ControlSource = "ThisForm.oPozitie.OreLucrate" | Name = "txtOreLucrate"
+
+=== frmBonuri_masa_edit.txtDrept  [text]
+  props: ControlSource = "ThisForm.oPozitie.Drept" | Name = "txtDrept"
+
+=== frmBonuri_masa_edit.txtNrBonuri  [text]
+  props: ControlSource = "ThisForm.oPozitie.NrBonuri" | Name = "txtNrBonuri"
+
+=== frmBonuri_masa_edit.Eticheta4  [eticheta]
+  props: Caption = "Zile lucrate" | Name = "Eticheta4"
+
+=== frmBonuri_masa_edit.Eticheta5  [eticheta]
+  props: Caption = "Numar bonuri" | Name = "Eticheta5"
+
+=== frmBonuri_masa_edit.Eticheta3  [eticheta]
+  props: Caption = "Drept" | Name = "Eticheta3"

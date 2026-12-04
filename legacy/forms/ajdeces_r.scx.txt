@@ -1,0 +1,203 @@
+### forms/ajdeces_r.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmAjdeces_r  [forma]
+  props: Caption = "Lista Persoane - Ajutor Deces" | Name = "frmAjdeces_r"
+PROCEDURE Unload
+DODEFAULT()
+RELEASE OldListIndex, MarcaAngajat
+RELEASE Data_s, Data_e
+SELECT Pers_Deces
+USE 
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC OldListIndex, MarcaAngajat
+PUBLIC Data_s, Data_e
+WAIT WINDOW 'Va rog asteptati...' + CHR(13) + 'Pregatesc datele.' NOWAIT 
+OldListIndex = 1
+MarcaAngajat = 0
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+IF NOT USED('AjDeces')
+	USE AjDeces IN 0 SHARED
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED
+ENDIF
+SELECT Marca, (ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume)) as 'Nume', FuncAng ;
+	FROM FisPers ORDER BY Nume, Prenume ;
+	INTO CURSOR Pers_Deces
+SELECT Pers_Deces
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+SELECT FisPers
+MarcaAngajat = FisPers.Marca
+OldListIndex = RECNO()
+SELECT Pers_Deces
+GO TOP 
+LOCATE FOR Marca = MarcaAngajat
+IF FOUND()
+	OldListIndex = RECNO()
+ELSE
+	OldListIndex = 1
+	GO TOP 
+ENDIF 
+Data_S = dDataInceput
+Data_e = dDataSfarsit
+ThisForm.Optiongroup2.Value = 2
+ThisForm.Optiongroup2.Click 
+WAIT CLEAR 
+ThisForm.Refresh
+ENDPROC
+
+=== frmAjdeces_r.Container3  [container]
+  props: Name = "Container3"
+
+=== frmAjdeces_r.Container4  [container]
+  props: Name = "Container4"
+
+=== frmAjdeces_r.Eticheta3  [eticheta]
+  props: Caption = "Ordonare" | Name = "Eticheta3"
+
+=== frmAjdeces_r.Container1  [container]
+  props: Name = "Container1"
+
+=== frmAjdeces_r.Container2  [container]
+  props: Name = "Container2"
+
+=== frmAjdeces_r.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmAjdeces_r.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmAjdeces_r.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmAjdeces_r.lblTitlu  [eticheta]
+  props: Caption = "Ajutor Deces" | Name = "lblTitlu"
+
+=== frmAjdeces_r.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+
+=== frmAjdeces_r.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+THISFORM.Efecte1.HighLightMe(THIS)
+ENDPROC
+PROCEDURE Click
+DoDefault()
+Wait Window 'Asteptati pregatirea datelor ...' Nowait
+Public Subtitlu
+Local tmpFiltru, tmpOrdine
+tmpFiltru = ''
+tmpOrdine = ''
+Subtitlu = 'Perioada ' + Dtoc(Data_S) + ' - ' + Dtoc(Data_E)
+Do Case
+	Case Thisform.Optiongroup1.Value = 1		&&	Ordonare Nume
+		tmpOrdine = tmpOrdine + 'Nume'
+	Case Thisform.Optiongroup1.Value = 2		&&	Ordonare Marca
+		tmpOrdine = tmpOrdine + 'f.Marca'
+	Case Thisform.Optiongroup1.Value = 3		&&	Ordonare Data
+		tmpOrdine = tmpOrdine + 'Data'
+Endcase
+Do Case
+	Case Thisform.Optiongroup2.Value = 1		&&	Toti angajatii
+		***		Nu am filtru
+	Case Thisform.Optiongroup2.Value = 2		&&	Doar cei cu Valoare
+		tmpFiltru = 'WHERE (Valoare # 0)'
+	Case Thisform.Optiongroup2.Value = 3		&&	Doar un Angajat
+		tmpFiltru = 'WHERE (f.Marca = ' + Alltrim(Str(MarcaAngajat)) + ')'
+Endcase
+Select Pers_Deces
+Select Marca, Iif(Isnull(Data),'',Data) As 'Data', ;
+	IIF(Isnull(Valoare),0,Valoare) As 'Valoare' ;
+	From AjDeces Where Between(Data, Data_S, Data_E) ;
+	INTO Cursor Tmp1
+Select Tmp1
+Select F.Marca, F.Nume, F.FuncAng, Iif(Isnull(a.Data),'---', Dtoc(a.Data)) As 'Data', ;
+	IIF(Isnull(a.Valoare), 0, a.Valoare) As 'Valoare' ;
+	FROM Pers_Deces F Full Join Tmp1 a ;
+	ON F.Marca = a.Marca ;
+	&tmpFiltru ;
+	INTO Cursor Tmp Order By &tmpOrdine, Data
+Wait Clear
+Select Tmp
+If Reccount() = 0
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	Messagebox(txtMesaj, 48, 'Terminat ...')
+Else
+	Report Form AjDeces To Printer Prompt Preview
+Endif
+Select Tmp1
+Use
+Select Tmp
+Use
+Release Subtitlu
+Select Pers_Deces
+Thisform.btnIesire.SetFocus
+ENDPROC
+
+=== frmAjdeces_r.Optiongroup2  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+SELECT Pers_Deces 
+IF This.Value = 3		&&	Stat Avansuri
+	ThisForm.cboAngajat.Enabled = .t.
+	ThisForm.cboAngajat.ListIndex = OldListIndex
+ELSE
+	ThisForm.cboAngajat.Enabled = .f.
+	ThisForm.cboAngajat.ListIndex = 0
+ENDIF 
+MarcaAngajat = Pers_Deces.Marca
+ThisForm.Refresh 
+ENDPROC
+
+=== frmAjdeces_r.Eticheta1  [eticheta]
+  props: Caption = "Angajat:" | Name = "Eticheta1"
+
+=== frmAjdeces_r.cboAngajat  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "Pers_Deces.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = Pers_Deces.Marca
+ENDPROC
+
+=== frmAjdeces_r.Eticheta2  [eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== frmAjdeces_r.Optiongroup1  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+
+=== frmAjdeces_r.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== frmAjdeces_r.Eticheta4  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta4"
+
+=== frmAjdeces_r.txtData_S  [text]
+  props: ControlSource = "Data_S" | Name = "txtData_S"
+
+=== frmAjdeces_r.txtData_E  [text]
+  props: ControlSource = "Data_E" | Name = "txtData_E"

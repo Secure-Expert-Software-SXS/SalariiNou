@@ -1,0 +1,527 @@
+### forms/rap_cm.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmRap_cm  [forma]
+  props: Caption = "Desfasurator Concedii Medicale" | Name = "frmRap_cm"
+PROCEDURE getdata_20210104
+DoDefault()
+Public pcSubtitlu
+Local lcFiltru, lcLuna, lcSectii
+
+lcLuna = Padl(Alltrim(Str(Year(dDataInceput))), 4, "0") + ;
+	PADL(Alltrim(Str(Month(dDataInceput))), 2, "0")
+lcSectii = Upper(Alltrim(Thisform.txtLitere.Value))
+lcFiltru = "WHERE ((cma.Luna = '" + lcLuna + "')"
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(fp.DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcSubtitlu = "Pentru sectiile " + lcSectii
+lcFiltru = lcFiltru + ")"
+Select cma.Id_cma, 00000 As 'NrC', fp.cnp, fp.Marca, ;
+		Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As 'Nume', fp.DenLocM, ;
+		Space(100) As 'Perioada', cma.De_La, cma.Pana_La, cma.Cod_Indemn, ;
+		cma.Zile_Ind_Ang, cma.Suma_ind_ang, cma.Zile_Ind_Bug, cma.Suma_ind_Bug, ;
+		cma.Zile_ind_Fas, cma.Suma_ind_Fas, 0000000000 As "BU",  ;
+		0000000000 As "BB", 0000000000 As "Carantina", 0000000000 As "Prog_Redus", ;
+		0000000000 As "Sarcina_La", 0000000000 As "Ing_c_b", 0000000000 As "Risc_M", ;
+		0000000000 As "fAccid", 0000000000 As "Total" ;
+	From ConcMAng cma Left Join FisPers fp On cma.Marca = fp.Marca ;
+	&lcFiltru ;
+	Order By fp.DenLocM, fp.Nume, fp.Prenume ;
+	Into Cursor cRaport Readwrite
+Select cRaport
+Go Top
+Scan
+	Scatter Memvar
+	m.Nrc = Recno()
+	m.Perioada = Dtoc(m.De_La) + " - " + Dtoc(m.Pana_La) + " = " + ;
+		ALLTRIM(Str(m.Zile_Ind_Ang + m.Zile_Ind_Bug + m.Zile_ind_Fas)) + ;
+		" zile."
+	If ((m.Suma_ind_ang # 0) And ((m.Suma_ind_Bug + m.Suma_ind_Fas) # 0))
+		m.Perioada = m.Perioada + Chr(13) + Alltrim(Str(m.Zile_Ind_Ang)) + ;
+			" zile Unitate si " + Alltrim(Str(m.Zile_Ind_Bug + m.Zile_ind_Fas)) + ;
+			" zile BASS."
+	Endif
+	m.Cod_Indemn = Alltrim(m.Cod_Indemn)
+	Do Case
+		Case Occurs(m.Cod_Indemn, Rap_CM.BU) > 0
+			m.BU = m.Suma_ind_ang
+			m.BB = m.Suma_ind_Bug + m.Suma_ind_Fas
+		Case Occurs(m.Cod_Indemn, Rap_CM.Carantina) > 0
+			m.Carantina = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+		Case Occurs(m.Cod_Indemn, Rap_CM.Prog_Redus) > 0
+			m.Prog_Redus = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+		Case Occurs(m.Cod_Indemn, Rap_CM.Sarcina_La) > 0
+			m.Sarcina_La = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+		Case Occurs(m.Cod_Indemn, Rap_CM.Ing_c_b) > 0
+			m.Ing_c_b = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+		Case Occurs(m.Cod_Indemn, Rap_CM.Risc_M) > 0
+			m.Risc_M = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+		Case Occurs(m.Cod_Indemn, Rap_CM.fAccid) > 0
+			m.fAccid = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+	Endcase
+	m.Total = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+	Gather Memvar
+Endscan
+If Reccount() > 0
+	Report Form Conc_Med To Printer Prompt Preview
+Else
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	Messagebox(txtMesaj, 64, 'Terminat ...')
+Endif
+If Used('cRaport')
+	Use In cRaport
+Endif
+Release pcSubtitlu
+ENDPROC
+PROCEDURE getdata_20210106
+Local llSuccess, lcMesajErr, lcFiltru, lcSubTitlu, lcLuna, lcSectii, txtMesaj
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcFiltru, lcSubTitlu, lcLuna, lcSectii, txtMesaj
+lcLuna = Left(Dtos(dDataInceput), 6)
+lcSectii = Upper(Alltrim(Thisform.txtLitere.Value))
+lcFiltru = "Where((cma.Luna = '" + lcLuna + "')"
+lcFiltru = lcFiltru + " And (Occurs(Left(Upper(Alltrim(fp.DenLocM)),1), '" + lcSectii + "') > 0)"
+lcSubTitlu = "Pentru sectiile " + lcSectii
+lcFiltru = lcFiltru + ")"
+If llSuccess
+	Use In Select("crsGrupeConcediiMedicale")
+	llSuccess = GetListaTipuriCm("crsGrupeConcediiMedicale", 0, "")
+	If Not llSuccess
+		lcMesajErr = oApp.MesajEroare
+	Endif
+	If llSuccess And Not Used("crsGrupeConcediiMedicale")
+		llSuccess = .F.
+		If Empty(lcMesajErr)
+			lcMesajErr = "Eroare la generarea listei cu grupele de boli"
+		Endif
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaport")
+	Select 00000 As NrCrt, Nvl(gcm.GrupaUniqueId, Replicate("~", 100)) As ConcMedGrUniqueId, 0 As AfisezTotalGrupa, ;
+			Nvl(gcm.UniqueId, Replicate("~", 100)) As ConcMedUniqueId, ;
+			fp.Cnp, fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As 'Nume', fp.DenLocM As Sectie, ;
+			Space(100) As Perioada, cma.De_La, cma.Pana_La, cma.Cod_Indemn, ;
+			Nvl(gcm.Denumire, Replicate("~", 100)) As ConcMedDenumire, Nvl(gcm.DenumireGrupa, Replicate("~", 100)) As ConcMedGrDenumire, ;
+			cma.Suma_Ind_Ang + cma.Suma_Ind_Bug + cma.Suma_Ind_Fas As ValoareIndemnizatie, ;
+			cma.Suma_Ind_Ang As ValoareUnitateIndemnizatie, ;
+			cma.Suma_Ind_Bug + cma.Suma_Ind_Fas As ValoareBassIndemnizatie, ;
+			cma.Zile_Ind_Ang + cma.Zile_Ind_Bug + cma.Zile_Ind_Fas As ZileIndemnizatie, ;
+			cma.Zile_Ind_Ang As ZileUnitateIndemnizatie, ;
+			cma.Zile_Ind_Bug + cma.Zile_Ind_Fas As ZileBassIndemnizatie, ;
+			cma.Zile_Ind_Ang, cma.Zile_Ind_Bug, cma.Zile_Ind_Fas, cma.Suma_Ind_Ang, cma.Suma_Ind_Bug, cma.Suma_Ind_Fas ;
+		From ConcMAng cma ;
+			Left Join FisPers fp On cma.Marca = fp.Marca ;
+			Left Join ConcMed cm On cma.Id = cm.Id ;
+			Left Join crsGrupeConcediiMedicale gcm On cm.UniqueId == gcm.UniqueId ;
+		&lcFiltru ;
+		Order By gcm.GrupaUniqueId, gcm.UniqueId, fp.Nume, fp.Prenume, fp.DenLocM ;
+		Into Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsGrupeCmCount")
+	Use In Select("crsGrupeCm")
+	Select Distinct ConcMedGrUniqueId, ConcMedUniqueId From crsRaport Into Cursor crsGrupeCm
+	If Used("crsGrupeCm")
+		Select ConcMedGrUniqueId, Count(ConcMedGrUniqueId) As Numar From crsGrupeCm Group By ConcMedGrUniqueId Having Numar # 1 Into Cursor crsGrupeCmCount
+		If Used("crsGrupeCmCount")
+			Select crsGrupeCmCount
+			Go Top
+			Scan
+				Scatter Name loRecno
+				Update crsRaport Set AfisezTotalGrupa = 1 Where Alltrim(ConcMedGrUniqueId) == Alltrim(crsGrupeCmCount.ConcMedGrUniqueId)
+				Select crsGrupeCmCount
+			Endscan
+		Endif
+	Endif
+	Use In Select("crsGrupeCmCount")
+	Use In Select("crsGrupeCm")
+Endif
+If llSuccess
+	Select crsRaport
+	Update crsRaport Set NrCrt = Recno(), Perioada = Dtoc(De_La) + " - " + Dtoc(Pana_La)
+	Go Top
+	If Reccount() < 1
+		Try
+			Append Blank
+		Catch
+		Endtry
+	Endif
+	oApp.Raport.TitluRaport = UPPER("Desfasurator indemnizatii platite pt. concedii medicale")
+	oApp.Raport.SubTitluRaport = lcSubTitlu
+	If Reccount() > 0
+		Report Form ConcediiMedicale_Desfasurator To Printer Prompt Preview
+	Else
+		txtMesaj = 'Nu sunt date conform selectiei !!!'
+		Messagebox(txtMesaj, 64, 'Terminat ...')
+	Endif
+Endif
+Use In Select("crsRaport")
+Use In Select("crsGrupeConcediiMedicale")
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcMesajErr, lcSubTitlu, lcFiltru, lcLuna, lcSectii, loConcMed, lnZileCmAccUnit, lnSumaCmAccUnit
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcSubTitlu
+Store 0 To lnZileCmAccUnit, lnSumaCmAccUnit
+loConcMed = Newobject("Empty")
+AddProperty(loConcMed, "NrZile_CmAng", 0)
+AddProperty(loConcMed, "Valoare_CmAng", 0)
+AddProperty(loConcMed, "NrZile_CmBug", 0)
+AddProperty(loConcMed, "Valoare_CmBug", 0)
+AddProperty(loConcMed, "NrZile_CmFas", 0)
+AddProperty(loConcMed, "Valoare_CmFas", 0)
+AddProperty(loConcMed, "NrZile_Total", 0)
+AddProperty(loConcMed, "Valoare_Total", 0)
+lcLuna = Padl(Alltrim(Str(Year(dDataInceput))), 4, "0") + Padl(Alltrim(Str(Month(dDataInceput))), 2, "0")
+lcSectii = Upper(Alltrim(Thisform.txtLitere.Value))
+lcFiltru = "Where ((cma.Luna = '" + lcLuna + "')"
+lcFiltru = lcFiltru + " And (Occurs(Left(Upper(Alltrim(fp.DenLocM)),1), '" + lcSectii + "') > 0)"
+lcSubTitlu = "Pentru sectiile " + lcSectii
+lcFiltru = lcFiltru + ")"
+If llSuccess
+	Use In Select("crsGrupeConcediiMedicale")
+	llSuccess = GetListaTipuriCm("crsGrupeConcediiMedicale", 0, "")
+	If Not llSuccess
+		lcMesajErr = oApp.MesajEroare
+	Endif
+	If llSuccess And Not Used("crsGrupeConcediiMedicale")
+		llSuccess = .F.
+		If Empty(lcMesajErr)
+			lcMesajErr = "Eroare la generarea listei cu grupele de boli"
+		Endif
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaport")
+	Select cma.Id_cma, 00000 As 'NrC', fp.cnp, fp.Marca, ;
+			Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As 'Nume', fp.DenLocM, ;
+			Space(100) As 'Perioada', cma.De_La, cma.Pana_La, cma.Cod_Indemn, Nvl(cm.UniqueId, Space(100)) As CmUniqueId, ;
+			cma.Zile_Ind_Ang, cma.Suma_ind_ang, cma.Zile_Ind_Bug, cma.Suma_ind_Bug, ;
+			cma.Zile_ind_Fas, cma.Suma_ind_Fas, 0000000000 As "BU",  ;
+			0000000000 As "BB", 0000000000 As "BBI", 0000000000 As "Carantina", 0000000000 As "Prog_Redus", ;
+			0000000000 As "Sarcina_La", 0000000000 As "Ing_c_b", 0000000000 As "Risc_M", ;
+			0000000000 As "fAccid", 0000000000 As "Total" ;
+		From ConcMAng cma ;
+			Left Join FisPers fp On cma.Marca = fp.Marca ;
+			Left Join ConcMed cm On cma.Id = cm.Id ;
+		&lcFiltru ;
+		Order By fp.DenLocM, fp.Nume, fp.Prenume ;
+		Into Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	Go Top
+	Scan
+		Scatter Memvar
+		m.Nrc = Recno()
+		m.Perioada = Dtoc(m.De_La) + " - " + Dtoc(m.Pana_La) + " = " + Alltrim(Str(m.Zile_Ind_Ang + m.Zile_Ind_Bug + m.Zile_ind_Fas)) + " zile."
+		If ((m.Suma_ind_ang # 0) And ((m.Suma_ind_Bug + m.Suma_ind_Fas) # 0))
+			m.Perioada = m.Perioada + Chr(13) + Alltrim(Str(m.Zile_Ind_Ang)) + " zile Unitate si " + Alltrim(Str(m.Zile_Ind_Bug + m.Zile_ind_Fas)) + " zile BASS."
+		Endif
+		m.Cod_Indemn = Alltrim(m.Cod_Indemn)
+		Do Case
+			Case Occurs(m.Cod_Indemn, Rap_CM.BU) > 0
+				If Left(Alltrim(m.CmUniqueId), 50) == "IncapacitateTemporaraMunca_BoalaInfectoContagioasa"
+					m.BU = 0
+					m.BB = 0
+					m.BBI = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+				Else
+					m.BU = m.Suma_ind_ang
+					m.BB = m.Suma_ind_Bug + m.Suma_ind_Fas
+				Endif
+			Case Occurs(m.Cod_Indemn, Rap_CM.Carantina) > 0
+				m.Carantina = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+			Case Occurs(m.Cod_Indemn, Rap_CM.Prog_Redus) > 0
+				m.Prog_Redus = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+			Case Occurs(m.Cod_Indemn, Rap_CM.Sarcina_La) > 0
+				m.Sarcina_La = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+			Case Occurs(m.Cod_Indemn, Rap_CM.Ing_c_b) > 0
+				m.Ing_c_b = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+			Case Occurs(m.Cod_Indemn, Rap_CM.Risc_M) > 0
+				m.Risc_M = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+			Case Occurs(m.Cod_Indemn, Rap_CM.fAccid) > 0
+				m.fAccid = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+		Endcase
+		If Alltrim(m.CmUniqueId) == "AccidentMunca"
+			m.Bu = m.Suma_Ind_Ang
+			m.fAccid = m.Suma_ind_Bug + m.Suma_ind_Fas
+		Endif
+		m.Total = m.Suma_ind_ang + m.Suma_ind_Bug + m.Suma_ind_Fas
+		Gather Memvar
+	Endscan
+	If Reccount() > 0
+		Select crsRaport
+		Sum Zile_Ind_Ang, Suma_Ind_Ang, Zile_Ind_Bug + Zile_Ind_Fas, Suma_Ind_Bug + Suma_Ind_Fas ;
+			For Not Alltrim(CmUniqueId) == "AccidentMunca" ;
+			To loConcMed.NrZile_CmAng, loConcMed.Valoare_CmAng, loConcMed.NrZile_CmBug, loConcMed.Valoare_CmBug
+		Sum Zile_Ind_Ang, Suma_Ind_Ang, Zile_Ind_Bug + Zile_Ind_Fas, Suma_Ind_Bug + Suma_Ind_Fas ;
+			For Alltrim(CmUniqueId) == "AccidentMunca" ;
+			To lnZileCmAccUnit, lnSumaCmAccUnit, loConcMed.NrZile_CmFas, loConcMed.Valoare_CmFas
+		loConcMed.NrZile_CmAng = loConcMed.NrZile_CmAng + lnZileCmAccUnit
+		loConcMed.Valoare_CmAng = loConcMed.Valoare_CmAng + lnSumaCmAccUnit
+		loConcMed.NrZile_Total = loConcMed.NrZile_CmAng + loConcMed.NrZile_CmBug + loConcMed.NrZile_CmFas
+		loConcMed.Valoare_Total = loConcMed.Valoare_CmAng + loConcMed.Valoare_CmBug + loConcMed.Valoare_CmFas
+		oApp.Raport.TitluRaport = Upper("Desfasurator indemnizatii platite pt. concedii medicale")
+		oApp.Raport.SubTitluRaport = lcSubTitlu
+		oApp.Raport.DataOraRaport = Dtoc(Date()) + " / " + Left(Time(),5)
+		oApp.Raport.OptiuneRaport1 = 0
+		oApp.Raport.OptiuneRaport2 = loConcMed
+		If Thisform.chkAfisareTotaluriSectii.Value = 1
+			oApp.Raport.OptiuneRaport1 = 1
+		Endif
+		Select crsRaport
+		Go Top
+		Report Form Conc_Med To Printer Prompt Preview
+		oApp.Raport.TitluRaport = ""
+		oApp.Raport.SubTitluRaport = ""
+		oApp.Raport.DataOraRaport = ""
+		oApp.Raport.OptiuneRaport1 = ""
+		oApp.Raport.OptiuneRaport2 = ""
+	Else
+		txtMesaj = 'Nu sunt date conform selectiei !!!'
+		Messagebox(txtMesaj, 64, 'Terminat ...')
+	Endif
+Endif
+Use In Select("crsGrupeConcediiMedicale")
+Use In Select("crsRaport")
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsFisPers")
+Use In Select("crsSectii")
+Use In Select("crsCM")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Public OldListIndex, MarcaAngajat, OldListIndexs, pcSectie
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Wait Window 'Va rog asteptati...' + Chr(13) + 'Pregatesc datele.' Nowait
+	OldListIndex = 1
+	OldListIndexs = 1
+	MarcaAngajat = 0
+	pcSectie = ''
+	Select Distinct DenLocm ;
+		From FisPers ;
+		Where Not Empty(Alltrim(DenLocm)) ;
+		Order By DenLocm ;
+		Into Cursor crsSectii
+	Select Marca, (Alltrim(Nume) + ' ' + Alltrim(Prenume)) As Nume, DenLocm, FuncAng, Avans ;
+		From FisPers ;
+		Order By Nume ;
+		Into Cursor crsFisPers
+	Create Cursor crsCM (Id I(4), Marca N(10), Nume C(50), CNP C(13), Perioada C(50), ;
+		BU N(10,0), BB N(10,0), BBI N(10, 0), Carantina N(10,0), Prog_Redus N(10,0), Sarcina_Lauzie N(10,0), ;
+		Ing_c_b N(10,0), Risc_M N(10,0), fAccid N(10,0), ;
+		Total_cm N(10,0))
+	Select crsFisPers
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+SELECT crsFisPers
+GO TOP 
+ThisForm.Optiongroup2.Click 
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+WAIT CLEAR 
+ENDPROC
+
+=== frmRap_cm.Container1  [container]
+  props: Name = "Container1"
+
+=== frmRap_cm.Container2  [container]
+  props: Name = "Container2"
+
+=== frmRap_cm.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmRap_cm.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRap_cm.lblTitlu  [eticheta]
+  props: Caption = "Desfasurator Concedii Medicale" | Name = "lblTitlu"
+
+=== frmRap_cm.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_cm.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+If llSuccess
+	llSuccess = Thisform.GetData()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_cm.Optiongroup2  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboAngajat.Enabled = .f.
+		ThisForm.cboAngajat.ListIndex = 0
+		ThisForm.cboSectii.Enabled = .t.
+		ThisForm.cboSectii.ListIndex = OldListIndexs
+	CASE This.Value = 3		&&	Un Angajat
+		ThisForm.cboAngajat.Enabled = .t.
+		ThisForm.cboAngajat.ListIndex = OldListIndex
+		ThisForm.cboSectii.Enabled = .f.
+		ThisForm.cboSectii.ListIndex = 0
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_cm.cboAngajat  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "crsFisPers.Nume,Marca" | Name = "cboAngajat"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndex = This.ListIndex
+MarcaAngajat = crsFisPers.Marca
+ENDPROC
+
+=== frmRap_cm.Eticheta2  [eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== frmRap_cm.chkActiv  [bife]
+  props: Caption = "Doar Angajatii Activi" | Value = 1 | Name = "chkActiv"
+
+=== frmRap_cm.cboSectii  [combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "crsSectii.DenLocM" | Name = "cboSectii"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndexs = This.ListIndex
+pcSectie = ALLTRIM(crsSectii.DenLocM)
+ENDPROC
+
+=== frmRap_cm.Tabel1  [tabel]
+  props: ColumnCount = 7 | RecordSource = "Rap_CM" | Name = "Tabel1"
+
+=== frmRap_cm.Tabel1.Column1.Header1  [header]
+  props: Caption = "Boala" | Name = "Header1"
+
+=== frmRap_cm.Tabel1.Column1.Text1  [text]
+  props: ControlSource = "Rap_CM.BU" | Name = "Text1"
+
+=== frmRap_cm.Tabel1.Column2.Header1  [header]
+  props: Caption = "Carantina" | Name = "Header1"
+
+=== frmRap_cm.Tabel1.Column2.Text1  [text]
+  props: ControlSource = "Carantina" | Name = "Text1"
+
+=== frmRap_cm.Tabel1.Column3.Header1  [header]
+  props: Caption = "Prog. Redus" | Name = "Header1"
+
+=== frmRap_cm.Tabel1.Column3.Text1  [text]
+  props: ControlSource = "Prog_Redus" | Name = "Text1"
+
+=== frmRap_cm.Tabel1.Column4.Header1  [header]
+  props: Caption = "Sarcina" | Name = "Header1"
+
+=== frmRap_cm.Tabel1.Column4.Text1  [text]
+  props: ControlSource = "Sarcina_La" | Name = "Text1"
+
+=== frmRap_cm.Tabel1.Column5.Header1  [header]
+  props: Caption = "Ing. cop. B" | Name = "Header1"
+
+=== frmRap_cm.Tabel1.Column5.Text1  [text]
+  props: ControlSource = "ing_c_b" | InputMask = "" | Name = "Text1"
+
+=== frmRap_cm.Tabel1.Column6.Header1  [header]
+  props: Caption = "Risc M." | Name = "Header1"
+
+=== frmRap_cm.Tabel1.Column6.Text1  [text]
+  props: ControlSource = "Risc_M" | Name = "Text1"
+
+=== frmRap_cm.Tabel1.Column7.Header1  [header]
+  props: Caption = "FaraC" | Name = "Header1"
+
+=== frmRap_cm.Tabel1.Column7.Text1  [text]
+  props: ControlSource = "fAccid" | Name = "Text1"
+
+=== frmRap_cm.Eticheta1  [eticheta]
+  props: Caption = "Configurare Raport" | Name = "Eticheta1"
+
+=== frmRap_cm.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_cm.Eticheta3  [eticheta]
+  props: Caption = "Sectiile" | Name = "Eticheta3"
+
+=== frmRap_cm.Buton1  [buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== frmRap_cm.chkAfisareTotaluriSectii  [bife]
+  props: Caption = "Afisare total sectie (daca exista mai multe CM in cadrul sectiei)" | Value = 0 | Name = "chkAfisareTotaluriSectii"

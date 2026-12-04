@@ -1,0 +1,54 @@
+### forms/banci_cfg_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmBanci_cfg_edit  [forma]
+  props: Caption = "frmBanci_cfg" | Name = "frmBanci_cfg_edit"
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.lSalvat = .f.
+ThisForm.oPozitie = poPozitie
+ThisForm.Caption = "Configurare coloana in fisierul de export (" + ALLTRIM(STR(ThisForm.oPozitie.iId)) + ")"
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.lSalvat 
+ENDPROC
+
+=== frmBanci_Edit.Container1  [container]
+  props: Name = "Container1"
+
+=== frmBanci_Edit.btnNou  [Buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== frmBanci_Edit.btnIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmBanci_Edit.txtOrdine  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Ordine" | Name = "txtOrdine"
+
+=== frmBanci_Edit.Eticheta1  [Eticheta]
+  props: Caption = "Ordine" | Name = "Eticheta1"
+
+=== frmBanci_Edit.txtNume  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Nume" | Name = "txtNume"
+
+=== frmBanci_Edit.Eticheta2  [Eticheta]
+  props: Caption = "Cap tabel" | Name = "Eticheta2"
+
+=== frmBanci_Edit.txtValoare  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Valoare" | Name = "txtValoare"
+
+=== frmBanci_Edit.Eticheta3  [Eticheta]
+  props: Caption = "Valori" | Name = "Eticheta3"

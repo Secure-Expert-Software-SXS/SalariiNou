@@ -1,0 +1,1233 @@
+### forms/expd112_old.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== frmExpsomaj  [forma]
+  props: Caption = "Export declaratia unica - D112" | Name = "frmExpsomaj"
+PROCEDURE open_database
+LOCAL llDatabase 
+DODEFAULT()
+
+lcCale = ThisForm.Cale_D112
+llDatabase = .t.
+TRY 
+	SET DATABASE TO D112
+CATCH 
+	llDatabase = .f.
+ENDTRY 
+IF NOT llDatabase
+	llDatabase = .t.
+	TRY 
+		OPEN DATABASE (lcCale + "D112.dbc")
+	CATCH 
+		llDatabase = .f.
+	ENDTRY 
+ENDIF 
+*!*	IF NOT llDatabase
+*!*		lcMesaj = "Baza de date cu fisierele de export nu a putut fi deschisa..." + CHR(13) + "Nu pot continua."
+*!*		MESSAGEBOX(lcMesaj, 16, "")
+*!*	ENDIF 
+
+RETURN llDatabase
+ENDPROC
+PROCEDURE open_tables
+LOCAL llDatabase, llSuccess, lnTables, lcCaleIni
+DODEFAULT()
+
+llSuccess = .t.
+llDatabase = .t.
+lcCale = ADDBS(ThisForm.Cale_D112)
+TRY 
+	SET DATABASE TO D112
+CATCH 
+	llDatabase = .f.
+ENDTRY 
+IF llDatabase
+	lcCaleIni = FULLPATH(CURDIR())
+	CD &lcCale
+	lnTables = ADIR(vTables, "*.DBF")
+	CD &lcCaleIni
+	FOR i = 1 TO lnTables 
+		lcFileName = ALLTRIM(TRANSFORM(vTables[i, 1]))
+		IF LEN(lcFileName) > 4
+			lcFileName = LEFT(lcFileName, LEN(lcFileName) - 4)
+		ENDIF 
+		USE IN SELECT(lcFileName)
+		llDeschis = .t.
+		TRY 
+			USE (lcCale + lcFileName) IN 0 EXCLUSIVE 
+		CATCH 
+			llDeschis = .f.
+			llSuccess = .f.
+		ENDTRY 
+		IF USED(lcFileName)
+			SELECT (lcFileName)
+			PACK 
+		ENDIF 
+		INSERT INTO crsTabeleD112 (cNume, lDeschis) VALUES (lcFileName, llDeschis)
+	ENDFOR 
+ENDIF 
+
+*!*	IF llDatabase
+*!*		IF NOT llSuccess 
+*!*			lcMesaj = "Unul sau mai multe tabele nu au putut fi deschise..." + CHR(13) + "Nu pot continua."
+*!*			MESSAGEBOX(lcMesaj, 16, "")
+*!*			SELECT crsTabeleD112
+*!*			BROWSE FOR NOT lDeschis
+*!*		ENDIF 
+*!*	ENDIF 
+SET DATABASE TO LUNA 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE export
+LOCAL llSuccess, lnMaxId, llExistaDecUn, lcDeleted
+DODEFAULT()
+
+llSuccess = .t.
+llExistaDecUn = .t.
+SELECT DeclaratieUnica 
+GO TOP 
+LOCATE FOR ((Luna_r = ThisForm.nLuna) AND (An_r = ThisForm.nAnul))
+IF NOT FOUND()
+	llExistaDecUn = .f.
+	lcDeleted = SET("Deleted")
+	SET DELETED OFF 
+	CALCULATE MAX(DecUn_Id) TO lnMaxId
+	SET DELETED &lcDeleted
+	lnMaxId = NVL(lnMaxId, 0) + 1
+	INSERT INTO DeclaratieUnica (Luna_r, An_r, DecUn_Id) VALUES (ThisForm.nLuna, ThisForm.nAnul, lnMaxId)
+ENDIF 
+REPLACE d_Rec WITH ThisForm.chkRectificativa.Value, ;
+		Nume_Decla WITH Date_Soc.SNume, ;
+		Prenume_De WITH Date_Soc.SPrenume ;
+		Functie_De WITH Date_Soc.SFunctie
+ThisForm.DecUn_Id = DeclaratieUnica.DecUn_Id
+*!*	IF llExistaDecUn
+*!*		ThisForm.Elimina_Angajati_Inactivi()
+*!*	ENDIF 
+llSuccess = llSuccess And ThisForm.Export_Angajat()
+llSuccess = llSuccess And ThisForm.Export_Angajator()
+
+RETURN llSuccess 
+ENDPROC
+PROCEDURE export_angajat
+LOCAL lnNextId, lcDeleted
+DODEFAULT()
+
+lcDeleted = SET("Deleted")
+SET DELETED OFF 
+SELECT Asigurat 
+CALCULATE MAX(Asig_Id) TO lnNextId
+SET DELETED &lcDeleted
+lnNextId = NVL(lnNextId, 0)
+SELECT crsFisPers 
+GO TOP 
+SCAN 
+	SCATTER NAME loAngajat
+	SELECT Asigurat 
+	GO TOP 
+	LOCATE FOR ((DecUn_Id = ThisForm.DecUn_Id) AND (IdAsig = loAngajat.Marca))
+	IF NOT FOUND()
+		lnNextId = lnNextId + 1
+		INSERT INTO Asigurat (IdAsig, Asig_Id, DecUn_Id) VALUES (loAngajat.Marca, lnNextId, ThisForm.DecUn_Id)
+	ENDIF 
+	SCATTER NAME loAsigurat
+	ThisForm.Asig_Id = loAsigurat.Asig_Id
+	REMOVEPROPERTY(loAsigurat, "IdAsig")
+	REMOVEPROPERTY(loAsigurat, "Asig_Id")
+	REMOVEPROPERTY(loAsigurat, "DecUn_Id")
+	loAsigurat.CnpAsig = loAngajat.Cnp
+	loAsigurat.NumeAsig = loAngajat.Nume
+	loAsigurat.PrenAsig = loAngajat.Prenume
+	loAsigurat.DataAng = loAngajat.DataContractM
+	loAsigurat.DataSf = loAngajat.DataIncetare
+	loAsigurat.CasaSn = loAngajat.CasaAsig
+	loAsigurat.AsigCI = 1
+	loAsigurat.AsigSO = IIF(loAngajat.Pensionar, 2, 1)
+	SELECT Asigurat 
+	GATHER NAME loAsigurat
+	ThisForm.Export_Angajat_CoAsig(loAngajat)
+	ThisForm.Export_Angajat_Curent(loAngajat)
+	ThisForm.Export_Angajat_CM(loAngajat)
+	ThisForm.Asig_Id = 0
+	ThisForm.AsigB1_Id = 0
+	SELECT crsFisPers 
+ENDSCAN 
+ENDPROC
+PROCEDURE export_angajator
+LOCAL lcDeleted, lnNextId, lnSuma00
+DODEFAULT()
+
+SELECT Angajator
+GO TOP 
+LOCATE FOR DecUn_Id = ThisForm.DecUn_Id
+IF NOT FOUND()
+	lcDeleted = SET("Deleted")
+	SET DELETED OFF 
+	CALCULATE MAX(Angaj_Id) TO lnNextId
+	SET DELETED &lcDeleted
+	lnNextId = NVL(lnNextId, 0) + 1
+	INSERT INTO Angajator (Angaj_Id, DecUn_Id) VALUES (lnNextId, ThisForm.DecUn_Id)
+ENDIF 
+SELECT Angajator 
+SCATTER NAME loAngajator
+ThisForm.Angaj_Id = loAngajator.Angaj_Id
+REMOVEPROPERTY(loAngajator, "Angaj_Id")
+REMOVEPROPERTY(loAngajator, "DecUn_Id")
+loAngajator.Cif = Date_Soc.CodFiscal
+loAngajator.RgCom = Date_Soc.Rj
+loAngajator.Caen = Date_Soc.Cod_Caen
+loAngajator.Den = Date_Soc.Nume_Soc
+loAngajator.AdrSoc = Date_Soc.Adr_SediuS
+loAngajator.TelSoc = Date_Soc.Tel_SedS
+loAngajator.FaxSoc = Date_Soc.Fax_SedS
+loAngajator.MailSoc = Date_Soc.Email_SedS
+loAngajator.AdrFisc = Date_Soc.Adresa_Soc
+loAngajator.TelFisc = Date_Soc.Telefon
+loAngajator.FaxFisc = Date_Soc.Fax
+loAngajator.MailFisc = Date_Soc.Email
+loAngajator.CasaAng = Date_Soc.CasaAsig
+loAngajator.tRisc = ParLun.FR
+loAngajator.dat = IIF(Date_soc.Contr_AccM, 1, 0)
+loAngajator.TotalPlata = 0
+SELECT Angajator 
+GATHER NAME loAngajator
+loSumeUnitate = SumeUnitate("crsFisPers", 0, "I")
+ThisForm.Export_AngajatorA(loSumeUnitate)
+SELECT AngajatorA
+SUM A_Plata FOR Angaj_Id = ThisForm.Angaj_Id TO lnSuma00
+SELECT Angajator 
+REPLACE TotalPlata WITH lnSuma00
+
+***		Angajator - Sectiunea B - Indicatori statistici
+
+SELECT AngajatorB
+GO TOP 
+LOCATE FOR Angaj_Id = ThisForm.Angaj_Id 
+IF NOT FOUND()
+	INSERT INTO AngajatorB (Angaj_Id) VALUES (ThisForm.Angaj_Id)
+ENDIF 
+SCATTER NAME loAA
+loAA.B_Cnp = 0
+loAA.B_Sanatate = 0
+loAA.B_Pensie = 0
+loAA.B_BrutSala = 0
+SELECT crsFisPers 
+COUNT FOR NOT Pensionar TO loAA.B_Cnp
+SELECT a.Asig_Id, a.IdAsig ;
+	FROM Asigurat a ;
+		LEFT JOIN AsiguratB1 ab1 ON a.Asig_Id = ab1.Asig_Id;
+		LEFT JOIN AsiguratB3 ab3 ON ab1.Asig_Id = ab3.asig_Id ;
+		LEFT JOIN AsiguratB4 ab4 ON ab1.asig_Id = ab4.Asig_Id ;
+	WHERE (a.AsigCI = 1) AND (INLIST(ab1.B1_1, 1, 2, 3)) AND (B4_1 > 0) OR (B3_12+B3_9>0) ;
+UNION ALL ;
+SELECT a.Asig_Id, a.IdAsig ;
+	FROM Asigurat a ;
+		LEFT JOIN AsiguratA aa ON a.Asig_Id = aa.Asig_Id;
+	WHERE (a.AsigCI = 1) AND (INLIST(aa.A_1, 1, 2, 3)) ;
+	INTO CURSOR B_Pensie
+SELECT B_Pensie
+COUNT TO loAA.B_Sanatate
+SELECT crsFisPers 
+COUNT FOR ((BazaCas # 0) OR (BazaCas = 0 AND ZileLucrate # 0)) TO loAA.B_Pensie
+SELECT SUM(fp.Brut1 + fp.CmSoc) As "Brut" ;
+	FROM crsFisPers fp ;
+	WHERE (fp.Marca IN (SELECT IdAsig FROM B_Pensie)) ;
+	INTO CURSOR B_Pensie_Suma
+loAA.B_BrutSala = NVL(B_Pensie_Suma.Brut, 0)
+USE IN SELECT("B_Pensie_Suma")
+USE IN SELECT("crsTemp")
+SELECT AngajatorB
+GATHER NAME loAA
+
+***		Angajator - Sectiunea C1 - Conditii de munca
+
+SELECT AngajatorC1
+GO TOP 
+LOCATE FOR Angaj_Id = ThisForm.Angaj_Id 
+IF NOT FOUND()
+	INSERT INTO AngajatorC1 (Angaj_Id) VALUES (ThisForm.Angaj_Id)
+ENDIF 
+SCATTER NAME loAA
+loAA.C1_11 = loSumeUnitate.CASBazaCN - loSumeUnitate.CASBazaCMCN
+loAA.C1_12 = loSumeUnitate.CASBazaCMCN
+loAA.C1_13 = 0
+loAA.C1_21 = loSumeUnitate.CASBazaCD - loSumeUnitate.CASBazaCMCD
+loAA.C1_22 = loSumeUnitate.CASBazaCMCD
+loAA.C1_23 = 0
+loAA.C1_31 = loSumeUnitate.CASBazaCS - loSumeUnitate.CASBazaCMCS
+loAA.C1_32 = loSumeUnitate.CASBazaCMCS
+loAA.C1_33 = 0
+loAA.C1_T1 = loSumeUnitate.CASBaza - loSumeUnitate.CASBazaCM
+loAA.C1_T2 = loSumeUnitate.CASBazaCM
+loAA.C1_T = 0
+SELECT crsFisPers
+COUNT FOR BazaCas + BazaCasCm # 0 TO lnAngCas
+lnBCP = ROUND(lnAngCas * ParLun.SalBr_Bass * Date_Soc.NrSal_Cas, 0)
+lnCas = loSumeUnitate.CASValFD
+IF lnBCP < loSumeUnitate.CASBazaNP
+	lnCas = loSumeUnitate.CASValFD / lnBCP * loSumeUnitate.CASBazaNP
+ENDIF 
+loAA.C1_T3 = lnCas
+loAA.C1_5 = 0
+loAA.C1_6 = loSumeUnitate.CASAD
+loAA.C1_7 = 0&&loSumeUnitate.FNUASSCM
+SELECT AngajatorC1
+GATHER NAME loAA
+
+***		Angajator - Sectiunea C2 - Indemnizatii de sanatate
+
+SELECT AngajatorC2
+GO TOP 
+LOCATE FOR Angaj_Id = ThisForm.Angaj_Id 
+IF NOT FOUND()
+	INSERT INTO AngajatorC2 (Angaj_Id) VALUES (ThisForm.Angaj_Id)
+ENDIF 
+SCATTER NAME loAA
+SELECT crsConcMed
+COUNT FOR ALLTRIM(D112) == "C21" TO loAA.C2_11
+SUM Zile_Ind, Zile_Ind_Ang, Zile_Ind_Bug, Suma_Ind_Ang, Suma_Ind_Bug FOR ALLTRIM(D112) == "C21" ;
+	TO loAA.C2_12, loAA.C2_13, loAA.C2_14, loAA.C2_15, loAA.C2_16
+COUNT FOR ALLTRIM(D112) == "C22" TO loAA.C2_21
+SUM Zile_Ind, Zile_Ind_Bug, Suma_Ind_Bug FOR ALLTRIM(D112) == "C22" TO loAA.C2_22, loAA.C2_24, loAA.C2_26
+COUNT FOR ALLTRIM(D112) == "C23" TO loAA.C2_31
+SUM Zile_Ind, Zile_Ind_Bug, Suma_Ind_Bug FOR ALLTRIM(D112) == "C23" TO loAA.C2_32, loAA.C2_34, loAA.C2_36
+COUNT FOR ALLTRIM(D112) == "C24" TO loAA.C2_41
+SUM Zile_Ind, Zile_Ind_Bug, Suma_Ind_Bug FOR ALLTRIM(D112) == "C24" TO loAA.C2_42, loAA.C2_44, loAA.C2_46
+COUNT FOR ALLTRIM(D112) == "C25" TO loAA.C2_51
+SUM Zile_Ind, Zile_Ind_Bug, Suma_Ind_Bug FOR ALLTRIM(D112) == "C25" TO loAA.C2_52, loAA.C2_54, loAA.C2_56
+SUM Suma_Ind_Bug FOR LEFT(ALLTRIM(D112), 2) == "C2" TO loAA.C2_T6
+loAA.C2_7 = loSumeUnitate.FNUASSVal
+loAA.C2_8 = 0
+loAA.C2_9 = loSumeUnitate.FNUASSVal
+loAA.C2_10 = loAA.C2_T6
+IF loAA.C2_9 < loAA.C2_10
+	loAA.C2_110 = loAA.C2_9
+	loAA.C2_120 = 0
+	loAA.C2_130 = loAA.C2_10 - loAA.C2_110
+ELSE 
+	loAA.C2_110 = loAA.C2_9 - loAA.C2_10
+	loAA.C2_120 = loAA.C2_9 - loAA.C2_110
+	loAA.C2_130 = 0
+ENDIF 
+SELECT AngajatorC2
+GATHER NAME loAA
+
+***		Angajator - Sectiunea C3 - Indemnizatii pentru accidente de munca si boli profesionale
+
+SELECT AngajatorC3
+GO TOP 
+LOCATE FOR Angaj_Id = ThisForm.Angaj_Id 
+IF NOT FOUND()
+	INSERT INTO AngajatorC3 (Angaj_Id) VALUES (ThisForm.Angaj_Id)
+ENDIF 
+SCATTER NAME loAA
+SELECT crsConcMed
+COUNT FOR ALLTRIM(D112) == "C31" TO loAA.C3_11
+SUM Zile_Ind, Suma_Ind_Ang + Suma_Ind_Bug, Suma_Ind_Bug FOR ALLTRIM(D112) == "C31" TO loAA.C3_12, loAA.C3_13, loAA.C3_14
+COUNT FOR ALLTRIM(D112) == "C32" TO loAA.C3_21
+SUM Zile_Ind, Suma_Ind_Ang + Suma_Ind_Bug, Suma_Ind_Bug FOR ALLTRIM(D112) == "C32" TO loAA.C3_22, loAA.C3_23, loAA.C3_24
+COUNT FOR ALLTRIM(D112) == "C33" TO loAA.C3_31
+SUM Zile_Ind, Suma_Ind_Ang + Suma_Ind_Bug, Suma_Ind_Bug FOR ALLTRIM(D112) == "C33" TO loAA.C3_32, loAA.C3_33, loAA.C3_34
+COUNT FOR ALLTRIM(D112) == "C34" TO loAA.C3_41
+SUM Zile_Ind, Suma_Ind_Ang + Suma_Ind_Bug, Suma_Ind_Bug FOR ALLTRIM(D112) == "C34" TO loAA.C3_42, loAA.C3_43, loAA.C3_44
+SUM Suma_Ind_Ang + Suma_Ind_Bug, Suma_Ind_Bug FOR LEFT(ALLTRIM(D112), 2) == "C3" TO loAA.C3_Total, loAA.C3_Suma
+SELECT crsFisPers 
+COUNT FOR Deces # 0 TO loAA.C3_Aj_Nr
+SUM Deces TO loAA.C3_Aj_Suma
+SELECT AngajatorC3
+GATHER NAME loAA
+
+***		Angajator - Sectiunea C6 - Contributie somaj datorata de angajator
+
+SELECT AngajatorC6
+GO TOP 
+LOCATE FOR Angaj_Id = ThisForm.Angaj_Id 
+IF NOT FOUND()
+	INSERT INTO AngajatorC6 (Angaj_Id) VALUES (ThisForm.Angaj_Id)
+ENDIF 
+SCATTER NAME loAA
+loAA.C6_Baza = loSumeUnitate.SomajBaza
+loAA.C6_Ct = loSumeUnitate.SomajVal
+SELECT AngajatorC6
+GATHER NAME loAA
+
+***		Angajator - Sectiunea C7 - Contributie fond de garantare datorata de angajator
+
+SELECT AngajatorC7
+GO TOP 
+LOCATE FOR Angaj_Id = ThisForm.Angaj_Id 
+IF NOT FOUND()
+	INSERT INTO AngajatorC7 (Angaj_Id) VALUES (ThisForm.Angaj_Id)
+ENDIF 
+SCATTER NAME loAA
+SELECT crsFisPers 
+loAA.C7_Baza = loSumeUnitate.FondRiscBaza
+loAA.C7_Ct = loSumeUnitate.FdRiscVal
+SELECT AngajatorC7
+GATHER NAME loAA
+
+***		Angajator - Sectiunea F1 - Impozit pe venitul din salarii - Sediu principal
+
+SELECT AngajatorF1
+GO TOP 
+LOCATE FOR Angaj_Id = ThisForm.Angaj_Id 
+IF NOT FOUND()
+	INSERT INTO AngajatorF1 (Angaj_Id) VALUES (ThisForm.Angaj_Id)
+ENDIF 
+SCATTER NAME loAA
+SELECT crsFisPers 
+SUM Impozit TO loAA.F1_Suma
+SELECT AngajatorF1
+GATHER NAME loAA
+
+ENDPROC
+PROCEDURE elimina_angajati_inactivi
+LOCAL lnDecUn_Id
+DODEFAULT()
+
+lnDecUn_Id = ThisForm.DecUn_Id
+SELECT Asig_Id FROM Asigurat ;
+	WHERE ((DecUn_Id = lnDecUn_Id) AND (NOT IdAsig IN (SELECT Marca FROM crsFisPers))) ;
+	INTO CURSOR crsAsig_Elimin
+SELECT crsAsig_Elimin 
+GO TOP 
+SCAN 
+	lnAsig = crsAsig_Elimin.Asig_Id
+	SELECT crsTabeleD112
+	SCAN FOR ((OCCURS("ASIGURAT", UPPER(cNume)) > 0) OR (UPPER(ALLTRIM(cNume)) == "COASIGURATI"))
+		lcFileName = ALLTRIM(crsTabeleD112.cNume)
+		SELECT (lcFileName)
+		DO CASE 
+			CASE lcFileName == "ASIGURATB1"
+				SCAN FOR Asig_Id = lnAsig
+					SELECT AsiguratB11
+					DELETE ALL FOR AsigB1_Id = AsiguratB1.AsigB1_Id
+					SELECT (lcFileName)
+					DELETE
+				ENDSCAN 
+			CASE lcFileName == "ASIGURATB11"
+			OTHERWISE 
+				SELECT (lcFileName)
+				DELETE ALL FOR Asig_Id = lnAsig
+		ENDCASE 
+		SELECT crsTabeleD112
+	ENDSCAN 
+	SELECT crsAsig_Elimin
+ENDSCAN 
+USE IN SELECT("crsAsig_Elimin")
+
+ENDPROC
+PROCEDURE export_angajat_curent
+PARAMETERS poAngajat
+LOCAL lnAsigB1_Id, lnSuma00
+DODEFAULT()
+
+***		Sectiunea A
+IF UPPER(ALLTRIM(poAngajat.Sectiune)) = "A"
+	SELECT AsiguratA
+	GO TOP 
+	LOCATE FOR Asig_Id = ThisForm.Asig_id
+	IF NOT FOUND()
+		APPEND BLANK 
+	ENDIF 
+	SCATTER NAME loAA
+	loAA.A_1 = 1
+	loAA.A_2 = IIF(poAngajat.Pensionar, 1, 0)
+	loAA.A_3 = IIF(poAngajat.Sal_8_Ore, "N", "P" + ALLTRIM(STR(ROUND(poAngajat.OreRegLuc, 0))))
+	loAA.A_4 = IIF(poAngajat.Sal_8_Ore, poAngajat.OreRegLuc, poAngajat.Norma_I)
+	loAA.A_6 = poAngajat.OreLucrate&& + ROUND(poAngajat.ZileCmSoc * poAngajat.OreRegLuc, 0)
+	loAA.A_7 = poAngajat.OreSuspendate
+	loAA.A_8 = poAngajat.ZileLucrate
+	loAA.A_20 = poAngajat.Brut2
+	loAA.A_9 = poAngajat.BazaSom
+	loAA.A_10 = poAngajat.Somaj
+	loAA.A_11 = poAngajat.BazaCASS
+	loAA.A_12 = poAngajat.CASS
+	loAA.A_13 = poAngajat.BazaCAS + poAngajat.BazaCASCM
+	loAA.A_14 = poAngajat.CAS
+	loAA.A_5 = IIF(ParLun.FondRisc # 0, poAngajat.BazaSom, 0)
+	loAA.Asig_Id = ThisForm.Asig_id
+	SELECT AsiguratA
+	GATHER NAME loAA
+ENDIF 
+*****************************************************************************
+
+***		Sectiunea B
+IF UPPER(ALLTRIM(poAngajat.Sectiune)) = "B"
+	***		Sectiunea B1
+	SELECT AsiguratB1
+	CALCULATE MAX(AsigB1_Id) TO lnAsigB1_Id
+	lnAsigB1_Id = NVL(lnAsigB1_Id, 0)
+	GO TOP 
+	LOCATE FOR Asig_Id = ThisForm.Asig_Id
+	IF NOT FOUND()
+		lnAsigB1_Id = lnAsigB1_Id + 1
+		APPEND BLANK 
+		REPLACE AsigB1_Id WITH lnAsigB1_Id
+	ENDIF 
+	SCATTER NAME loAA
+	loAA.B1_1 = 1
+	loAA.B1_2 = IIF(poAngajat.Pensionar, 1, 0)
+	loAA.B1_3 = IIF(poAngajat.Sal_8_Ore, "N", "P" + ALLTRIM(STR(ROUND(poAngajat.OreRegLuc,0))))
+	loAA.B1_4 = IIF(poAngajat.Sal_8_Ore, poAngajat.OreRegLuc, poAngajat.Norma_I)
+	loAA.B1_6 = poAngajat.OreLucrate&& + ROUND(poAngajat.ZileCmSoc * poAngajat.OreRegLuc, 0)
+	loAA.B1_7 = poAngajat.OreSuspendate
+	loAA.B1_8 = 0
+	loAA.B1_15 = poAngajat.ZileLucrate
+	loAA.B1_9 = 0
+	loAA.B1_10 = poAngajat.BazaSom
+	loAA.B1_5 = IIF(ParLun.FondRisc # 0, poAngajat.BazaSom, 0)
+	loAA.Asig_Id = ThisForm.Asig_id
+	SELECT AsiguratB1
+	GATHER NAME loAA
+	***		Sectiunea B1.1
+	***		Sectiunea B2
+	SELECT AsiguratB2
+	GO TOP 
+	LOCATE FOR Asig_Id = ThisForm.Asig_Id
+	IF NOT FOUND()
+		APPEND BLANK 
+	ENDIF 
+	SCATTER NAME loAA
+	loAA.B2_1 = 0
+	loAA.B2_2 = IIF(poAngajat.CAS_Soc = 3, poAngajat.ZileLucrate - poAngajat.ZileCmSoc - poAngajat.ZileCmAsig, 0)
+	loAA.B2_3 = IIF(poAngajat.CAS_Soc = 2, poAngajat.ZileLucrate - poAngajat.ZileCmSoc - poAngajat.ZileCmAsig, 0)
+	loAA.B2_4 = IIF(poAngajat.CAS_Soc = 1, poAngajat.ZileLucrate - poAngajat.ZileCmSoc - poAngajat.ZileCmAsig, 0)
+	loAA.B2_5 = IIF(poAngajat.CAS_Soc = 3, poAngajat.Brut1, 0)
+	loAA.B2_6 = IIF(poAngajat.CAS_Soc = 2, poAngajat.Brut1, 0)
+	loAA.B2_7 = IIF(poAngajat.CAS_Soc = 1, poAngajat.Brut1, 0)
+	loAA.Asig_Id = ThisForm.Asig_id
+	SELECT AsiguratB2
+	GATHER NAME loAA
+	***		Sectiunea B3
+	SELECT AsiguratB3
+	GO TOP 
+	LOCATE FOR Asig_Id = ThisForm.Asig_Id
+	IF NOT FOUND()
+		APPEND BLANK 
+	ENDIF 
+	SCATTER NAME loAA
+	lnSuma00 = poAngajat.ZileCmSoc + poAngajat.ZileCmAsig
+	lnSuma01 = 0
+	lnSuma02 = 0
+	SELECT crsConcMed
+	SUM Zile_Ind_Ang + Zile_Ind_Bug FOR ((Marca = poAngajat.Marca) AND (CM_AccMunc = .t.)) TO lnSuma02
+	IF lnSuma00 > 0 AND poAngajat.Cas_Soc # 3
+		SUM Zile_Ind_Ang + Zile_Ind_Bug FOR ((Marca = poAngajat.Marca) AND (Fortez_CN = .t.)) TO lnSuma01
+	ENDIF 
+	loAA.B3_1 = IIF(poAngajat.Cas_Soc = 3, lnSuma00, 0) + lnSuma01
+	loAA.B3_2 = IIF(poAngajat.Cas_Soc = 2, lnSuma00 - lnSuma01, 0)
+	loAA.B3_3 = IIF(poAngajat.Cas_Soc = 1, lnSuma00 - lnSuma01, 0)
+	loAA.B3_6 = lnSuma00
+	loAA.B3_8 = lnSuma02
+	loAA.B3_4 = lnSuma02	&&poAngajat.ZileCmAsig
+	loAA.B3_5 = 0
+	loAA.B3_7 = poAngajat.BazaCasCM
+	loAA.B3_10 = 0
+	loAA.B3_9 = 0
+	loAA.B3_11 = loAA.B3_7 + loAA.B3_9 + loAA.B3_10
+	loAA.B3_12 = poAngajat.CmSoc
+	loAA.B3_13 = poAngajat.CmAsig
+	loAA.Asig_Id = ThisForm.Asig_id
+	SELECT AsiguratB3
+	GATHER NAME loAA
+	***		Sectiunea B4
+	SELECT AsiguratB4
+	GO TOP 
+	LOCATE FOR Asig_Id = ThisForm.Asig_Id
+	IF NOT FOUND()
+		APPEND BLANK 
+	ENDIF 
+	SCATTER NAME loAA
+	loAA.B4_1 = poAngajat.ZileLucrate - poAngajat.ZileCmSoc - poAngajat.ZileCmAsig
+	loAA.B4_2 = 0
+	loAA.B4_3 = poAngajat.BazaSom
+	loAA.B4_4 = poAngajat.Somaj
+	loAA.B4_5 = poAngajat.BazaCASS
+	loAA.B4_6 = poAngajat.CASS
+	loAA.B4_7 = poAngajat.BazaCAS + poAngajat.BazaCASCM
+	loAA.B4_8 = poAngajat.CAS
+	loAA.B4_14 = IIF(ParLun.FondRisc # 0, poAngajat.BazaSom, 0)
+	loAA.Asig_Id = ThisForm.Asig_id
+	SELECT AsiguratB4
+	GATHER NAME loAA
+ENDIF 
+*****************************************************************************
+ENDPROC
+PROCEDURE export_angajat_cm
+PARAMETERS poAngajat
+DODEFAULT()
+
+LOCAL loCM, loAcm
+
+***		Sectiunea D - Concedii medicale angajat curent
+SELECT crsConcMed
+GO TOP 
+SCAN FOR Marca = poAngajat.Marca	&& Marca = ThisForm.Asig_Id
+	SCATTER NAME loCM
+	SELECT AsiguratD
+	GO TOP 
+	*LOCATE FOR ((Asig_Id = loCM.Marca) AND (ALLTRIM(D_1) == ALLTRIM(loCM.Seria)) AND (ALLTRIM(D_2) == ALLTRIM(loCM.Numar)))
+	LOCATE FOR ((Asig_Id = ThisForm.Asig_Id) AND (ALLTRIM(D_1) == ALLTRIM(loCM.Seria)) AND (ALLTRIM(D_2) == ALLTRIM(loCM.Numar)))
+	IF NOT FOUND()
+		APPEND BLANK 
+		REPLACE Asig_Id WITH ThisForm.Asig_Id
+	ENDIF 
+	SCATTER NAME loAcm
+	IF ((loCM.Loc_Pres # 2) AND (NOT INLIST(ALLTRIM(loCM.Cod_Indemn), "07", "08")))
+		IF loCM.DataCertif < loCM.De_La
+			loCM.DataCertif = loCM.De_La
+		ENDIF 
+		IF loCM.DataCertif > loCM.De_La + 1
+			loCM.DataCertif = loCM.De_La + 1
+		ENDIF 
+	ENDIF 
+	loAcm.D_1 = loCM.Seria
+	loAcm.D_2 = loCM.Numar
+	loAcm.D_3 = loCM.Serie_Ini
+	loAcm.D_4 = loCM.Numar_Ini
+	loAcm.D_5 = loCM.DataCertif
+	loAcm.D_6 = loCM.De_La
+	loAcm.D_7 = loCM.Pana_La
+	loAcm.D_8 = loCM.Cnp_Copil
+	loAcm.D_9 = loCM.Cod_Indemn
+	loAcm.D_10 = loCM.Loc_Pres
+	loAcm.D_11 = loCM.Cod_Urg
+	loAcm.D_12 = loCM.Cod_Contag
+	loAcm.D_13 = loCM.Me_nr
+	loAcm.D_14 = loCM.Zile_Ind_Ang
+	loAcm.D_15 = loCM.Zile_Ind_Bug
+	loAcm.D_16 = loCM.Zile_Ind
+	loAcm.D_17 = loCM.Baza_Calcul
+	loAcm.D_18 = loCM.Zile_Baza_Calc
+	loAcm.D_19 = loCM.Med_Zi_BC
+	loAcm.D_20 = loCM.Suma_Ind_Ang
+	loAcm.D_21 = loCM.Suma_Ind_Bug
+	SELECT AsiguratD
+	GATHER NAME loAcm
+	SELECT crsConcMed
+ENDSCAN 
+ENDPROC
+PROCEDURE dbf2txt
+LOCAL lcCaleExport, lcLuna, lcCale, lcDecUn_Id, llB11
+DODEFAULT()
+
+lcLuna = PADL(ALLTRIM(STR(ThisForm.nAnul)), 4, "0") + PADL(ALLTRIM(STR(ThisForm.nLuna)), 2, "0")
+lcCaleExport = ADDBS(ALLTRIM(ThisForm.txtCaleExport.Value))
+lcCale = FULLPATH(CURDIR())
+CD &lcCaleExport 
+IF NOT DIRECTORY(lcLuna)
+	MD &lcLuna
+ENDIF 
+CD &lcCale
+lcCaleExport = ADDBS(ADDBS(lcCaleExport) + lcLuna)
+SELECT DeclaratieUnica
+GO TOP 
+LOCATE FOR ((An_r = ThisForm.nAnul) AND (Luna_r = ThisForm.nLuna))
+IF NOT FOUND()
+	lcMesaj = "Nu aveti generate informatiile pentru luna specificata. NU am ce exporta !!!"
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+ThisForm.DecUn_Id = DeclaratieUnica.DecUn_Id
+SELECT Angajator 
+GO TOP 
+LOCATE FOR DecUn_Id = ThisForm.DecUn_Id
+ThisForm.Angaj_Id = NVL(Angajator.Angaj_Id, 0)
+SELECT crsTabeleD112
+GO TOP 
+SCAN FOR ((UPPER(LEFT(ALLTRIM(cNume), 9)) == "ANGAJATOR") OR (UPPER(ALLTRIM(cNume)) == "DECLARATIEUNICA"))
+	lcFileName = UPPER(ALLTRIM(crsTabeleD112.cNume))
+	IF FILE(lcCaleExport + lcFileName + ".txt")
+		DELETE FILE (lcCaleExport + lcFileName + ".txt")
+	ENDIF 
+	IF NOT lcFileName == "ANGAJATORA_NOMENCLATOR"
+		lnFile = FCREATE(lcCaleExport + lcFileName + ".txt")
+		SELECT (lcFileName)
+		lnFields = AFIELDS(vFields)
+		lcConditie = "Angaj_Id = ThisForm.Angaj_Id"
+		IF lcFileName == "DECLARATIEUNICA"
+			lcConditie = "DecUn_Id = ThisForm.DecUn_Id"
+		ENDIF 
+		GO TOP 
+		SCAN FOR &lcConditie
+			lcSir = ""
+			FOR i = 1 TO lnFields
+				lcComanda = "ALLTRIM(TRANSFORM(" + lcFileName + "." + vFields[i, 1] + "))"
+				lcSir = lcSir + &lcComanda
+				IF i # lnFields
+					lcSir = lcSir + CHR(9)
+				ENDIF 
+			ENDFOR 
+			FPUTS(lnFile, lcSir)
+		ENDSCAN 
+		FCLOSE(lnFile)
+	ENDIF 
+	SELECT crsTabeleD112
+ENDSCAN 
+lcDecUn_Id = ThisForm.DecUn_Id
+SELECT * FROM Asigurat WHERE DecUn_Id = lcDecUn_Id INTO CURSOR crsAngajatiExport
+SELECT crsTabeleD112
+GO TOP 
+SCAN FOR UPPER(LEFT(ALLTRIM(cNume), 8)) == "ASIGURAT" OR ALLTRIM(cNume) = "COASIGURATI"
+	lcFileName = UPPER(ALLTRIM(crsTabeleD112.cNume))
+	llB11 = .f.
+	IF NOT lcFileName == "ASIGURATB11"
+		IF lcFileName == "ASIGURATB1"
+			llB11 = .t.
+			lnFile1 = FCREATE(lcCaleExport + "AsiguratB11.txt")
+		ENDIF 
+		lnFile = FCREATE(lcCaleExport + lcFileName + ".txt")
+		SELECT (lcFileName)
+		SELECT * FROM (lcFileName) WHERE Asig_Id IN (SELECT Asig_Id FROM crsAngajatiExport) INTO CURSOR crsTempExport
+		SELECT crsTempExport
+		lnFields = AFIELDS(vFields)
+		GO TOP 
+		SCAN
+			lcSir = ""
+			FOR i = 1 TO lnFields
+				IF ((lcFileName == "ASIGURAT") OR (lcFileName == "ASIGURATD"))
+					lcValoare = "crsTempExport." + vFields[i, 1]
+					lValoare = &lcValoare
+					IF NOT EMPTY(lValoare)
+						lcComanda = "ALLTRIM(TRANSFORM(lValoare))"
+						lcSir = lcSir + &lcComanda
+					ENDIF 
+				ELSE 
+					lcComanda = "ALLTRIM(TRANSFORM(crsTempExport." + vFields[i, 1] + "))"
+					lcSir = lcSir + &lcComanda
+				ENDIF 
+				IF i # lnFields
+					lcSir = lcSir + CHR(9)
+				ENDIF 
+			ENDFOR 
+			FPUTS(lnFile, lcSir)
+			IF llB11
+				SELECT AsiguratB11
+				GO TOP 
+				SCAN FOR AsigB1_Id = AsiguratB1.AsigB1_Id
+					lcSir = ""
+					FOR i = 1 TO lnFields
+						lcComanda = "ALLTRIM(TRANSFORM(AsiguratB11." + vFields[i, 1] + "))"
+						lcSir = lcSir + &lcComanda
+						IF i # lnFields
+							lcSir = lcSir + CHR(9)
+						ENDIF 
+					ENDFOR 
+					FPUTS(lnFile1, lcSir)
+				ENDSCAN 
+			ENDIF 
+			SELECT crsTempExport
+		ENDSCAN 
+		USE IN SELECT("crsTempExport")
+		FCLOSE(lnFile)
+		IF llB11
+			FCLOSE(lnFile1)
+		ENDIF 
+	ENDIF 
+	SELECT crsTabeleD112
+ENDSCAN 
+USE IN SELECT("crsAngajatiExport")
+ENDPROC
+PROCEDURE export_angajat_coasig
+PARAMETERS poAngajat
+DODEFAULT()
+
+***		Elimin coasiguratii care nu mai suna valabili
+SELECT Coasigurati 
+GO TOP 
+SCAN FOR Asig_Id = poAngajat.Marca
+	SELECT crsDeduceriAngajati
+	GO TOP 
+	LOCATE FOR Marca = poAngajat.Marca AND CNP = CoAsigurati.Cnp
+	IF NOT FOUND()
+		SELECT CoAsigurati 
+		DELETE 
+	ENDIF 
+	SELECT CoAsigurati
+ENDSCAN 
+***		Introduc coasiguratii care nu exista
+SELECT crsDeduceriAngajati
+GO TOP 
+SCAN FOR Marca = poAngajat.Marca
+	SELECT Coasigurati 
+	LOCATE FOR CNP = crsDeduceriAngajati.Cnp AND Asig_Id = ThisForm.Asig_Id
+	IF NOT FOUND()
+		INSERT INTO Coasigurati (Tip, Cnp, Nume, Prenume, Asig_Id) ;
+			VALUES (crsDeduceriAngajati.Tip, crsDeduceriAngajati.Cnp, crsDeduceriAngajati.Nume, crsDeduceriAngajati.Prenume, ThisForm.Asig_Id)
+	ENDIF 
+	SELECT crsDeduceriAngajati
+ENDSCAN 
+
+ENDPROC
+PROCEDURE export_angajatora
+PARAMETERS poSumeAngajator
+DODEFAULT()
+SELECT crsFisPers
+SUM Impozit, Somaj, Cas, Cass TO lnImpozit, lnSomaj, lnCas, lnCass
+SELECT AngajatorA_Nomenclator
+GO TOP 
+SCAN FOR lActiv 
+	SELECT AngajatorA
+	SCATTER NAME loAA BLANK 
+	loAA.A_CodOblig = AngajatorA_Nomenclator.A_CodOblig
+	loAA.A_CodBuget = AngajatorA_Nomenclator.A_CodBuget
+	loAA.Angaj_Id = ThisForm.Angaj_Id
+	DO CASE 
+		CASE loAA.A_CodOblig = 602		&&	Impozit salarii
+			loAA.A_Datorat = lnImpozit
+			loAA.A_Plata = lnImpozit
+		CASE loAA.A_CodOblig = 412		&&	CAS angajati
+			loAA.A_Datorat = lnCas
+			loAA.A_Plata = lnCas
+		CASE loAA.A_CodOblig = 411		&&	CAS unitate
+			loAA.A_Datorat = poSumeAngajator.CasVal
+			loAA.A_Plata = poSumeAngajator.CasVal
+		CASE loAA.A_CodOblig = 416		&&	Fond accidente
+			loAA.A_Datorat = poSumeAngajator.FondAccVal
+			loAA.A_Plata = poSumeAngajator.FondAccVal
+		CASE loAA.A_CodOblig = 432		&&	CASS Angajat
+			loAA.A_Datorat = lnCass
+			loAA.A_Plata = lnCass
+		CASE loAA.A_CodOblig = 431		&&	CASS angajator
+			loAA.A_Datorat = poSumeAngajator.CassVal
+			loAA.A_Plata = poSumeAngajator.CassVal
+		CASE loAA.A_CodOblig = 439		&&	FNUASS
+			loAA.A_Datorat = poSumeAngajator.FnuassVal
+			loAA.A_Deductib = MIN(poSumeAngajator.FnuassVal, poSumeAngajator.FnuassCM)
+			loAA.A_Plata = MAX(0, poSumeAngajator.FnuassValPlata)
+		CASE loAA.A_CodOblig = 422		&&	Somaj angajati
+			loAA.A_Datorat = lnSomaj
+			loAA.A_Plata = lnSomaj
+		CASE loAA.A_CodOblig = 421		&&	Somaj angajator
+			loAA.A_Datorat = poSumeAngajator.SomajVal
+			loAA.A_Plata = poSumeAngajator.SomajVal
+		CASE loAA.A_CodOblig = 423		&&	Fond risc
+			loAA.A_Datorat = poSumeAngajator.FdRiscVal
+			loAA.A_Plata = poSumeAngajator.FdRiscVal
+	ENDCASE 
+	IF loAA.A_Datorat # 0 OR loAA.A_Deductib # 0 OR loAA.A_Plata # 0
+		SELECT AngajatorA
+		LOCATE FOR Angaj_Id = ThisForm.Angaj_Id AND A_CodOblig = AngajatorA_Nomenclator.A_CodOblig
+		IF NOT FOUND()
+			INSERT INTO AngajatorA (A_CodOblig, A_CodBuget, Angaj_Id) VALUES ;
+				(AngajatorA_Nomenclator.A_CodOblig, AngajatorA_Nomenclator.A_CodBuget, ThisForm.Angaj_Id)
+		ENDIF 
+		GATHER FIELDS A_Datorat, A_Deductib, A_Plata NAME loAA
+	ENDIF 
+	SELECT AngajatorA_Nomenclator
+ENDSCAN 
+SELECT AngajatorA
+
+
+
+*!*	PARAMETERS poSumeAngajator
+*!*	DODEFAULT()
+*!*	SELECT crsFisPers
+*!*	SUM Impozit, Somaj, Cas, Cass TO lnImpozit, lnSomaj, lnCas, lnCass
+*!*	SELECT AngajatorA_Nomenclator
+*!*	GO TOP 
+*!*	SCAN FOR lActiv 
+*!*		SELECT AngajatorA
+*!*		LOCATE FOR Angaj_Id = ThisForm.Angaj_Id AND A_CodOblig = AngajatorA_Nomenclator.A_CodOblig
+*!*		IF NOT FOUND()
+*!*			INSERT INTO AngajatorA (A_CodOblig, A_CodBuget, Angaj_Id) VALUES ;
+*!*				(AngajatorA_Nomenclator.A_CodOblig, AngajatorA_Nomenclator.A_CodBuget, ThisForm.Angaj_Id)
+*!*		ENDIF 
+*!*		SCATTER NAME loAA
+*!*		loAA.A_Datorat = 0
+*!*		loAA.A_Deductib = 0
+*!*		loAA.A_Plata = 0
+*!*		DO CASE 
+*!*			CASE A_CodOblig = 602		&&	Impozit salarii
+*!*				loAA.A_Datorat = lnImpozit
+*!*				loAA.A_Plata = lnImpozit
+*!*			CASE A_CodOblig = 412		&&	CAS angajati
+*!*				loAA.A_Datorat = lnCas
+*!*				loAA.A_Plata = lnCas
+*!*			CASE A_CodOblig = 411		&&	CAS unitate
+*!*				loAA.A_Datorat = poSumeAngajator.CasVal
+*!*				loAA.A_Plata = poSumeAngajator.CasVal
+*!*			CASE A_CodOblig = 416		&&	Fond accidente
+*!*				loAA.A_Datorat = poSumeAngajator.FondAccVal
+*!*				loAA.A_Plata = poSumeAngajator.FondAccVal
+*!*			CASE A_CodOblig = 432		&&	CASS Angajat
+*!*				loAA.A_Datorat = lnCass
+*!*				loAA.A_Plata = lnCass
+*!*			CASE A_CodOblig = 431		&&	CASS angajator
+*!*				loAA.A_Datorat = poSumeAngajator.CassVal
+*!*				loAA.A_Plata = poSumeAngajator.CassVal
+*!*			CASE A_CodOblig = 439		&&	FNUASS
+*!*				loAA.A_Datorat = poSumeAngajator.FnuassVal
+*!*				loAA.A_Deductib = MIN(poSumeAngajator.FnuassVal, poSumeAngajator.FnuassCM)
+*!*				loAA.A_Plata = MAX(0, poSumeAngajator.FnuassValPlata)
+*!*			CASE A_CodOblig = 422		&&	Somaj angajati
+*!*				loAA.A_Datorat = lnSomaj
+*!*				loAA.A_Plata = lnSomaj
+*!*			CASE A_CodOblig = 421		&&	Somaj angajator
+*!*				loAA.A_Datorat = poSumeAngajator.SomajVal
+*!*				loAA.A_Plata = poSumeAngajator.SomajVal
+*!*			CASE A_CodOblig = 423		&&	Fond risc
+*!*				loAA.A_Datorat = poSumeAngajator.FdRiscVal
+*!*				loAA.A_Plata = poSumeAngajator.FdRiscVal
+*!*		ENDCASE 
+*!*		SELECT AngajatorA
+*!*		GATHER FIELDS A_Datorat, A_Deductib, A_Plata NAME loAA
+*!*		SELECT AngajatorA_Nomenclator
+*!*	ENDSCAN 
+*!*	SELECT AngajatorA
+ENDPROC
+PROCEDURE Load
+LOCAL lcCale
+DODEFAULT()
+
+CREATE CURSOR crsTabeleD112 (cNume C(100), lDeschis L(1))
+lcCale = ADDBS(FULLPATH(CURDIR())) + "Data\D112\"
+ThisForm.Cale_D112 = lcCale
+ENDPROC
+PROCEDURE Unload
+LOCAL llDatabase
+DODEFAULT()
+
+llDatabase = .t.
+TRY 
+	SET DATABASE TO D112
+CATCH 
+	llDatabase = .f.
+ENDTRY 
+IF llDatabase
+	CLOSE DATABASES 
+	USE IN SELECT("AngajatorA_Nomenclator")
+ENDIF 
+*USE IN SELECT("crsTabeleD112")
+SET DATABASE TO LUNA 
+ENDPROC
+PROCEDURE Init
+LOCAL llSuccess 
+DODEFAULT()
+ThisForm.spnLuna.Value = MONTH(dDataInceput)
+ThisForm.spnAnul.Value = YEAR(dDataInceput)
+ThisForm.nAnul = YEAR(dDataInceput)
+ThisForm.nLuna = MONTH(dDataInceput)
+ThisForm.txtCaleExport.Value = UPPER(ALLTRIM(Date_Soc.Cale_D112))
+
+llSuccess = .t.
+*!*	llSuccess = llSuccess And ThisForm.Open_Database()
+*!*	llSuccess = llSuccess And ThisForm.Open_Tables()
+IF llSuccess 
+	llSuccess = ThisForm.Open_Database()
+	IF NOT llSuccess
+		lcMesaj = "Baza de date cu fisierele de export nu a putut fi deschisa..." + CHR(13) + "Nu pot continua."
+		MESSAGEBOX(lcMesaj, 16, "")
+	ENDIF 
+ENDIF 
+IF llSuccess 
+	llSuccess = ThisForm.Open_Tables()
+	IF NOT llSuccess
+		lcMesaj = "Unul sau mai multe tabele nu au putut fi deschise..." + CHR(13) + "Nu pot continua."
+		MESSAGEBOX(lcMesaj, 16, "")
+		SELECT crsTabeleD112
+		BROWSE FOR NOT lDeschis
+	ENDIF 
+ENDIF 
+IF NOT llSuccess
+	ThisForm.cmdExport.Enabled = .f.
+	ThisForm.cmdGenerare.Enabled = .f.
+ELSE 
+*!*		SELECT DeclaratieUnica
+*!*		LOCATE FOR ((Luna_r = ThisForm.nLuna) AND (An_r = ThisForm.nAnul))
+*!*		IF NOT FOUND()
+*!*			ThisForm.cmdExport.Enabled = .f.
+*!*		ENDIF 
+ENDIF 
+
+SET DATABASE TO LUNA 
+ThisForm.Refresh()
+
+
+RETURN llSuccess 
+ENDPROC
+
+=== frmExpsomaj.lbAnul  [eticheta]
+  props: Caption = "Anul" | Name = "lbAnul"
+
+=== frmExpsomaj.spnAnul  [contoar]
+  props: Value = 0 | Name = "spnAnul"
+
+=== frmExpsomaj.cmdExport  [buton]
+  props: Caption = "Export" | Name = "cmdExport"
+PROCEDURE Click
+LOCAL llSuccess 
+DODEFAULT()
+
+llSuccess = .t.
+IF USED("DeclaratieUnica")
+	SELECT DeclaratieUnica
+	LOCATE FOR ((Luna_r = ThisForm.nLuna) AND (An_r = ThisForm.nAnul))
+	IF NOT FOUND()
+		llSuccess = .f.
+		lcMesaj = "Nu ati generat declaratia aferenta lunii de lucru. Nu aveti ce exporta."
+		MESSAGEBOX(lcMesaj, 16, "")
+	ENDIF 
+ELSE 
+	llSuccess = .f.
+ENDIF 
+IF llSuccess AND NOT DIRECTORY(ThisForm.txtCaleExport.Value)
+	lcMesaj = "Directorul pentru exportul fisierelor nu exista. Nu pot face exportul datelor !!!"
+	MESSAGEBOX(lcMesaj, 16, "")
+	llSuccess = .f.
+ENDIF 
+
+IF llSuccess 
+	ThisForm.Dbf2Txt()
+	MESSAGEBOX("Terminat.")
+ENDIF 
+ENDPROC
+
+=== frmExpsomaj.cmdStergeDeclaratie  [buton]
+  props: Caption = "Sterge declaratie" | Name = "cmdStergeDeclaratie"
+PROCEDURE Click
+PARAMETERS plNuAfisezMesaj
+LOCAL llSuccess, lnDecUn_Id, lnAgaj_Id, lnAsig_Id, lnAsigB1_Id, lcAlias
+DODEFAULT()
+
+lcAlias = ALIAS()
+llSuccess = .t.
+IF USED("DeclaratieUnica")
+	SELECT DeclaratieUnica
+	LOCATE FOR ((Luna_r = ThisForm.nLuna) AND (An_r = ThisForm.nAnul))
+	IF NOT FOUND()
+		llSuccess = .f.
+		IF NOT plNuAfisezMesaj
+			lcMesaj = "Nu ati generat declaratia aferenta lunii de lucru. Nu aveti ce exporta."
+			MESSAGEBOX(lcMesaj, 16, "")
+		ENDIF 
+	ELSE 
+		lnDecUn_Id = DeclaratieUnica.DecUn_Id
+		DELETE 
+	ENDIF 
+ELSE 
+	llSuccess = .f.
+ENDIF 
+
+IF llSuccess 
+	SELECT Angajator 
+	GO TOP 
+	LOCATE FOR Decun_Id = lnDecUn_Id
+	lnAngaj_Id = NVL(Angajator.Angaj_Id, 0)
+	SELECT crsTabeleD112
+	GO TOP 
+	SCAN FOR ((OCCURS("ANGAJATOR", UPPER(cNume)) > 0) AND (NOT UPPER(ALLTRIM(cNume)) == "ANGAJATORA_NOMENCLATOR"))
+		lcFile = ALLTRIM(crsTabeleD112.cNume)
+		SELECT (lcFile)
+		DELETE ALL FOR Angaj_Id = lnAngaj_Id
+		SELECT crsTabeleD112
+	ENDSCAN 
+	SELECT Asig_Id FROM Asigurat WHERE Decun_Id = lnDecUn_Id INTO CURSOR crsAngajati 
+	SELECT crsAngajati 
+	GO TOP 
+	SCAN 
+		lnAsig_Id = crsAngajati.Asig_Id
+		SELECT crsTabeleD112
+		GO TOP 
+		SCAN FOR ((UPPER(ALLTRIM(cNume)) == "COASIGURATI") OR ((OCCURS("ASIGURAT", UPPER(cNume)) > 0) AND (NOT UPPER(ALLTRIM(cNume)) == "ASIGURATB11")))
+			lcFile = ALLTRIM(crsTabeleD112.cNume)
+			SELECT (lcFile)
+			IF UPPER(lcFile) == "ASIGURATB1"
+				GO TOP 
+				SCAN FOR Asig_Id = lnAsig_Id
+					lnAsigB1_Id = AsiguratB1.AsigB1_Id
+					SELECT AsiguratB11
+					DELETE ALL FOR AsigB1_Id = lnAsigB1_Id
+					SELECT (lcFile)
+				ENDSCAN 
+			ELSE 
+				DELETE ALL FOR Asig_Id = lnAsig_Id
+			ENDIF 
+			SELECT crsTabeleD112
+		ENDSCAN 
+		SELECT crsAngajati
+	ENDSCAN 
+	USE IN SELECT("crsAngajati")
+	SELECT crsTabeleD112
+	GO TOP 
+	SCAN
+		lcFile = ALLTRIM(crsTabeleD112.cNume)
+		SELECT (lcFile)
+		PACK 
+	ENDSCAN 
+	IF NOT plNuAfisezMesaj
+		MESSAGEBOX("Terminat.")
+	ENDIF 
+ENDIF 
+IF NOT EMPTY(lcAlias) AND USED(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+
+
+ENDPROC
+
+=== frmExpsomaj.cmdGenerare  [buton]
+  props: Caption = "Generare" | Name = "cmdGenerare"
+PROCEDURE Click
+LOCAL llSuccess 
+DODEFAULT()
+
+llSuccess = .t.
+ThisForm.cmdStergeDeclaratie.Click(.t.)
+IF llSuccess 
+	lcLuna = LEFT(DTOS(DATE(ThisForm.nAnul, ThisForm.nLuna, 1)), 6)
+	SELECT cm.Id_cma, cm.Marca, cm.Id, cm.Seria, cm.Numar, cm.Initial, cm.Serie_Ini, cm.Numar_Ini, ;
+			cm.dataCertif, cm.De_La, cm.Pana_La, cm.Cnp_Copil, cm.Cod_Indemn, cm.Cod_Diag, cm.Loc_Pres, cm.Cod_Urg, Cod_Contag, ;
+			Me_Nr, Zile_Ind_Ang, Zile_Ind_Bug + Zile_Ind_Fas As "Zile_Ind_Bug", ;
+			Zile_Ind_Ang + Zile_Ind_Bug + Zile_Ind_Fas As "Zile_Ind", ;
+			cm.Baza_Calcul, cm.Zile_Baza_Calc, cm.Med_Zi_BC, Suma_Ind_Ang, Suma_Ind_Bug + Suma_Ind_Fas As "Suma_Ind_Bug", ;
+			m.D112, m.CM_AccMunc, m.Fortez_CN ;
+		FROM ConcMAng cm ;
+			LEFT JOIN ConcMed m ON cm.Id = m.Id ;
+		WHERE ((Luna == lcLuna) AND (VAL(cm.Cod_Indemn) # 0)) ;
+		ORDER BY Marca ;
+		INTO CURSOR crsConcMed
+	SELECT fp.Marca, fp.Cnp, fp.Nume, fp.Prenume, fp.DataContractM, fp.DataIncetare, fp.CasaAsigurari, "  " As "CasaAsig", ;
+		fp.Pensionar, LEFT(ALLTRIM(fp.TipLocM) + " ", 1) As "TipLocM", fp.OreRegLuc, fp.Sal_8_Ore, fp.IdRegLuc, fp.OreRegLuc As "Norma_I", ;
+		OreLucrate + OreCO + Ore_CE + OreCMSoc + OreCmAsig As "ZileLucrate", ;
+		OreCMSoc As "ZileCmSoc", OreCmAsig As "ZileCmAsig", 000.0 As OreLucrate, ;
+		000.0 As "OreSuspendate", fp.VenitBr1_i As "Brut1", fp.CmSoc, fp.Cmasig, fp.VenitBr_i As "Brut2", ;
+		fp.BazaImp, fp.Impozit, fp.BazaSom, fp.Suma1 As "Somaj", ;
+		fp.BazaCAS, fp.BazaCASCM, fp.Suma5 As "Cas", fp.BazaCASS, fp.Suma7 As "Cass", 000 As "ZileGarda", ;
+		NVL((SELECT SUM(Nr_Ore) As "OreGarda" FROM Garzi_Ang WHERE ((LEFT(DTOS(Data), 6) = lcLuna) AND (Marca = fp.Marca))), 0) As "OreGarda", ;
+		fp.CAS_Soc, fp.Deces, "A" As "Sectiune" ;
+		FROM FisPers fp ;
+		WHERE (Activ) ;
+		ORDER BY Ordine ;
+		INTO CURSOR crsFisPers READWRITE 
+	lnZileLucratoare = ZileLuc1(dDataInceput)
+	SELECT crsFisPers 
+	REPLACE ALL Cas_Soc WITH 3 FOR NOT INLIST(Cas_Soc, 1, 2)
+	REPLACE ALL OreGarda WITH MAX(0, OreGarda)
+	REPLACE ALL OreLucrate WITH ZileLucrate * OreRegLuc + OreGarda
+	REPLACE ALL ZileLucrate WITH MIN(lnZileLucratoare, ZileLucrate + IIF(OreRegLuc # 0, ROUND(OreGarda / OreRegLuc, 0), IIF(OreGarda > 0, 1, 0)))
+	REPLACE ALL OreLucrate WITH MIN(OreLucrate, ZileLucrate * OreRegLuc)
+	REPLACE ALL ZileGarda WITH IIF(OreRegLuc # 0, ROUND(OreGarda / OreRegLuc, 0), IIF(OreGarda > 0, 1, 0))
+	REPLACE ALL OreSuspendate WITH MAX(0, lnZileLucratoare * OreRegLuc - OreLucrate)
+	SELECT DISTINCT CasaAsigurari, "_B" As "CasaAsig" FROM crsFisPers INTO CURSOR crsCase READWRITE
+	SELECT crsCase
+	GO TOP 
+	SCAN 
+		SELECT Case_Asig 
+		GO TOP 
+		LOCATE FOR ALLTRIM(Descriere) == ALLTRIM(crsCase.CasaAsigurari)
+		IF FOUND()
+			SELECT crsCase 
+			REPLACE CasaAsig WITH ALLTRIM(Case_Asig.Cod_FNUASS)
+		ENDIF 
+		SELECT crsCase 
+	ENDSCAN 
+	SELECT crsCase 
+	GO TOP 
+	SCAN 
+		SELECT crsFisPers 
+		REPLACE ALL CasaAsig WITH ALLTRIM(crsCase.CasaAsig) FOR ALLTRIM(CasaAsigurari) == ALLTRIM(crsCase.CasaAsigurari)
+	ENDSCAN 
+	USE IN SELECT("crsCase")
+	SELECT crsFisPers 
+	REPLACE ALL CasaAsig WITH "_B" FOR EMPTY(ALLTRIM(CasaAsig))
+	SELECT CNP, COUNT(CNP) As "Pozitii" FROM crsFisPers GROUP BY Cnp INTO CURSOR crsNorme
+	SELECT crsNorme
+	GO TOP 
+	SCAN FOR Pozitii > 1
+		UPDATE crsFisPers SET Sectiune = "B" WHERE Cnp = crsNorme.Cnp
+	ENDSCAN 
+	USE IN SELECT("crsNorme")
+	SELECT crsFisPers 
+	UPDATE crsFisPers SET Sectiune = "B" WHERE ((ZileCmSoc + ZileCmasig > 0) OR (Cas_Soc # 3))
+	GO TOP 
+	SCAN FOR NOT Sal_8_Ore
+		SELECT RegLuc
+		GO TOP 
+		LOCATE FOR Id = crsFisPers.IdRegLuc
+		IF FOUND()
+			SELECT crsFisPers 
+			REPLACE Norma_i WITH RegLuc.Norma
+		ENDIF 
+		SELECT crsFisPers 
+	ENDSCAN 
+	GO TOP  
+	SELECT * FROM DedAng WHERE (Pi AND Marca IN (SELECT Marca FROM crsFisPers)) INTO CURSOR crsDeduceriAngajati
+	SELECT crsFisPers 
+	llSuccess = llSuccess And ThisForm.Export()
+	MESSAGEBOX("Terminat.")
+ENDIF 
+
+ENDPROC
+
+=== frmExpsomaj.cmdRenuntare  [buton]
+  props: Caption = "Iesire" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmExpsomaj.Label1  [eticheta]
+  props: Caption = "Luna" | Name = "Label1"
+
+=== frmExpsomaj.spnLuna  [contoar]
+  props: Value = 0 | Name = "spnLuna"
+
+=== frmExpsomaj.chkRectificativa  [bife]
+  props: Caption = "Declaratie rectificativa" | Name = "chkRectificativa"
+
+=== frmExpsomaj.txtCaleExport  [text]
+  props: Name = "txtCaleExport"
+
+=== frmExpsomaj.Eticheta1  [eticheta]
+  props: Caption = "Cale export" | Name = "Eticheta1"
+
+=== frmExpsomaj.cmdCaleExport  [buton]
+  props: Caption = "..." | Name = "cmdCaleExport"
+PROCEDURE Click
+DODEFAULT()
+
+LOCAL lcCale 
+
+lcCale = ALLTRIM(ThisForm.txtCaleExport.Value)
+IF NOT DIRECTORY(lcCale)
+	lcCale = FULLPATH(CURDIR())
+ENDIF 
+lcCale = GETDIR(lcCale, "Selectati directorul in care se vor salava fisierele exportate.", "Cale fisiere export")
+IF NOT EMPTY(lcCale) AND DIRECTORY(lcCale)
+	ThisForm.txtCaleExport.Value = ADDBS(lcCale)
+	SELECT Date_Soc
+	GO TOP 
+	REPLACE Cale_D112 WITH ThisForm.txtCaleExport.Value
+ENDIF 
+
+ThisForm.Refresh()
+ENDPROC

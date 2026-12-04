@@ -1,0 +1,31 @@
+### forms/totded.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmTotded  [forma]
+  props: Caption = "Total deduceri suplimentare" | Name = "frmTotded"
+PROCEDURE Init
+parameters n
+DODEFAULT(n)
+ThisForm.Text2.Value=n
+ENDPROC
+
+=== TOTDED.Eticheta1  [Eticheta]
+  props: Caption = "Angajatul:" | Name = "Eticheta1"
+
+=== TOTDED.Text1  [Text]
+  props: Value = (alltrim(fp.nume)+' '+alltrim(fp.prenume)) | Name = "Text1"
+
+=== TOTDED.Eticheta2  [Eticheta]
+  props: Caption = "Total deduceri suplimentare:" | Name = "Eticheta2"
+
+=== TOTDED.Text2  [Text]
+  props: Name = "Text2"
+
+=== TOTDED.Buton1  [Buton]
+  props: Caption = "Iesire" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC

@@ -1,0 +1,406 @@
+### forms/rap_state.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== frmRap_state  [forma]
+  props: Caption = "Listare state plata" | Name = "frmRap_state"
+PROCEDURE data2nr
+PARAMETERS pdData
+DODEFAULT(pdData)
+
+LOCAL lnNumar
+
+IF EMPTY(pdData)
+	pdData = dDataInceput
+ENDIF 
+lnNumar = VAL(PADL(ALLTRIM(STR(YEAR(pdData))), 4, "0") + ;
+	PADL(ALLTRIM(STR(MONTH(pdData))), 2, "0"))
+
+
+RETURN lnNumar
+ENDPROC
+PROCEDURE stat_salarii_numerar
+PARAMETERS cFiltru
+DODEFAULT()
+
+LOCAL lcFiltru 
+IF VARTYPE(cFiltru) # "C"
+	lcFiltru = ""
+ELSE 
+	lcFiltru = ALLTRIM(cFiltru)
+ENDIF 
+IF EMPTY(lcFiltru)
+	lcFiltru = "Where (Activ = .t.)"
+ENDIF 
+lcFiltru = lcFiltru + " AND (fp.RestPlata # 0)"
+SELECT fp.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) As "Nume", fp.DenLocM, fp.FuncAng, fp.RestPlata ;
+	FROM FisPers fp ;
+	&lcFiltru ;
+	ORDER BY Ordine, Nume, Prenume ;
+	INTO CURSOR cRaport 
+SELECT cRaport 
+REPORT FORM Stat_Salarii_Numerar TO PRINTER PROMPT PREVIEW 
+ENDPROC
+PROCEDURE Init
+DoDefault()
+Local lnNumar
+lnNumar = Nvl(ParLun.bOrdine, 0) + 1
+Select Struct
+Select Ordine, Left(Text, 1) As 'Litera', Text As 'DenLocM', Text As 'Sectie' ;
+	From Struct ;
+	Where Occurs(".", Ordine) > 0 ;
+	Order By Ordine ;
+	Into Cursor cSectii Readwrite
+Select cSectii
+Replace All Sectie With Right(Alltrim(Sectie), Len(Alltrim(Sectie)) - lnNumar)
+Go Top
+Thisform.Optiongroup2.Click()
+Thisform.btnToateSectiile.Click()
+Wait Clear
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED('cStructura')
+	USE IN cStructura
+ENDIF 
+IF USED('cSectii')
+	USE IN cSectii
+ENDIF 
+ENDPROC
+
+=== frmRap_state.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_state.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DoDefault()
+Public pcFiltru, plAfisareLuna
+Local lcFiltru, lnIncludNormaHranaVenitBrut1
+Wait Window Nowait "Operatii pregatitoare...."
+
+lnIncludNormaHranaVenitBrut1 = Get_Setare_Id(131)
+lnIncludNormaHranaVenitBrut1 = Iif(Vartype(lnIncludNormaHranaVenitBrut1) = "N" And Inlist(lnIncludNormaHranaVenitBrut1, 0, 1), lnIncludNormaHranaVenitBrut1, 0)
+
+oApp.Raport.OptiuneRaport1 = lnIncludNormaHranaVenitBrut1
+plAfisareLuna = .T.
+lcFiltru = "WHERE ((Activ = .t.)"
+lcSectii = Upper(Alltrim(Thisform.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(DenLocM)),1), '" + lcSectii + "') > 0)"
+pcFiltru = "Filele: " + lcSectii
+If Thisform.Optiongroup2.Value = 2
+	lcSectie = Alltrim(Thisform.cboSectii.Value)
+	lcFiltru = lcFiltru + " AND (ALLTRIM(DenLocM) == '" + lcSectie + "')"
+	pcFiltru = pcFiltru + Chr(13) + "O sectie: " + Alltrim(cSectii.Sectie)
+Endif
+lcFiltru = lcFiltru + ")"
+If Thisform.optRaport.Value = 2
+	Thisform.Stat_Salarii_Numerar(lcFiltru)
+Else
+	If Get_Setare_Id(57)=1
+		Select *, Space(6) As "Sal13" From State_Plata Into Cursor cRaport &lcFiltru Order By denlocm,funcang,nume,prenume Readwrite
+	Else
+		=try_close("str_pers")
+		Use str_pers In 0
+		If Get_Setare_Id(62)<>3
+			Select State_Plata.*, 0000000 As NormaHranaVb, Space(50) As str_pers,Left(denlocm,4) As Sectie, Space(6) As "Sal13" From State_Plata Into Cursor cRaport &lcFiltru Order By denlocm,str_pers,nume,prenume Readwrite
+		Else
+			Select State_Plata.*, 0000000 As NormaHranaVb, Space(50) As str_pers,Left(denlocm,4) As Sectie, Space(6) As "Sal13" From State_Plata Into Cursor cRaport &lcFiltru Order By denlocm,funcang,nume,prenume Readwrite
+		Endif
+		Select cRaport
+		Update cRaport Set OreCo = OreCo - Ore_CoZLCS, ValCO = ValCO - Val_CoZLCS
+		Go Top
+		Scan
+			If Seek(cRaport.marca,"fispers","marca")
+				Select str_pers
+				Locate For id_str=fispers.id_str
+				If Found()
+					Select cRaport
+					Replace str_pers With str_pers.denumire
+				Endif
+			Endif
+			Select str_pers
+		Endscan
+		=try_close("str_pers")
+		Select cRaport
+		Index On Sectie+denlocm+str_pers Tag den_str
+		Set Order To den_str
+	Endif
+	Replace All nrc With Recno()
+	If oApp.Raport.OptiuneRaport1 = 1
+		Update cRaport Set NormaHranaVb = NormaHrana, NormaHrana = 0
+	Endif
+	Wait Clear
+	Select cRaport
+	If Reccount() > 0
+		llDiferente = .F.
+		Replace All Sal13 With "CURENT"
+		Select r.marca, r.nume, r.prenume, r.VenBr2, Nvl(fp.Prima2, 0) As "Prima2" ;
+			From cRaport r Left Join fispers fp On r.marca = fp.marca ;
+			Where ((r.VenBr2 = Nvl(fp.Prima2, 0)) And (r.Activ = .T.) And (r.VenBr2 # 0) And (Iif(Empty(fp.DataIncetare), dDataSfarsit, fp.DataIncetare) < dDataInceput)) ;
+			Order By r.denlocm, r.nume, r.prenume ;
+			Into Cursor cSalariu13
+		Select cSalariu13
+		Go Top
+		Scan
+			Select cRaport
+			Go Top
+			Locate For marca = cSalariu13.marca
+			If Found()
+				Replace Sal13 With "SAL13"
+			Endif
+			Select cSalariu13
+		Endscan
+		Use In Select("cSalariu13")
+		Select cRaport
+		Update cRaport Set OreCmAsig = OreCmAsig + ZileCmAcc, CmAsig = CmAsig + CmAcc
+		Go Top
+		Do Case
+			Case Get_Setare_Id(62)=1
+				Report Form Stat_Salarii_a4 To Printer Prompt Preview
+			Case Get_Setare_Id(62)=2
+				Select cRaport
+				Report Form Stat_Salarii_gomoiu To Printer Prompt Preview
+			Case Get_Setare_Id(62)=3
+				Report Form Stat_Salarii_burghele To Printer Prompt Preview
+			Case Get_Setare_Id(62)=4
+				Select cRaport
+				Index On denlocm+Sal13+ordine Tag paulescu 
+				Set Order To paulescu
+				Report Form Stat_Salarii_Paulescu To Printer Prompt Preview
+			Otherwise
+				Report Form Stat_Salarii_a4 To Printer Prompt Preview
+		Endcase
+	Else
+		lcMesaj = "Nu sunt date conform selectiei."
+		Messagebox(lcMesaj, 48, "")
+	Endif
+Endif
+Use In Select("cRaport")
+Release pcFiltru, plAfisareLuna
+ENDPROC
+
+=== frmRap_state.Optiongroup2  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboSectii.Enabled = .f.
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboSectii.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_state.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_state.Eticheta3  [eticheta]
+  props: Caption = "File" | Name = "Eticheta3"
+
+=== frmRap_state.btnToateSectiile  [buton]
+  props: Caption = "Toate" | Name = "btnToateSectiile"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== frmRap_state.optRaport  [butoaneradio]
+  props: Value = 1 | Name = "optRaport"
+
+=== frmRap_state.cboSectii  [combo]
+  props: ColumnCount = 1 | RowSourceType = 2 | RowSource = "cSectii.DenLocM" | Name = "cboSectii"
+
+=== frmRap_state.Buton5  [buton]
+  props: Caption = "Export state de plata " | Name = "Buton5"
+PROCEDURE Click
+Local llSuccess, lcMesajErr, lcCaleExport
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If llSuccess
+	Use In Select("Centre_Cost")
+	Select sp.*, st.Centru_Cost ;
+		From State_Plata sp ;
+		Left Join Struct st On Alltrim(sp.DenLocM) == Alltrim(st.Text);
+		Where sp.Activ;
+		Into Cursor Centre_Cost Readwrite
+	If Not Used("Centre_cost")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess And Messagebox("Sterg datele de identificare ale persoanelor?",4+32+256,"Confirmare")=6
+	Replace nume With "" All
+	Replace prenume With "" All
+	Replace cnp With 0 All
+	Replace marca With 0 All
+Endif
+If llSuccess
+	ExportDbfToXls("Centre_Cost", "Export_State_Plata", 1, 1)
+	*Copy To c:\export_state_plata Type Xls
+	*Messagebox("situatia a fost generata in c:\export_state_plata.xls",0+64+256,"Anunt")
+Endif
+Use In Select("Centre_Cost")
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmRap_state.Buton6  [buton]
+  props: Caption = "Listare - format vechi" | Name = "Buton6"
+PROCEDURE Click
+Public pcFiltru, plAfisareLuna
+Local lnIncludNormaHranaVenitBrut1
+DoDefault()
+
+Wait Window Nowait "Operatii pregatitoare...."
+lnIncludNormaHranaVenitBrut1 = Get_Setare_Id(131)
+lnIncludNormaHranaVenitBrut1 = Iif(Vartype(lnIncludNormaHranaVenitBrut1) = "N" And Inlist(lnIncludNormaHranaVenitBrut1, 0, 1), lnIncludNormaHranaVenitBrut1, 0)
+oApp.Raport.OptiuneRaport1 = lnIncludNormaHranaVenitBrut1
+plAfisareLuna = .T.
+lcFiltru = "WHERE (((Activ = .t.) or (MONTH(ddatainceput)=12 and !EMPTY(avans)))  "
+lcSectii = Upper(Alltrim(Thisform.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcFiltru = "Filele: " + lcSectii
+If Thisform.Optiongroup2.Value = 2
+	lcSectie = Alltrim(Thisform.cboSectii.Value)
+	lcFiltru = lcFiltru + " AND (ALLTRIM(DenLocM) == '" + lcSectie + "')"
+	pcFiltru = pcFiltru + Chr(13) + "O sectie: " + lcSectie
+Endif
+lcFiltru = lcFiltru + ")"
+
+If Get_Setare_Id(57)=1
+	Select * From State_Plata Into Cursor cRaport &lcFiltru Order By denlocm,funcang,nume,prenume Readwrite
+Else
+	=try_close("str_pers")
+	Use str_pers In 0
+	If Get_Setare_Id(62)<>3
+		Select State_Plata.*, 0000000 As NormaHranaVb, Space(50) As str_pers,Left(denlocm,4) As sectie From State_Plata Into Cursor cRaport &lcFiltru Order By denlocm,str_pers,nume,prenume Readwrite
+	Else
+		Select State_Plata.*, 0000000 As NormaHranaVb, Space(50) As str_pers,Left(denlocm,4) As sectie From State_Plata Into Cursor cRaport &lcFiltru Order By denlocm,funcang,nume,prenume Readwrite
+	Endif
+	Select cRaport
+		Update cRaport Set OreCo = OreCo - Ore_CoZLCS, ValCO = ValCO - Val_CoZLCS
+		Go Top
+		Scan
+		If Seek(cRaport.marca,"fispers","marca")
+			Select str_pers
+			Locate For id_str=fispers.id_str
+			If Found()
+				Select cRaport
+				Replace str_pers With str_pers.denumire
+			Endif
+		Endif
+		Select str_pers
+	Endscan
+	=try_close("str_pers")
+	Select cRaport
+	Index On sectie+denlocm+str_pers Tag den_str
+	Set Order To den_str
+Endif
+Replace All nrc With Recno()
+If oApp.Raport.OptiuneRaport1 = 1
+	Update cRaport Set NormaHranaVb = NormaHrana, NormaHrana = 0
+Endif
+Wait Clear
+Select cRaport
+Update cRaport Set OreCmAsig = OreCmAsig + ZileCmAcc, CmAsig = CmAsig + CmAcc
+Go Top
+If Reccount() > 0
+	llDiferente = .F.
+	Do Case
+		Case Thisform.optRaport.Value = 1
+			Select cRaport
+			Do Case
+				Case Get_Setare_Id(62)=1
+					Report Form Stat_Salarii_a4 To Printer Prompt Preview
+				Case Get_Setare_Id(62)=2
+					Select cRaport
+					Report Form Stat_Salarii_gomoiu To Printer Prompt Preview
+				Case Get_Setare_Id(62)=3
+					Report Form Stat_Salarii_burghele To Printer Prompt Preview
+				Case Get_Setare_Id(62)=4
+					Select cRaport
+					Index On denlocm+ordine Tag paulescu
+					Set Order To paulescu
+					Report Form Stat_Salarii_Paulescu To Printer Prompt Preview
+				Otherwise
+					Report Form Stat_Salarii_a4 To Printer Prompt Preview
+			Endcase
+		Case Thisform.optRaport.Value = 2
+			If Get_Setare_Id(57)=1
+				Select cRaport
+				Label Form Fluturasi To Printer Prompt Preview
+			Endif
+			If Get_Setare_Id(57)=2
+				Select cRaport
+				Index On Alltrim(denlocm) + Alltrim(nume) + Alltrim(prenume) Tag LocMNume
+				Set Order To LocMNume
+				Label Form Fluturasi_gomoiu To Printer Prompt Preview
+			Endif
+		Case Thisform.optRaport.Value = 3
+			Select cRaport
+			Select * From cRaport Order By denlocm,nume,prenume Where restplata<>0 Into Cursor numerar
+			Select numerar
+			Report Form Stat_Salarii_numerar To Printer Prompt Preview
+	Endcase
+Else
+	lcMesaj = "Nu sunt date conform selectiei."
+	Messagebox(lcMesaj, 48, "")
+Endif
+If Used('cRaport')
+	Use In cRaport
+Endif
+Release pcFiltru, plAfisareLuna
+ENDPROC

@@ -1,0 +1,161 @@
+### forms/oreconcobligatoriu.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.OreConcediuObligatoriu  [cursor]
+  props: Name = "OreConcediuObligatoriu"
+
+=== frmOreConcObligatoriu  [forma]
+  props: Caption = "Configurare ore concediu obligatoriu" | Name = "frmOreConcObligatoriu"
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsOreConcObligatoriu"
+ThisForm.grdTabel.Column1.ControlSource = "Descriere"
+ThisForm.grdTabel.Column2.ControlSource = "NrOre"
+ENDPROC
+PROCEDURE get_data
+DODEFAULT()
+SELECT 00000 As "iId_Local", NVL(oo.iId, 0) As "iId", NVL(oo.Luna, MONTH(dDataInceput)) As "Luna", NVL(oo.Anul, YEAR(dDataInceput)) As "Anul", ;
+		ALLTRIM(NVL(rl.Descriere, "")) + " (" + ALLTRIM(STR(NVL(rl.Ore, 0), 10, 1)) + " ore)" As "Descriere", ;
+		NVL(rl.Ore, 0) As "Ore", NVL(rl.Sal_8_Ore, .t.) As "Sal_8_Ore", NVL(rl.Id, 0) As "RegLucId", ;
+		NVL(oo.NrOre, 0) As "NrOre", NVL(oo.NrOre, 0) As "NrOre_Ini" ;
+	FROM RegLuc rl LEFT JOIN OreConcediuObligatoriu oo ON ((oo.RegLucId = rl.Id) AND ;
+		(oo.Luna = MONTH(dDataInceput)) AND (oo.Anul == YEAR(dDataInceput))) ;
+	WHERE NVL(rl.Sal_8_Ore, .t.) ;
+	ORDER BY rl.Ore DESC ;
+	INTO CURSOR crsOreConcObligatoriu READWRITE 
+SELECT crsOreConcObligatoriu
+REPLACE ALL iId_Local WITH RECNO()
+GO TOP 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsOreConcObligatoriu")
+ENDPROC
+
+=== frmOreConcObligatoriu.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+IF nKeyCode = 13
+	This.DblClick()
+ENDIF 
+ENDPROC
+PROCEDURE DblClick
+ThisForm.btnModific.Click()
+ENDPROC
+
+=== frmOreConcObligatoriu.grdTabel.Column1.Header1  [header]
+  props: Caption = " Ore lucru" | Name = "Header1"
+
+=== frmOreConcObligatoriu.grdTabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmOreConcObligatoriu.grdTabel.Column2.Header1  [header]
+  props: Caption = "Ore conc. obligatoriu " | Name = "Header1"
+
+=== frmOreConcObligatoriu.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmOreConcObligatoriu.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+LOCAL llIes, lcMesaj, lnNumar, lnRecno
+DODEFAULT()
+llIes = .t.
+SELECT crsOreConcObligatoriu
+lnRecno = RECNO()
+COUNT FOR NrOre # NrOre_Ini TO lnNumar
+IF lnRecno <= RECCOUNT()
+	GO RECORD lnRecno
+ELSE 
+	GO TOP 
+ENDIF 
+IF lnNumar > 0
+	lcMesaj = "Aveti modificari facute si nu ati salvat datele." + CHR(13) + ;
+		"Daca iesiti fara salvare datele introduse se vor pierde." + CHR(13) + CHR(13) + ;
+		"Doriti sa iesiti?"
+	IF MESSAGEBOX(lcMesaj, 4 + 32 + 256, "") # 6
+		llIes = .f.
+	ENDIF 
+ENDIF 
+IF llIes
+	ThisForm.Release()
+ENDIF 
+ENDPROC
+
+=== frmOreConcObligatoriu.btnModific  [buton]
+  props: Caption = "Modificare" | Name = "btnModific"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, lnId, lnRecno, lcMesaj
+lnId = NVL(crsOreConcObligatoriu.iId_Local, 0)
+lnRecno = RECNO()
+IF lnId # 0
+	loPozitie = CreateObject("Empty")
+	AddProperty(loPozitie, "iId_Local", crsOreConcObligatoriu.iId_Local)
+	AddProperty(loPozitie, "Descriere", crsOreConcObligatoriu.Descriere)
+	AddProperty(loPozitie, "NrOre", crsOreConcObligatoriu.NrOre)
+	AddProperty(loPozitie, "lSalvat", .f.)
+	DO FORM OreConcObligatoriu_Edit WITH loPozitie TO loPozitie
+	IF loPozitie.lSalvat = .t.
+		SELECT crsOreConcObligatoriu
+		UPDATE crsOreConcObligatoriu SET NrOre = loPozitie.NrOre WHERE iId_Local = lnId
+		IF lnRecno <= RECCOUNT()
+			GO RECORD lnRecno 
+		ELSE 
+			GO TOP 
+		ENDIF 
+		ThisForm.Refresh()
+	ENDIF 
+ELSE 
+	lcMesaj = "Nu aveti ce modifica."
+	MESSAGEBOX(lcMesaj, 48, "")
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== frmOreConcObligatoriu.btnSalvare  [buton]
+  props: Caption = "Salvare" | Name = "btnSalvare"
+PROCEDURE Click
+LOCAL lnId, lnLuna, lnAnul, lnNrOre, lnRegLucId, lnRecno
+
+lnLuna = MONTH(dDataInceput)
+lnAnul = YEAR(dDataInceput)
+SELECT crsOreConcObligatoriu
+lnRecno = RECNO()
+GO TOP 
+SCAN
+	lnId = crsOreConcObligatoriu.iId
+	lnNrOre = crsOreConcObligatoriu.NrOre
+	lnRegLucId = crsOreConcObligatoriu.RegLucId
+	SELECT OreConcediuObligatoriu
+	IF lnId = 0
+		INSERT INTO OreConcediuObligatoriu (Anul, Luna, RegLucId, NrOre) ;
+			VALUES (lnAnul, lnLuna, lnRegLucId, lnNrOre)
+		lnId = OreConcediuObligatoriu.iId
+	ELSE 
+		UPDATE OreConcediuObligatoriu SET NrOre = lnNrOre WHERE iId = lnId
+	ENDIF 
+	SELECT crsOreConcObligatoriu
+ENDSCAN 
+ThisForm.grdTabel.RecordSource = ""
+ThisForm.Get_Data()
+SELECT crsOreConcObligatoriu
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+IF lnRecno <= RECCOUNT()
+	GO lnRecno
+ELSE 
+	GO TOP 
+ENDIF 
+ThisForm.Refresh()
+MESSAGEBOX("Salvare terminata.", 64, "")
+ENDPROC

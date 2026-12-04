@@ -1,0 +1,42 @@
+### forms/expffis.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmExpffis  [forma]
+  props: Caption = "Export fise fiscale" | Name = "frmExpffis"
+PROCEDURE Init
+DODEFAULT()
+*ThisForm.Refresh 
+ENDPROC
+
+=== frmExport.Container1  [container]
+  props: Name = "Container1"
+
+=== frmExport.Container2  [container]
+  props: Name = "Container2"
+
+=== frmExport.cmdImport  [Buton]
+  props: Caption = "Import din aplicatii" | Name = "cmdImport"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Visible = .f.
+DO FORM Expffis_p
+ThisForm.Visible = .t.
+ENDPROC
+
+=== frmExport.cmdExport  [Buton]
+  props: Caption = "Export in Fise Fiscale" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Visible = .f.
+DO FORM Expffis_e
+ThisForm.Visible = .t.
+ENDPROC
+
+=== frmExport.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC

@@ -1,0 +1,41 @@
+### reports/contract_m_fata_pag2.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9 :: 
+[obj5]  :: "K. DREPTURI SI OBLIGATII ALE PĂRTILOR PRIVIND SECURITATEA SI SĂNĂTATEA ÎN MUNCĂ:"
+[obj5]  :: "a) echipament individual de protectie .………………………………………… ;b) echipament individual de lucru ... ……………………………………………..;c) materiale igienico-sanitare ... …………………………………………………….;d) alimentatie de protectie ... …………………………………………………………..;"
+[obj5]  :: "L. ALTE CLAUZE:"
+[obj5]  :: "a)perioada de probă este de ....................... ;b)perioada de preaviz în cazul concedierii este de 20 zile lucrătoare, conform Legii nr. 53/2003 - Codul muncii sau contractului colectiv de muncă;"
+[obj5]  :: "c)perioada de preaviz în cazul demisiei este de .15 zile calendaristice, conform Legii nr. 53/2003 - Codul muncii sau contractului colectiv de muncă;"
+[obj5]  :: "d)în cazul în care salariatul urmează să-si desfăsoare activitatea în străinătate, informatiile prevăzute la art. 18 alin. (1) din Legea nr. 53/2003 - Codul muncii se vor regăsi si în contractul individual de muncă;"
+[obj5]  :: "e)alte clauze."
+[obj5]  :: "M. DREPTURI SI OBLIGATII GENERALE ALE PĂRTILOR"
+[obj5]  :: "1.Salariatul are, în principal, următoarele drepturi:a)dreptul la salarizare pentru munca depusă;b)dreptul la repaus zilnic si săptămânal;c)dreptul la concediu de odihnă anual;"
+[obj5]  :: "d)dreptul la egalitate de sanse si de tratament;e)dreptul la securitate si sănătate în muncă;f)dreptul la formare profesională, în conditiile actelor aditionale."
+[obj5]  :: "2.Salariatului îi revin, în principal, următoarele obligatii:a)obligatia de a realiza norma de muncă sau, după caz, de a îndeplini atributiile ce îi revin conform fisei postului;b)obligatia de a respecta disciplina muncii;"
+[obj5]  :: "c)obligatia de fidelitate fată de angajator în executarea atributiilor de serviciu;d)obligatia de a respecta măsurile de securitate si sănătate a muncii în unitate;e)obligatia de a respecta secretul de serviciu."
+[obj5]  :: "3.Angajatorul are, în principal, următoarele drepturi:a)să dea dispozitii cu caracter obligatoriu pentru salariat, sub rezerva legalitătii lor;b)să exercite controlul asupra modului de îndeplinire a sarcinilor de serviciu;"
+[obj5]  :: "c)să constate săvârsirea abaterilor disciplinare si să aplice sanctiunile corespunzătoare, potrivit legii, contractului colectiv de muncă aplicabil si regulamentului intern."
+[obj5]  :: "4.Angajatorului îi revin, în principal, următoarele obligatii:a)să acorde salariatului toate drepturile ce decurg din contractele individuale de muncă, din contractul colectiv de muncă aplicabil si din lege;"
+[obj5]  :: "b)să asigure permanent conditiile tehnice si organizatorice avute în vedere la elaborarea normelor de muncă si conditiile corespunzătoare de muncă;"
+[obj5]  :: "c)să informeze salariatul asupra conditiilor de muncă si asupra elementelor care privesc desfăsurarea relatiilor de muncă;d)să elibereze, la cerere, toate documentele care atestă calitatea de salariat a solicitantului;"
+[obj5]  :: "e)să asigure confidentialitatea datelor cu caracter personal ale salariatului."
+[obj5]  :: "N. DISPOZITII FINALE"
+[obj5]  :: "Prevederile prezentului contract individual de muncă se completează cu dispozitiile Legii nr. 53/2003 - Codul muncii si ale contractului colectiv de muncă aplicabil "
+[obj5]  :: "încheiat la nivelul angajatorului/grupului de angajatori/ramurii/national, înregistrat sub nr. ........... / .............. la Directia generală de muncă si solidaritate socială a judetului/municipiului ........................... /Ministerul Muncii si"
+[obj5]  :: "Solidaritătii Sociale."
+[obj5]  :: "Orice modificare privind clauzele contractuale în timpul executării contractului individual de muncă impune încheierea unui act aditional la contract, conform dispozitiilor legale."
+[obj5]  :: "Prezentul contract individual de muncă s-a încheiat în două exemplare, câte unul pentru fiecare parte."
+[obj5]  :: "O. Conflictele în legătură cu încheierea, executarea, modificarea, suspendarea sau încetarea prezentului contract individual de muncă sunt solutionate de instanta judecătorească competentă material si teritorial, potrivit legii."
+[obj5]  :: " ANGAJATOR"
+[obj5]  :: "SALARIAT"
+[obj5]  :: "SPITALUL CLINIC DE URGENTA"
+[obj5]  :: "……………………………………………....."
+[obj5]  :: "Pe data de .......................... prezentul contract încetează în temeiul art. ...... din Legea nr. 53/2003 - Codul muncii, în urma îndeplinirii procedurii legale."
+[obj5]  :: "                 ANGAJATOR..............................................................."
+[obj8]  :: thisform.text1.value
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

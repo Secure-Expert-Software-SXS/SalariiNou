@@ -1,0 +1,162 @@
+### forms/utilizatori_drepturi.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== frmUtilizatori_drepturi  [forma]
+  props: Caption = "Configurare grupa sectii" | Name = "frmUtilizatori_drepturi"
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsDrepturi"
+ThisForm.grdTabel.Column1.ControlSource = "Descriere"
+ThisForm.grdTabel.Column2.ControlSource = "lAreDrept"
+ThisForm.grdTabel.SetAll("DynamicForeColor", "IIF(lAreDrept, RGB(255,0,0), RGB(0,0,0))", "Column")
+
+ENDPROC
+PROCEDURE get_data
+DODEFAULT()
+SELECT iId, Descriere, cId, .f. As "lAreDrept" FROM Meniu ORDER BY cId INTO CURSOR crsDrepturi READWRITE 
+REPLACE ALL Descriere WITH SPACE(3 * OCCURS(".", cId)) + ALLTRIM(Descriere)
+GO TOP 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsDrepturi")
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.cboGrupaUseri.Value = 0
+ThisForm.Refresh()
+ENDPROC
+
+=== frmUtilizatori_Drepturi.grdTabel  [tabel]
+  props: ColumnCount = 2 | Name = "grdTabel"
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.btnSchimbare.Click()
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nKeyCode = 13 OR nKeyCode = 32
+	This.DblClick()
+ENDIF 
+ENDPROC
+
+=== frmUtilizatori_Drepturi.grdTabel.Column1.Header1  [header]
+  props: Caption = " Optiune" | Name = "Header1"
+
+=== frmUtilizatori_Drepturi.grdTabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmUtilizatori_Drepturi.grdTabel.Column2.Header1  [header]
+  props: Caption = "" | Name = "Header1"
+
+=== frmUtilizatori_Drepturi.grdTabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmUtilizatori_Drepturi.grdTabel.Column2.Check1  [bife]
+  props: Name = "Check1"
+
+=== frmUtilizatori_Drepturi.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmUtilizatori_Drepturi.btnSalvare  [buton]
+  props: Caption = "Salvare" | Name = "btnSalvare"
+PROCEDURE Click
+LOCAL lnRecno, llAreDrept
+DODEFAULT()
+IF ThisForm.cboGrupaUseri.Value = 0
+	MESSAGEBOX("Selectati mai intai o grupa de utilizatori.", 48, "")
+ELSE 
+	SELECT * FROM Meniu_Useri WHERE UserId = ThisForm.cboGrupaUseri.Value INTO CURSOR crsTmp
+	SELECT crsDrepturi
+	lnRecno = RECNO()
+	GO TOP 
+	SCAN 
+		SELECT crsTmp
+		LOCATE FOR MeniuId = crsDrepturi.iId
+		IF FOUND()
+			lnId = crsTmp.iId
+			UPDATE Meniu_Useri SET lAreDrept = crsDrepturi.lAreDrept WHERE iId = lnId
+		ELSE 
+			INSERT INTO Meniu_Useri (UserId, MeniuId, lAreDrept) VALUES (ThisForm.cboGrupaUseri.Value, crsDrepturi.iId, crsDrepturi.lAreDrept)
+		ENDIF 
+		SELECT crsDrepturi
+	ENDSCAN 
+	USE IN SELECT("crsTmp")
+	SELECT crsDrepturi
+	IF lnRecno <= RECCOUNT()
+		GO RECORD lnRecno
+	ELSE 
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+	MESSAGEBOX("Salvare terminata.", 64, "")
+ENDIF 
+ENDPROC
+
+=== frmUtilizatori_Drepturi.btnSchimbare  [buton]
+  props: Caption = "Schimbare" | Name = "btnSchimbare"
+PROCEDURE Click
+DODEFAULT()
+IF ThisForm.cboGrupaUseri.Value = 0
+	MESSAGEBOX("Selectati mai intai o grupa de utilizatori.", 48, "")
+ELSE 
+	SELECT crsDrepturi
+	REPLACE lAreDrept WITH NOT crsDrepturi.lAreDrept
+ENDIF 
+ENDPROC
+
+=== frmUtilizatori_Drepturi.cboGrupaUseri  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(Utilizatori_Grupe.Denumire),iId" | Name = "cboGrupaUseri"
+PROCEDURE InteractiveChange
+ThisForm.cmdAfiseaza.Click()
+ENDPROC
+
+=== frmUtilizatori_Drepturi.Eticheta1  [eticheta]
+  props: Caption = "Grupa utilizatori" | Name = "Eticheta1"
+
+=== frmUtilizatori_Drepturi.cmdAfiseaza  [buton]
+  props: Caption = "Afiseaza" | Name = "cmdAfiseaza"
+PROCEDURE Click
+LOCAL lnRecno, llAreDrept
+SELECT * FROM Meniu_Useri WHERE UserId = ThisForm.cboGrupaUseri.Value INTO CURSOR crsTmp
+SELECT crsDrepturi
+lnRecno = RECNO()
+GO TOP 
+SCAN 
+	SELECT crsTmp
+	LOCATE FOR MeniuId = crsDrepturi.iId
+	IF FOUND()
+		llAreDrept = crsTmp.lAreDrept
+	ELSE 
+		llAreDrept = .f.
+	ENDIF 
+	SELECT crsDrepturi
+	REPLACE lAreDrept WITH llAreDrept
+ENDSCAN 
+USE IN SELECT("crsTmp")
+SELECT crsDrepturi
+IF lnRecno <= RECCOUNT()
+	GO RECORD lnRecno
+ELSE 
+	GO TOP 
+ENDIF 
+ThisForm.Refresh()
+ENDPROC

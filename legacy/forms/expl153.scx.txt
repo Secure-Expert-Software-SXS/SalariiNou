@@ -1,0 +1,1456 @@
+### forms/expl153.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== Dataenvironment.Cursor17  [cursor]
+  props: Name = "Cursor17"
+
+=== Dataenvironment.Cursor16  [cursor]
+  props: Name = "Cursor16"
+
+=== Dataenvironment.Cursor20  [cursor]
+  props: Name = "Cursor20"
+
+=== Dataenvironment.Cursor21  [cursor]
+  props: Name = "Cursor21"
+
+=== Dataenvironment.Cursor24  [cursor]
+  props: Name = "Cursor24"
+
+=== Dataenvironment.Cursor25  [cursor]
+  props: Name = "Cursor25"
+
+=== Dataenvironment.Cursor29  [cursor]
+  props: Name = "Cursor29"
+
+=== Dataenvironment.Cursor30  [cursor]
+  props: Name = "Cursor30"
+
+=== Dataenvironment.Cursor31  [cursor]
+  props: Name = "Cursor31"
+
+=== Dataenvironment.Cursor32  [cursor]
+  props: Name = "Cursor32"
+
+=== Dataenvironment.Cursor33  [cursor]
+  props: Name = "Cursor33"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor34  [cursor]
+  props: Name = "Cursor34"
+
+=== Dataenvironment.Cursor35  [cursor]
+  props: Name = "Cursor35"
+
+=== Dataenvironment.Cursor36  [cursor]
+  props: Name = "Cursor36"
+
+=== Dataenvironment.Cursor37  [cursor]
+  props: Name = "Cursor37"
+
+=== Dataenvironment.Cursor38  [cursor]
+  props: Name = "Cursor38"
+
+=== Dataenvironment.Cursor39  [cursor]
+  props: Name = "Cursor39"
+
+=== Dataenvironment.Cursor40  [cursor]
+  props: Name = "Cursor40"
+
+=== Dataenvironment.Cursor41  [cursor]
+  props: Name = "Cursor41"
+
+=== Dataenvironment.Cursor42  [cursor]
+  props: Name = "Cursor42"
+
+=== Dataenvironment.Cursor43  [cursor]
+  props: Name = "Cursor43"
+
+=== Dataenvironment.Cursor44  [cursor]
+  props: Name = "Cursor44"
+
+=== Dataenvironment.Cursor45  [cursor]
+  props: Name = "Cursor45"
+
+=== Dataenvironment.Cursor46  [cursor]
+  props: Name = "Cursor46"
+
+=== Dataenvironment.Cursor47  [cursor]
+  props: Name = "Cursor47"
+
+=== Dataenvironment.Cursor48  [cursor]
+  props: Name = "Cursor48"
+
+=== EXPM500  [forma]
+  props: Caption = "Export declaratie L153" | Name = "EXPM500"
+PROCEDURE dbf2xmlpdf
+Local llSuccess, lcLuna, lcCaleExport, loDeclaratie, loAngajat, loRaport, loSume, loGarda
+Local lcMesajErr, oXml As MsXml2.DOMDocument, oForm1 As MsXml2.IXmlDOMNode
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcLuna = Padl(Alltrim(Str(Thisform.nAnul)), 4, "0") + Padl(Alltrim(Str(Thisform.nLuna)), 2, "0")
+lcCaleExport = Addbs(Alltrim(Thisform.txtCaleExport.Value))
+lcFileXml = "L153_" + Alltrim(Date_Soc.CodFiscal) + "_" + Left(lcLuna, 4) + "_" + Right(lcLuna, 2) + ".xml"
+If llSuccess And Not Used("DeclaratieL153")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select DeclaratieL153
+	Go Top
+	Locate For ((Anul = Thisform.nAnul) And (Luna = Thisform.nLuna))
+	If Not Found()
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti generate informatiile pentru luna specificata. NU am ce exporta !!!"
+	Endif
+Endif
+If llSuccess
+	Thisform.oDeclaratie.DeclaratieId = Nvl(DeclaratieL153.iId, 0)
+	If Thisform.oDeclaratie.DeclaratieId = 0
+		llSuccess = .F.
+		lcMesajErr = "Declaratie invalida. NU am ce exporta !!!"
+	Endif
+Endif
+If llSuccess
+	Select DeclaratieL153
+	Scatter Name loDeclaratie
+	oXml = Createobject("MsXml2.DOMDocument")
+	oXml.AppendChild(oXml.CreateNode("ProcessingInstruction", "xml",""))
+	oForm1 = oXml.AppendChild(oXml.CreateNode("Element", "form1", ""))
+	oSub2 = oForm1.AppendChild(oXml.CreateNode("Element", "sub2", ""))
+	oElement = oSub2.AppendChild(oXml.CreateNode("Element", "universalCode", ""))
+	oElement.Text = "L153_A1.0.5"
+	oElement = oSub2.AppendChild(oXml.CreateNode("Element", "d_rec", ""))
+	oElement.Text = "0"
+	oDateIp = oForm1.AppendChild(oXml.CreateNode("Element", "date_ip", ""))
+	oSintetic1 = oDateIp.AppendChild(oXml.CreateNode("Element", "an", ""))
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "an_r", ""))
+	oElement.Text = Alltrim(Str(loDeclaratie.Anul))
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "luna_r", ""))
+	oElement.Text = Alltrim(Str(loDeclaratie.Luna))
+	oSintetic1 = oDateIp.AppendChild(oXml.CreateNode("Element", "identif_ip", ""))
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "cif", ""))
+	oElement.Text = Alltrim(loDeclaratie.Cif_Inst)
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "den", ""))
+	oElement.Text = Alltrim(loDeclaratie.Den_Inst)
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "categ_fam", ""))
+	oElement.Text = Alltrim(Str(loDeclaratie.Categ))
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "caen", ""))
+	oElement.Text = Alltrim(loDeclaratie.Cod_Caen)
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "totalPlata_A", ""))
+	oElement.Text = Alltrim(Str(loDeclaratie.TotalPl))
+	oSintetic1 = oDateIp.AppendChild(oXml.CreateNode("Element", "intocmit_ip", ""))
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "nume", ""))
+	oElement.Text = Alltrim(loDeclaratie.Nume_Int)
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "prenume", ""))
+	oElement.Text = Alltrim(loDeclaratie.Pren_Int)
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "mail", ""))
+	oElement.Text = Alltrim(loDeclaratie.eMail)
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "telefon", ""))
+	oElement.Text = Alltrim(loDeclaratie.Telefon)
+	oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "centralizator", ""))
+	Select DeclaratieL153_Persoana
+	Go Top
+	Scan For DeclId = Thisform.oDeclaratie.DeclaratieId
+		Scatter Name loAngajat
+		Thisform.oDeclaratie.AngajatId = loAngajat.iId
+		oCnp = oDateIp.AppendChild(oXml.CreateNode("Element", "cnp", ""))
+		oIdentif = oCnp.AppendChild(oXml.CreateNode("Element", "identif", ""))
+		oElement = oIdentif.AppendChild(oXml.CreateNode("Element", "crt", ""))
+		oElement.Text = Alltrim(Str(loAngajat.Ordine))
+		oElement = oIdentif.AppendChild(oXml.CreateNode("Element", "cnp_sal", ""))
+		oElement.Text = Alltrim(loAngajat.Cnp)
+		oElement = oIdentif.AppendChild(oXml.CreateNode("Element", "nume", ""))
+		oElement.Text = Alltrim(loAngajat.Nume)
+		oElement = oIdentif.AppendChild(oXml.CreateNode("Element", "prenume", ""))
+		oElement.Text = Alltrim(loAngajat.Prenume)
+		oElement = oIdentif.AppendChild(oXml.CreateNode("Element", "stergere", ""))
+		If Inlist(loAngajat.Stergere, 1, 2)
+			oElement.Text = Alltrim(Str(loAngajat.Stergere))
+		Endif
+		Select DeclaratieL153_Raport
+		Go Top
+		Scan For PersId = Thisform.oDeclaratie.AngajatId
+			Scatter Name loRaport
+			Thisform.oDeclaratie.RaportId = loRaport.iId
+			Thisform.oDeclaratie.Marca = loRaport.Marca
+			oContract = oCnp.AppendChild(oXml.CreateNode("Element", "contract", ""))
+			oDateContract = oContract.AppendChild(oXml.CreateNode("Element", "date_contract", ""))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "tip_rap", ""))
+			oElement.Text = Alltrim(Str(loRaport.Tip_Rap))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "data_incepere", ""))
+			oElement.Text = Dtoc(loRaport.Data_Incep)
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "data_plecare", ""))
+			If Not Empty(loRaport.Data_Plec)
+				oElement.Text = Dtoc(loRaport.Data_Plec)
+			Endif
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "cod_cor", ""))
+			If loRaport.Tip_Raport = 1
+				oElement.Text = Alltrim(loRaport.Cod_Cor)
+			Endif
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "tip_raport", ""))
+			oElement.Text = Alltrim(Str(loRaport.Tip_Raport))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "alt_raport", ""))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "anexa", ""))
+			oElement.Text = Left(Alltrim(loRaport.Functie), 1)
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "categ", ""))
+			oElement.Text = SubStr(Alltrim(loRaport.Functie), 2, 3)
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "subcateg", ""))
+			oElement.Text = SubStr(Alltrim(loRaport.Functie), 6, 2)
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "clasif_suplim", ""))
+			oElement.Text = SubStr(Alltrim(loRaport.Functie), 8, 2)
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "functie", ""))
+			oElement.Text = Alltrim(loRaport.Functie)
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "alta_functie", ""))
+			If Upper(Right(Alltrim(loRaport.Functie), 2)) == "XXX.XX.X"
+				oElement.Text = Alltrim(loRaport.AltaFunctie)
+			Endif
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "explicatie_functie", ""))
+			If Upper(Right(Alltrim(loRaport.Functie), 8)) == "XXX.XX.X"
+				oElement.Text = Alltrim(loRaport.AltaFunctie)
+			Endif
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "Gap", "http://www.xfa.org/schema/xfa-data/1.0/"))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "norma", ""))
+			oElement.Text = Alltrim(Str(loRaport.Norma))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "studii", ""))
+			oElement.Text = Alltrim(Str(loRaport.Studii))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "grad", ""))
+			oElement.Text = Alltrim(Str(loRaport.Grad))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "alt_grad", ""))
+			If Not Empty(Alltrim(loRaport.Alt_Grad))
+				oElement.Text = Alltrim(loRaport.Alt_Grad)
+			Endif
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "gradatie", ""))
+			oElement.Text = Alltrim(Str(loRaport.Gradatie))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "salariu_incadrare", ""))
+			oElement.Text = Alltrim(Str(loRaport.Sal_Baza))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "norme_sal", ""))
+			oElement.Text = Alltrim(loRaport.Norme_Sal)
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "venit_brut", ""))
+			oElement.Text = Alltrim(Str(loRaport.Sal_Brut))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "alte_drepturi1", ""))
+			oElement.Text = Alltrim(Str(loRaport.Alte_Dr1))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "alte_drepturi2", ""))
+			oElement.Text = Alltrim(Str(loRaport.Alte_Dr2))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "alte_drepturi3", ""))
+			oElement.Text = Alltrim(Str(loRaport.Alte_Dr3))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "alte_drepturi4", ""))
+			oElement.Text = Alltrim(Str(loRaport.Alte_Dr4))
+			If Inlist(loDeclaratie.Categ, 5)
+				oSintetic1 = oDateContract.AppendChild(oXml.CreateNode("Element", "san", ""))
+				oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "specialitate", ""))
+				oElement.Text = Alltrim(Str(loRaport.Spec_Func))
+				oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "structura", ""))
+				oElement.Text = Alltrim(Str(loRaport.Struct_Apr))
+				oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "spec_structura", ""))
+				oElement.Text = Alltrim(Str(loRaport.Sp_Struct))
+			Endif
+			If Inlist(Left(Alltrim(loRaport.Functie), 1), "1", "5")
+				oSintetic1 = oDateContract.AppendChild(oXml.CreateNode("Element", "edu", ""))
+				oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "vechime", ""))
+				oElement.Text = Alltrim(Str(loRaport.Vechime))
+			Endif
+			If Inlist(Left(Alltrim(loRaport.Functie), 1), "4") And Not Empty(Alltrim(loRaport.Valuta))
+				oSintetic1 = oDateContract.AppendChild(oXml.CreateNode("Element", "vall", ""))
+				oElement = oSintetic1.AppendChild(oXml.CreateNode("Element", "valuta", ""))
+				oElement.Text = Alltrim(loRaport.Valuta)
+			Endif
+			lnPzSpor = 0
+			lnPzGarda = 0
+			Select DeclaratieL153_Sume
+			Count For RaportId = Thisform.oDeclaratie.RaportId To lnPzSpor
+			Select DeclaratieL153_Garda
+			Count For RaportId = Thisform.oDeclaratie.RaportId To lnPzGarda
+			lnPzSpor = Min(lnPzSpor, 1)
+			lnPzGarda = Min(lnPzGarda, 1)
+			lnPzGarda = Iif(lnPzGarda = 1, 2, 0)
+			lnPzGarda = Iif(loRaport.Norma = 7, 2, lnPzGarda)
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "val_spor", ""))
+			oElement.Text = Alltrim(Str(lnPzSpor))
+			oElement = oDateContract.AppendChild(oXml.CreateNode("Element", "val_garzi", ""))
+			oElement.Text = Alltrim(Str(lnPzGarda))
+			lnSpor = 0
+			lnGarda = 0
+			Select DeclaratieL153_Sume
+			Go Top
+			Scan For RaportId = Thisform.oDeclaratie.RaportId
+				lnSpor = lnSpor + 1
+				Scatter Name loSume
+				oSpor = oContract.AppendChild(oXml.CreateNode("Element", "spor", ""))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "tip_suma", ""))
+				oElement.Text = Alltrim(Str(loSume.Tip_Venit))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "baza_legala", ""))
+				oElement.Text = Alltrim(loSume.Baza_Legal)
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "semnificatie_spor", ""))
+				If loSume.Tip_Venit = 78
+					oElement.Text = Alltrim(loSume.Exp_AltVen)
+				Endif
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "procent", ""))
+				oElement.Text = Alltrim(Str(loSume.Val_Proc))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "val_spor", ""))
+				oElement.Text = Alltrim(Str(loSume.Valoare))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "nr_ture", ""))
+				If Inlist(Left(Alltrim(loRaport.Functie), 1), "2")
+					oElement.Text = Alltrim(Str(loSume.Nr_Ture))
+				Endif
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "nr_ore", ""))
+				If Inlist(Left(Alltrim(loRaport.Functie), 1), "2") And loSume.Tip_Venit = 618
+					oElement.Text = Alltrim(Str(loSume.Nr_Ture))
+				Endif
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "but", "http://www.xfa.org/schema/xfa-data/1.0/"))
+				Select DeclaratieL153_Sume
+			Endscan
+			If lnSpor = 0
+				oSpor = oContract.AppendChild(oXml.CreateNode("Element", "spor", ""))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "tip_suma", ""))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "baza_legala", ""))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "semnificatie_spor", ""))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "procent", ""))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "val_spor", ""))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "nr_ture", ""))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "nr_ore", ""))
+				oElement = oSpor.AppendChild(oXml.CreateNode("Element", "but", "http://www.xfa.org/schema/xfa-data/1.0/"))
+			Endif
+			Select DeclaratieL153_Garda
+			Go Top
+			Scan For RaportId = Thisform.oDeclaratie.RaportId
+				lnGarda = lnGarda + 1
+				Scatter Name loGarda
+				oGarda = oContract.AppendChild(oXml.CreateNode("Element", "garda", ""))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "specialitate_garda", ""))
+				oElement.Text = Alltrim(Str(loGarda.Spec_Garda))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "nr_linie", ""))
+				oElement.Text = Alltrim(Str(loGarda.Nr_Linie))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "nr_ore_lucrat", ""))
+				oElement.Text = Alltrim(Str(loGarda.Ore_Luc))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "nr_ore_nelucrat", ""))
+				oElement.Text = Alltrim(Str(loGarda.Ore_Neluc))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "tarif_orar", ""))
+				oElement.Text = Strtran(Alltrim(Str(loGarda.Tarif_Orar, 8, 2)), ",", ".")
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "salar_garda", ""))
+				oElement.Text = Alltrim(Str(loGarda.Sal_Baza))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "proc_ore_lucrat", ""))
+				oElement.Text = Alltrim(Str(loGarda.SpLuc_Pr))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "proc_ore_nelucrat", ""))
+				oElement.Text = Alltrim(Str(loGarda.SpNeluc_Pr))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "spor_ore_lucrat", ""))
+				oElement.Text = Alltrim(Str(loGarda.VenitSpor))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "spor_ore_nelucrat", ""))
+				oElement.Text = ""
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "Venit_spor_garzi", ""))
+				oElement.Text = ""
+				Select DeclaratieL153_Garda
+			Endscan
+			If lnGarda = 0
+				oGarda = oContract.AppendChild(oXml.CreateNode("Element", "garda", ""))
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "specialitate_garda", ""))
+				oElement.Text = Iif(loRaport.Norma = 7, Alltrim(Str(loRaport.Spec_Func)), "")
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "nr_linie", ""))
+				oElement.Text = Iif(loRaport.Norma = 7, "1", "")
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "nr_ore_lucrat", ""))
+				oElement.Text = Iif(loRaport.Norma = 7, "0", "")
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "nr_ore_nelucrat", ""))
+				oElement.Text = Iif(loRaport.Norma = 7, "0", "")
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "tarif_orar", ""))
+				oElement.Text = Iif(loRaport.Norma = 7, "0.00", "")
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "salar_garda", ""))
+				oElement.Text = "0"
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "proc_ore_lucrat", ""))
+				oElement.Text = Iif(loRaport.Norma = 7, "0", "")
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "proc_ore_nelucrat", ""))
+				oElement.Text = Iif(loRaport.Norma = 7, "0", "")
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "spor_ore_lucrat", ""))
+				oElement.Text = "0"
+				oElement = oGarda.AppendChild(oXml.CreateNode("Element", "spor_ore_nelucrat", ""))
+			Endif
+			Select DeclaratieL153_Raport
+		Endscan
+		Select DeclaratieL153_Persoana
+	Endscan
+	oValidare = oForm1.AppendChild(oXml.CreateNode("Element", "validare", ""))
+Endif
+Thisform.Redenumeste_Fisier_cuData(lcCaleExport + lcFileXml)
+Thisform.Redenumeste_Fisier_cuData(lcCaleExport + lcFileXml + ".err.txt")
+oXml.Save(lcCaleExport + lcFileXml)
+
+Return lcCaleExport + lcFileXml
+ENDPROC
+PROCEDURE redenumeste_fisier_cudata
+Parameters pcFileName
+Local llSuccess, lcPath, lcNewPath, lcFileName, lcNewFileName
+llSuccess = DoDefault()
+
+lcFileName = ""
+lcPath = ""
+If Vartype(pcFileName) = "C"
+	lcFileName = Alltrim(pcFileName)
+Endif
+If Not Empty(lcFileName)
+	lcPath = Justpath(lcFileName)
+	If Not Empty(lcPath)
+		lcPath = Addbs(Fullpath(lcPath))
+	Endif
+	lcNewPath = lcPath
+	If Not Empty(lcNewPath)
+		lcNewPath = Addbs(lcNewPath) + "Backup"
+		If Not Directory(lcNewPath)
+			Mkdir(lcNewPath)
+		Endif
+		lcNewPath = Addbs(lcNewPath)
+	Endif
+	lcFileName = Justfname(lcFileName)
+	lcTime = Time()
+	lcTime = Left(lcTime, 2) + Substr(lcTime, 4, 2) + Substr(lcTime, 7, 2)
+	lcNewFileName = Left(lcFileName, Len(lcFileName) - 4) + "_" + Dtos(Date()) + "_" + lcTime + Right(lcFileName, 4)
+	If File(lcPath + lcFileName)
+		Try
+			Rename (lcPath + lcFileName) To (lcNewPath + lcNewFileName)
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE generare_declaratie
+Local llSuccess, lcMesajErr, loRecno, loAngajat, loRaport, lnNrPersoane
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If llSuccess
+	Select crsDecL153_Angajati
+	Count To lnNrPersoane
+	lnNrPersoane = Max(Iif(Vartype(lnNrPersoane) = "N", lnNrPersoane, 0), 0)
+	Select DeclaratieL153
+	Scatter Name loRecno Blank
+	Removeproperty(loRecno, "iId")
+	loRecno.Luna = Thisform.nLuna
+	loRecno.Anul = Thisform.nAnul
+	loRecno.Den_Inst = Alltrim(Thisform.oDateSocietate.Nume_Soc)
+	loRecno.Cif_Inst = Alltrim(Thisform.oDateSocietate.CodFiscal)
+	loRecno.Categ = Nvl(Thisform.oDateSocietate.CatOcId_L3, 0)
+	loRecno.Cod_Caen = Alltrim(Thisform.oDateSocietate.Cod_Caen)
+	loRecno.Nume_Int = Alltrim(Thisform.oDateSocietate.Nume_L153)
+	loRecno.Pren_Int = Alltrim(Thisform.oDateSocietate.Pren_L153)
+	loRecno.Telefon = Alltrim(Thisform.oDateSocietate.Tel_L153)
+	loRecno.Telefon = Strtran(loRecno.Telefon, ".", "")
+	loRecno.eMail = Alltrim(Thisform.oDateSocietate.Email_L153)
+	loRecno.d_Rec = 0
+	loRecno.TotalPl = Int(Val(loRecno.Cif_Inst)) + lnNrPersoane
+	Select DeclaratieL153
+	Append Blank
+	Gather Name loRecno
+	Go Record Recno()
+	Thisform.oDeclaratie.DeclaratieId = Nvl(DeclaratieL153.iId, 0)
+Endif
+If llSuccess
+	Select crsDecL153_Angajati
+	Go Top
+	Scan
+		Scatter Name loAngajat
+		loAngajat.DeclId = Thisform.oDeclaratie.DeclaratieId
+		Select DeclaratieL153_Persoana
+		Append Blank
+		Gather Name loAngajat
+		Thisform.oDeclaratie.AngajatId = Nvl(DeclaratieL153_Persoana.iId, 0)
+		Select crsDecL153_Contracte
+		Go Top
+		Scan For Alltrim(Cnp) == Alltrim(loAngajat.Cnp)
+			Scatter Name loRaport
+			loRaport.PersId = Thisform.oDeclaratie.AngajatId
+			Select DeclaratieL153_Raport
+			Append Blank
+			Gather Name loRaport
+			Thisform.oDeclaratie.RaportId = Nvl(DeclaratieL153_Raport.iId, 0)
+			Thisform.oDeclaratie.Marca = loRaport.Marca
+			Select crsDecL153_Sume
+			Go Top
+			Scan For Marca = Thisform.oDeclaratie.Marca
+				Scatter Name loRecno
+				loRecno.RaportId = Thisform.oDeclaratie.RaportId
+				Select DeclaratieL153_Sume
+				Append Blank
+				Gather Name loRecno
+				Select crsDecL153_Sume
+			Endscan
+			Select crsDecL153_Garzi
+			Go Top
+			Scan For Marca = Thisform.oDeclaratie.Marca
+				Scatter Name loRecno
+				loRecno.RaportId = Thisform.oDeclaratie.RaportId
+				Select DeclaratieL153_Garda
+				Append Blank
+				Gather Name loRecno
+				Select crsDecL153_Garzi
+			Endscan
+			Select crsDecL153_Contracte
+		Endscan
+		Select crsDecL153_Angajati
+	Endscan
+Endif
+Use In Select("crsDecL153_Angajati")
+Use In Select("crsDecL153_Contracte")
+Use In Select("crsDecL153_Sume")
+Use In Select("crsDecL153_Garzi")
+
+Return llSuccess
+ENDPROC
+PROCEDURE generare_declaratie_getdata
+Local llSuccess, lcMesajErr, lnDeclaratieRectificativa, lcLunaCurenta, lnGarziNeplatiteOrePenalizare, lcGarziNeplatiteId, lcFiltru, lcGraduri, ;
+	lnValoareBon, lnDataContractEgalDataRevenireSuspendare, lnZileLucratoareLuna, lcComanda, lnZileCalendaristiceMinSuspendare
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lnDeclaratieRectificativa = Iif(Thisform.chkRectificativa.Value = 1, 2, 0)
+lnZileCalendaristiceMinSuspendare = 31
+lcGraduri = Get_Setare_Id(89)
+lcGraduri = Iif(Vartype(lcGraduri) = "C", Alltrim(lcGraduri), "~~~")
+lnZileLucratoareLuna = ZileLuc1(dDataInceput)
+lnValoareBon = 0
+Try
+	lnValoareBon = Val(Get_Setare_Id(77))
+Catch
+Endtry
+lnValoareBon = Iif(Vartype(lnValoareBon) = "N", lnValoareBon, 0)
+lnDataContractEgalDataRevenireSuspendare = 1
+Try
+	lnDataContractEgalDataRevenireSuspendare = Int(Val(Alltrim(Transform(Nvl(Get_Setare_Id(126), 0)))))
+Catch
+Endtry
+lnDataContractEgalDataRevenireSuspendare = Iif(Vartype(lnDataContractEgalDataRevenireSuspendare) = "N" And Inlist(lnDataContractEgalDataRevenireSuspendare, 0, 1), lnDataContractEgalDataRevenireSuspendare, 0)
+***		Lista persoane suspendate - DeclaratieL153_Raport.Tip_Rap
+If llSuccess
+	Use In Select("crsAngajatiSuspendatiAll")
+	Select ca.Marca, ca.De_la, ca.Pana_La, co.Tip, co.TipRapL153, co.Denumire, ct.Tip As TipUniqueId ;
+		From ConcAng ca ;
+			Left Join Concedii co On co.Id = ca.Id ;
+			Left Join Concedii_Tip ct On ct.iId = co.Tip ;
+		Where ((Alltrim(ct.Tip) == "FaraPlata") And ((ca.De_la <= dDataSfarsit) And (ca.Pana_La >= dDataInceput)) And ;
+			(Not Left(Dtos(ca.De_la), 6) == Left(Dtos(ca.Pana_La), 6))) ;
+		Into Cursor crsAngajatiSuspendatiAll
+	If Not Used("crsAngajatiSuspendatiAll")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsAngajatiSuspendatiAll
+	Replace All TipRapL153 With 5 For Not Inlist(TipRapL153, 2, 3, 4, 5)
+	Use In Select("crsAngajatiSuspendati")
+	Select Marca, Min(TipRapL153) As TipRapL153, Min(De_la) As Data_Inceput, Max(Pana_La) As Data_Sfarsit ;
+		From crsAngajatiSuspendatiAll ;
+		Group By Marca ;
+		Into Cursor crsAngajatiSuspendati
+	If Not Used("crsAngajatiSuspendati")
+		llSuccess = .F.
+	Endif
+Endif
+***		L153 - Raport munca
+If llSuccess
+	Select 0000000000 As DeclId, Str(fp.Cnp, 13, 0) As Cnp, fp.Nume, fp.Prenume, fp.Ordine, lnDeclaratieRectificativa As Stergere, ;
+			fp.Marca, 0000000000 As PersId, Nvl(angs.TipRapL153, 1) As Tip_Rap, ;
+			Nvl(angs.Data_Inceput, {}) As DataSusp_S, Nvl(angs.Data_Sfarsit, {}) As DataSusp_E, {} As DataRevenireSusp, ;
+			fp.DataContractM As Data_Incep, fp.DataIncetare As Data_Plec, fc.CorCod As Cod_Cor, ;
+			Int(Val(Transform(Nvl(trL153.Cod, 000)))) As Tip_Raport, Nvl(fp.TipRAlt_L3, Space(100)) As Den_Rap, ;
+			Nvl(fcL153.Cod_L153, Space(25)) As Functie, ;
+			fc.AltFc_L3 As AltaFunctie, fc.ExpFc_L3 As ExpFunctie, ;
+			Int(Val(Transform(Nvl(stL153.Cod, 000)))) As Studii, ;
+			Iif(Nvl(fc.Conducere, 0) = 0, Gradatii.nGradatie, Grade.nGrad) As Gradatie, ;
+			Int(Val(Transform(Nvl(gradL153.Cod, 000)))) As Grad, fp.AltGrad_L3 As AltGrad, Nvl(fp.VechAni_Fc, 00000) As Vechime, ;
+			00 As Norma, Int(Val(Transform(Nvl(spfL153.Cod, 000)))) As Spec_Func, ;
+			Int(Val(Transform(Nvl(saL153.Cod, 000)))) As Struct_Apr, Int(Val(Transform(Nvl(ssL153.Cod, 000)))) As Sp_Struct, ;
+			fp.SalBazaZl As Sal_Baza, fp.NormeSalM5 As Norme_Sal, fp.SalBazaZl As Sal_Brut, fp.VenitBrut, ;
+			Round(fp.NormaHrana + (fp.Drept_Bonuri * lnValoareBon), 0) As NormaIndemnHrana, ;
+			Round(fp.NormaHrana + (fp.Drept_Bonuri * lnValoareBon), 0) As Alte_Dr1, 0 As Alte_Dr2, 0 As Alte_Dr3, 0 As Alte_Dr4, ;
+			Nvl(vL153.Cod, Space(15)) As Valuta, ;
+			fc.Denumire As Functie_Prg, Nvl(gradL153.Alta, 0) As nAltGrad, fp.Sal_8_Ore, fp.OreRegLuc, fp.TipContractM ;
+		From FisPers fp ;
+			Left Join NomenclatorL153_Tip_raport trL153 On fp.TipRId_L3 = trL153.iId ;
+			Left Join Functii fc On fp.FuncAng == fc.Denumire ;
+			Left Join NomenclatorL153_Functii fcL153 On fc.FcId_L3 = fcL153.iId ;
+			Left Join NomenclatorL153_Studii stL153 On fc.NivStId_M5 = stL153.iId ;
+			Left Join Grade On fp.GradId = Grade.iId ;
+			Left Join Gradatii On fp.GradatieId = Gradatii.iId ;
+			Left Join NomenclatorL153_Grad gradL153 On fp.GradPId_L3 = gradL153.iId ;
+			Left Join Specia sp On fp.Grad == sp.Denumire ;
+			Left Join NomenclatorL153_Specialitate_functie spfL153 On sp.SpFcId_L3 = spfL153.iId ;
+			Left Join Struct st On fp.DenLocM == st.Text ;
+			Left Join NomenclatorL153_Structura_aprobata saL153 On st.StrApId_L3 = saL153.iId ;
+			Left Join NomenclatorL153_Specialitate_structura ssL153 On st.SpAprId_L3 = ssL153.iId ;
+			Left Join NomenclatorL153_Valute vL153 On fp.ValutId_M5 = vL153.iId ;
+			Left Join crsAngajatiSuspendati angs On fp.Marca = angs.Marca ;
+		Where ((fp.Activ) And (Not Left(Alltrim(fp.DenLocM), Len(lcGraduri)) == lcGraduri)) ;
+		Order By fp.Ordine ;
+		Into Cursor crsDecL153_Contracte Readwrite
+	If Not Used("crsDecL153_Contracte")
+		llSuccess = .F.
+	Endif
+Endif
+
+
+If llSuccess
+	***		Identific suspendarile pentru data contract munca
+	llSucceed = .T.
+	If llSucceed
+		Use In Select("crsConcediiSuspendariAll")
+		Select ca.Marca, ca.Id As ConcediuId, ca.De_La As DataStart, ca.Pana_La As DataEnd, co.Denumire As ConcediuDenumire, ;
+				co.Tip As ConcediuTipId, ct.Tip As TipConcediuUniqueId, ;
+				(ca.Pana_La - ca.De_La + 1) As ZileCalendaristiceConcediu ;
+			From ConcAng ca ;
+				Left Join Concedii co On ca.Id = co.Id ;
+				Left Join Concedii_Tip ct On co.Tip = ct.iId ;
+			Where ((Alltrim(ct.Tip) == "FaraPlata") And (ca.Pana_La <= dDataInceput) And ;
+				((ca.Pana_La - ca.De_La + 1) > lnZileCalendaristiceMinSuspendare) And ;
+				(ca.Marca In (Select Marca From crsDecL153_Contracte))) ;
+			Order By ca.Marca, ca.De_La Desc, ca.Pana_La Desc ;
+			Into Cursor crsConcediiSuspendariAll Readwrite
+		If Not Used("crsConcediiSuspendariAll")
+			llSucceed = .F.
+		Endif
+	Endif
+	If llSucceed
+		Use In Select("crsConcediiSuspendariAngajati")
+		Select Distinct Marca, {} As DataStart, {} As DataEnd From crsConcediiSuspendariAll Into Cursor crsConcediiSuspendariAngajati Readwrite
+		If Not Used("crsConcediiSuspendariAngajati")
+			llSucceed = .F.
+		Endif
+	Endif
+	If llSucceed
+		Select crsConcediiSuspendariAngajati
+		Go Top
+		Scan 
+			Scatter Name loRecno
+			Select crsConcediiSuspendariAll
+			Go Top
+			Locate For Marca = loRecno.Marca
+			If Found()
+				loRecno.DataStart = crsConcediiSuspendariAll.DataStart
+				loRecno.DataEnd = crsConcediiSuspendariAll.DataEnd
+				Update crsDecL153_Contracte Set DataRevenireSusp = loRecno.DataEnd + 1 Where Marca = loRecno.Marca
+			Endif
+			Select crsConcediiSuspendariAngajati
+			Gather Fields DataStart, DataEnd Name loRecno
+		Endscan
+	Endif
+	Use In Select("crsConcediiSuspendariAll")
+	Use In Select("crsConcediiSuspendariAngajati")
+	*****************************************************************************************
+Endif
+If llSuccess
+	Select crsDecL153_Contracte
+	Update crsDecL153_Contracte Set Den_Rap = "" Where Tip_Raport # 4
+	Update crsDecL153_Contracte Set Den_Rap = "-" Where Tip_Raport = 4 And Empty(Alltrim(Den_Rap))
+	Update crsDecL153_Contracte Set AltaFunctie = "", ExpFunctie = "" Where Right(Alltrim(Functie), 8) == "XXX.XX.X"
+	Update crsDecL153_Contracte Set Vechime = 0 Where Inlist(Left(Alltrim(Functie) + "~", 1), "1", "5", "~")
+	Update crsDecL153_Contracte Set Sal_Baza = Max(Sal_Baza, 0), Sal_Brut = Max(Sal_Brut, 0), ;
+		Alte_Dr1 = Max(Alte_Dr1, 0), Alte_Dr2 = Max(Alte_Dr2, 0), Alte_Dr3 = Max(Alte_Dr3, 0)
+	Update crsDecL153_Contracte Set Sal_Brut = Sal_Brut + NormaIndemnHrana
+	Update crsDecL153_Contracte Set Tip_Rap = 6 Where Between(Data_Plec, dDataInceput, dDataSfarsit)
+	Update crsDecL153_Contracte Set Tip_Rap = 1, DataSusp_S = {} Where Between(DataSusp_E, dDataInceput, dDataSfarsit) And Not Between(Data_Plec, dDataInceput, dDataSfarsit)
+	If lnDataContractEgalDataRevenireSuspendare = 1
+		Update crsDecL153_Contracte Set Data_Incep = DataRevenireSusp Where Not Empty(DataRevenireSusp)
+		Update crsDecL153_Contracte Set Data_Incep = DataSusp_E Where Between(DataSusp_E, dDataInceput, dDataSfarsit)
+	Endif
+	Update crsDecL153_Contracte Set Data_Plec = DataSusp_S Where Inlist(Tip_Rap, 2, 3, 4, 5)
+	Update crsDecL153_Contracte Set AltaFunctie = "", ExpFunctie = "" Where Not Empty(Alltrim(Nvl(Functie, 0)))
+	Update crsDecL153_Contracte Set AltaFunctie = "-", ExpFunctie = "-" Where Empty(Alltrim(Nvl(Functie, 0)))
+	Update crsDecL153_Contracte Set Data_Plec = {} Where Tip_Rap = 1 And Not (Month(Data_Plec) = Thisform.nLuna And Year(Data_Plec) = Thisform.nAnul)
+	Update crsDecL153_Contracte Set AltGrad = "" Where Val(Transform(Grad)) # 0
+	Update crsDecL153_Contracte Set AltGrad = "-" Where Val(Transform(Grad)) = 0 And Empty(Alltrim(AltGrad)) And nAltGrad = 1
+	Update crsDecL153_Contracte Set Norma = 1 Where Sal_8_Ore And OreRegLuc = 5
+	Update crsDecL153_Contracte Set Norma = 2 Where Sal_8_Ore And OreRegLuc = 6
+	Update crsDecL153_Contracte Set Norma = 3 Where Sal_8_Ore And OreRegLuc = 8
+	Update crsDecL153_Contracte Set Norma = 4 Where Sal_8_Ore And OreRegLuc = 7
+	Update crsDecL153_Contracte Set Norma = 5 Where Sal_8_Ore And Not Inlist(OreRegLuc, 5, 6, 7, 8)
+	Update crsDecL153_Contracte Set Norma = 6 Where Not Sal_8_Ore
+	Update crsDecL153_Contracte Set Norma = 7 Where Alltrim(TipContractM) == "GARZI"
+	Delete All For Not Empty(DataSusp_S) And Not Left(Dtos(DataSusp_S), 6) == Left(Dtos(dDataInceput), 6)
+	Go Top
+Endif
+***		Sfarsit L153 - Raport munca
+***		L153 - Persoana
+If llSuccess
+	Use In Select("crsDecL153_AngajatiIni")
+	Select dc.DeclId, dc.Cnp, Space(100) As Nume, Space(100) As Prenume, Stergere, 000000000 As Marca, Min(dc.Ordine) As OrdineFp, 000000 As Ordine ;
+		From crsDecL153_Contracte dc ;
+		Group By dc.DeclId, dc.Cnp, dc.Stergere ;
+		Order By dc.Cnp ;
+		Into Cursor crsDecL153_AngajatiIni Readwrite
+	If Not Used("crsDecL153_AngajatiIni")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsDecL153_Angajati")
+	Select * ;
+		From crsDecL153_AngajatiIni ;
+		Order By OrdineFp ;
+		Into Cursor crsDecL153_Angajati Readwrite
+	If Not Used("crsDecL153_Angajati")
+		llSuccess = .F.
+	Endif
+	Use In Select("crsDecL153_AngajatiIni")
+Endif
+If llSuccess
+	Select crsDecL153_Angajati
+	Replace All Ordine With Recno()
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Cnp = Alltrim(loRecno.Cnp)
+		Select crsDecL153_Contracte
+		Go Top
+		Locate For Alltrim(Cnp) == loRecno.Cnp
+		loRecno.Nume = Alltrim(Strtran(Strtran(Strtran(Nvl(crsDecL153_Contracte.Nume, ""), "(GARDA)", ""), "(GARZI)", ""), "(DUPLICA", ""))
+		loRecno.Prenume = Alltrim(Strtran(Strtran(Strtran(Nvl(crsDecL153_Contracte.Prenume, ""), "(GARDA)", ""), "(GARZI)", ""), "(DUPLICA", ""))
+		loRecno.Marca = Nvl(crsDecL153_Contracte.Marca, 0)
+		Select crsDecL153_Angajati
+		Gather Fields Marca, Nume, Prenume Name loRecno
+	Endscan
+Endif
+***		Sfarsit L153 - Persoana
+
+***		L153 - Sume
+lcLunaCurenta = Left(Dtos(Date(Thisform.nAnul, Thisform.nLuna, 1)), 6)
+If llSuccess
+	Select 00000000000 As RaportId, Int(Val(Alltrim(Transform(Nvl(tvL153.Cod, 0000))))) As Tip_Venit, sp.ExpAlt_L3 As Exp_AltVen, ;
+			sp.BazaLg_L3 As Baza_Legal, sp.Procent_M5 As Val_Proc, sa.Valoare, fp.NrTure_M5 As Nr_Ture, sa.NrOreZiLib As Nr_Ore, ;
+			sa.Marca, sa.Id As SporId, sa.De_La_Data, sa.Pana_La_Da, sa.Val_Lc As Valoare_LunaCurenta ;
+		From SpAng sa ;
+			Left Join Sporuri sp On sa.Id = sp.Id ;
+			Left Join NomenclatorL153_Tip_venit tvL153 On sp.TipVId_L3 = tvL153.iId ;
+			Left Join crsDecL153_Contracte ctr On sa.Marca = ctr.Marca ;
+			Left Join FisPers fp On sa.Marca = fp.Marca ;
+		Where ((sa.Marca In (Select Marca From crsDecL153_Contracte)) And ;
+			(Between(lcLunaCurenta, Left(Dtos(De_La_Data), 6), Left(Dtos(Pana_La_Da), 6))) And ;
+			(sp.IntraSalBz = 0)) ;
+		Into Cursor crsDecL153_Sume Readwrite
+	If Not Used("crsDecL153_Sume")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsDecL153_Sume
+	Update crsDecL153_Sume Set Valoare = Max(Valoare, 0), Valoare_LunaCurenta = Max(Valoare_LunaCurenta, 0)
+Endif
+***		Sfarsit L153 - Sume
+
+***		L153 - Garzi
+lnGarziNeplatiteOrePenalizare = Get_Setare_Id(101)
+lnGarziNeplatiteOrePenalizare = Iif(Vartype(lnGarziNeplatiteOrePenalizare) = "N", lnGarziNeplatiteOrePenalizare, 0)
+lnGarziNeplatiteOrePenalizare = Iif(lnGarziNeplatiteOrePenalizare = 1, 1, 0)
+lcGarziNeplatiteId = Get_Setare_Id(100)
+lcGarziNeplatiteId = Iif(Vartype(lcGarziNeplatiteId) = "C", Alltrim(lcGarziNeplatiteId), "")
+lcGarziNeplatiteId = Iif(Empty(lcGarziNeplatiteId), "0", lcGarziNeplatiteId)
+lcFiltru = "Where ((ga.Marca In (Select Marca From crsDecL153_Contracte)) And (Month(ga.Data) = " + Alltrim(Str(Thisform.nLuna)) + ;
+	") And (Year(ga.Data) = " + Alltrim(Str(Thisform.nAnul)) + ")"
+If lnGarziNeplatiteOrePenalizare = 1
+	lcFiltru = lcFiltru + " And (Not InList(ga.Id_Garda, " + lcGarziNeplatiteId + "))"
+Endif
+lcFiltru = lcFiltru + ")"
+If llSuccess
+	Use In Select("crsDecL153_Garzi_All")
+	Select 00000000000 As RaportId, Int(Val(Alltrim(Transform(Nvl(sgL153.Cod, 000))))) As Spec_Garda, ga.NrLinie_M5 As Nr_Linie, ;
+			Round(Iif(Alltrim(gz.TipOre) = "Lucratoare", ga.Nr_Ore, 0000), 0) As Ore_Luc, ;
+			Round(Iif(Alltrim(gz.TipOre) = "Nelucratoare", ga.Nr_Ore, 0000), 0) As Ore_Neluc, ;
+			0000000000.00 as Tarif_Orar, 0000000 As Sal_Baza, ;
+			Round(Iif(Alltrim(gz.TipOre) = "Lucratoare", gz.Procent, 000.00), 0) As SpLuc_Pr, ;
+			Round(Iif(Alltrim(gz.TipOre) = "Nelucratoare", gz.Procent, 000.00), 0) As SpNeluc_Pr, ;
+			Round(ga.Valoare, 0) As VenitSpor, 000000000 as ValoareCalculata, ;
+			ctr.Spec_Func, ga.Marca, gz.Formula, gz.Procent, ga.Nr_Ore, ga.Valoare, ;
+			fp.OreRegLuc As OreNorma, lnZileLucratoareLuna As ZileLucratoare, ;
+			fp.SalIncadrare, fp.SalTarifar, fp.SalBazaRlz, fp.SalBazaZl, fp.SalBaza, fp.SalT201803, fp.salTar2017 ;
+		From Garzi_Ang ga ;
+			Left Join Garzi gz On ga.Id_Garda = gz.Id ;
+			Left Join NomenclatorL153_Specialitate_garda sgL153 On ga.SpecId_L3 = sgL153.iId ;
+			Left Join crsDecL153_Contracte ctr On ga.Marca = ctr.Marca ;
+			Left Join FisPers fp On ga.Marca = fp.Marca ;
+		&lcFiltru ;
+		Into Cursor crsDecL153_Garzi_All Readwrite
+	If Not Used("crsDecL153_Garzi_All")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsDecL153_Garzi_All
+	Update crsDecL153_Garzi_All Set ValoareCalculata = Round((Ore_Luc * Tarif_Orar * SpLuc_Pr / 100) + (Ore_Neluc * Tarif_Orar * SpNeluc_Pr / 100), 0)
+	Update crsDecL153_Garzi_All Set SpLuc_Pr = Round(Max(0, SpLuc_Pr - 100), 0)
+	Update crsDecL153_Garzi_All Set SpNeluc_Pr = Round(Max(0, SpNeluc_Pr - 100), 0)
+	Update crsDecL153_Garzi_All Set Ore_Luc = Max(Ore_Luc, 0), Ore_Neluc = Max(Ore_Neluc, 0), Nr_Ore = Max(Nr_Ore, 0), Valoare = Max(Valoare, 0)
+	Update crsDecL153_Garzi_All Set Spec_Garda = Spec_Func Where Spec_Garda = 0
+	Go Top
+	Use In Select("crsDeclL153_Garzi_Mic")
+	Select RaportId, Max(Spec_Garda) As Spec_Garda, Max(Nr_Linie) As Nr_Linie, Sum(Ore_Luc) As Ore_Luc, Sum(Ore_Neluc) As Ore_Neluc, ;
+			Max(Tarif_Orar) As Tarif_Orar, Sum(Sal_Baza) As Sal_Baza, ;
+			Round(Max(SpLuc_Pr), 0) As SpLuc_Pr, Round(Max(SpNeluc_Pr), 0) As SpNeluc_Pr, ;
+			Sum(VenitSpor) As VenitSpor, Sum(ValoareCalculata) As ValoareCalculata, ;
+			Marca, Sum(Nr_Ore) As Nr_Ore, Sum(Valoare) As Valoare, ;
+			Max(Formula) As Formula, Max(OreNorma) As OreNorma, lnZileLucratoareLuna As ZileLucratoare, Max(SalIncadrare) As SalIncadrare, ;
+			Max(SalTarifar) As SalTarifar, Max(SalBazaRlz) As SalBazaRlz, Max(SalBazaZl) As SalBazaZl, Max(SalBaza) As SalBaza, ;
+			Max(SalT201803) As SalT201803, Max(SalTar2017) As SalTar2017 ;
+		From crsDecL153_Garzi_All ;
+		Group By RaportId, Marca ;
+		Into Cursor crsDeclL153_Garzi_Mic Readwrite
+	If Not Used("crsDeclL153_Garzi_Mic")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsDeclL153_Garzi_Mic
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Ore_Neluc = Max(loRecno.Nr_Ore - loRecno.Ore_Luc, 0)
+		loRecno.Ore_Luc = Round(loRecno.Ore_Luc, 0)
+		loRecno.Ore_Neluc = Round(loRecno.Ore_Neluc, 0)
+		lnSalBazaGarda = 0
+		lcSalBazaGarda = "lnSalBazaGarda = loRecno." + Alltrim(loRecno.Formula)
+		Try
+			&lcSalBazaGarda
+		Catch
+		Endtry
+		lnSalBazaGarda = Iif(Vartype(lnSalBazaGarda) = "N", lnSalBazaGarda, 0)
+		lnSalBazaGarda = Iif(lnSalBazaGarda = 0, loRecno.SalBazaZl, lnSalBazaGarda)
+		loRecno.Tarif_Orar = Iif(loRecno.OreNorma # 0 And loRecno.ZileLucratoare # 0, lnSalBazaGarda / loRecno.OreNorma / loRecno.ZileLucratoare, 0)
+		loRecno.Tarif_Orar = Round(loRecno.Tarif_Orar, 2)
+		loRecno.Sal_Baza = Round(((loRecno.Ore_Luc + loRecno.Ore_Neluc) * loRecno.Tarif_Orar), 0)
+		loRecno.VenitSpor = Round(((loRecno.Ore_Luc * loRecno.Tarif_Orar * loRecno.SpLuc_Pr / 100) + (loRecno.Ore_Neluc * loRecno.Tarif_Orar * loRecno.SpNeluc_Pr / 100)), 0)
+		Select crsDeclL153_Garzi_Mic
+		Gather Fields Ore_Neluc, Tarif_Orar, Sal_Baza, VenitSpor Name loRecno
+	Endscan
+	Go Top
+	Select RaportId, Max(Spec_Garda) As Spec_Garda, Max(Nr_Linie) As Nr_Linie, Sum(Ore_Luc) As Ore_Luc, Sum(Ore_Neluc) As Ore_Neluc, ;
+			Max(Tarif_Orar) As Tarif_Orar, Sum(Sal_Baza) As Sal_Baza, ;
+			Round(Max(SpLuc_Pr), 0) As SpLuc_Pr, Round(Max(SpNeluc_Pr), 0) As SpNeluc_Pr, ;
+			Sum(VenitSpor) As VenitSpor, Sum(ValoareCalculata) As ValoareCalculata, ;
+			Marca, Sum(Nr_Ore) As Nr_Ore, Sum(Valoare) As Valoare ;
+		From crsDeclL153_Garzi_Mic ;
+		Group By RaportId, Marca ;
+		Into Cursor crsDecL153_Garzi Readwrite
+	If Not Used("crsDecL153_Garzi")
+		llSuccess = .F.
+	Endif
+Endif
+***		Sfarsit L153 - Garzi
+
+***		Contracte - actualizare valoare brut
+If llSuccess
+	Select crsDecL153_Contracte
+	Go Top
+	Scan
+		Scatter Name loRecno
+		Store 0 To lnValoareSporuri, lnValoareGarzi
+		Select crsDecL153_Sume
+		Sum Valoare For Marca = loRecno.Marca To lnValoareSporuri
+		Select crsDecL153_Garzi
+		Sum Sal_Baza For Marca = loRecno.Marca To lnValoareGarzi
+		*loRecno.Sal_Brut = Iif(Alltrim(loRecno.TipContractM) == "GARZI", 0, loRecno.Sal_Baza) + loRecno.NormaIndemnHrana + lnValoareSporuri + lnValoareGarzi
+		loRecno.Sal_Brut = loRecno.VenitBrut
+		Select crsDecL153_Contracte
+		Gather Fields Sal_Brut Name loRecno
+	Endscan
+	Go Top
+Endif
+***		Sfarsit Contracte - actualizare valoare brut
+
+*!*	SET STEP ON 
+*!*	Use In Select("crsAngajatiSuspendatiAll")
+*!*	Use In Select("crsAngajatiSuspendati")
+*!*	Use In Select("crsDecL153_Garzi_All")
+
+Return llSuccess
+ENDPROC
+PROCEDURE dbf2xml
+Local llSuccess, lcLuna, lcCaleExport, loDeclaratie, loAngajat, loRaport, loSume, loGarda
+Local lcMesajErr, oXml As MsXml2.DOMDocument, oDeclaratie As MsXml2.IXmlDOMNode
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcLuna = Padl(Alltrim(Str(Thisform.nAnul)), 4, "0") + Padl(Alltrim(Str(Thisform.nLuna)), 2, "0")
+lcCaleExport = Addbs(Alltrim(Thisform.txtCaleExport.Value))
+lcFileXml = Alltrim(Date_Soc.CodFiscal) + "_" + Left(lcLuna, 4) + "_" + Right(lcLuna, 2) + ".xml"
+If llSuccess And Not Used("DeclaratieL153")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select DeclaratieL153
+	Go Top
+	Locate For ((Anul = Thisform.nAnul) And (Luna = Thisform.nLuna))
+	If Not Found()
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti generate informatiile pentru luna specificata. NU am ce exporta !!!"
+	Endif
+Endif
+If llSuccess
+	Thisform.oDeclaratie.DeclaratieId = Nvl(DeclaratieL153.iId, 0)
+	If Thisform.oDeclaratie.DeclaratieId = 0
+		llSuccess = .F.
+		lcMesajErr = "Declaratie invalida. NU am ce exporta !!!"
+	Endif
+Endif
+If llSuccess
+	Select DeclaratieL153
+	Scatter Name loDeclaratie
+	oXml = Createobject("MsXml2.DOMDocument")
+	oXml.AppendChild(oXml.CreateNode("PROCESSINGINSTRUCTION", "xml",""))
+	oDeclaratie = oXml.AppendChild(oXml.CreateNode("Element", "L153", ""))
+	oDeclaratie.SetAttribute("den_institutie", Alltrim(loDeclaratie.Den_Inst))
+	oDeclaratie.SetAttribute("cif_institutie", Alltrim(loDeclaratie.Cif_Inst))
+	oDeclaratie.SetAttribute("categ", Alltrim(Str(loDeclaratie.Categ)))
+	oDeclaratie.SetAttribute("cod_caen", Alltrim(loDeclaratie.Cod_Caen))
+	oDeclaratie.SetAttribute("nume_intocmit", Alltrim(loDeclaratie.Nume_Int))
+	oDeclaratie.SetAttribute("prenume_intocmit", Alltrim(loDeclaratie.Pren_Int))
+	If Not Empty(Alltrim(loDeclaratie.Telefon))
+		oDeclaratie.SetAttribute("telefon", Alltrim(loDeclaratie.Telefon))
+	Endif
+	If Not Empty(Alltrim(loDeclaratie.eMail))
+		oDeclaratie.SetAttribute("mail", Alltrim(loDeclaratie.eMail))
+	Endif
+	oDeclaratie.SetAttribute("luna", Alltrim(Str(loDeclaratie.Luna)))
+	oDeclaratie.SetAttribute("an", Alltrim(Str(loDeclaratie.Anul)))
+	oDeclaratie.SetAttribute("d_rec", Alltrim(Str(loDeclaratie.d_rec)))
+	oDeclaratie.SetAttribute("totalPlata_A", Alltrim(Str(loDeclaratie.TotalPl)))
+	oDeclaratie.SetAttribute("xmlns", "mfp:anaf:dgti:l153:declaratie:v0")
+	Select DeclaratieL153_Persoana
+	Go Top
+	Scan For DeclId = Thisform.oDeclaratie.DeclaratieId
+		Scatter Name loAngajat
+		Thisform.oDeclaratie.AngajatId = loAngajat.iId
+		oPersoana = oDeclaratie.AppendChild(oXml.CreateNode("Element", "persoana", ""))
+		oPersoana.SetAttribute("cnp", Alltrim(loAngajat.Cnp))
+		If loAngajat.Stergere # 1
+			oPersoana.SetAttribute("nume", Alltrim(loAngajat.Nume))
+			oPersoana.SetAttribute("prenume", Alltrim(loAngajat.Prenume))
+		Endif
+		If Inlist(loAngajat.Stergere, 1, 2)
+			oPersoana.SetAttribute("stergere", Alltrim(Str(loAngajat.Stergere)))
+		Endif
+		Select DeclaratieL153_Raport
+		Go Top
+		Scan For PersId = Thisform.oDeclaratie.AngajatId
+			Scatter Name loRaport
+			Thisform.oDeclaratie.RaportId = loRaport.iId
+			Thisform.oDeclaratie.Marca = loRaport.Marca
+			oRaport = oPersoana.AppendChild(oXml.CreateNode("Element", "raport", ""))
+			oRaport.SetAttribute("tip_rap", Alltrim(Str(loRaport.Tip_Rap)))
+			oRaport.SetAttribute("data_inceput", Dtoc(loRaport.Data_Incep))
+			If Not Empty(loRaport.Data_Plec)
+				oRaport.SetAttribute("data_plecare", Dtoc(loRaport.Data_Plec))
+			Endif
+			If Not Empty(loRaport.Cod_Cor)
+				oRaport.SetAttribute("cod_cor", Alltrim(loRaport.Cod_Cor))
+			Endif
+			oRaport.SetAttribute("tip_raport", Alltrim(Str(loRaport.Tip_Raport)))
+			If loRaport.Tip_Raport = 4
+				oRaport.SetAttribute("den_rap", Alltrim(loRaport.Den_Rap))
+			Endif
+			oRaport.SetAttribute("functie", Alltrim(loRaport.Functie))
+			If Upper(Right(Alltrim(loRaport.Functie), 8)) == "XXX.XX.X"
+				oRaport.SetAttribute("alta_functie", Alltrim(Str(loRaport.AltaFunctie)))
+				oRaport.SetAttribute("explicatie_functie", Alltrim(Str(loRaport.ExpFunctie)))
+			Endif
+			oRaport.SetAttribute("studii", Alltrim(Str(loRaport.Studii)))
+			oRaport.SetAttribute("gradatie", Alltrim(Str(loRaport.Gradatie)))
+			oRaport.SetAttribute("grad", Alltrim(Str(loRaport.Grad)))
+			If Not Empty(Alltrim(loRaport.Alt_Grad))
+				oRaport.SetAttribute("alt_grad", Alltrim(loRaport.Alt_Grad))
+			Endif
+			If Inlist(Left(Alltrim(loRaport.Functie), 1), "1", "5")
+				oRaport.SetAttribute("vechime", Alltrim(Str(loRaport.Vechime)))
+			Endif
+			oRaport.SetAttribute("norma", Alltrim(Str(loRaport.Norma)))
+			If Inlist(loDeclaratie.Categ, 5)
+				oRaport.SetAttribute("specialitate_functie", Alltrim(Str(loRaport.Spec_Func)))
+				oRaport.SetAttribute("structura_aprobata", Alltrim(Str(loRaport.Struct_Apr)))
+				oRaport.SetAttribute("specialitate_structura", Alltrim(Str(loRaport.Sp_Struct)))
+			Endif
+			oRaport.SetAttribute("salariu_baza", Alltrim(Str(loRaport.Sal_Baza)))
+			oRaport.SetAttribute("norme_sal", Alltrim(loRaport.Norme_Sal))
+			oRaport.SetAttribute("salariu_brut", Alltrim(Str(loRaport.Sal_Brut)))
+			If loRaport.Alte_Dr1 # 0
+				oRaport.SetAttribute("alte_drepturi1", Alltrim(Str(loRaport.Alte_Dr1)))
+			Endif
+			If loRaport.Alte_Dr2 # 0
+				oRaport.SetAttribute("alte_drepturi2", Alltrim(Str(loRaport.Alte_Dr2)))
+			Endif
+			If loRaport.Alte_Dr3 # 0
+				oRaport.SetAttribute("alte_drepturi3", Alltrim(Str(loRaport.Alte_Dr3)))
+			Endif
+			If loRaport.Alte_Dr4 # 0
+				oRaport.SetAttribute("alte_drepturi4", Alltrim(Str(loRaport.Alte_Dr4)))
+			Endif
+			If Inlist(Left(Alltrim(loRaport.Functie), 1), "4") And Not Empty(Alltrim(loRaport.Valuta))
+				oRaport.SetAttribute("valuta", Alltrim(loRaport.Valuta))
+			Endif
+			Select DeclaratieL153_Sume
+			Go Top
+			Scan For RaportId = Thisform.oDeclaratie.RaportId
+				Scatter Name loSume
+				oSume = oRaport.AppendChild(oXml.CreateNode("Element", "sume", ""))
+				oSume.SetAttribute("tip_venit", Alltrim(Str(loSume.Tip_Venit)))
+				If loSume.Tip_Venit = 101
+					oSume.SetAttribute("explicatie_alt_venit", Alltrim(loSume.Exp_AltVen))
+				Endif
+				oSume.SetAttribute("baza_legala", Alltrim(loSume.Baza_Legal))
+				oSume.SetAttribute("val_procent", Alltrim(Str(loSume.Val_Proc)))
+				oSume.SetAttribute("valoare", Alltrim(Str(loSume.Valoare)))
+				If Inlist(Left(Alltrim(loRaport.Functie), 1), "2")
+					oSume.SetAttribute("nr_ture", Alltrim(Str(loSume.Nr_Ture)))
+				Endif
+				If Inlist(Left(Alltrim(loRaport.Functie), 1), "2") And loSume.Tip_Venit = 618 And loSume.Nr_Clase # 0
+					oSume.SetAttribute("nr_clase", Alltrim(Str(loSume.Nr_Clase)))
+				Endif
+				Select DeclaratieL153_Sume
+			Endscan
+			Select DeclaratieL153_Garda
+			Go Top
+			Scan For RaportId = Thisform.oDeclaratie.RaportId
+				Scatter Name loGarda
+				oGarda = oRaport.AppendChild(oXml.CreateNode("Element", "garda", ""))
+				oGarda.SetAttribute("specialitate_garda", Alltrim(Str(loGarda.Spec_Garda)))
+				oGarda.SetAttribute("nr_linie", Alltrim(Str(loGarda.Nr_linie)))
+				oGarda.SetAttribute("nr_ore_lucrat", Alltrim(Str(loGarda.Ore_Luc)))
+				oGarda.SetAttribute("nr_ore_nelucrat", Alltrim(Str(loGarda.Ore_Neluc)))
+				oGarda.SetAttribute("Tarif_orar_garzi", Alltrim(Strtran(Str(loGarda.Tarif_Orar, 13, 2), ",", ".")))
+				oGarda.SetAttribute("Sal_baza_garzi", Alltrim(Str(loGarda.Sal_Baza)))
+				oGarda.SetAttribute("spor_lucrat_procent", Alltrim(Str(loGarda.SpLuc_Pr)))
+				oGarda.SetAttribute("spor_nelucrat_procent", Alltrim(Str(loGarda.SpNeluc_Pr)))
+				oGarda.SetAttribute("Venit_spor_garzi", Alltrim(Str(loGarda.VenitSpor)))
+				Select DeclaratieL153_Garda
+			Endscan
+			Select DeclaratieL153_Raport
+		Endscan
+		Select DeclaratieL153_Persoana
+	Endscan
+Endif
+Thisform.Redenumeste_Fisier_cuData(lcCaleExport + lcFileXml)
+Thisform.Redenumeste_Fisier_cuData(lcCaleExport + lcFileXml + ".err.txt")
+oXml.Save(lcCaleExport + lcFileXml)
+
+Return lcCaleExport + lcFileXml
+ENDPROC
+PROCEDURE checkluna
+Local llSuccess, lcMesaj
+llSuccess = DoDefault()
+
+Store "" To lcMesaj
+If llSuccess And Thisform.spnLuna.Value # 9
+	lcMesaj = "Declaratia L153 se depune doar pentru luna septembrie !!!" + Chr(13) + Chr(13) + "Continuati totusi ???"
+	If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lcCale, loDeces
+llSuccess = DoDefault()
+
+Thisform.oDeclaratie = Newobject("Empty")
+AddProperty(Thisform.oDeclaratie, "DeclaratieId", 0)
+AddProperty(Thisform.oDeclaratie, "AngajatId", 0)
+AddProperty(Thisform.oDeclaratie, "RaportId", 0)
+AddProperty(Thisform.oDeclaratie, "Marca", 0)
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess, llSucceed, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If llSuccess
+	Thisform.spnLuna.Value = Month(dDataInceput)
+	Thisform.spnAnul.Value = Year(dDataInceput)
+	Thisform.nAnul = Year(dDataInceput)
+	Thisform.nLuna = Month(dDataInceput)
+	Select Date_Soc
+	If Reccount() < 1
+		llSuccess = .F.
+		lcMesajErr = "Configurarea unitatii nu exista !!!" + Chr(13) + Chr(13) + "Rulati mai intai <Date societate> din meniul <Nomenclatoare> !!!"
+	Endif
+Endif
+If llSuccess
+	Select Date_Soc
+	Go Top
+	Scatter Name Thisform.oDateSocietate
+	Select NomenclatorL153_Categorie_Ocupationala
+	Go Top
+	Locate For iId = Thisform.oDateSocietate.CatOcId_L3
+	Thisform.oDateSocietate.CatOcId_L3 = Nvl(NomenclatorL153_Categorie_Ocupationala.Cod, Thisform.oDateSocietate.CatOcId_L3)
+	Thisform.oDateSocietate.CatOcId_L3 = Int(Val(Alltrim(Transform(Thisform.oDateSocietate.CatOcId_L3))))
+	Thisform.txtCaleExport.Value = Upper(Alltrim(Date_Soc.Cale_L153))
+	Thisform.txtCaleValidator.Value = Upper(Alltrim(Date_Soc.CaleV_D112))
+Endif
+
+Thisform.Refresh()
+
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("Zile")
+
+Return llSuccess
+ENDPROC
+
+=== EXPM500.lbAnul  [eticheta]
+  props: Caption = "Anul" | Name = "lbAnul"
+
+=== EXPM500.spnAnul  [contoar]
+  props: Value = 0 | Name = "spnAnul"
+
+=== EXPM500.cmdExportXml  [buton]
+  props: Caption = " P2 - Export fisier xml" | Name = "cmdExportXml"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And ThisForm.CheckLuna()
+If llSuccess
+	lcXml = ""
+	If Used("DeclaratieL153")
+		Select DeclaratieL153
+		Locate For ((Luna = Thisform.nLuna) And (Anul = Thisform.nAnul))
+		If Not Found()
+			llSuccess = .F.
+			lcMesaj = "Nu ati generat declaratia aferenta lunii de lucru. Nu aveti ce exporta."
+			Messagebox(lcMesaj, 16, _Screen.Caption)
+		Endif
+	Else
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess And Not Directory(Thisform.txtCaleExport.Value)
+	lcMesaj = "Directorul pentru exportul fisierelor nu exista. Nu pot face exportul datelor !!!"
+	Messagebox(lcMesaj, 16, _Screen.Caption)
+	llSuccess = .F.
+Endif
+If llSuccess
+	lcXml = Thisform.Dbf2Xml()
+	Messagebox("Generarea fisierului <xml> terminata.", 64, _Screen.Caption)
+Endif
+If llSuccess
+	lcValidator = Addbs(Alltrim(Date_Soc.CaleV_D112)) + "DUKIntegrator.jar"
+	If File(lcXml) And File(lcValidator) And Thisform.chkLansareValidator.Value = 1
+		Wait Window Nowait "Asteptati lansarea validatorului..."
+		Declare Integer ShellExecute In  ;
+			Shell32.Dll Integer,  ;
+			String, String, String,  ;
+			String, Integer
+		lcParams = Proper(lcXml)
+		ShellExecute(0, "Open", lcValidator, lcParams, "", 1)
+		Wait Clear
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== EXPM500.cmdExportPdfInteligent  [buton]
+  props: Caption = " P3 - (optional) Export xml <PDF inteligent>" | Name = "cmdExportPdfInteligent"
+PROCEDURE Click
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcXml = ""
+llSuccess = llSuccess And ThisForm.CheckLuna()
+If llSuccess AND Not Lower(Alltrim(oApp.oUser.UserName)) == "claudiu"
+	lcMesajErr = "Neimplementat ..."
+	llSuccess = .F.
+Endif
+If llSuccess And Used("DeclaratieL153")
+	Select DeclaratieL153
+	Locate For ((Luna = Thisform.nLuna) And (Anul = Thisform.nAnul))
+	If Not Found()
+		llSuccess = .F.
+		lcMesajErr = "Nu ati generat declaratia aferenta lunii de lucru. Nu aveti ce exporta."
+	Endif
+Else
+	llSuccess = .F.
+Endif
+If llSuccess And Not Directory(Thisform.txtCaleExport.Value)
+	llSuccess = .F.
+	lcMesajErr = "Directorul pentru exportul fisierelor nu exista. Nu pot face exportul datelor !!!"
+Endif
+If llSuccess
+	lcXml = Thisform.Dbf2XmlPdf()
+	lcTimeS = Dtos(Date())
+	lcTimeS = Left(lcTimeS, 4) + "-" + Substr(lcTimeS, 5, 2) + "-" + Right(lcTimeS, 2) + "T" + Left(Time(), 8) + "Z"
+	lcXmlFile = Alltrim(Filetostr(lcXml))
+	lcXmlFile = Strtran(lcXmlFile, '<?xml version="1.0"?>', '')
+	lcCaleExp = Addbs(Justpath(lcXml))
+	lcXmlPdf = Left(Justfname(lcXml), Len(Justfname(lcXml)) - 3) + "pdf"
+	lcXmlXdp = Left(Justfname(lcXml), Len(Justfname(lcXml)) - 3) + "xdp"
+	Thisform.Redenumeste_Fisier_cuData(lcCaleExp + lcXmlPdf)
+	Thisform.Redenumeste_Fisier_cuData(lcCaleExp + lcXmlXdp)
+	lcGenerator = " APIVersion='1.0'?"
+	Try
+		lcGenerator = " APIVersion='" + Alltrim(frmMainForm.txtVersiune.Value) + "'?"
+	Catch
+	Endtry
+	lcGenerator = "'" + Alltrim(_Screen.Caption) + "'" + lcGenerator
+	lcXdp = "<?xml version='1.0' encoding='UTF-8'?>" + Chr(13)
+	lcXdp = lcXdp + "<?xfa generator=" + lcGenerator + ">" + Chr(13)
+	lcXdp = lcXdp + "<xdp:xdp xmlns:xdp='http://ns.adobe.com/xdp/'>" + Chr(13)
+	lcXdp = lcXdp + "<xfa:datasets xmlns:xfa='http://www.xfa.org/schema/xfa-data/1.0/'>" + Chr(13)
+	lcXdp = lcXdp + "<xfa:data>"
+	lcXdp = lcXdp + lcXmlFile
+	lcXdp = lcXdp + "</xfa:data>" + Chr(13)
+	lcXdp = lcXdp + "</xfa:datasets>" + Chr(13)
+	lcXdp = lcXdp + "<pdf href='" + lcXmlPdf + "' xmlns='http://ns.adobe.com/xdp/pdf/'>" + Chr(13)
+	lcXdp = lcXdp + "</pdf>" + Chr(13)
+	lcXdp = lcXdp + "</xdp:xdp>"
+	Strtofile(lcXdp, lcCaleExp + lcXmlXdp)
+	If File(lcCaleExp + "L153_Gol.pdf")
+		Try
+			Copy File (lcCaleExp + "L153_Gol.pdf") To (lcCaleExp + lcXmlPdf)
+		Catch
+		Endtry
+	Endif
+	llLansezPdf = .F.
+	If File(lcCaleExp + lcXmlXdp) And File(lcCaleExp + lcXmlPdf) And Thisform.chkLansarePdfInteligent.Value = 1
+		llLansezPdf = .T.
+	Endif
+	lcMesaj = "Generarea fisierului <xml> pentru importul in fiesierul <PDF inteligent> terminata."
+	If llLansezPdf
+		lcMesaj = lcMesaj + Chr(13) + Chr(13) + "Se va deschide fisierul <PDF inteligent>." + Chr(13) + Chr(13)
+		lcMesaj = lcMesaj + "(in functie de numarul de angajati operatiunea poate fi de durata)..."
+	Endif
+	Messagebox(lcMesaj, 64, _Screen.Caption)
+	If llLansezPdf
+		Wait Window Nowait "Asteptati lansarea <pdf inteligent>..."
+		Declare Integer ShellExecute In  ;
+			Shell32.Dll Integer,  ;
+			String, String, String,  ;
+			String, Integer
+		lcFileName = lcCaleExp + lcXmlXdp
+		ShellExecute(0, "Open", lcFileName, "", "", 1)
+		Wait Clear
+	Endif
+Endif
+If Not llSuccess And Not Used(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== EXPM500.cmdStergeDeclaratie  [buton]
+  props: Caption = "Sterge declaratie" | Name = "cmdStergeDeclaratie"
+PROCEDURE Click
+Parameters plNuAfisezMesaj
+Local llSuccess, lcMesajErr, lnDeclaratieId, lnAgajatId, lnRaportId, lcAlias
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcAlias = Alias()
+Wait Window Nowait "Asteptati anularea eventualelor informatii existente in baza de date a ferente lunii specificate ..."
+If Used("DeclaratieL153")
+	Select DeclaratieL153
+	Locate For ((Luna = Thisform.nLuna) And (Anul = Thisform.nAnul))
+	If Not Found()
+		llSuccess = .F.
+		lcMesajErr = "Nu ati generat declaratia aferenta lunii de lucru." + Chr(13) + Chr(13) + "Nu aveti ce sterge."
+	Else
+		lnDeclaratieId = DeclaratieL153.iId
+	Endif
+Else
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsDeclaratieL153_PersoanaSterg")
+	Select * From DeclaratieL153_Persoana Where DeclId = lnDeclaratieId Into Cursor crsDeclaratieL153_PersoanaSterg
+	If Not Used("crsDeclaratieL153_PersoanaSterg")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsDeclaratieL153_RaportSterg")
+	Select * From DeclaratieL153_Raport Where PersId In (Select iId From crsDeclaratieL153_PersoanaSterg) Into Cursor crsDeclaratieL153_RaportSterg
+	If Not Used("crsDeclaratieL153_RaportSterg")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Delete From DeclaratieL153_Sume Where RaportId In (Select iId From crsDeclaratieL153_RaportSterg)
+	Delete From DeclaratieL153_Garda Where RaportId In (Select iId From crsDeclaratieL153_RaportSterg)
+	Delete From DeclaratieL153_Raport Where iId In (Select iId From crsDeclaratieL153_RaportSterg)
+	Delete From DeclaratieL153_Persoana Where DeclId = lnDeclaratieId
+	Delete From DeclaratieL153 Where iId = lnDeclaratieId
+Endif
+Use In Select("crsDeclaratieL153_PersoanaSterg")
+Use In Select("crsDeclaratieL153_RaportSterg")
+Wait Clear
+If llSuccess
+	If Not plNuAfisezMesaj
+		Messagebox("Terminat.", 64, _Screen.Caption)
+	Endif
+Else
+	If Not Empty(lcMesajErr) And Not plNuAfisezMesaj
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+
+Return llSuccess
+
+ENDPROC
+
+=== EXPM500.cmdGenerare  [buton]
+  props: Caption = " P1 - Generare declaratie" | Name = "cmdGenerare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Store "" To lcMesaj, Thisform.cMesajErr
+llSuccess = llSuccess And ThisForm.CheckLuna()
+If llSuccess
+	Thisform.cmdStergeDeclaratie.Click(.T.)
+	Use In Select("crsDecL153_Angajati")
+	Use In Select("crsDecL153_Contracte")
+	Use In Select("crsDecL153_Sume")
+	Use In Select("crsDecL153_Garzi")
+	Wait Window Nowait "Asteptati generarea sumelor pentru declaratia L153 ..."
+	llSuccess = llSuccess And Thisform.Generare_Declaratie_GetData()
+	Wait Window Nowait "Asteptati salvarea in baza de date a sumelor declaratiei L153 ..."
+	llSuccess = llSuccess And Thisform.Generare_Declaratie()
+Endif
+Wait Clear
+If llSuccess
+	Messagebox("Terminat.", 64, _Screen.Caption)
+Else
+	If Not Empty(Thisform.cMesajErr)
+		Messagebox(Thisform.cMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== EXPM500.cmdRenuntare  [buton]
+  props: Caption = "Iesire" | Name = "cmdRenuntare"
+PROCEDURE Click
+DoDefault()
+Thisform.Release()
+ENDPROC
+
+=== EXPM500.Label1  [eticheta]
+  props: Caption = "Luna" | Name = "Label1"
+
+=== EXPM500.spnLuna  [contoar]
+  props: Value = 0 | Name = "spnLuna"
+
+=== EXPM500.chkRectificativa  [bife]
+  props: Caption = "Declaratie rectificativa" | Name = "chkRectificativa"
+
+=== EXPM500.txtCaleExport  [text]
+  props: Name = "txtCaleExport"
+
+=== EXPM500.Eticheta1  [eticheta]
+  props: Caption = "Cale export" | Name = "Eticheta1"
+
+=== EXPM500.cmdCaleExport  [buton]
+  props: Caption = "..." | Name = "cmdCaleExport"
+PROCEDURE Click
+Local llSuccess, lcCale
+llSuccess = DoDefault()
+
+If llSuccess
+	lcCale = Alltrim(Thisform.txtCaleExport.Value)
+	If Not Directory(lcCale)
+		lcCale = Fullpath(Curdir())
+	Endif
+	lcCale = Getdir(lcCale, "Selectati directorul in care se vor salava fisierele exportate.", "Cale fisiere export")
+	If Not Empty(lcCale) And Directory(lcCale)
+		Thisform.txtCaleExport.Value = Addbs(lcCale)
+		Select Date_Soc
+		Go Top
+		Replace Cale_L153 With Thisform.txtCaleExport.Value
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== EXPM500.chkLansareValidator  [bife]
+  props: Caption = "Lansare validator dupa exportul datelor in fisierul <xml>" | Value = 1 | Name = "chkLansareValidator"
+
+=== EXPM500.txtCaleValidator  [text]
+  props: Name = "txtCaleValidator"
+
+=== EXPM500.Eticheta2  [eticheta]
+  props: Caption = "Cale validator" | Name = "Eticheta2"
+
+=== EXPM500.cmdCaleValidator  [buton]
+  props: Caption = "..." | Name = "cmdCaleValidator"
+PROCEDURE Click
+LOCAL lcCale, lcDefault
+DODEFAULT()
+
+lcDefault = FULLPATH(CURDIR())
+lcCale = JUSTPATH(ThisForm.txtCaleValidator.Value)
+IF NOT DIRECTORY(lcCale)
+	lcCale = FULLPATH(CURDIR())
+ENDIF 
+CD &lcCale
+lcCale = GETFILE("jar", "Selectati fisierul DUKIntegrator.jar")
+IF NOT EMPTY(lcCale) AND FILE(lcCale)
+	lcCale = ADDBS(JUSTPATH(lcCale))
+	IF FILE(lcCale + "DUKIntegrator.jar")
+		ThisForm.txtCaleValidator.Value = lcCale
+		SELECT Date_Soc
+		GO TOP 
+		REPLACE CaleV_D112 WITH lcCale
+	ELSE 
+		lcMesaj = "Validatorul pentru D112 nu se gaseste la calea specificata..."
+		MESSAGEBOX(lcMesaj, 16, _Screen.Caption)
+	ENDIF 
+ENDIF 
+CD &lcDefault
+ThisForm.Refresh()
+ENDPROC
+
+=== EXPM500.chkLansarePdfInteligent  [bife]
+  props: Caption = "Lansare <pdf inteliget> dupa exportul datelor" | Value = 1 | Name = "chkLansarePdfInteligent"

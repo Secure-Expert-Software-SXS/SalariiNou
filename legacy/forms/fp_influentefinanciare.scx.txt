@@ -1,0 +1,517 @@
+### forms/fp_influentefinanciare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== FP_INFLUENTEFINANCIARE  [forma]
+  props: Caption = "Editare influenta financiara angajat" | Name = "FP_INFLUENTEFINANCIARE"
+PROCEDURE calculbrut
+Parameters parRefreshForm
+Local llSuccess
+llSuccess = DoDefault()
+
+parRefreshForm = Iif(Vartype(parRefreshForm) = "N" And Inlist(parRefreshForm, 0, 1), parRefreshForm, 1)
+
+Thisform.oRecord.Brut1 = Thisform.oRecord.SalBaza + Thisform.oRecord.IndClin + Thisform.oRecord.ZileLibCS + Thisform.oRecord.Sporuri + ;
+	ThisForm.oRecord.OreSuplim + Thisform.oRecord.OreMajor + Thisform.oRecord.Garzi + Thisform.oRecord.ConcOdihna + Thisform.oRecord.IndHrana
+Thisform.oRecord.Brut2 = Thisform.oRecord.Brut1 + Thisform.oRecord.CmUnit + Thisform.oRecord.CmAsig
+If parRefreshForm = 1
+	Thisform.txtBrut1.Refresh()
+	Thisform.txtBrut2.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcMesajErr, lcBlank, loRecno, ldData
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr, lcBlank
+Store .Null. To ldData
+loRecno = Thisform.oParametru
+If llSuccess
+	Use In Select("crsListaInfluente_GetData")
+	If Thisform.oParametru.DetaliuId = 0
+		Select 0 As iId, loRecno.InfluentaId As AntetId, ifc.Denumire As Influenta_Denumire, ifc.Explicatii As Influenta_Explicatii, ;
+				loRecno.Marca As Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As Angajat, ;
+				loRecno.Anul As nAnul, loRecno.Luna As nLuna, 0 As SalBaza, 0 As IndClin, 0 As ZileLibCS, 0 As Sporuri, 0 As OreSuplim, 0 As OreMajor, 0 As Garzi, ;
+				0 As ConcOdihna, 0 As IndHrana, 0 As Brut1, 0 As CmUnit, 0 As CmAsig, 0 As Brut2, 0 As Cas, 0 As Cass, 0 As Somaj, 0 As Impozit, 0 As BazaCam ;
+			From InfluenteFinanciare ifc ;
+				Left Join FisPers fp On fp.Marca = loRecno.Marca ;
+			Where ifc.iId = loRecno.InfluentaId ;
+			Into Cursor crsListaInfluente_GetData Readwrite
+	Else
+		Select ifs.iId, ifs.AntetId, ifc.Denumire As Influenta_Denumire, ifc.Explicatii As Influenta_Explicatii, ;
+				ifs.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As Angajat, ;
+				ifc.nAnul, ifc.nLuna As nLuna, ifs.SalBaza, ifs.IndClin, ifs.ZileLibCS, ifs.Sporuri, ifs.OreSuplim, ifs.OreMajor, ifs.Garzi, ;
+				ifs.ConcOdihna, ifs.IndHrana, ifs.Brut1, ifs.CmUnit, ifs.CmAsig, ifs.Brut2, ifs.Cas, ifs.Cass, ifs.Somaj, ifs.Impozit, ifs.BazaCam ;
+			From InfluenteFinanciare_SumeAngajati ifs ;
+				Left Join InfluenteFinanciare ifc On ifs.AntetId = ifc.iId ;
+				Left Join FisPers fp On fp.Marca = loRecno.Marca ;
+			Where ifs.iId = loRecno.DetaliuId ;
+			Into Cursor crsListaInfluente_GetData Readwrite
+
+	Endif
+	If Not Used("crsListaInfluente_GetData")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsListaInfluente_GetData
+	Go Top
+	If Reccount("crsListaInfluente_GetData") < 1
+		lcBlank = " Blank"
+	Endif
+	Scatter Name Thisform.oRecord &lcBlank
+	AddProperty(Thisform.oRecord, "cLuna", "")
+	Try
+		ldData = Date(Thisform.oRecord.nAnul, Thisform.oRecord.nLuna, 1)
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Parametru invalid (luna date) !!!"
+	Endtry
+Endif
+If llSuccess
+	If Not Isnull(ldData)
+		Thisform.oRecord.cLuna = LunaCuv(ldData) + " " + Alltrim(Str(Thisform.oRecord.nAnul))
+	Else
+		Thisform.oRecord.cLuna = "N/A"
+	Endif
+Endif
+Use In Select("crsListaInfluente_GetData")
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters parDetaliuId, parMarca, parInluentaId, parAnul, parLuna
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+parDetaliuId = Iif(Vartype(parDetaliuId) = "N", parDetaliuId, 0)
+parMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+parInluentaId = Iif(Vartype(parInluentaId) = "N", parInluentaId, 0)
+parAnul = Iif(Vartype(parAnul) = "N", parAnul, 0)
+parLuna = Iif(Vartype(parLuna) = "N", parLuna, 0)
+
+Thisform.oParametru.DetaliuId = parDetaliuId
+Thisform.oParametru.Marca = parMarca
+Thisform.oParametru.InfluentaId = parInluentaId
+Thisform.oParametru.Anul = parAnul
+Thisform.oParametru.Luna = parLuna
+Thisform.oParametru.cLuna = ""
+
+If llSuccess And (parDetaliuId = 0 And parInluentaId = 0) And parMarca = 0
+	llSuccess = .F.
+	lcMesajErr = "Parametru invalid (Identificator influenta financiara nespecificat) !!!"
+Endif
+If llSuccess And parMarca = 0
+	llSuccess = .F.
+	lcMesajErr = "Parametru invalid (angajat nespecificat) !!!"
+Endif
+If llSuccess
+	llSuccess = llSuccess And Thisform.GetData()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+If Not Thisform.oParametru.lDeschisFisPers
+	Use In Select("FisPers")
+Endif
+If Not Thisform.oParametru.lDeschisInfluenteLista
+	Use In Select("InfluenteFinanciare")
+Endif
+If Not Thisform.oParametru.lDeschisInfluenteSume
+	Use In Select("InfluenteFinanciare_SumeAngajati")
+Endif
+
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+Thisform.ReturnValue = .F.
+Thisform.oParametru = Newobject("Empty")
+AddProperty(Thisform.oParametru, "DetaliuId", 0)
+AddProperty(Thisform.oParametru, "Marca", 0)
+AddProperty(Thisform.oParametru, "InfluentaId", 0)
+AddProperty(Thisform.oParametru, "Anul", 0)
+AddProperty(Thisform.oParametru, "Luna", 0)
+AddProperty(Thisform.oParametru, "cLuna", "")
+AddProperty(Thisform.oParametru, "lDeschisFisPers", .t.)
+AddProperty(Thisform.oParametru, "lDeschisInfluenteLista", .t.)
+AddProperty(Thisform.oParametru, "lDeschisInfluenteSume", .t.)
+
+If Not Used("FisPers")
+	Thisform.oParametru.lDeschisFisPers = .f.
+	Try
+		Use FisPers In 0 Again Shared
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la deschidere fisier <FisPers.dbf> !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+Endif
+If Not Used("InfluenteFinanciare")
+	Thisform.oParametru.lDeschisInfluenteLista = .f.
+	Try
+		Use InfluenteFinanciare In 0 Shared
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la deschidere fisier <InfluenteFinanciare.dbf> !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+Endif
+If Not Used("InfluenteFinanciare_SumeAngajati")
+	Thisform.oParametru.lDeschisInfluenteSume = .f.
+	Try
+		Use InfluenteFinanciare_SumeAngajati In 0 Shared
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Eroare la deschidere fisier <InfluenteFinanciare_SumeAngajati.dbf> !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+	Endtry
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE validaredate
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+
+
+If Not llSuccess
+	ThisForm.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE salvaredate
+Local llSuccess, lcMesajErr, loRecno
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If llSuccess
+	loRecno = Thisform.oRecord
+	If loRecno.iId = 0		&&	Insert
+		Insert Into InfluenteFinanciare_SumeAngajati (AntetId, Marca, SalBaza, IndClin, ZileLibCS, Sporuri, OreSuplim, OreMajor, Garzi, ConcOdihna, IndHrana, Brut1, ;
+				CmUnit, CmAsig, Brut2, Cas, Cass, Somaj, Impozit, BazaCam) ;
+			Values ;
+				(loRecno.AntetId, loRecno.Marca, loRecno.SalBaza, loRecno.IndClin, loRecno.ZileLibCS, loRecno.Sporuri, loRecno.OreSuplim, loRecno.OreMajor, ;
+				 loRecno.Garzi, loRecno.ConcOdihna, loRecno.IndHrana, loRecno.Brut1, loRecno.CmUnit, loRecno.CmAsig, loRecno.Brut2, ;
+				 loRecno.Cas, loRecno.Cass, loRecno.Somaj, loRecno.Impozit, loRecno.BazaCam)
+		Thisform.oParametru.DetaliuId = Nvl(InfluenteFinanciare_SumeAngajati.iId, 0)
+	Else 							&& 	Update
+		Update InfluenteFinanciare_SumeAngajati Set SalBaza = loRecno.SalBaza, IndClin = loRecno.IndClin, ZileLibCS = loRecno.ZileLibCS, Sporuri = loRecno.Sporuri, ;
+				OreSuplim = loRecno.OreSuplim, OreMajor = loRecno.OreMajor, Garzi = loRecno.Garzi, ConcOdihna = loRecno.ConcOdihna, IndHrana = loRecno.IndHrana, ;
+				Brut1 = loRecno.Brut1, CmUnit = loRecno.CmUnit, CmAsig = loRecno.CmAsig, Brut2 = loRecno.Brut2, Cas = loRecno.Cas, Cass = loRecno.Cass, ;
+				Somaj = loRecno.Somaj, Impozit = loRecno.Impozit, BazaCam = loRecno.BazaCam ;
+			Where iId = loRecno.iId
+	Endif
+Endif
+If Not llSuccess
+	Thisform.ErrMesaj = lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.cmdSalvare  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+Store "" To lcMesajErr
+If llSuccess
+	llSuccess = llSuccess And Thisform.ValidareDate()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	llSuccess = llSuccess And Thisform.SalvareDate()
+	If Not llSuccess
+		lcMesajErr = Thisform.ErrMesaj
+	Endif
+Endif
+If llSuccess
+	Thisform.ReturnValue = .T.
+	Thisform.Release()
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.cmdRenuntare  [buton]
+  props: Caption = "\<Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.txtId  [text_id]
+  props: ControlSource = "Thisform.oRecord.iId" | Name = "txtId"
+
+=== FP_INFLUENTEFINANCIARE.txtLunaSume  [text]
+  props: ControlSource = "Thisform.oRecord.cLuna" | Name = "txtLunaSume"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta1  [eticheta]
+  props: Caption = "Luna sume" | Name = "Eticheta1"
+
+=== FP_INFLUENTEFINANCIARE.txtInfluentaDenumire  [text]
+  props: ControlSource = "Thisform.oRecord.Influenta_Explicatii" | Name = "txtInfluentaDenumire"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta2  [eticheta]
+  props: Caption = "Influenta" | Name = "Eticheta2"
+
+=== FP_INFLUENTEFINANCIARE.txtAngajat  [text]
+  props: ControlSource = "Thisform.oRecord.Angajat" | Name = "txtAngajat"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta3  [eticheta]
+  props: Caption = "Angajat" | Name = "Eticheta3"
+
+=== FP_INFLUENTEFINANCIARE.txtBazaCam  [text]
+  props: ControlSource = "Thisform.oRecord.BazaCam" | InputMask = "999,999,999,999,999" | Name = "txtBazaCam"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta21  [eticheta]
+  props: Caption = "Baza CAM" | Name = "Eticheta21"
+
+=== FP_INFLUENTEFINANCIARE.txtImpozit  [text]
+  props: ControlSource = "Thisform.oRecord.Impozit" | InputMask = "999,999,999,999,999" | Name = "txtImpozit"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta20  [eticheta]
+  props: Caption = "Impozit" | Name = "Eticheta20"
+
+=== FP_INFLUENTEFINANCIARE.txtSomaj  [text]
+  props: ControlSource = "Thisform.oRecord.Somaj" | InputMask = "999,999,999,999,999" | Name = "txtSomaj"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta19  [eticheta]
+  props: Caption = "Somaj" | Name = "Eticheta19"
+
+=== FP_INFLUENTEFINANCIARE.txtCass  [text]
+  props: ControlSource = "Thisform.oRecord.Cass" | InputMask = "999,999,999,999,999" | Name = "txtCass"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta18  [eticheta]
+  props: Caption = "CASS" | Name = "Eticheta18"
+
+=== FP_INFLUENTEFINANCIARE.txtCas  [text]
+  props: ControlSource = "Thisform.oRecord.Cas" | InputMask = "999,999,999,999,999" | Name = "txtCas"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta17  [eticheta]
+  props: Caption = "CAS" | Name = "Eticheta17"
+
+=== FP_INFLUENTEFINANCIARE.txtBrut2  [text]
+  props: ControlSource = "Thisform.oRecord.Brut2" | InputMask = "999,999,999,999,999" | Name = "txtBrut2"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta16  [eticheta]
+  props: Caption = "Venit brut 2" | Name = "Eticheta16"
+
+=== FP_INFLUENTEFINANCIARE.txtCmAsig  [text]
+  props: ControlSource = "Thisform.oRecord.CmAsig" | InputMask = "999,999,999,999,999" | Name = "txtCmAsig"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta15  [eticheta]
+  props: Caption = "CM asigurari" | Name = "Eticheta15"
+
+=== FP_INFLUENTEFINANCIARE.txtCmUnit  [text]
+  props: ControlSource = "Thisform.oRecord.CmUnit" | InputMask = "999,999,999,999,999" | Name = "txtCmUnit"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta14  [eticheta]
+  props: Caption = "CM unitate" | Name = "Eticheta14"
+
+=== FP_INFLUENTEFINANCIARE.txtBrut1  [text]
+  props: ControlSource = "Thisform.oRecord.Brut1" | InputMask = "999,999,999,999,999" | Name = "txtBrut1"
+
+=== FP_INFLUENTEFINANCIARE.Eticheta13  [eticheta]
+  props: Caption = "Venit brut 1" | Name = "Eticheta13"
+
+=== FP_INFLUENTEFINANCIARE.txtIndHrana  [text]
+  props: ControlSource = "Thisform.oRecord.IndHrana" | InputMask = "999,999,999,999,999" | Name = "txtIndHrana"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta12  [eticheta]
+  props: Caption = "Ind hrana" | Name = "Eticheta12"
+
+=== FP_INFLUENTEFINANCIARE.txtConcOdihna  [text]
+  props: ControlSource = "Thisform.oRecord.ConcOdihna" | InputMask = "999,999,999,999,999" | Name = "txtConcOdihna"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta11  [eticheta]
+  props: Caption = "CO" | Name = "Eticheta11"
+
+=== FP_INFLUENTEFINANCIARE.txtGarzi  [text]
+  props: ControlSource = "Thisform.oRecord.Garzi" | InputMask = "999,999,999,999,999" | Name = "txtGarzi"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta10  [eticheta]
+  props: Caption = "Garzi" | Name = "Eticheta10"
+
+=== FP_INFLUENTEFINANCIARE.txtOreMajor  [text]
+  props: ControlSource = "Thisform.oRecord.OreMajor" | InputMask = "999,999,999,999,999" | Name = "txtOreMajor"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta9  [eticheta]
+  props: Caption = "Ore majorate" | Name = "Eticheta9"
+
+=== FP_INFLUENTEFINANCIARE.txtOreSuplim  [text]
+  props: ControlSource = "Thisform.oRecord.OreSuplim" | InputMask = "999,999,999,999,999" | Name = "txtOreSuplim"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta8  [eticheta]
+  props: Caption = "Ore suplim" | Name = "Eticheta8"
+
+=== FP_INFLUENTEFINANCIARE.txtSporuri  [text]
+  props: ControlSource = "Thisform.oRecord.Sporuri" | InputMask = "999,999,999,999,999" | Name = "txtSporuri"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta7  [eticheta]
+  props: Caption = "Sporuri" | Name = "Eticheta7"
+
+=== FP_INFLUENTEFINANCIARE.txtZileLibCS  [text]
+  props: ControlSource = "Thisform.oRecord.ZileLibCS" | InputMask = "999,999,999,999,999" | Name = "txtZileLibCS"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta6  [eticheta]
+  props: Caption = "Zile lib coppil sc" | Name = "Eticheta6"
+
+=== FP_INFLUENTEFINANCIARE.txtIndClin  [text]
+  props: ControlSource = "Thisform.oRecord.IndClin" | InputMask = "999,999,999,999,999" | Name = "txtIndClin"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta5  [eticheta]
+  props: Caption = "Ind.clinica" | Name = "Eticheta5"
+
+=== FP_INFLUENTEFINANCIARE.txtSalBaza  [text]
+  props: ControlSource = "Thisform.oRecord.SalBaza" | InputMask = "999,999,999,999,999" | Name = "txtSalBaza"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.CalculBrut(1)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_INFLUENTEFINANCIARE.Eticheta4  [eticheta]
+  props: Caption = "Sal. baza" | Name = "Eticheta4"

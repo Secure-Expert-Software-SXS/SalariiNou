@@ -1,0 +1,519 @@
+### forms/exp_transparentaveniturisalariale.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor9  [cursor]
+  props: Name = "Cursor9"
+
+=== Dataenvironment.Cursor10  [cursor]
+  props: Name = "Cursor10"
+
+=== Dataenvironment.Cursor11  [cursor]
+  props: Name = "Cursor11"
+
+=== Dataenvironment.Cursor12  [cursor]
+  props: Name = "Cursor12"
+
+=== Dataenvironment.Cursor13  [cursor]
+  props: Name = "Cursor13"
+
+=== Dataenvironment.Cursor14  [cursor]
+  props: Name = "Cursor14"
+
+=== exp_transparentaveniturisalariale  [forma]
+  props: Caption = "Transparenta veniturilor salariale" | Name = "exp_transparentaveniturisalariale"
+PROCEDURE exportexcel
+Local llSuccess, lcMesajErr, lcSubtitlu, lnI, lnNrSheets, llEroare
+Local oExcel As "excel.application"
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcSubtitlu = "Transparenta veniturilor salariale"
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Use In Select("crsRaportExport")
+	Select * From crsRaport Into Cursor crsRaportExport
+	If Not Used("crsRaportExport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Try
+		oExcel = Createobject("excel.application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti Excelul instalat."
+	Endtry
+Endif
+If llSuccess
+	lnNrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = lnNrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Transparenta venituri salariale"
+	oExcel.ActiveSheet.Range("A1:Q1").MergeCells = .T.
+	oExcel.Cells(1,1).HorizontalAlignment = 2
+	oExcel.Cells(1,1).Font.Bold = .T.
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.ActiveSheet.Range("A3:Q3").MergeCells = .T.
+	oExcel.Cells(3,1).HorizontalAlignment = 3
+	oExcel.Cells(3,1).Font.Bold = .T.
+	oExcel.Cells(3,1).Value = lcSubtitlu
+	oExcel.ActiveSheet.Range("A5:Q5").MergeCells = .T.
+	oExcel.Cells(5,1).HorizontalAlignment = 2
+	oExcel.Cells(5,1).Font.Bold = .T.
+	oExcel.Cells(5,1).Value = "Luna " + LunaCuv(dDataInceput) + " " + Padl(Alltrim(Str(Year(dDataInceput))), 4, "0")
+	Select crsRaportExport
+	lnMax = Reccount()
+	lnCrt = 0
+	lnCol = 6
+	lcColStart = Alltrim(Str(lnCol))
+	oExcel.Cells(lnCol, 1) = "Nr. crt"
+	oExcel.Cells(lnCol, 2) = "Functia conform Legii-cadru nr. 153/2017"
+	oExcel.Cells(lnCol, 3) = "Nivel studii"
+	oExcel.Cells(lnCol, 4) = "Grad / Gradatie"
+	oExcel.Cells(lnCol, 5) = "Salariu de baza, cf. Legii-cadru nr. 153/2017"
+	oExcel.Cells(lnCol, 6) = "Spor cond. deosebite, cf. art. 38 alin. (2) lit. a) din Legea-cadru nr. 153/2017"
+	oExcel.Cells(lnCol, 7) = "Spor cond. deosebit de periculoase, cf. art. 38 alin. (2) lit. a) din Legea-cadru nr. 153/2017"
+	oExcel.Cells(lnCol, 8) = "Spor cond. periculoase, cf. art. 38 alin. (2) lit. a) din Legea-cadru nr. 153/2017"
+	oExcel.Cells(lnCol, 9) = "Garzi, cf. Cap II art. 3 alin. (2) si (3) din Legea-cadru nr. 153/2017"
+	oExcel.Cells(lnCol, 10) = "Spor tura, cf. Cap II art. 1 alin. (1) din Anexa II la Legea-cadru nr. 153/2017"
+	oExcel.Cells(lnCol, 11) = "Spor munca in zile libere legale, cf. Cap II art. 2 alin. (1) din Anexa II la Legea-cadru nr. 153/2017"
+	oExcel.Cells(lnCol, 12) = "Indemnizatie titlu stiintific, cf. art. 14 alin. (1) din Legea-cadru nr. 153/2017"
+	oExcel.Cells(lnCol, 13) = "Indemnizatie garzi, cf. art. 3^1, OG 42 / 2023"
+	oExcel.Cells(lnCol, 14) = "Indemnizatie asistente, cf. art. 3^1, OG 42 / 2023"
+	oExcel.Cells(lnCol, 15) = "Indemnizatie zile libere, cf. art. 3^1, OG 42 / 2023"
+	oExcel.Cells(lnCol, 16) = "Indemnizatia de hrana cf.art. 18 alin. (5) din Legea-cadru nr. 153/2017 cu modif si compl"
+	oExcel.Cells(lnCol, 17) = "Angajat"
+	oExcel.ActiveSheet.Range("A5:N5").Columns.Font.Bold = .T.
+	Go Top
+	Scan
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		oExcel.Cells(lnCol, 1) = Alltrim(Str(crsRaportExport.Nr_Crt, 10, 0))
+		oExcel.Cells(lnCol, 2) = Alltrim(crsRaportExport.Functie)
+		oExcel.Cells(lnCol, 3) = Alltrim(crsRaportExport.Nivel_Studii)
+		oExcel.Cells(lnCol, 4) = Alltrim(crsRaportExport.Grad_Gradatie)
+		oExcel.Cells(lnCol, 5) = Alltrim(Str(crsRaportExport.Sal_Baza, 10, 0))
+		oExcel.Cells(lnCol, 6) = Alltrim(Str(crsRaportExport.SpCond_Deosebite, 10, 0)) + " %"
+		oExcel.Cells(lnCol, 7) = Alltrim(Str(crsRaportExport.SpCond_DeosebitDePericuloase, 10, 0)) + " %"
+		oExcel.Cells(lnCol, 8) = Alltrim(Str(crsRaportExport.SpCond_Periculoase, 10, 0)) + " %"
+		oExcel.Cells(lnCol, 9) = Alltrim(Str(crsRaportExport.Garzi, 10, 0)) + " %"
+		oExcel.Cells(lnCol, 10) = Alltrim(Str(crsRaportExport.SpTura, 10, 0)) + " %"
+		oExcel.Cells(lnCol, 11) = Alltrim(Str(crsRaportExport.OreDuble, 10, 0)) + " %"
+		oExcel.Cells(lnCol, 12) = Alltrim(Str(crsRaportExport.SpDoctorat, 10, 0)) + " lei"
+		oExcel.Cells(lnCol, 13) = Alltrim(Str(crsRaportExport.IndemnizatieGarzi_Oug63, 10, 0)) + " lei"
+		oExcel.Cells(lnCol, 14) = Alltrim(Str(crsRaportExport.IndemnizatieAsistenta_Oug63, 10, 0)) + " lei"
+		oExcel.Cells(lnCol, 15) = Alltrim(Str(crsRaportExport.IndemnizatieZileLibere_Oug63, 10, 0)) + " lei"
+		oExcel.Cells(lnCol, 16) = Alltrim(Str(crsRaportExport.NormaHrana, 10, 0)) + " lei"
+		oExcel.Cells(lnCol, 17) = Alltrim(crsRaportExport.Angajat)
+		oExcel.Cells(lnCol, 18) = " "
+		oExcel.ActiveSheet.Rows(lnCol).VerticalAlignment = 2
+	Endscan
+	For lnI = 12 To 16
+		oExcel.ActiveSheet.Columns(lnI).HorizontalAlignment = 4
+	Endfor
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).WrapText = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).Font.Bold = .T.
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).VerticalAlignment = 2
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).HorizontalAlignment = 3
+	oExcel.ActiveSheet.Range("A" + lcColStart + ":Q" +  Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	oExcel.ActiveSheet.Range("A1:Q" + Alltrim(Str(lnCol))).Columns.AutoFit()
+	oExcel.ActiveSheet.Columns(1).ColumnWidth = 3
+	oExcel.ActiveSheet.Columns(2).ColumnWidth = 23
+	oExcel.ActiveSheet.Columns(3).ColumnWidth = 13
+	oExcel.ActiveSheet.Columns(4).ColumnWidth = 10
+	oExcel.ActiveSheet.Columns(5).ColumnWidth = 10
+	oExcel.ActiveSheet.Columns(6).ColumnWidth = 10
+	oExcel.ActiveSheet.Columns(7).ColumnWidth = 13
+	oExcel.ActiveSheet.Columns(8).ColumnWidth = 13
+	oExcel.ActiveSheet.Columns(9).ColumnWidth = 13
+	oExcel.ActiveSheet.Columns(10).ColumnWidth = 10
+	oExcel.ActiveSheet.Columns(11).ColumnWidth = 10
+	oExcel.ActiveSheet.Columns(12).ColumnWidth = 12
+	oExcel.ActiveSheet.Columns(13).ColumnWidth = 12
+	oExcel.ActiveSheet.Columns(14).ColumnWidth = 12
+	oExcel.ActiveSheet.Columns(15).ColumnWidth = 12
+	oExcel.ActiveSheet.Columns(16).ColumnWidth = 13
+	oExcel.ActiveSheet.Columns(17).ColumnWidth = 20
+	For lnI = 2 To 4
+		oExcel.ActiveSheet.Columns(lnI).WrapText = .T.
+		oExcel.ActiveSheet.Columns(lnI).AutoFit()
+	Endfor
+	oExcel.ActiveSheet.Columns(5).NumberFormat = "#,##0"
+	oExcel.ActiveSheet.Rows(Int(Val(lcColStart))).AutoFit()
+	oExcel.Cells(1,1).Activate()
+	oExcel.Visible=.T.
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+Use In Select("crsRaportExport")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsRaport")
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.cmdGetData.Click()
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lcLuna, lcCodSpor_CondDeosebite, lcCodSpor_CondDeosebitDePericuloase, lcCodSpor_CondPericuloase, ;
+	lcCodSpor_Tura, lcCodSpor_TitluSt, lnValoareSpor, lnValoare_TitluSt, lnValoare_TichetMasa, lnValoare_NormaHrana
+llSuccess = DoDefault()
+
+lcCodSpor_CondDeosebite = "604"
+lcCodSpor_CondDeosebitDePericuloase = "608"
+lcCodSpor_CondPericuloase = "606"
+lcCodSpor_Tura = "612"
+lcCodSpor_TitluSt = "617"
+lnValoare_TitluSt = 725
+lnValoare_TitluSt = Round(ParLun.SalMin / 2, 0)
+lnValoare_TichetMasa = Val(Alltrim(Transform(Nvl(Get_Setare_Id(77), 0))))
+lnValoare_NormaHrana = Val(Alltrim(Transform(Nvl(Get_Setare_Id(127), 0))))
+lnValoare_OreDuble = 100
+lcGarziNeplatiteId = Alltrim(Transform(Nvl(Get_Setare_Id(100), "")))
+
+lcLuna = Left(Dtos(dDataInceput), 6)
+If llSuccess
+	Use In Select("crsSporuriAngajati_Detaliat")
+	Select sa.Marca, sa.Id As SporId, sp.Abreviere, sp.Valoare As ValoareSpor, sp.TipVId_M5, Procent_M5 As Procent, ;
+			sp.Denumire, ts.Cod As CodSpor, sa.De_La_Data As DataStart, sa.Pana_La_Da As DataEnd ;
+		From SpAng sa ;
+			Left Join Sporuri sp On sa.Id = sp.Id ;
+			Left Join NomenclatorM500_Tip_Venit ts On sp.TipVId_M5 = ts.iId ;
+			Left Join FisPers fp On sa.Marca = fp.Marca ;
+		Where ((fp.Activ) And (Between(lcLuna, Left(Dtos(De_La_Data), 6), Left(Dtos(sa.Pana_La_Da), 6)))) ;
+		Into Cursor crsSporuriAngajati_Detaliat Readwrite
+	If Not Used("crsSporuriAngajati_Detaliat")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select Abreviere, Max(ValoareSpor) As MaxValoareSpor From crsSporuriAngajati_Detaliat Where Alltrim(Abreviere) == "SpDoctorat" Group By Abreviere Into Cursor crsSporDoctorat_ValoareSpor
+	If Used("crsSporDoctorat_ValoareSpor")
+		lnValoareSpor = Nvl(crsSporDoctorat_ValoareSpor.MaxValoareSpor, 0)
+		lnValoareSpor = Iif(Vartype(lnValoareSpor) = "N", lnValoareSpor, 0)
+		If lnValoareSpor > 0
+			lnValoare_TitluSt = lnValoareSpor
+		Endif
+	Endif
+	Use In Select("crsSporDoctorat_ValoareSpor")
+Endif
+If llSuccess
+	Use In Select("crsSporuriAngajati")
+	Select Marca, CodSpor, MAX(Procent) as Procent, ;
+			Max(Procent) As Procent_Max, Sum(Procent) As Procent_Sum, Count(*) As Numar ;
+		From crsSporuriAngajati_Detaliat ;
+		Group By Marca, CodSpor ;
+		Into Cursor crsSporuriAngajati Readwrite
+	If Not Used("crsSporuriAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSporuriAngajati
+	Go Top
+	Scan For Numar > 1
+		Scatter Name loRecno
+		ldDataS = dDataSfarsit
+		lnSpor = 0
+		Select crsSporuriAngajati_Detaliat
+		Go Top
+		Scan For Marca = loRecno.Marca And Alltrim(CodSpor) == Alltrim(loRecno.CodSpor)
+			If crsSporuriAngajati_Detaliat.DataEnd < ldDataS
+				lnSpor = lnSpor + crsSporuriAngajati_Detaliat.Procent
+			Else
+				lnSpor = Max(lnSpor, crsSporuriAngajati_Detaliat.Procent)
+			Endif
+			ldDataS = crsSporuriAngajati_Detaliat.DataStart
+			ldDataE = crsSporuriAngajati_Detaliat.DataEnd
+		Endscan
+		Select crsSporuriAngajati
+		Replace Procent With lnSpor
+	Endscan
+Endif
+If llSuccess
+	lcGarziNeplatiteId = Iif(Empty(lcGarziNeplatiteId), "", " And (Not InList(ga.Id_Garda, " + lcGarziNeplatiteId + "))")
+	Use In Select("crsGarziAngajati")
+	Select ga.Marca, Max(gz.Procent) As Procent_Max ;
+		From Garzi_Ang ga ;
+			Left Join Garzi gz On ga.Id_Garda = gz.Id ;
+			Left Join FisPers fp On ga.Marca = fp.Marca ;
+		Where ((fp.Activ) And (Left(Dtos(ga.Data), 6) == lcLuna) &lcGarziNeplatiteId) ;
+		Group By ga.Marca ;
+		Into Cursor crsGarziAngajati
+	If Not Used("crsGarziAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsRaport")
+	Select 000000 As Nr_Crt, Left(Nvl(fca.Denumire, Space(200)), 200) As Functie, ;
+			Left(Alltrim(Nvl(fca.Denumire, Space(200))) + " - " + Alltrim(Str(fp.Marca)) + " / " + Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume), 200) As FunctieAfis, ;
+			Nvl(stud.Denumire, Space(25)) As Nivel_Studii, ;
+			Iif(fct.Conducere = 1, Grade.Denumire, Gradatii.Denumire) As Grad_Gradatie, ;
+			Round(fp.SalIncadrare, 0) As Sal_Baza, Nvl(sc.Procent, 000) As SpCond_Deosebite, Nvl(scdp.Procent, 000) As SpCond_DeosebitDePericuloase, ;
+			Nvl(scp.Procent, 000) As SpCond_Periculoase, Nvl(ga.Procent_Max, 000.00) As Garzi, Nvl(st.Procent, 000) As SpTura, ;
+			Iif(fp.OreDuble # 0, lnValoare_OreDuble, 00000.00) As OreDuble, ;
+			Iif(Isnull(sts.Marca), 00000, lnValoare_TitluSt) As SpDoctorat, Iif(fp.Fara_Bonuri, 000000000, lnValoare_NormaHrana) As NormaHrana, ;
+			Iif(fp.NrBonuri # 0, lnValoare_TichetMasa, 0000.00) As TicheteMasa, ;
+			fp.IndGd_O63 As IndemnizatieGarzi_Oug63, fp.IndAs_O63 As IndemnizatieAsistenta_Oug63, fp.IndZl_O63 As IndemnizatieZileLibere_Oug63, ;
+			fp.IndGd_O63 + fp.IndAs_O63 + fp.IndZl_O63 As Indemnizatii_Oug63, ;
+			fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As NumePrenume, ;
+			Alltrim(Str(fp.Marca)) + " - " + Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As Angajat, fca.Denumire ;
+		From FisPers fp ;
+			Left Join Functii fct On fp.FuncAng == fct.Denumire ;
+			Left Join Functii_Anexe fca On fct.Anexa20Id = fca.iId ;
+			Left Join NomenclatorM500_Studii stud On fct.NivStId_M5 = stud.iId ;
+			Left Join Grade On fp.GradId = Grade.iId ;
+			Left Join Gradatii On fp.GradatieId = Gradatii.iId ;
+			Left Join crsSporuriAngajati sc On fp.Marca = sc.Marca And Alltrim(sc.CodSpor) == lcCodSpor_CondDeosebite ;
+			Left Join crsSporuriAngajati scdp On fp.Marca = scdp.Marca And Alltrim(scdp.CodSpor) == lcCodSpor_CondDeosebitDePericuloase ;
+			Left Join crsSporuriAngajati scp On fp.Marca = scp.Marca And Alltrim(scp.CodSpor) == lcCodSpor_CondPericuloase ;
+			Left Join crsSporuriAngajati st On fp.Marca = st.Marca And Alltrim(st.CodSpor) == lcCodSpor_Tura ;
+			Left Join crsSporuriAngajati sts On fp.Marca = sts.Marca And Alltrim(sts.CodSpor) == lcCodSpor_TitluSt ;
+			Left Join crsGarziAngajati ga On fp.Marca = ga.Marca ;
+		Where ((Not Deleted()) And (fp.Activ)) ;
+		Order By fp.Ordine ;
+		Into Cursor crsRaport Readwrite
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport
+	Replace All Nr_Crt With Recno()
+	Go Top
+Endif
+Use In Select("crsSporuriAngajati_Detaliat")
+Use In Select("crsSporuriAngajati")
+Use In Select("crsGarziAngajati")
+
+Return llSuccess
+ENDPROC
+
+=== exp_transparentaveniturisalariale.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Release()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== exp_transparentaveniturisalariale.Buton2  [buton]
+  props: Caption = "Export Excel" | Name = "Buton2"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.ExportExcel()
+
+Return llSuccess
+ENDPROC
+
+=== exp_transparentaveniturisalariale.cmdGetData  [buton]
+  props: Caption = "Generare date" | Name = "cmdGetData"
+PROCEDURE Click
+Local llSuccess, lnMarca
+llSuccess = DoDefault()
+
+lnMarca = 0
+If llSuccess
+	If Used("crsRaport")
+		lnMarca = Nvl(crsRaport.Marca, 0)
+	Endif
+	Thisform.grdTabel.RecordSource = ""
+Endif
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+If llSuccess
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== exp_transparentaveniturisalariale.grdTabel  [tabel]
+  props: ColumnCount = 14 | Name = "grdTabel"
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "Nr_Crt"
+	This.Column2.ControlSource = "FunctieAfis"
+	This.Column3.ControlSource = "Nivel_Studii"
+	This.Column4.ControlSource = "Grad_Gradatie"
+	This.Column5.ControlSource = "Sal_Baza"
+	This.Column6.ControlSource = "SpCond_Deosebite"
+	This.Column7.ControlSource = "SpCond_DeosebitDePericuloase"
+	This.Column8.ControlSource = "SpCond_Periculoase"
+	This.Column9.ControlSource = "Garzi"
+	This.Column10.ControlSource = "SpTura"
+	This.Column11.ControlSource = "OreDuble"
+	This.Column12.ControlSource = "SpDoctorat"
+	This.Column13.ControlSource = "NormaHrana"
+	This.Column14.ControlSource = "Indemnizatii_Oug63"
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	This.Column1.InputMask = "999,999"
+	This.Column5.InputMask = "999,999 lei"
+	This.Column6.InputMask = "999,999 %"
+	This.Column7.InputMask = "999,999 %"
+	This.Column8.InputMask = "999,999 %"
+	This.Column9.InputMask = "999,999 %"
+	This.Column10.InputMask = "999,999 %"
+	This.Column11.InputMask = "999,999 %"
+	This.Column12.InputMask = "999,999 lei"
+	This.Column13.InputMask = "999,999 lei"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== exp_transparentaveniturisalariale.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nr crt" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column2.Header1  [header]
+  props: Caption = "Functie" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column3.Header1  [header]
+  props: Caption = "Studii" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column4.Header1  [header]
+  props: Caption = "Grad" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column5.Header1  [header]
+  props: Caption = "Sal. baza" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column6.Header1  [header]
+  props: Caption = "Sp. cond. deosebite" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column7.Header1  [header]
+  props: Caption = "Sp. cond. deosebit de periculoase" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column8.Header1  [header]
+  props: Caption = "Sp. cond. periculoase" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column9.Header1  [header]
+  props: Caption = "Garzi" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column10.Header1  [header]
+  props: Caption = "Sp. tura" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column10.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column11.Header1  [header]
+  props: Caption = "Sp. munca zile libere" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column11.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column12.Header1  [header]
+  props: Caption = "Titlu stiintific" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column12.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column13.Header1  [header]
+  props: Caption = "Indemn. hrana" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column13.Text1  [textbox]
+  props: Name = "Text1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column14.Header1  [header]
+  props: Caption = "Sume OUG 64" | Name = "Header1"
+
+=== exp_transparentaveniturisalariale.grdTabel.Column14.Text1  [textbox]
+  props: Name = "Text1"

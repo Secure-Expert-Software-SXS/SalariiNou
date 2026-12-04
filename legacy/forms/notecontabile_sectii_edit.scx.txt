@@ -1,0 +1,130 @@
+### forms/notecontabile_sectii_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== NOTECONTABILE_SECTII_EDIT  [forma]
+  props: Caption = "Configurare sursa finantare & program sectii unitate - editare pozitie" | Name = "NOTECONTABILE_SECTII_EDIT"
+PROCEDURE validaredate
+LOCAL llSuccess, lcMesajEroare
+lcMesajEroare = ""
+llSuccess = .t.
+
+IF INT(VAL(ALLTRIM(TRANSFORM(NVL(ThisForm.cboBuget.Value, 0))))) = 0
+	lcMesajEroare = lcMesajEroare + CHR(13) + " sursa de finantare trebuie specificata"
+ENDIF 
+IF INT(VAL(ALLTRIM(TRANSFORM(NVL(ThisForm.cboProgram.Value, 0))))) = 0
+	lcMesajEroare = lcMesajEroare + CHR(13) + " programul trebuie specificat"
+ENDIF 
+
+IF NOT EMPTY(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la validarea datelor..." + CHR(13) + lcMesajEroare
+	MESSAGEBOX(lcMesajEroare, 48, _Screen.Caption)
+	llSuccess = .f.
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+RETURN ThisForm.Parameter
+ENDPROC
+PROCEDURE Init
+PARAMETERS parParametru
+LOCAL llSuccess, lcBlank, lnId, lcFormula
+
+llSuccess = .t.
+
+IF VARTYPE(parParametru) # "O"
+	llSuccess = .f.
+ENDIF 
+llSuccess = llSuccess And DODEFAULT()
+
+IF llSuccess
+	ThisForm.Parameter = parParametru
+	lnId = ThisForm.Parameter.Id
+	SELECT * FROM crsSectii WHERE Id = lnId INTO CURSOR crsRecordTemp
+	SELECT crsRecordTemp 
+	SCATTER NAME ThisForm.Record
+	USE IN SELECT("crsRecordTemp")
+	
+	ThisForm.cboBuget.Value = ThisForm.Record.BugetId
+	ThisForm.cboprogram.Value = ThisForm.Record.ProgramId
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Load
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess AND NOT USED("crsSectii") AND NOT USED("Bugete") AND NOT USED("Programe")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	SELECT Id_Buget, ALLTRIM(Nume_Buget) + " (" + ALLTRIM(Cod) + " - " + ALLTRIM(g_Gestiune) + ")" As Buget ;
+		FROM Bugete ;
+		ORDER BY Nume_Buget, Cod ;
+		INTO CURSOR crsBugete
+	SELECT Denumire As Program, iId ;
+		FROM Programe ;
+		ORDER BY Denumire ;
+		INTO CURSOR crsPrograme
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== NOTECONTABILE_SECTII_EDIT.cmdSalvare  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+LOCAL llSuccess, lnId, loRecord
+
+llSuccess = DODEFAULT()
+llSuccess = llSuccess And ThisForm.ValidareDate()
+IF llSuccess
+	SELECT Struct 
+	lnId = ThisForm.Parameter.Id
+	ThisForm.Record.BugetId = INT(VAL(ALLTRIM(TRANSFORM(ThisForm.cboBuget.Value))))
+	ThisForm.Record.ProgramId = INT(VAL(ALLTRIM(TRANSFORM(ThisForm.cboProgram.Value))))
+	loRecord = ThisForm.Record
+	UPDATE Struct Set BugetId = loRecord.BugetId, ProgramId = loRecord.ProgramId ;
+		WHERE Id = lnId
+	ThisForm.Parameter.lSalvat = .t.
+	ThisForm.Release()
+ENDIF 
+
+RETURN llSuccess 
+ENDPROC
+
+=== NOTECONTABILE_SECTII_EDIT.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== NOTECONTABILE_SECTII_EDIT.Eticheta1  [eticheta]
+  props: Caption = "Sectie" | Name = "Eticheta1"
+
+=== NOTECONTABILE_SECTII_EDIT.txtSectie  [text]
+  props: ControlSource = "ThisForm.Record.Sectie" | Name = "txtSectie"
+
+=== NOTECONTABILE_SECTII_EDIT.cboProgram  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsPrograme.Program),iId" | Name = "cboProgram"
+
+=== NOTECONTABILE_SECTII_EDIT.Eticheta3  [eticheta]
+  props: Caption = "Program" | Name = "Eticheta3"
+
+=== NOTECONTABILE_SECTII_EDIT.txtId  [text_id]
+  props: ControlSource = "ThisForm.Record.Id" | Name = "txtId"
+
+=== NOTECONTABILE_SECTII_EDIT.cboBuget  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsBugete.Buget),Id_Buget" | Name = "cboBuget"
+
+=== NOTECONTABILE_SECTII_EDIT.Eticheta2  [eticheta]
+  props: Caption = "Sursa finantare" | Name = "Eticheta2"

@@ -1,0 +1,154 @@
+### forms/grconcedii_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Concedii_Tip  [cursor]
+  props: Name = "Concedii_Tip"
+
+=== frmGrConcedii_Edit  [forma]
+  props: Caption = "Editare concediu" | Name = "frmGrConcedii_Edit"
+PROCEDURE validari
+DoDefault()
+Local lcMesaj
+
+lcMesaj = ""
+If Empty(Alltrim(Thisform.oPozitie.Denumire))
+	lcMesaj = lcMesaj + Chr(13) + " - denumirea trebuie introdusa"
+Endif
+If Alltrim(Thisform.oPozitie.Tip) == "0"
+	lcMesaj = lcMesaj + Chr(13) + " - tipul concediului trebuie specificat"
+Endif
+
+If Not Empty(lcMesaj)
+	lcMesaj = "Sunt erori la introducerea datelor" + Chr(13) + lcMesaj
+Endif
+
+Return lcMesaj
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And GetCursor_TipRaportMunca("crsTipRaportMuncaM500", 1)
+llSuccess = llSuccess And GetCursor_TipRaportMunca("crsTipRaportMuncaL153", 1)
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters poPozitie
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Thisform.oPozitie = poPozitie
+If llSuccess And Vartype(Thisform.oPozitie) # "O"
+	llSuccess = .F.
+	lcMesajErr = "Parametru specificat este invalid !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei."
+Endif
+If llSuccess
+	Thisform.oPozitie.TipRapM500 = Alltrim(Transform(Nvl(Thisform.oPozitie.TipRapM500, 0)))
+	Thisform.oPozitie.TipRapL153 = Alltrim(Transform(Nvl(Thisform.oPozitie.TipRapL153, 0)))
+	Do Case
+		Case Thisform.oPozitie.Action = "New"
+			Thisform.Caption = "Adaugare concediu"
+		Case Thisform.oPozitie.Action = "Edit"
+			Thisform.Caption = "Modificare concediu"
+		Otherwise
+			Thisform.Caption = "Vizualizare concediu"
+			Thisform.cmdSave.Enabled = .F.
+	Endcase
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+
+Use In Select("crsTipRaportMuncaM500")
+Use In Select("crsTipRaportMuncaL153")
+
+Return Thisform.oPozitie
+ENDPROC
+
+=== frmGrConcedii_Edit.cboTip  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(Concedii_Tip.Denumire),iId" | ControlSource = "ThisForm.oPozitie.Tip" | Name = "cboTip"
+
+=== frmGrConcedii_Edit.cmdSave  [buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+Local lcMesaj
+DoDefault()
+
+lcMesaj = Thisform.Validari()
+If Not Empty(lcMesaj)
+	Messagebox(lcMesaj, 48, _Screen.Caption)
+Else
+	Thisform.oPozitie.TipRapM500 = Int(Val(Alltrim(Transform(Nvl(Thisform.oPozitie.TipRapM500, 0)))))
+	Thisform.oPozitie.TipRapL153 = Int(Val(Alltrim(Transform(Nvl(Thisform.oPozitie.TipRapL153, 0)))))
+	Thisform.oPozitie.lSalvat = .T.
+	Thisform.Release()
+Endif
+ENDPROC
+
+=== frmGrConcedii_Edit.cboScade_Vech  [cbodanu]
+  props: ControlSource = "ThisForm.oPozitie.Scade_Vech" | Name = "cboScade_Vech"
+
+=== frmGrConcedii_Edit.Eticheta1  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta1"
+
+=== frmGrConcedii_Edit.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | Name = "txtDenumire"
+
+=== frmGrConcedii_Edit.Eticheta2  [eticheta]
+  props: Caption = "Scade vechime" | Name = "Eticheta2"
+
+=== frmGrConcedii_Edit.Eticheta3  [eticheta]
+  props: Caption = "Scade CO" | Name = "Eticheta3"
+
+=== frmGrConcedii_Edit.Eticheta4  [eticheta]
+  props: Caption = "Total zile" | Name = "Eticheta4"
+
+=== frmGrConcedii_Edit.Eticheta5  [eticheta]
+  props: Caption = "Tip concediu" | Name = "Eticheta5"
+
+=== frmGrConcedii_Edit.Eticheta6  [eticheta]
+  props: Caption = "Zile lucratoare" | Name = "Eticheta6"
+
+=== frmGrConcedii_Edit.Eticheta7  [eticheta]
+  props: Caption = "Platit" | Name = "Eticheta7"
+
+=== frmGrConcedii_Edit.cboScade_CO  [cbodanu]
+  props: ControlSource = "ThisForm.oPozitie.Scade_CO" | Name = "cboScade_CO"
+
+=== frmGrConcedii_Edit.cboZile_Luc  [cbodanu]
+  props: ControlSource = "ThisForm.oPozitie.Zile_Luc" | Name = "cboZile_Luc"
+
+=== frmGrConcedii_Edit.cboPlatit  [cbodanu]
+  props: ControlSource = "ThisForm.oPozitie.Platit" | Name = "cboPlatit"
+
+=== frmGrConcedii_Edit.txtZile_Total  [text]
+  props: ControlSource = "ThisForm.oPozitie.Zile_Total" | Name = "txtZile_Total"
+
+=== frmGrConcedii_Edit.cmdRenunt  [buton]
+  props: Caption = "Renuntare" | Name = "cmdRenunt"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmGrConcedii_Edit.cboTip_Rap_M500  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsTipRaportMuncaM500.Denumire),Tip_Rap" | ControlSource = "ThisForm.oPozitie.TipRapM500" | Name = "cboTip_Rap_M500"
+
+=== frmGrConcedii_Edit.Eticheta8  [eticheta]
+  props: Caption = "Tip raport (M500)" | Name = "Eticheta8"
+
+=== frmGrConcedii_Edit.cboTip_Rap_L153  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsTipRaportMuncaL153.Denumire),Tip_Rap" | ControlSource = "ThisForm.oPozitie.TipRapL153" | Name = "cboTip_Rap_L153"
+
+=== frmGrConcedii_Edit.Eticheta9  [eticheta]
+  props: Caption = "Tip raport (L351)" | Name = "Eticheta9"

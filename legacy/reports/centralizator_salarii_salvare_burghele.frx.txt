@@ -1,0 +1,238 @@
+### reports/centralizator_salarii_salvare_burghele.frx
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9 :: 
+[obj8]  :: "Pentru luna " + Lunacuv(dDataInceput) + ' ' + alltrim(Str(year(dDataInceput)))
+[obj8]  :: Denumire
+[obj8]  :: CMAsig
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "SECTIA"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj8]  :: "CENTRALIZATOR SALARII"
+[obj8]  :: pcFiltru
+[obj5]  :: "Salariide baza"
+[obj5]  :: "Salariimerit"
+[obj5]  :: "Ind.cond"
+[obj5]  :: "Titlustiintific"
+[obj5]  :: "SporVechime"
+[obj5]  :: "Spor 8B"
+[obj5]  :: "Spor 8A"
+[obj5]  :: "Oresupl"
+[obj5]  :: "Altesporuri"
+[obj5]  :: "OreGarda"
+[obj5]  :: "OreMajorate"
+[obj5]  :: "Orenoapte"
+[obj5]  :: "Spor 3ture"
+[obj5]  :: "Orediverse"
+[obj8]  :: VenBr1
+[obj8]  :: Prime
+[obj8]  :: ValDiverse
+[obj8]  :: ValNoapte
+[obj8]  :: ValGarzi
+[obj8]  :: ValSupl
+[obj8]  :: Sp8b
+[obj8]  :: VenBr2
+[obj8]  :: CMSoc
+[obj8]  :: Dif
+[obj8]  :: ValCO
+[obj8]  :: Val3Ture
+[obj8]  :: ValDuble
+[obj8]  :: Sp8a
+[obj8]  :: SpTitlu
+[obj8]  :: SpVec
+[obj8]  :: SalMerit
+[obj8]  :: IndCond
+[obj8]  :: SalBaza
+[obj8]  :: SpAlte
+[obj5]  :: "Primebrute"
+[obj5]  :: "Concediuodihna"
+[obj5]  :: "Tot. sal.brute"
+[obj5]  :: "Dif.salarii"
+[obj5]  :: "C.M.Asigurari"
+[obj5]  :: "C.M.unitate"
+[obj5]  :: "VenitBrut"
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: "TOTAL GENERAL"
+[obj8]  :: CASS
+[obj8]  :: CAS
+[obj8]  :: Somaj
+[obj5]  :: "CAS9,50%"
+[obj5]  :: "Somaj1%"
+[obj5]  :: "Sanatate"
+[obj5]  :: "VenitNet"
+[obj5]  :: "Deduceri"
+[obj5]  :: "BazaImpozit"
+[obj5]  :: "Impozit"
+[obj8]  :: VenitNet
+[obj8]  :: Impozit
+[obj8]  :: Deduceri
+[obj8]  :: BazaImp
+[obj8]  :: VenitNet
+[obj8]  :: Chirii
+[obj8]  :: Avans
+[obj8]  :: AvansCO
+[obj5]  :: "SalarNet"
+[obj5]  :: "Avansuri"
+[obj5]  :: "Avans CO"
+[obj5]  :: "Chirii"
+[obj8]  :: Rate
+[obj8]  :: Popriri
+[obj8]  :: Imobil
+[obj8]  :: CEC
+[obj5]  :: "Rate"
+[obj5]  :: "Imobil"
+[obj5]  :: "RateC.E.C."
+[obj5]  :: "Popriri"
+[obj8]  :: PensM
+[obj8]  :: AlteRet
+[obj8]  :: PensC
+[obj8]  :: CAR
+[obj5]  :: "PensiiMandat"
+[obj5]  :: "PensiiCont"
+[obj5]  :: "C.A.R."
+[obj5]  :: "AlteRetineri"
+[obj8]  :: Sindicat
+[obj8]  :: Dentisti
+[obj8]  :: OAMR
+[obj8]  :: CotMedici
+[obj5]  :: "Sindicat"
+[obj5]  :: "OAMR"
+[obj5]  :: "Cotiz.Medici"
+[obj5]  :: "Cotiz.Dentisti"
+[obj8]  :: Bio
+[obj8]  :: RestPlata
+[obj8]  :: DifNet
+[obj8]  :: SumaCard
+[obj5]  :: "Cotiz.Biologi"
+[obj5]  :: "SumeNeimpozabile"
+[obj5]  :: "ViramentCARD"
+[obj5]  :: "TOTAL DEPLATA"
+[obj8]  :: CMAsig
+[obj8]  :: VenBr1
+[obj8]  :: Prime
+[obj8]  :: ValDiverse
+[obj8]  :: ValNoapte
+[obj8]  :: ValGarzi
+[obj8]  :: ValSupl
+[obj8]  :: Sp8b
+[obj8]  :: VenBr2
+[obj8]  :: CMSoc
+[obj8]  :: Dif
+[obj8]  :: ValCO
+[obj8]  :: Val3Ture
+[obj8]  :: ValDuble
+[obj8]  :: Sp8a
+[obj8]  :: SpTitlu
+[obj8]  :: SpVec
+[obj8]  :: SalMerit
+[obj8]  :: IndCond
+[obj8]  :: SalBaza
+[obj8]  :: SpAlte
+[obj8]  :: CASS
+[obj8]  :: CAS
+[obj8]  :: Somaj
+[obj8]  :: VenitNet
+[obj8]  :: Impozit
+[obj8]  :: Deduceri
+[obj8]  :: BazaImp
+[obj8]  :: VenitNet
+[obj8]  :: Chirii
+[obj8]  :: Avans
+[obj8]  :: AvansCO
+[obj8]  :: Rate
+[obj8]  :: Popriri
+[obj8]  :: Imobil
+[obj8]  :: CEC
+[obj8]  :: PensM
+[obj8]  :: AlteRet
+[obj8]  :: PensC
+[obj8]  :: CAR
+[obj8]  :: Sindicat
+[obj8]  :: Dentisti
+[obj8]  :: OAMR
+[obj8]  :: CotMedici
+[obj8]  :: Bio
+[obj8]  :: RestPlata
+[obj8]  :: DifNet
+[obj8]  :: SumaCard
+[obj5]  :: "Ajutor de Somaj / FS"
+[obj5]  :: "a. TOTAL BRUT ="
+[obj5]  :: "b. CM Unitate ="
+[obj5]  :: "c. Pensionari ="
+[obj5]  :: "TOTAL (a + b - c) ="
+[obj8]  :: vrVenBr1
+[obj8]  :: vrCMSoc
+[obj8]  :: vrVenBr1 - cTotal.BazaSom + vrCMSoc
+[obj8]  :: cTotal.BazaSom
+[obj8]  :: cTotal.SomP
+[obj8]  :: cTotal.FdRiscP
+[obj8]  :: cTotal.Somaj
+[obj8]  :: cTotal.FdRisc
+[obj5]  :: "x"
+[obj5]  :: "a. TOTAL BRUT ="
+[obj5]  :: "b. CM Unitate ="
+[obj5]  :: "TOTAL (a + b - c) ="
+[obj8]  :: vrVenBr1
+[obj8]  :: vrCMSoc
+[obj8]  :: cTotal.BazaHandic
+[obj8]  :: cTotal.Sanatate
+[obj5]  :: "x"
+[obj8]  :: "Contrib. Asig. Sanatate " + ALLTRIM(STR(cTotal.ProcS, 7,2)) + "%"
+[obj8]  :: cTotal.ProcS
+[obj5]  :: "Contrib. CAS / Unitate"
+[obj5]  :: "a. Cond. Normale"
+[obj5]  :: "b. Cond. Deosebite"
+[obj5]  :: "c. Cond. Speciale"
+[obj5]  :: "TOTAL (a + b + c) ="
+[obj8]  :: cTotal.CAS_CN_B
+[obj8]  :: cTotal.CAS_CD_B
+[obj8]  :: cTotal.CAS_CS_B
+[obj8]  :: cTotal.CAS_CN_B + cTotal.CAS_CD_B + cTotal.CAS_CS_B
+[obj5]  :: "x"
+[obj5]  :: "x"
+[obj5]  :: "x"
+[obj8]  :: cTotal.CAS_CN_P
+[obj8]  :: cTotal.CAS_CD_P
+[obj8]  :: cTotal.CAS_CS_P
+[obj8]  :: cTotal.CAS_CN_V + cTotal.CAS_CD_V + cTotal.CAS_CS_V
+[obj8]  :: cTotal.CAS_CN_V
+[obj8]  :: cTotal.CAS_CD_V
+[obj8]  :: cTotal.CAS_CS_V
+[obj5]  :: "TOTAL"
+[obj5]  :: "Contrib. CAS"
+[obj5]  :: "Contributii FNUASS"
+[obj5]  :: "a."
+[obj5]  :: "b. CM suportate FNUASS ="
+[obj5]  :: "TOTAL CAS de plata (a - b) ="
+[obj8]  :: cTotal.FNUASS_B
+[obj5]  :: "x"
+[obj8]  :: cTotal.FNUASS_P
+[obj8]  :: cTotal.FNUASS_V - vrCMAsig
+[obj8]  :: cTotal.FNUASS_V
+[obj8]  :: vrCMAsig
+[obj5]  :: "Fond de accidente"
+[obj8]  :: cTotal.FA_P
+[obj8]  :: cTotal.FA_V
+[obj8]  :: _deces
+[obj5]  :: "Ajutoare deces"
+[obj8]  :: cTotal.CAS_CN_V + cTotal.CAS_CD_V + cTotal.CAS_CS_V - _deces
+[obj5]  :: "c. Handicapati ="
+[obj8]  :: vrVenBr1 - cTotal.BazaHandic + vrCMSoc
+[obj18] vrVenBr2 :: VenBr2
+[obj18] vrCMSoc :: CMSoc
+[obj18] vrVenBr1 :: VenBr1
+[obj18] vrCMAsig :: CMAsig
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

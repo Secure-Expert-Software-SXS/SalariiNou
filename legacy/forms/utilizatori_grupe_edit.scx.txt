@@ -1,0 +1,100 @@
+### forms/utilizatori_grupe_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Utilizatori_Grupe  [cursor]
+  props: Name = "Utilizatori_Grupe"
+
+=== Dataenvironment.Utilizatori  [cursor]
+  props: Name = "Utilizatori"
+
+=== frmUtilizatori_grupe_edit  [forma]
+  props: Caption = "Editare grupe utilizatori" | Name = "frmUtilizatori_grupe_edit"
+PROCEDURE validari
+DODEFAULT()
+LOCAL lcMesajEroare, lnGasiti, lcAlias
+
+lcMesajEroare = ""
+lcAlias = ALIAS()
+IF EMPTY(ALLTRIM(ThisForm.oRecord.Denumire))
+	lcMesajEroare = lcMesajEroare + " - Numele grupei trebuie introdus" + CHR(13)
+ELSE 
+	SELECT COUNT(iId) As "Numar" FROM Utilizatori_Grupe ;
+		WHERE ((iId # ThisForm.oRecord.iId) AND (UPPER(ALLTRIM(Denumire)) == UPPER(ALLTRIM(ThisForm.oRecord.Denumire)))) ;
+		INTO CURSOR crsNumar
+	lnGasiti = NVL(crsNumar.Numar, 0)
+	USE IN SELECT("crsNumar")
+	IF lnGasiti > 0
+		lcMesajEroare = lcMesajEroare + " - Numele introdus exista deja in baza de date" + CHR(13)
+	ENDIF 
+ENDIF 
+
+IF NOT EMPTY(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+
+IF NOT EMPTY(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la introducerea datelor" + CHR(13) + CHR(13) + lcMesajEroare
+ENDIF 
+
+RETURN lcMesajEroare
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oRecord
+ENDPROC
+PROCEDURE Init
+PARAMETERS poRecord
+DODEFAULT()
+
+ThisForm.oRecord = poRecord
+DO CASE 
+	CASE ThisForm.oRecord.Action = "New"
+		ThisForm.Caption = "Adaugare grupa utilizatori"
+	CASE ThisForm.oRecord.Action = "Edit"
+		ThisForm.Caption = "Modificare grupa utilizatori"
+	OTHERWISE 
+		ThisForm.Caption = "Vizualizare grupa utilizatori"
+		ThisForm.cmdSalvare.Enabled = .f.
+ENDCASE 
+ThisForm.Refresh()
+ENDPROC
+
+=== frmUtilizatori_Grupe_Edit.cmdSalvare  [buton]
+  props: Caption = "Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+LOCAL lcMesaj
+DODEFAULT()
+
+lcMesaj = ThisForm.Validari()
+IF EMPTY(lcMesaj)
+	ThisForm.oRecord.lSalvat = .t.
+	ThisForm.cmdIesire.Click()
+ELSE 
+	MESSAGEBOX(lcMesaj, 16, "")
+ENDIF 
+ENDPROC
+
+=== frmUtilizatori_Grupe_Edit.cmdIesire  [buton]
+  props: Caption = "Renuntare" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmUtilizatori_Grupe_Edit.Eticheta2  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"
+
+=== frmUtilizatori_Grupe_Edit.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oRecord.Denumire" | Name = "txtDenumire"
+PROCEDURE Valid
+DODEFAULT()
+This.Value = PROPER(This.Value)
+ENDPROC
+
+=== frmUtilizatori_Grupe_Edit.Eticheta3  [eticheta]
+  props: Caption = "Administratori" | Name = "Eticheta3"
+
+=== frmUtilizatori_Grupe_Edit.cboAdmin  [cbodanu]
+  props: ControlSource = "ThisForm.oRecord.lAdmin" | Name = "cboAdmin"

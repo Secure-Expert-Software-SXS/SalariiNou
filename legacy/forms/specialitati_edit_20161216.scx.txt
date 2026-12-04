@@ -1,0 +1,42 @@
+### forms/specialitati_edit_20161216.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmSpecialitati_edit  [forma]
+  props: Caption = "Configurare specialitate" | Name = "frmSpecialitati_edit"
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.lSalvat 
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.lSalvat = .f.
+ThisForm.oPozitie = poPozitie
+ThisForm.Caption = "Configurare specialitate (Nr. " + ALLTRIM(STR(ThisForm.oPozitie.Id)) + ")"
+ENDPROC
+
+=== frmSpecialitati_edit.Container1  [container]
+  props: Name = "Container1"
+
+=== frmSpecialitati_edit.btnNou  [buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== frmSpecialitati_edit.btnIesire  [buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmSpecialitati_edit.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | InputMask = "" | Name = "txtDenumire"
+
+=== frmSpecialitati_edit.Eticheta2  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"

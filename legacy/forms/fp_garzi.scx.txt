@@ -1,0 +1,369 @@
+### forms/fp_garzi.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== FP_GARZI  [forma]
+  props: Caption = "Editare garda angajat" | Name = "FP_GARZI"
+PROCEDURE validari
+Local llSuccess, lcMesajErr, lnGardaId, lnSpecialitateGardaL153Id, lnSpecialitateGardaM500Id
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lnGardaId = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.Id_Garda, 0)))))
+lnSpecialitateGardaL153Id = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpecId_L3, 0)))))
+lnSpecialitateGardaM500Id = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpecId_M5, 0)))))
+If lnGardaId = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + " - garda trebuie specificata"
+Endif
+If lnSpecialitateGardaL153Id = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + " - specialitatea garzii (declaratia L153) trebuie specificata"
+Endif
+If lnSpecialitateGardaM500Id = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + " - specialitatea garzii (declaratia M500) trebuie specificata"
+Endif
+If Thisform.oRecord.NrLinie_M5 = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + " - numarul liniei de garda trebuie specificat"
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la validarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE savedata
+Local llSuccess, lcMesajErr, lnGardaId, lnSpecialitateGardaM500Id, lnSpecialitateGardaL153Id, lnId, loRecord
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lnGardaId = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.Id_Garda, 0)))))
+lnSpecialitateGardaL153Id = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpecId_L3, 0)))))
+lnSpecialitateGardaM500Id = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.SpecId_M5, 0)))))
+lnId = Thisform.oParametru.iId
+loRecord = Thisform.oRecord
+Do Case
+	Case Thisform.oParametru.Action = "New"
+		Select Garzi_Ang
+		Insert Into Garzi_Ang (Id_Garda, Marca, Data, Nr_Ore, NrLiniiO63, Val_Calc, Val_Supl, Valoare, SpecId_L3, SpecId_M5, NrLinie_M5) Values ;
+			(lnGardaId, Thisform.oParametru.Marca, loRecord.Data, loRecord.Nr_Ore, loRecord.NrLiniiO63, loRecord.Val_Calc, loRecord.Val_Supl, ;
+			loRecord.Valoare, lnSpecialitateGardaL153Id, lnSpecialitateGardaM500Id, loRecord.NrLinie_M5)
+		Go Record Recno()
+		Thisform.oParametru.iId = Nvl(Garzi_Ang.Id, 0)
+	Case Thisform.oParametru.Action = "Edit"
+		Select Garzi_Ang
+		Update Garzi_Ang Set Id_Garda = lnGardaId, Data = loRecord.Data, Nr_Ore = loRecord.Nr_Ore, NrLiniiO63 = loRecord.NrLiniiO63, ;
+				Val_Calc = loRecord.Val_Calc, Val_Supl = loRecord.Val_Supl, Valoare = loRecord.Valoare, ;
+				SpecId_L3 = lnSpecialitateGardaL153Id, SpecId_M5 = lnSpecialitateGardaM500Id, NrLinie_M5 = loRecord.NrLinie_M5 ;
+			Where Id = lnId
+Endcase
+
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la salvarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getvaloaregarda
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.oRecord.Valoare = Thisform.oRecord.Val_Calc + Thisform.oRecord.Val_Supl
+Thisform.txtValoare.Refresh()
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lnGardaAngajatId
+llSuccess = DoDefault()
+
+lnGardaAngajatId = Iif(Thisform.oParametru.Action = "New", 0, Thisform.oParametru.iId)
+lnGardaAngajatId = Iif(Vartype(lnGardaAngajatId) = "N", lnGardaAngajatId, 0)
+If llSuccess
+	Use In Select("crsGardaAngajatEditGarda")
+	Select ga.Id, ga.Id_Garda, ga.Marca, ga.Data, ga.Nr_Ore, ga.Val_Calc, ga.Val_Supl, ga.Valoare, ga.SpecId_M5, ga.NrLinie_M5, ga.SpecId_L3, ga.NrLiniiO63 ;
+		From Garzi_Ang ga ;
+		Where Id = lnGardaAngajatId ;
+		Into Cursor crsGardaAngajatEditGarda Readwrite
+	If Not Used("crsGardaAngajatEditGarda")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsGardaAngajatEditGarda
+	If Reccount() < 1
+		Append Blank
+	Endif
+	Go Top
+	Scatter Name Thisform.oRecord
+	Thisform.oRecord.Id_Garda = Alltrim(Transform(Nvl(Thisform.oRecord.Id_Garda, 0)))
+	Thisform.oRecord.SpecId_M5 = Alltrim(Transform(Nvl(Thisform.oRecord.SpecId_M5, 0)))
+	Thisform.oRecord.SpecId_L3 = Alltrim(Transform(Nvl(Thisform.oRecord.SpecId_L3, 0)))
+Endif
+Use In Select("crsGardaAngajatEditGarda")
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+Use In Select("crsGarziDeIntrodus")
+
+Return Thisform.ReturnValue
+ENDPROC
+PROCEDURE Init
+Parameters poParametru
+Local llSuccess, lnSpecialitateId, lnSpecialitateDefaultId, lnNumarLinieGardaFunctie
+llSuccess = DoDefault()
+
+lnSpecialitateId = 0
+lnNumarLinieGardaFunctie = 0
+Thisform.oParametru = poParametru
+If llSuccess And Vartype(Thisform.oParametru) # "O"
+	llSuccess = .F.
+Endif
+If llSuccess And Pemstatus(Thisform.oParametru, "NumarLinieGardaFunctie", 5) And Vartype(Thisform.oParametru.NumarLinieGardaFunctie) = "N"
+	lnNumarLinieGardaFunctie = Thisform.oParametru.NumarLinieGardaFunctie
+Endif
+llSuccess = llSuccess And Thisform.GetData()
+If llSuccess
+	If Val(Alltrim(Transform(Thisform.oRecord.SpecId_L3))) = 0
+		lnSpecialitateId = Int(Val(Alltrim(Transform(Nvl(Thisform.oParametru.SpecialitateFcAngajatId_L3, 0)))))
+		lnSpecialitateDefaultId = Get_Setare_Id(120)
+		lnSpecialitateDefaultId = Int(Val(Alltrim(Transform(Nvl(lnSpecialitateDefaultId, 0)))))
+		lnSpecialitateId = Iif(lnSpecialitateDefaultId = 0, lnSpecialitateId, lnSpecialitateDefaultId)
+		Thisform.oRecord.Specid_L3 = Alltrim(Transform(lnSpecialitateId))
+	Endif
+	If Val(Alltrim(Transform(Thisform.oRecord.SpecId_M5))) = 0
+		lnSpecialitateId = Int(Val(Alltrim(Transform(Nvl(Thisform.oParametru.SpecialitateFcAngajatId_M5, 0)))))
+		lnSpecialitateDefaultId = Get_Setare_Id(120)
+		lnSpecialitateDefaultId = Int(Val(Alltrim(Transform(Nvl(lnSpecialitateDefaultId, 0)))))
+		lnSpecialitateId = Iif(lnSpecialitateDefaultId = 0, lnSpecialitateId, lnSpecialitateDefaultId)
+		Thisform.oRecord.Specid_M5 = Alltrim(Transform(lnSpecialitateId))
+	Endif
+	If Thisform.oParametru.Action = "New"
+		Select crsGarziDeIntrodus
+		Go Top
+		Thisform.oRecord.Id_Garda = Alltrim(Transform(Nvl(crsGarziDeIntrodus.Id, 0)))
+		Thisform.oRecord.NrLinie_M5 = lnNumarLinieGardaFunctie
+		Thisform.oRecord.Data = dDataInceput
+		Thisform.oRecord.Val_Calc = 0
+		Thisform.oRecord.Val_Supl = 0
+		Thisform.oRecord.Valoare = 0
+	Endif
+	If Thisform.oParametru.Action = "Edit" And Thisform.oRecord.NrLinie_M5 = 0
+		Thisform.oRecord.NrLinie_M5 = lnNumarLinieGardaFunctie
+	Endif
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ReturnValue = .F.
+ThisForm.nNrOreLinieGarda = Int(Val(Alltrim(Transform(Nvl(Get_Setare_Id(144), 0)))))
+If llSuccess
+	Use In Select("crsGarziDeIntrodus")
+	Select gn.Id, Alltrim(gn.Nume) + " (" + Alltrim(Str(gn.Procent, 6, 2)) + "%; Ore " + Alltrim(Lower(gn.TipOre)) + ")" As Garda ;
+		From Garzi gn ;
+		Order By gn.Id, gn.Nume ;
+		Into Cursor crsGarzideIntrodus
+	If Not Used("crsGarziDeIntrodus")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsSpecialitatiEditSporL153")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll ;
+		From NomenclatorL153_Specialitate_functie ;
+		Order By Cod ;
+		Into Cursor crsSpecialitatiEditSporL153
+	If Not Used("crsSpecialitatiEditSporL153")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsSpecialitatiEditSporM500")
+	Select iId, Cod, Denumire, Alta, Alltrim(Denumire) + " (" + Alltrim(Cod) + ")" As DenumireAll ;
+		From NomenclatorM500_Specialitate_functie ;
+		Order By Cod ;
+		Into Cursor crsSpecialitatiEditSporM500
+	If Not Used("crsSpecialitatiEditSporM500")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_GARZI.cmdSave  [buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+Local llSuccess, lcMesaj
+llSuccess = DoDefault()
+
+llSuccess = llSuccess And Thisform.Validari()
+llSuccess = llSuccess And Thisform.SaveData()
+If llSuccess
+	Thisform.ReturnValue = .T.
+	Thisform.Release()
+Else
+	If Not Empty(Thisform.ErrMesaj)
+		Messagebox(Thisform.ErrMesaj, 16, "")
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_GARZI.cmdExit  [buton]
+  props: Caption = "Anulare" | Name = "cmdExit"
+PROCEDURE Click
+DoDefault()
+Thisform.Release()
+ENDPROC
+
+=== FP_GARZI.cboGarda  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsGarziDeIntrodus.Garda),Id" | Value = 0 | ControlSource = "Thisform.oRecord.Id_Garda" | Name = "cboGarda"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== FP_GARZI.Eticheta1  [eticheta]
+  props: Caption = "Garda" | Name = "Eticheta1"
+
+=== FP_GARZI.txtData  [text]
+  props: ControlSource = "Thisform.oRecord.Data" | Name = "txtData"
+
+=== FP_GARZI.txtNr_Ore  [text]
+  props: ControlSource = "Thisform.oRecord.Nr_Ore" | Name = "txtNr_Ore"
+PROCEDURE LostFocus
+Local llSuccess, lnNrOreLinieGarda, lnNrOre, lnNrLiniiGarda, lnNrLiniiGardaCalculat, llModific
+llSuccess = DoDefault()
+
+Store .T. To llModific
+lnNrOreLinieGarda = Thisform.nNrOreLinieGarda
+lnNrOre = Nvl(Thisform.oRecord.Nr_Ore, 0)
+lnNrLiniiGarda = Nvl(Thisform.oRecord.NrLiniiO63, 0)
+lnNrLiniiGardaCalculat = Iif(lnNrOreLinieGarda = 0, 0, Int(lnNrOre / lnNrOreLinieGarda))
+If llSuccess
+	If lnNrLiniiGarda # 0 And lnNrLiniiGarda # lnNrLiniiGardaCalculat
+		lcMesaj = "Numarul de linii de garda difera de valoarea calculata din numarul de ore de garda (" + ;
+			ALLTRIM(Str(lnNrLiniiGardaCalculat)) + ") !!!" + Chr(13) + Chr(13) + ;
+			"Inlocuiesc valoarea existenta cu cea calculata din numarul de ore de garda???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+			llModific = .F.
+		Endif
+	Endif
+	If llModific
+		Thisform.oRecord.NrLiniiO63 = lnNrLiniiGardaCalculat
+		Thisform.txtNrLiniiO63.Refresh()
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== FP_GARZI.Eticheta2  [eticheta]
+  props: Caption = "Data garda" | Name = "Eticheta2"
+
+=== FP_GARZI.Eticheta3  [eticheta]
+  props: Caption = "Nr. ore garda" | Name = "Eticheta3"
+
+=== FP_GARZI.txtVal_Calc  [text]
+  props: ControlSource = "Thisform.oRecord.Val_Calc" | InputMask = "999,999,999,999" | Name = "txtVal_Calc"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.GetValoareGarda()
+
+Return llSuccess
+ENDPROC
+
+=== FP_GARZI.Eticheta5  [eticheta]
+  props: Caption = "Valoare calculata" | Name = "Eticheta5"
+
+=== FP_GARZI.txtAngajat  [text]
+  props: ControlSource = "ThisForm.oParametru.NumeAngajat" | Name = "txtAngajat"
+
+=== FP_GARZI.Eticheta6  [eticheta]
+  props: Caption = "Angajat" | Name = "Eticheta6"
+
+=== FP_GARZI.txtNrLinie_M500  [text]
+  props: ControlSource = "Thisform.oRecord.NrLinie_M5" | Name = "txtNrLinie_M500"
+
+=== FP_GARZI.Eticheta4  [eticheta]
+  props: Caption = "Nr. linie garda" | Name = "Eticheta4"
+
+=== FP_GARZI.Eticheta7  [eticheta]
+  props: Caption = "Valoare suplimentara" | Name = "Eticheta7"
+
+=== FP_GARZI.txtVal_Supl  [text]
+  props: ControlSource = "Thisform.oRecord.Val_Supl" | InputMask = "999,999,999,999" | Name = "txtVal_Supl"
+PROCEDURE LostFocus
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.GetValoareGarda()
+
+Return llSuccess
+ENDPROC
+
+=== FP_GARZI.txtValoare  [text]
+  props: ControlSource = "Thisform.oRecord.Valoare" | InputMask = "999,999,999,999" | Name = "txtValoare"
+
+=== FP_GARZI.Eticheta8  [eticheta]
+  props: Caption = "Total valoare" | Name = "Eticheta8"
+
+=== FP_GARZI.cboSpecialitateM500  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsSpecialitatiEditSporM500.DenumireAll),iId" | Value = 0 | ControlSource = "Thisform.oRecord.SpecId_M5" | Name = "cboSpecialitateM500"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== FP_GARZI.Eticheta9  [eticheta]
+  props: Caption = "Specialitate linie garda (M500)" | Name = "Eticheta9"
+
+=== FP_GARZI.cboSpecialitateL153  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsSpecialitatiEditSporL153.DenumireAll),iId" | Value = 0 | ControlSource = "Thisform.oRecord.SpecId_L3" | Name = "cboSpecialitateL153"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== FP_GARZI.Eticheta10  [eticheta]
+  props: Caption = "Specialitate linie garda (L153)" | Name = "Eticheta10"
+
+=== FP_GARZI.txtNrLiniiO63  [text]
+  props: ControlSource = "Thisform.oRecord.NrLiniiO63" | Name = "txtNrLiniiO63"
+
+=== FP_GARZI.Eticheta11  [eticheta]
+  props: Caption = "Nr. linii garda, cf. OG 42 / 2023" | Name = "Eticheta11"

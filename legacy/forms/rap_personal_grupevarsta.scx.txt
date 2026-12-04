@@ -1,0 +1,398 @@
+### forms/rap_personal_grupevarsta.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== RAP_PERSONAL_GRUPEVARSTA  [forma]
+  props: Caption = "Numarul personalului existent in unitate, pe grupe de varsta" | Name = "RAP_PERSONAL_GRUPEVARSTA"
+PROCEDURE getdata
+LOCAL lcFiltru, loPoz, lcT, lcF, lnZileLucratoare, lnLungimeCOR
+DODEFAULT()
+
+lcFiltru = "WHERE ((fp.Activ) AND (NOT LEFT(fp.DenLocM, 1) == 'D')"
+lcFiltru = lcFiltru + ")"
+SELECT gf.iId, PROPER(gf.Denumire) As Categorie, PROPER(gf.Denumire) As Categorie_Personal, " " As Sex, 000000 As Total, 000000 As Ani0024, 000000 As Ani2534, ;
+		000000 As Ani3544, 000000 As Ani4554, 000000 As Ani5564, 000000 As Ani6599 ;
+	FROM Grupe_Functii gf ;
+	ORDER BY gf.Denumire ;
+	INTO CURSOR crsRaport READWRITE 
+SELECT * FROM crsRaport INTO CURSOR crsTemp READWRITE 
+SELECT crsTemp
+REPLACE ALL Sex WITH "F"
+SELECT crsRaport 
+APPEND FROM DBF("crsTemp")
+USE IN SELECT("crsTemp")
+SELECT * FROM crsRaport ORDER BY Categorie_Personal, Sex INTO CURSOR crsRaport READWRITE 
+SELECT crsRaport 
+REPLACE ALL Categorie WITH ALLTRIM(Categorie) + ", femei" FOR ALLTRIM(Sex) == "F"
+REPLACE ALL Categorie_Personal WITH ALLTRIM(Categorie_Personal) + ", total" FOR EMPTY(ALLTRIM(Sex))
+REPLACE ALL Categorie_Personal WITH "     din care, femei" FOR ALLTRIM(Sex) == "F"
+SELECT fp.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) As "Nume", fp.Cnp, ;
+		INT(VAL(LEFT(ALLTRIM(STR(fp.Cnp)), 1))) As CnpC1, 000 As Varsta, "M" As Sex, ;
+		fp.FuncAng As Functie, f.Id As FunctieId ;
+	FROM FisPers fp ;
+		LEFT JOIN Functii f ON fp.FuncAng == f.Denumire ;
+	&lcFiltru ;
+	INTO CURSOR crsAngajati READWRITE 
+SELECT crsAngajati 
+GO TOP 
+REPLACE ALL Sex WITH "F" FOR CnpC1/2 = INT(CnpC1/2)
+REPLACE ALL Varsta WITH AniFromCNP(crsAngajati.Cnp)
+lcFiltruF = "ALLTRIM(Sex) == 'F'"
+SELECT crsRaport 
+GO TOP 
+SCAN 
+	SCATTER NAME loPozitie
+	SCATTER NAME loPozitieF
+	lnGrupaId = loPozitie.iId
+	SELECT * FROM crsAngajati ;
+		WHERE (FunctieId IN (SELECT FunctieId FROM Grupe_Functii_Config WHERE GrupaId = lnGrupaId AND lAcces)) ;
+		INTO CURSOR crsAngajatiCurent
+	SELECT crsAngajatiCurent
+	COUNT TO loPozitie.Total
+	COUNT TO loPozitieF.Total FOR &lcFiltruF
+	COUNT TO loPozitie.Ani0024 FOR BETWEEN(Varsta, 0, 24)
+	COUNT TO loPozitieF.ani0024 FOR BETWEEN(Varsta, 0, 24) AND &lcFiltruF
+	COUNT TO loPozitie.Ani2534 FOR BETWEEN(Varsta, 25, 34)
+	COUNT TO loPozitieF.Ani2534 FOR BETWEEN(Varsta, 25, 34) AND &lcFiltruF
+	COUNT TO loPozitie.Ani3544 FOR BETWEEN(Varsta, 35, 44)
+	COUNT TO loPozitieF.Ani3544 FOR BETWEEN(Varsta, 35, 44) AND &lcFiltruF
+	COUNT TO loPozitie.Ani4554 FOR BETWEEN(Varsta, 45, 54)
+	COUNT TO loPozitieF.Ani4554 FOR BETWEEN(Varsta, 45, 54) AND &lcFiltruF
+	COUNT TO loPozitie.Ani5564 FOR BETWEEN(Varsta, 55, 64)
+	COUNT TO loPozitieF.Ani5564 FOR BETWEEN(Varsta, 55, 64) AND &lcFiltruF
+	COUNT TO loPozitie.Ani6599 FOR BETWEEN(Varsta, 65, 999)
+	COUNT TO loPozitieF.Ani6599 FOR BETWEEN(Varsta, 65, 999) AND &lcFiltruF
+	SELECT crsRaport 
+	GATHER FIELDS Total, Ani0024, Ani2534, Ani3544, Ani4554, Ani5564, Ani6599 NAME loPozitie
+	SKIP 
+	GATHER FIELDS Total, Ani0024, Ani2534, Ani3544, Ani4554, Ani5564, Ani6599 NAME loPozitieF
+ENDSCAN 
+ENDPROC
+PROCEDURE initializaredate
+LOCAL lnId
+DODEFAULT()
+
+lnId = 0
+IF USED("crsRaport")
+	lnid = NVL(crsRaport.iId, 0)
+ENDIF 
+ThisForm.grdTabel.RecordSource = ""
+ThisForm.GetData()
+SELECT crsRaport 
+GO TOP 
+ThisForm.grdTabel.FormatareGrid()
+ThisForm.Refresh()
+IF lnId > 0
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ENDPROC
+PROCEDURE excelangajati
+LOCAL i, NrSheets, llEroare, lnColoane, vFields, lcColoanaEnd, lcCORCod, lcSex
+LOCAL oExcel AS "excel.application"
+DODEFAULT()
+
+IF NOT USED("crsAngajatiRaport")
+	lcMesaj = "Eroare interna (nu este pregatita lista angajatilor)."
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+	RETURN 0
+ENDIF 
+SELECT crsAngajatiRaport
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Lista_Angajati"
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = UPPER(ALLTRIM(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = "Lista angajati - " + LOWER(ALLTRIM(crsRaport.Categorie))
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Range("A4:F4").MergeCells = .t.
+oExcel.Cells(6, 1) = "Marca"
+oExcel.Cells(6, 2) = "Nume"
+oExcel.Cells(6, 3) = "CNP"
+oExcel.Cells(6, 4) = "Functie"
+oExcel.Cells(6, 5) = "Varsta"
+oExcel.Cells(6, 6) = "Sex"
+oExcel.Activesheet.RANGE("A6:F6").Columns.Font.Bold = .t.
+lnCol = 6
+lnCrt = 0
+SELECT crsAngajatiRaport
+COUNT TO lnMax
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	oExcel.Cells(lnCol, 1) = crsAngajatiRaport.Marca
+	oExcel.Cells(lnCol, 2) = ALLTRIM(crsAngajatiRaport.Nume)
+	oExcel.Cells(lnCol, 3) = ALLTRIM(STR(crsAngajatiRaport.Cnp, 13))
+	oExcel.Cells(lnCol, 4) = ALLTRIM(crsAngajatiRaport.Functie)
+	oExcel.Cells(lnCol, 5) = crsAngajatiRaport.Varsta
+	oExcel.Cells(lnCol, 6) = ALLTRIM(crsAngajatiRaport.Sex)
+ENDSCAN 
+WAIT WINDOW "Formatez fisier rezultat..." NOWAIT 
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Cells(6,1).WrapText = .t.
+oExcel.Columns(4).NumberFormat = "#,##0"
+oExcel.Columns.AutoFit()
+oExcel.Rows.AutoFit()
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Columns[1].ColumnWidth = 6
+oExcel.Columns[3].NumberFormat = "0000000000000"
+oExcel.Activesheet.RANGE("A6:F" + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+WAIT CLEAR 
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+
+USE IN SELECT("crsRaport")
+USE IN SELECT("crsAngajatiCurent")
+USE IN SELECT("crsAngajati")
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.InitializareDate()
+ENDPROC
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel  [tabel]
+  props: ColumnCount = 8 | Name = "grdTabel"
+PROCEDURE formataregrid
+DODEFAULT()
+This.RecordSource = "crsRaport"
+SELECT crsRaport 
+This.Column1.ControlSource = "Categorie_Personal"
+This.Column2.ControlSource = "Total"
+This.Column3.ControlSource = "Ani0024"
+This.Column4.ControlSource = "Ani2534"
+This.Column5.ControlSource = "Ani3544"
+This.Column6.ControlSource = "Ani4554"
+This.Column7.ControlSource = "Ani5564"
+This.Column8.ControlSource = "Ani6599"
+This.Column2.InputMask = "999,999,999,999"
+This.Column3.InputMask = "999,999,999,999"
+This.Column4.InputMask = "999,999,999,999"
+This.Column5.InputMask = "999,999,999,999"
+This.Column6.InputMask = "999,999,999,999"
+This.Column7.InputMask = "999,999,999,999"
+This.Column8.InputMask = "999,999,999,999"
+ENDPROC
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column1.Header1  [header]
+  props: Caption = " Categorie personal" | Name = "Header1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column2.Header1  [header]
+  props: Caption = "TOTAL " | Name = "Header1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column3.Header1  [header]
+  props: Caption = "Sub 25 ani " | Name = "Header1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column4.Header1  [header]
+  props: Caption = "25 - 34 ani " | Name = "Header1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column5.Header1  [header]
+  props: Caption = "35 - 44 ani " | Name = "Header1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column6.Header1  [header]
+  props: Caption = "45 - 54 ani " | Name = "Header1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column7.Header1  [header]
+  props: Caption = "55 - 64 ani " | Name = "Header1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column8.Header1  [header]
+  props: Caption = "65 ani si peste " | Name = "Header1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_PERSONAL_GRUPEVARSTA.cmdlistaAngajati  [buton]
+  props: Caption = "Lista angajati" | Name = "cmdlistaAngajati"
+PROCEDURE Click
+LOCAL lnFunctieId, lcFiltru
+
+SELECT crsRaport 
+IF BETWEEN(RECNO(), 1, RECCOUNT())
+	lnFunctieId = crsRaport.iId
+	lcFiltru = "WHERE (FunctieId IN (SELECT FunctieId FROM Grupe_Functii_Config WHERE GrupaId = " + ALLTRIM(STR(lnFunctieId)) + " AND lAcces)"
+	IF NOT EMPTY(ALLTRIM(crsRaport.Sex))
+		lcFiltru = lcFiltru + " AND (ALLTRIM(Sex) == '" + ALLTRIM(crsRaport.Sex) + "')"
+	ENDIF 
+	lcFiltru = lcFiltru + ")"
+	SELECT * FROM crsAngajati &lcFiltru INTO CURSOR crsAngajatiRaport
+	SELECT crsAngajatiRaport
+	ThisForm.ExcelAngajati()
+	USE IN SELECT("crsAngajatiRaport")
+	SELECT crsRaport 
+ELSE 
+	lcMesaj = "Selectati mai intai o pozitie..."
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+ENDIF 
+ENDPROC
+
+=== RAP_PERSONAL_GRUPEVARSTA.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+LOCAL i, NrSheets, llEroare, ln4Height
+LOCAL oExcel AS "excel.application"
+DODEFAULT()
+
+IF NOT USED("crsRaport")
+	lcMesaj = "Eroare interna (nu este pregatita lista angajatilor)."
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+	RETURN 0
+ENDIF 
+SELECT crsRaport
+lnRecno = RECNO()
+llEroare = .f.
+TRY 
+	oExcel = CreateObject("excel.application")
+CATCH 
+	llEroare = .t.
+ENDTRY 
+IF llEroare = .t.
+	lcMesaj = "Nu aveti excelul instalat"
+	MESSAGEBOX(lcMesaj, 48, "")
+	RETURN 0
+ENDIF 
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.ActiveWorkbook.ActiveSheet.Name = "Personal_unitate"
+oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+oExcel.Cells(2,1).Value = UPPER(ALLTRIM(Date_Soc.Adresa_Soc))
+oExcel.Cells(4,1).Value = "Numarul personalului existent in unitate, pe grupe de varsta, la data de " + DTOC(dDataSfarsit)
+oExcel.Cells(4,1).WrapText = .t.
+oExcel.Cells(4,1).Font.Bold = .t.
+oExcel.Range("A4:I4").MergeCells = .t.
+ln4Height = oExcel.Rows(4).RowHeight * 2
+oExcel.Cells(6, 1) = "Nrc"
+oExcel.Cells(6, 2) = "Categorie personal"
+oExcel.Cells(6, 3) = "Total"
+oExcel.Cells(6, 4) = ALLTRIM(ThisForm.grdTabel.Column3.Header1.Caption)
+oExcel.Cells(6, 5) = ALLTRIM(ThisForm.grdTabel.Column4.Header1.Caption)
+oExcel.Cells(6, 6) = ALLTRIM(ThisForm.grdTabel.Column5.Header1.Caption)
+oExcel.Cells(6, 7) = ALLTRIM(ThisForm.grdTabel.Column6.Header1.Caption)
+oExcel.Cells(6, 8) = ALLTRIM(ThisForm.grdTabel.Column7.Header1.Caption)
+oExcel.Cells(6, 9) = ALLTRIM(ThisForm.grdTabel.Column8.Header1.Caption)
+oExcel.Activesheet.RANGE("A6:I6").Columns.Font.Bold = .t.
+lnCol = 6
+lnColStart = lnCol
+lnCrt = 0
+SELECT crsRaport
+COUNT TO lnMax
+GO TOP 
+SCAN 
+	lnCrt = lnCrt + 1
+	lnCol = lnCol + 1
+	WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+	oExcel.Cells(lnCol, 1) = ALLTRIM(STR(RECNO("crsRaport")))
+	oExcel.Cells(lnCol, 2) = RTRIM(crsRaport.categorie_personal)
+	oExcel.Cells(lnCol, 3) = crsRaport.Total
+	oExcel.Cells(lnCol, 4) = crsRaport.Ani0024
+	oExcel.Cells(lnCol, 5) = crsRaport.Ani2534
+	oExcel.Cells(lnCol, 6) = crsRaport.ani3544
+	oExcel.Cells(lnCol, 7) = crsRaport.Ani4554
+	oExcel.Cells(lnCol, 8) = crsRaport.Ani5564
+	oExcel.Cells(lnCol, 9) = crsRaport.Ani6599
+ENDSCAN 
+WAIT WINDOW "Formatez fisier rezultat..." NOWAIT 
+*!*	oExcel.Activesheet.Range("A1:I1").MergeCells = .t.
+*!*	oExcel.Activesheet.Range("A2:I2").MergeCells = .t.
+oExcel.Columns(1).HorizontalAlignment = -4152
+oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+oExcel.Cells(6,1).WrapText = .t.
+oExcel.Activesheet.Range("A6:I6").WrapText = .t.
+FOR lnI = 4 TO 9
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").ColumnWidth = 10"
+	&lcComanda
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").NumberFormat = '#,##0'"
+	&lcComanda
+	lcComanda = "oExcel.Columns(" + ALLTRIM(STR(lnI)) + ").HorizontalAlignment = -4152"
+	&lcComanda
+ENDFOR 
+oExcel.Columns.AutoFit()
+oExcel.Rows.AutoFit()
+oExcel.Columns(1).ColumnWidth = 4
+oExcel.Cells(4,1).HorizontalAlignment = 3
+oExcel.Activesheet.RANGE("A6:I" + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+WAIT CLEAR 
+SELECT crsRaport 
+IF lnRecno <= RECCOUNT()
+	GO RECORD lnRecno 
+ELSE 
+	GO TOP 
+ENDIF 
+oExcel.Visible=.T.
+oExcel.Cells(1,1).Activate
+oExcel.WindowState = -4140
+oExcel.WindowState = -4137
+ENDPROC
+
+=== RAP_PERSONAL_GRUPEVARSTA.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== RAP_PERSONAL_GRUPEVARSTA.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+ThisForm.InitializareDate()
+ENDPROC

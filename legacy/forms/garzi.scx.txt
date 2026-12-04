@@ -1,0 +1,673 @@
+### forms/garzi.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmGarzi  [forma]
+  props: Caption = "Pontaj" | Name = "frmGarzi"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE incarc_luna
+DODEFAULT()
+LOCAL a 
+a = " start = {^"+ALLTRIM(STR(thisform.txtAnul.Value))+"-"+PADL(ALLTRIM(STR(thisform.combo1.ListIndex)),2,"0")+"-01}"
+&a 
+
+stop = gomonth(start,1)-1
+
+
+SELECT zile
+LOCATE FOR anul = thisform.txtAnul.Value AND luna = thisform.combo1.ListIndex 
+IF FOUND()
+	
+	
+	LOCAL a
+	FOR i=1 TO 31 
+
+		
+		curent = start+i-1		
+ 
+		DO CASE 
+			CASE DOW(curent) = 1 
+				zi = "D"
+			CASE DOW(curent) = 2 
+				zi = "L"
+			CASE DOW(curent) = 3
+				zi = "M"
+			CASE DOW(curent) = 4 
+				zi = "M"
+			CASE DOW(curent) = 5 
+				zi = "J"
+			CASE DOW(curent) = 6 
+				zi = "V"
+			CASE DOW(curent) = 7 
+				zi = "S"
+		ENDCASE
+ 				
+		IF MONTH(curent)<>thisform.combo1.listindex
+			zi = ""
+			b = "thisform.txt_"+ALLTRIM(STR(i))+"_zi.visible=.f."
+			&b
+			b = "thisform.txt_"+ALLTRIM(STR(i))+"_noapte.visible=.f."
+			&b
+		ELSE 
+			b = "thisform.txt_"+ALLTRIM(STR(i))+"_zi.visible=.t."
+			&b
+			b = "thisform.txt_"+ALLTRIM(STR(i))+"_noapte.visible=.t."
+			&b
+		ENDIF 
+			IF EMPTY(zi)
+				a = "thisform.ll"+ALLTRIM(STR(i))+".caption = ''"
+				&a 
+			ELSE 
+				IF i>=29
+					a = "thisform.ll"+ALLTRIM(STR(i))+".caption = '"+ALLTRIM(STR(i))+"'"
+					&a 
+				ENDIF 
+			ENDIF 
+			a = "thisform.l"+ALLTRIM(STR(i))+".caption = "+"'"+zi+"'"
+			&a 
+			a = "BINDEVENT(thisform.txt_"+ALLTRIM(STR(i))+"_zi,'Click',thisform,'completare')"
+			&a
+			a = "BINDEVENT(thisform.txt_"+ALLTRIM(STR(i))+"_noapte,'Click',thisform,'completare')"
+			&a
+			a ="thisform.txt_"+ALLTRIM(STR(i))+"_zi.backcolor = IIF(zile.zi"+ALLTRIM(STR(i))+"=.f.,rgb(128,255,128),RGB(255,255,255))"
+			&a
+			a ="thisform.txt_"+ALLTRIM(STR(i))+"_noapte.backcolor = IIF(zile.zi"+ALLTRIM(STR(i))+"=.f.,rgb(128,255,128),RGB(255,255,255))"
+			&a
+			
+			a ="thisform.txt_"+ALLTRIM(STR(i))+"_zi.addproperty('liber',IIF(zile.zi"+ALLTRIM(STR(i))+"=.f.,.t.,.f.))"
+			&a				
+			a ="thisform.txt_"+ALLTRIM(STR(i))+"_noapte.addproperty('liber',IIF(zile.zi"+ALLTRIM(STR(i))+"=.f.,.t.,.f.))"
+			&a		
+	ENDFOR 
+ENDIF 
+
+
+thisform.Refresh 
+ENDPROC
+PROCEDURE completare
+DODEFAULT()
+IF thisform.check1.Value 
+	thisform.ActiveControl.value = thisform.text1.Value 
+ENDIF 
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+thisform.incarc_luna
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+SET ENGINEBEHAVIOR 70
+
+IF !USED("zile")
+	lcAlias = "zile"
+	lcOrder = ""
+	lcCursorSource = "zile"
+	ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+endif 
+
+IF !USED("fp")
+	lcAlias = "fp"
+	lcOrder = "nume"
+	lcCursorSource = "fispers"
+	ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+endif 
+
+IF !USED("oregarzi")
+	IF FILE("data\model\oregarzi.dbf")
+		lcAlias = "oregarzi"
+		lcOrder = ""
+		lcCursorSource = "oregarzi"
+		ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+	ELSE 
+		CREATE table "data\model\oregarzi.dbf" (;
+			anul n(4),;
+			luna n(2),;
+			marca n(10),;
+			_1_zi n(2),;
+			_2_zi n(2),;
+			_3_zi n(2),;
+			_4_zi n(2),;
+			_5_zi n(2),;
+			_6_zi n(2),;
+			_7_zi n(2),;
+			_8_zi n(2),;
+			_9_zi n(2),;
+			_10_zi n(2),;
+			_11_zi n(2),;
+			_12_zi n(2),;
+			_13_zi n(2),;
+			_14_zi n(2),;
+			_15_zi n(2),;
+			_16_zi n(2),;
+			_17_zi n(2),;
+			_18_zi n(2),;
+			_19_zi n(2),;
+			_20_zi n(2),;
+			_21_zi n(2),;
+			_22_zi n(2),;
+			_23_zi n(2),;
+			_24_zi n(2),;
+			_25_zi n(2),;
+			_26_zi n(2),;
+			_27_zi n(2),;
+			_28_zi n(2),;
+			_29_zi n(2),;
+			_30_zi n(2),;
+			_31_zi n(2),;
+			_1_noapte n(2),;
+			_2_noapte n(2),;
+			_3_noapte n(2),;
+			_4_noapte n(2),;
+			_5_noapte n(2),;
+			_6_noapte n(2),;
+			_7_noapte n(2),;
+			_8_noapte n(2),;
+			_9_noapte n(2),;
+			_10_noapte n(2),;
+			_11_noapte n(2),;
+			_12_noapte n(2),;
+			_13_noapte n(2),;
+			_14_noapte n(2),;
+			_15_noapte n(2),;
+			_16_noapte n(2),;
+			_17_noapte n(2),;
+			_18_noapte n(2),;
+			_19_noapte n(2),;
+			_20_noapte n(2),;
+			_21_noapte n(2),;
+			_22_noapte n(2),;
+			_23_noapte n(2),;
+			_24_noapte n(2),;
+			_25_noapte n(2),;
+			_26_noapte n(2),;
+			_27_noapte n(2),;
+			_28_noapte n(2),;
+			_29_noapte n(2),;
+			_30_noapte n(2),;
+			_31_noapte n(2))			
+			
+			try_close("oregarzi")
+			lcAlias = "oregrazi"
+			lcOrder = ""
+			lcCursorSource = "oregarzi"
+			ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)	
+	ENDIF 
+endif 
+
+
+
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+
+
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Pontaj" | Name = "lblTitlu"
+
+=== PONTAJ.txtAnul  [Text]
+  props: ControlSource = "oregarzi.anul" | Name = "txtAnul"
+PROCEDURE Init
+DODEFAULT()
+this.Value = YEAR(ddatainceput)
+ENDPROC
+
+=== PONTAJ.txtMarca  [Text]
+  props: ControlSource = "oregarzi.marca" | Name = "txtMarca"
+
+=== PONTAJ.txt_1_zi  [Text]
+  props: ControlSource = "oregarzi._1_zi" | Name = "txt_1_zi"
+
+=== PONTAJ.txt_2_zi  [Text]
+  props: ControlSource = "oregarzi._2_zi" | Name = "txt_2_zi"
+
+=== PONTAJ.txt_3_zi  [Text]
+  props: ControlSource = "oregarzi._3_zi" | Name = "txt_3_zi"
+
+=== PONTAJ.txt_4_zi  [Text]
+  props: ControlSource = "oregarzi._4_zi" | Name = "txt_4_zi"
+
+=== PONTAJ.txt_5_zi  [Text]
+  props: ControlSource = "oregarzi._5_zi" | Name = "txt_5_zi"
+
+=== PONTAJ.txt_6_zi  [Text]
+  props: ControlSource = "oregarzi._6_zi" | Name = "txt_6_zi"
+
+=== PONTAJ.txt_7_zi  [Text]
+  props: ControlSource = "oregarzi._7_zi" | Name = "txt_7_zi"
+
+=== PONTAJ.txt_8_zi  [Text]
+  props: ControlSource = "oregarzi._8_zi" | Name = "txt_8_zi"
+
+=== PONTAJ.txt_9_zi  [Text]
+  props: ControlSource = "oregarzi._9_zi" | Name = "txt_9_zi"
+
+=== PONTAJ.txt_10_zi  [Text]
+  props: ControlSource = "oregarzi._10_zi" | Name = "txt_10_zi"
+
+=== PONTAJ.txt_11_zi  [Text]
+  props: ControlSource = "oregarzi._11_zi" | Name = "txt_11_zi"
+
+=== PONTAJ.txt_12_zi  [Text]
+  props: ControlSource = "oregarzi._12_zi" | Name = "txt_12_zi"
+
+=== PONTAJ.txt_13_zi  [Text]
+  props: ControlSource = "oregarzi._13_zi" | Name = "txt_13_zi"
+
+=== PONTAJ.txt_14_zi  [Text]
+  props: ControlSource = "oregarzi._14_zi" | Name = "txt_14_zi"
+
+=== PONTAJ.txt_15_zi  [Text]
+  props: ControlSource = "oregarzi._15_zi" | Name = "txt_15_zi"
+
+=== PONTAJ.txt_16_zi  [Text]
+  props: ControlSource = "oregarzi._16_zi" | Name = "txt_16_zi"
+
+=== PONTAJ.txt_17_zi  [Text]
+  props: ControlSource = "oregarzi._17_zi" | Name = "txt_17_zi"
+
+=== PONTAJ.txt_18_zi  [Text]
+  props: ControlSource = "oregarzi._18_zi" | Name = "txt_18_zi"
+
+=== PONTAJ.txt_19_zi  [Text]
+  props: ControlSource = "oregarzi._19_zi" | Name = "txt_19_zi"
+
+=== PONTAJ.txt_20_zi  [Text]
+  props: ControlSource = "oregarzi._20_zi" | Name = "txt_20_zi"
+
+=== PONTAJ.txt_21_zi  [Text]
+  props: ControlSource = "oregarzi._21_zi" | Name = "txt_21_zi"
+
+=== PONTAJ.txt_22_zi  [Text]
+  props: ControlSource = "oregarzi._22_zi" | Name = "txt_22_zi"
+
+=== PONTAJ.txt_23_zi  [Text]
+  props: ControlSource = "oregarzi._23_zi" | Name = "txt_23_zi"
+
+=== PONTAJ.txt_24_zi  [Text]
+  props: ControlSource = "oregarzi._24_zi" | Name = "txt_24_zi"
+
+=== PONTAJ.txt_25_zi  [Text]
+  props: ControlSource = "oregarzi._25_zi" | Name = "txt_25_zi"
+
+=== PONTAJ.txt_26_zi  [Text]
+  props: ControlSource = "oregarzi._26_zi" | Name = "txt_26_zi"
+
+=== PONTAJ.txt_27_zi  [Text]
+  props: ControlSource = "oregarzi._27_zi" | Name = "txt_27_zi"
+
+=== PONTAJ.txt_28_zi  [Text]
+  props: ControlSource = "oregarzi._28_zi" | Name = "txt_28_zi"
+
+=== PONTAJ.txt_29_zi  [Text]
+  props: ControlSource = "oregarzi._29_zi" | Name = "txt_29_zi"
+
+=== PONTAJ.txt_30_zi  [Text]
+  props: ControlSource = "oregarzi._30_zi" | Name = "txt_30_zi"
+
+=== PONTAJ.txt_31_zi  [Text]
+  props: ControlSource = "oregarzi._31_zi" | Name = "txt_31_zi"
+
+=== PONTAJ.txt_1_noapte  [Text]
+  props: ControlSource = "oregarzi._1_noapte" | Name = "txt_1_noapte"
+
+=== PONTAJ.txt_2_noapte  [Text]
+  props: ControlSource = "oregarzi._2_noapte" | Name = "txt_2_noapte"
+
+=== PONTAJ.txt_3_noapte  [Text]
+  props: ControlSource = "oregarzi._3_noapte" | Name = "txt_3_noapte"
+
+=== PONTAJ.txt_4_noapte  [Text]
+  props: ControlSource = "oregarzi._4_noapte" | Name = "txt_4_noapte"
+
+=== PONTAJ.txt_5_noapte  [Text]
+  props: ControlSource = "oregarzi._5_noapte" | Name = "txt_5_noapte"
+
+=== PONTAJ.txt_6_noapte  [Text]
+  props: ControlSource = "oregarzi._6_noapte" | Name = "txt_6_noapte"
+
+=== PONTAJ.txt_7_noapte  [Text]
+  props: ControlSource = "oregarzi._7_noapte" | Name = "txt_7_noapte"
+
+=== PONTAJ.txt_8_noapte  [Text]
+  props: ControlSource = "oregarzi._8_noapte" | Name = "txt_8_noapte"
+
+=== PONTAJ.txt_9_noapte  [Text]
+  props: ControlSource = "oregarzi._9_noapte" | Name = "txt_9_noapte"
+
+=== PONTAJ.txt_10_noapte  [Text]
+  props: ControlSource = "oregarzi._10_noapte" | Name = "txt_10_noapte"
+
+=== PONTAJ.txt_11_noapte  [Text]
+  props: ControlSource = "oregarzi._11_noapte" | Name = "txt_11_noapte"
+
+=== PONTAJ.txt_12_noapte  [Text]
+  props: ControlSource = "oregarzi._12_noapte" | Name = "txt_12_noapte"
+
+=== PONTAJ.txt_13_noapte  [Text]
+  props: ControlSource = "oregarzi._13_noapte" | Name = "txt_13_noapte"
+
+=== PONTAJ.txt_14_noapte  [Text]
+  props: ControlSource = "oregarzi._14_noapte" | Name = "txt_14_noapte"
+
+=== PONTAJ.txt_15_noapte  [Text]
+  props: ControlSource = "oregarzi._15_noapte" | Name = "txt_15_noapte"
+
+=== PONTAJ.txt_16_noapte  [Text]
+  props: ControlSource = "oregarzi._16_noapte" | Name = "txt_16_noapte"
+
+=== PONTAJ.txt_17_noapte  [Text]
+  props: ControlSource = "oregarzi._17_noapte" | Name = "txt_17_noapte"
+
+=== PONTAJ.txt_18_noapte  [Text]
+  props: ControlSource = "oregarzi._18_noapte" | Name = "txt_18_noapte"
+
+=== PONTAJ.txt_19_noapte  [Text]
+  props: ControlSource = "oregarzi._19_noapte" | Name = "txt_19_noapte"
+
+=== PONTAJ.txt_20_noapte  [Text]
+  props: ControlSource = "oregarzi._20_noapte" | Name = "txt_20_noapte"
+
+=== PONTAJ.txt_21_noapte  [Text]
+  props: ControlSource = "oregarzi._21_noapte" | Name = "txt_21_noapte"
+
+=== PONTAJ.txt_22_noapte  [Text]
+  props: ControlSource = "oregarzi._22_noapte" | Name = "txt_22_noapte"
+
+=== PONTAJ.txt_23_noapte  [Text]
+  props: ControlSource = "oregarzi._23_noapte" | Name = "txt_23_noapte"
+
+=== PONTAJ.txt_24_noapte  [Text]
+  props: ControlSource = "oregarzi._24_noapte" | Name = "txt_24_noapte"
+
+=== PONTAJ.txt_25_noapte  [Text]
+  props: ControlSource = "oregarzi._25_noapte" | Name = "txt_25_noapte"
+
+=== PONTAJ.txt_26_noapte  [Text]
+  props: ControlSource = "oregarzi._26_noapte" | Name = "txt_26_noapte"
+
+=== PONTAJ.txt_27_noapte  [Text]
+  props: ControlSource = "oregarzi._27_noapte" | Name = "txt_27_noapte"
+
+=== PONTAJ.txt_28_noapte  [Text]
+  props: ControlSource = "oregarzi._28_noapte" | Name = "txt_28_noapte"
+
+=== PONTAJ.txt_29_noapte  [Text]
+  props: ControlSource = "oregarzi._29_noapte" | Name = "txt_29_noapte"
+
+=== PONTAJ.txt_30_noapte  [Text]
+  props: ControlSource = "oregarzi._30_noapte" | Name = "txt_30_noapte"
+
+=== PONTAJ.txt_31_noapte  [Text]
+  props: ControlSource = "oregarzi._31_noapte" | Name = "txt_31_noapte"
+
+=== PONTAJ.l1  [Eticheta]
+  props: Caption = "Label1" | Name = "l1"
+
+=== PONTAJ.l3  [Eticheta]
+  props: Caption = "Label1" | Name = "l3"
+
+=== PONTAJ.l4  [Eticheta]
+  props: Caption = "Label1" | Name = "l4"
+
+=== PONTAJ.l5  [Eticheta]
+  props: Caption = "Label1" | Name = "l5"
+
+=== PONTAJ.l2  [Eticheta]
+  props: Caption = "Label1" | Name = "l2"
+
+=== PONTAJ.l6  [Eticheta]
+  props: Caption = "Label1" | Name = "l6"
+
+=== PONTAJ.l7  [Eticheta]
+  props: Caption = "Label1" | Name = "l7"
+
+=== PONTAJ.l8  [Eticheta]
+  props: Caption = "Label1" | Name = "l8"
+
+=== PONTAJ.Label19  [Eticheta]
+  props: Caption = "1" | Name = "Label19"
+
+=== PONTAJ.Label21  [Eticheta]
+  props: Caption = "3" | Name = "Label21"
+
+=== PONTAJ.Label23  [Eticheta]
+  props: Caption = "5" | Name = "Label23"
+
+=== PONTAJ.Label25  [Eticheta]
+  props: Caption = "6" | Name = "Label25"
+
+=== PONTAJ.Label27  [Eticheta]
+  props: Caption = "8" | Name = "Label27"
+
+=== PONTAJ.Label20  [Eticheta]
+  props: Caption = "2" | Name = "Label20"
+
+=== PONTAJ.Label22  [Eticheta]
+  props: Caption = "4" | Name = "Label22"
+
+=== PONTAJ.Label26  [Eticheta]
+  props: Caption = "7" | Name = "Label26"
+
+=== PONTAJ.l10  [Eticheta]
+  props: Caption = "Label1" | Name = "l10"
+
+=== PONTAJ.l12  [Eticheta]
+  props: Caption = "Label1" | Name = "l12"
+
+=== PONTAJ.l13  [Eticheta]
+  props: Caption = "Label1" | Name = "l13"
+
+=== PONTAJ.l14  [Eticheta]
+  props: Caption = "Label1" | Name = "l14"
+
+=== PONTAJ.l11  [Eticheta]
+  props: Caption = "Label1" | Name = "l11"
+
+=== PONTAJ.l15  [Eticheta]
+  props: Caption = "Label1" | Name = "l15"
+
+=== PONTAJ.l31  [Eticheta]
+  props: Caption = "Label1" | Name = "l31"
+
+=== PONTAJ.l9  [Eticheta]
+  props: Caption = "Label1" | Name = "l9"
+
+=== PONTAJ.g  [Eticheta]
+  props: Caption = "9" | Name = "g"
+
+=== PONTAJ.Label32  [Eticheta]
+  props: Caption = "11" | Name = "Label32"
+
+=== PONTAJ.Label33  [Eticheta]
+  props: Caption = "13" | Name = "Label33"
+
+=== PONTAJ.Label34  [Eticheta]
+  props: Caption = "14" | Name = "Label34"
+
+=== PONTAJ.ll31  [Eticheta]
+  props: Caption = "31" | Name = "ll31"
+
+=== PONTAJ.Label37  [Eticheta]
+  props: Caption = "12" | Name = "Label37"
+
+=== PONTAJ.Label38  [Eticheta]
+  props: Caption = "10" | Name = "Label38"
+
+=== PONTAJ.Label39  [Eticheta]
+  props: Caption = "15" | Name = "Label39"
+
+=== PONTAJ.l16  [Eticheta]
+  props: Caption = "Label1" | Name = "l16"
+
+=== PONTAJ.l18  [Eticheta]
+  props: Caption = "Label1" | Name = "l18"
+
+=== PONTAJ.l19  [Eticheta]
+  props: Caption = "Label1" | Name = "l19"
+
+=== PONTAJ.l20  [Eticheta]
+  props: Caption = "Label1" | Name = "l20"
+
+=== PONTAJ.l17  [Eticheta]
+  props: Caption = "Label1" | Name = "l17"
+
+=== PONTAJ.l21  [Eticheta]
+  props: Caption = "Label1" | Name = "l21"
+
+=== PONTAJ.l23  [Eticheta]
+  props: Caption = "Label1" | Name = "l23"
+
+=== PONTAJ.l22  [Eticheta]
+  props: Caption = "Label1" | Name = "l22"
+
+=== PONTAJ.Label51  [Eticheta]
+  props: Caption = "16" | Name = "Label51"
+
+=== PONTAJ.Label52  [Eticheta]
+  props: Caption = "18" | Name = "Label52"
+
+=== PONTAJ.Label53  [Eticheta]
+  props: Caption = "20" | Name = "Label53"
+
+=== PONTAJ.Label54  [Eticheta]
+  props: Caption = "21" | Name = "Label54"
+
+=== PONTAJ.Label55  [Eticheta]
+  props: Caption = "23" | Name = "Label55"
+
+=== PONTAJ.Label57  [Eticheta]
+  props: Caption = "19" | Name = "Label57"
+
+=== PONTAJ.Label58  [Eticheta]
+  props: Caption = "17" | Name = "Label58"
+
+=== PONTAJ.Label60  [Eticheta]
+  props: Caption = "22" | Name = "Label60"
+
+=== PONTAJ.l24  [Eticheta]
+  props: Caption = "Label1" | Name = "l24"
+
+=== PONTAJ.l26  [Eticheta]
+  props: Caption = "Label1" | Name = "l26"
+
+=== PONTAJ.l27  [Eticheta]
+  props: Caption = "Label1" | Name = "l27"
+
+=== PONTAJ.l28  [Eticheta]
+  props: Caption = "Label1" | Name = "l28"
+
+=== PONTAJ.l25  [Eticheta]
+  props: Caption = "Label1" | Name = "l25"
+
+=== PONTAJ.l29  [Eticheta]
+  props: Caption = "Label1" | Name = "l29"
+
+=== PONTAJ.l30  [Eticheta]
+  props: Caption = "Label1" | Name = "l30"
+
+=== PONTAJ.Label70  [Eticheta]
+  props: Caption = "24" | Name = "Label70"
+
+=== PONTAJ.Label71  [Eticheta]
+  props: Caption = "26" | Name = "Label71"
+
+=== PONTAJ.Label72  [Eticheta]
+  props: Caption = "28" | Name = "Label72"
+
+=== PONTAJ.ll29  [Eticheta]
+  props: Caption = "29" | Name = "ll29"
+
+=== PONTAJ.Label75  [Eticheta]
+  props: Caption = "27" | Name = "Label75"
+
+=== PONTAJ.Label76  [Eticheta]
+  props: Caption = "25" | Name = "Label76"
+
+=== PONTAJ.ll30  [Eticheta]
+  props: Caption = "30" | Name = "ll30"
+
+=== PONTAJ.Command1  [Buton]
+  props: Caption = "Command1" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+thisform.Release 
+ENDPROC
+
+=== PONTAJ.Combo1  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+	this.ListIndex=MONTH(ddatainceput)
+
+ENDPROC
+PROCEDURE InteractiveChange
+DODEFAULT()
+thisform.incarc_luna
+
+ENDPROC
+
+=== PONTAJ.Eticheta1  [Eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== PONTAJ.Check1  [Bife]
+  props: Caption = "Se foloseste mouse-ul pentru completarea orelor de pontaj " | Value = .F. | Name = "Check1"
+PROCEDURE InteractiveChange
+DODEFAULT()
+thisform.text1.Enabled = this.Value 
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+thisform.text1.Enabled = this.Value 
+ENDPROC
+
+=== PONTAJ.Text1  [Text]
+  props: Value = 12 | Name = "Text1"
+
+=== PONTAJ.Command2  [Buton]
+  props: Caption = "Command1" | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+IF MESSAGEBOX("Sigur doriti resetarea orelor de pontaj ? ",4+32+256,"Confirmare resetare ore pontaj")=6
+	FOR i=1 TO 31 
+				b = "thisform.txt_"+ALLTRIM(STR(i))+"_zi.value=0"
+				&b
+				b = "thisform.txt_"+ALLTRIM(STR(i))+"_noapte.value=0"
+				&b
+	ENDfor
+ENDIF 
+ENDPROC

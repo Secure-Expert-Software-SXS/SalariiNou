@@ -1,0 +1,113 @@
+### forms/rap_borderou_posta.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_borderou_posta  [forma]
+  props: Caption = "Borderou Posta" | Name = "frmRap_borderou_posta"
+PROCEDURE Unload
+DODEFAULT()
+RELEASE OldListIndexs
+SELECT cOf_Postale
+USE 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC OldListIndexs
+WAIT WINDOW 'Asteptati, va rog. Pregatesc Datele ...' NOWAIT 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('Posta')
+	USE Posta IN 0 SHARED
+ENDIF
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+SELECT FisPers
+SELECT DISTINCT VAL(OfPostal) as 'OfPostal' ;
+	FROM FisPers INTO CURSOR cOficii
+SELECT ALLTRIM(STR(OfPostal)) as 'OfPostal' ;
+	FROM cOficii ;
+	ORDER BY OfPostal ;
+	INTO CURSOR cOf_Postale
+SELECT cOficii
+USE 
+SELECT cOf_Postale
+OldListIndexs = 1
+ThisForm.Optiongroup1.Click 
+ThisForm.Refresh
+WAIT CLEAR 
+ENDPROC
+
+=== frmRap_Borderou_Posta.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRap_Borderou_Posta.lblTitlu  [Eticheta]
+  props: Caption = "Borderou Posta" | Name = "lblTitlu"
+
+=== frmRap_Borderou_Posta.Command1  [Buton]
+  props: Caption = "Iesire" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_Borderou_Posta.Command2  [Buton]
+  props: Caption = "Listare" | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcFiltru, lcOfPostal, lcLuna
+lcFiltru = ''
+lcOfPostal = ''
+lcLuna = ALLTRIM(STR(YEAR(dDataInceput))) + PADL(ALLTRIM(STR(MONTH(dDataInceput))),2,'0')
+lcFiltru = "((p.Luna = '" + ALLTRIM(lcLuna) + "')"
+IF ThisForm.Optiongroup1.Value = 2
+	lcOfPostal = ThisForm.cboOf_Postal.Value 
+	lcFiltru = lcFiltru + " AND (ALLTRIM(OfPostal) == '" + ALLTRIM(lcOfPostal) + "')"
+ENDIF 
+lcFiltru = lcFiltru + ")"
+SELECT p.Nr_Man, fp.OfPostal, p.Marca, fp.CarnetMunc as 'Dosar', fp.RestPlata as 'SumaPlata' ;
+	FROM Posta p LEFT JOIN FisPers fp ON p.Marca = fp.Marca ;
+	WHERE &lcFiltru ;
+	INTO CURSOR cTemp
+SELECT cTemp 
+REPORT FORM Borderou_Posta TO PRINTER PROMPT PREVIEW 
+SELECT cTemp
+USE 
+ENDPROC
+
+=== frmRap_Borderou_Posta.Container1  [container]
+  props: Name = "Container1"
+
+=== frmRap_Borderou_Posta.Container2  [container]
+  props: Name = "Container2"
+
+=== frmRap_Borderou_Posta.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+PROCEDURE Click
+DODEFAULT()
+SELECT cOf_Postale
+IF This.Value = 2		&&	Un Oficiu Postal
+	ThisForm.cboOf_Postal.Enabled = .t.
+	ThisForm.cboOf_Postal.ListIndex = OldListIndexs
+ELSE
+	ThisForm.cboOf_Postal.Enabled = .f.
+	ThisForm.cboOf_Postal.ListIndex = 0
+ENDIF 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_Borderou_Posta.Eticheta2  [Eticheta]
+  props: Caption = "Filtru" | Name = "Eticheta2"
+
+=== frmRap_Borderou_Posta.cboOf_Postal  [Combo]
+  props: ColumnCount = 1 | RowSourceType = 2 | RowSource = "cOf_Postale.OfPostal" | Name = "cboOf_Postal"
+PROCEDURE Valid
+DODEFAULT()
+OldListIndexs = This.ListIndex
+*Sectia = cSectii.DenLocM
+ENDPROC

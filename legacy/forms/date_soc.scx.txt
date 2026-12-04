@@ -1,0 +1,642 @@
+### forms/date_soc.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.NomenclatorM500_Categorie_ocupationala  [cursor]
+  props: Name = "NomenclatorM500_Categorie_ocupationala"
+
+=== frmDate_soc  [forma]
+  props: Caption = "Definire date societate" | Name = "frmDate_soc"
+PROCEDURE get_data
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("Date_Soc")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select Date_Soc
+	Set Filter To
+	Count To lnPozitii
+	If lnPozitii = 0
+		Append Blank
+	Endif
+	Go Top
+	Thisform.txtNume_Soc.Value = Date_Soc.Nume_Soc
+	Thisform.txtCodFiscal.Value = Date_Soc.CodFiscal
+	Thisform.txtCod_Caen.Value = Date_Soc.Cod_Caen
+	Thisform.cboContr_AccM.Value = Iif(Date_Soc.Contr_AccM, 1, 0)
+	Thisform.txtRJ.Value = Date_Soc.rj
+	Thisform.cboCasaAsig.Value = Date_Soc.CasaAsig
+	Thisform.txtAdr_SediuS.Value = Date_Soc.Adr_SediuS
+	Thisform.txtTel_SedS.Value = Date_Soc.Tel_SedS
+	Thisform.txtFax_SedS.Value = Date_Soc.Fax_SedS
+	Thisform.txtEmail_SedS.Value = Date_Soc.Email_SedS
+	Thisform.txtAdresa_Soc.Value = Date_Soc.Adresa_Soc
+	Thisform.txtTelefon.Value = Date_Soc.Telefon
+	Thisform.txtFax.Value = Date_Soc.Fax
+	Thisform.txtEmail.Value = Date_Soc.Email
+	Thisform.txtSFunctie.Value = Date_Soc.SFunctie
+	Thisform.txtSNume.Value = Date_Soc.SNume
+	Thisform.txtSPrenume.Value = Date_Soc.SPrenume
+	Thisform.cboCategorieOcupationala_L153.Value = Alltrim(Transform(Date_Soc.CatOcId_L3))
+	Thisform.txtNume_L153.Value = Alltrim(Date_Soc.Nume_L153)
+	Thisform.txtPrenume_L153.Value = Alltrim(Date_Soc.Pren_L153)
+	Thisform.txtTel_L153.Value = Alltrim(Date_Soc.Tel_L153)
+	Thisform.txtEmail_L153.Value = Alltrim(Date_Soc.Email_L153)
+	Thisform.cboCategorieOcupationala_M500.Value = Alltrim(Transform(Date_Soc.CatOcId_M5))
+	Thisform.txtNume_M500.Value = Alltrim(Date_Soc.Nume_M500)
+	Thisform.txtPrenume_M500.Value = Alltrim(Date_Soc.Pren_M500)
+	Thisform.txtTel_M500.Value = Alltrim(Date_Soc.Tel_M500)
+	Thisform.txtEmail_M500.Value = Alltrim(Date_Soc.Email_M500)
+	Thisform.txtns1.Value = Date_Soc.Nume_Semnat1
+	Thisform.txtfs1.Value = Date_Soc.Func_Semnat1
+	Thisform.txtns2.Value = Date_Soc.Nume_Semnat2
+	Thisform.txtfs2.Value = Date_Soc.Func_Semnat2
+	Thisform.txtns3.Value = Date_Soc.Nume_Semnat3
+	Thisform.txtfs3.Value = Date_Soc.Func_Semnat3
+	Thisform.txtns4.Value = Date_Soc.Nume_Semnat4
+	Thisform.txtfs4.Value = Date_Soc.Func_Semnat4
+	Thisform.txtns5.Value = Date_Soc.Nume_Semnat5
+	Thisform.txtfs5.Value = Date_Soc.Func_Semnat5
+	Thisform.txtns6.Value = Date_Soc.Nume_Semnat6
+	Thisform.txtfs6.Value = Date_Soc.Func_Semnat6
+	Thisform.txtNrSal_CAS.Value = Date_Soc.NrSal_CAS
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsCategoriiOcupationaleL153")
+	Select iId, Cod, Denumire, Alltrim(Denumire) + " (cod " + Alltrim(Cod) + ")" As DenumireAll ;
+		From NomenclatorL153_Categorie_Ocupationala ;
+		Order By Cod ;
+		Into Cursor crsCategoriiOcupationaleL153
+	If Not Used("crsCategoriiOcupationaleL153")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Use In Select("crsCategoriiOcupationaleM500")
+	Select iId, Cod, Denumire, Alltrim(Denumire) + " (cod " + Alltrim(Cod) + ")" As DenumireAll ;
+		From NomenclatorM500_Categorie_Ocupationala ;
+		Order By Cod ;
+		Into Cursor crsCategoriiOcupationaleM500
+	If Not Used("crsCategoriiOcupationaleM500")
+		llSuccess = .F.
+	Endif
+Endif
+llSuccess = llSuccess And Thisform.Get_Data()
+If llSuccess
+	Thisform.Refresh()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== frmDate_soc.Shape4  [shape]
+  props: Name = "Shape4"
+
+=== frmDate_soc.Eticheta18  [eticheta]
+  props: Caption = "Declaratie L153" | Name = "Eticheta18"
+
+=== frmDate_soc.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== frmDate_soc.Eticheta34  [eticheta]
+  props: Caption = "Sediu fiscal" | Name = "Eticheta34"
+
+=== frmDate_soc.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmDate_soc.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+Thisform.release
+ENDPROC
+
+=== frmDate_soc.Eticheta1  [eticheta]
+  props: Caption = "Nume Societate" | Name = "Eticheta1"
+
+=== frmDate_soc.txtNume_Soc  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtNume_Soc"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.txtAdresa_Soc  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtAdresa_Soc"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta3  [eticheta]
+  props: Caption = "Nume Semnatura 1:" | Name = "Eticheta3"
+
+=== frmDate_soc.txtns1  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtns1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta4  [eticheta]
+  props: Caption = "Functie Semnatura 1:" | Name = "Eticheta4"
+
+=== frmDate_soc.txtfs1  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtfs1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta5  [eticheta]
+  props: Caption = "Nume Semnatura 2:" | Name = "Eticheta5"
+
+=== frmDate_soc.txtns2  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtns2"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta6  [eticheta]
+  props: Caption = "Functie Semnatura 2:" | Name = "Eticheta6"
+
+=== frmDate_soc.txtfs2  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtfs2"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta7  [eticheta]
+  props: Caption = "Nume Semnatura 3:" | Name = "Eticheta7"
+
+=== frmDate_soc.txtns3  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtns3"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta8  [eticheta]
+  props: Caption = "Functie Semnatura 3:" | Name = "Eticheta8"
+
+=== frmDate_soc.txtfs3  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtfs3"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta9  [eticheta]
+  props: Caption = "Nume Semnatura 4:" | Name = "Eticheta9"
+
+=== frmDate_soc.txtns4  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtns4"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta10  [eticheta]
+  props: Caption = "Functie Semnatura 4:" | Name = "Eticheta10"
+
+=== frmDate_soc.txtfs4  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtfs4"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.btnRenuntare  [buton]
+  props: Caption = "Renuntare" | Name = "btnRenuntare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Get_Data()
+ThisForm.Refresh()
+ThisForm.btnIesire.SetFocus()
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+
+=== frmDate_soc.btnSalvare  [buton]
+  props: Caption = "Salvare" | Name = "btnSalvare"
+PROCEDURE Click
+DoDefault()
+Select Date_Soc
+Go Top
+Replace Nume_Soc With Thisform.txtNume_Soc.Value
+Replace CodFiscal With Thisform.txtCodFiscal.Value
+Replace Cod_Caen With Thisform.txtCod_Caen.Value
+Replace Contr_Accm With Iif(Val(Transform(Thisform.cboContr_AccM.Value)) = 1, .T., .F.)
+Replace RJ With Thisform.txtRJ.Value
+Replace CasaAsig With Thisform.cboCasaAsig.Value
+Replace Adr_SediuS With Thisform.txtAdr_SediuS.Value
+Replace Tel_SedS With Thisform.txtTel_SedS.Value
+Replace Fax_SedS With Thisform.txtFax_SedS.Value
+Replace Email_SedS With Thisform.txtEmail_SedS.Value
+Replace Adresa_Soc With Thisform.txtAdresa_Soc.Value
+Replace Telefon With Thisform.txtTelefon.Value
+Replace Fax With Thisform.txtFax.Value
+Replace Email With Thisform.txtEmail.Value
+Replace SFunctie With Thisform.txtSFunctie.Value
+Replace SNume With Thisform.txtSNume.Value
+Replace SPrenume With Thisform.txtSPrenume.Value
+Replace CatOcId_L3 With Int(Val(Thisform.cboCategorieOcupationala_L153.Value))
+Replace Nume_L153 With Thisform.txtNume_L153.Value
+Replace Pren_L153 With Thisform.txtPrenume_L153.Value
+Replace Tel_L153 With Thisform.txtTel_L153.Value
+Replace Email_L153 With Thisform.txtEmail_L153.Value
+Replace CatOcId_M5 With Int(Val(Thisform.cboCategorieOcupationala_M500.Value))
+Replace Nume_M500 With Thisform.txtNume_M500.Value
+Replace Pren_M500 With Thisform.txtPrenume_M500.Value
+Replace Tel_M500 With Thisform.txtTel_M500.Value
+Replace Email_M500 With Thisform.txtEmail_M500.Value
+Replace Nume_Semnat1 With Thisform.txtns1.Value
+Replace Func_Semnat1 With Thisform.txtfs1.Value
+Replace Nume_Semnat2 With Thisform.txtns2.Value
+Replace Func_Semnat2 With Thisform.txtfs2.Value
+Replace Nume_Semnat3 With Thisform.txtns3.Value
+Replace Func_Semnat3 With Thisform.txtfs3.Value
+Replace Nume_Semnat4 With Thisform.txtns4.Value
+Replace Func_Semnat4 With Thisform.txtfs4.Value
+Replace Nume_Semnat5 With Thisform.txtns5.Value
+Replace Func_Semnat5 With Thisform.txtfs5.Value
+Replace Nume_Semnat6 With Thisform.txtns6.Value
+Replace Func_Semnat6 With Thisform.txtfs6.Value
+Replace NrSal_CAS With Thisform.txtNrSal_CAS.Value
+Thisform.Refresh
+cRaport_DenumireSpital = Date_Soc.Nume_Soc
+cRaport_AdresaSpital = Date_Soc.Adresa_Soc
+Thisform.btnIesire.SetFocus
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+
+=== frmDate_soc.Eticheta11  [eticheta]
+  props: Caption = "Nr. inmatriculare la Registrul Comertului" | Name = "Eticheta11"
+
+=== frmDate_soc.txtRJ  [text]
+  props: ControlSource = "" | Name = "txtRJ"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta12  [eticheta]
+  props: Caption = "Cod Fiscal" | Name = "Eticheta12"
+
+=== frmDate_soc.txtCodFiscal  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtCodFiscal"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta13  [eticheta]
+  props: Caption = "Nr. salarii medii pentru calcul CAS:" | Name = "Eticheta13"
+
+=== frmDate_soc.txtNrSal_CAS  [text]
+  props: ControlSource = "" | InputMask = "99" | Name = "txtNrSal_CAS"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta14  [eticheta]
+  props: Caption = "Nume Semnatura 5:" | Name = "Eticheta14"
+
+=== frmDate_soc.txtns5  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtns5"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta15  [eticheta]
+  props: Caption = "Functie Semnatura 5:" | Name = "Eticheta15"
+
+=== frmDate_soc.txtfs5  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtfs5"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta16  [eticheta]
+  props: Caption = "Nume Semnatura 6:" | Name = "Eticheta16"
+
+=== frmDate_soc.txtns6  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtns6"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta17  [eticheta]
+  props: Caption = "Functie Semnatura 6:" | Name = "Eticheta17"
+
+=== frmDate_soc.txtfs6  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtfs6"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta41  [eticheta]
+  props: Caption = "Categorie familie ocupationala" | Name = "Eticheta41"
+
+=== frmDate_soc.Shape3  [shape]
+  props: Name = "Shape3"
+
+=== frmDate_soc.Eticheta35  [eticheta]
+  props: Caption = "Declaratie M500" | Name = "Eticheta35"
+
+=== frmDate_soc.Eticheta42  [eticheta]
+  props: Caption = "Nume intocmit" | Name = "Eticheta42"
+
+=== frmDate_soc.txtNume_L153  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtNume_L153"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta44  [eticheta]
+  props: Caption = "Prenume intocmit" | Name = "Eticheta44"
+
+=== frmDate_soc.txtPrenume_L153  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtPrenume_L153"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta45  [eticheta]
+  props: Caption = "E-mail" | Name = "Eticheta45"
+
+=== frmDate_soc.txtEmail_L153  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtEmail_L153"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta43  [eticheta]
+  props: Caption = "Telefon" | Name = "Eticheta43"
+
+=== frmDate_soc.txtTel_L153  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtTel_L153"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.cboCategorieOcupationala_L153  [cbodanu]
+  props: ColumnCount = 0 | RowSourceType = 6 | RowSource = "Alltrim(crsCategoriiOcupationaleL153.DenumireAll),iId" | Name = "cboCategorieOcupationala_L153"
+
+=== frmDate_soc.Eticheta2  [eticheta]
+  props: Caption = "Adresa" | Name = "Eticheta2"
+
+=== frmDate_soc.txtAdr_SediuS  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtAdr_SediuS"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta19  [eticheta]
+  props: Caption = "Adresa" | Name = "Eticheta19"
+
+=== frmDate_soc.Eticheta20  [eticheta]
+  props: Caption = "Telefon" | Name = "Eticheta20"
+
+=== frmDate_soc.txtTelefon  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtTelefon"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta21  [eticheta]
+  props: Caption = "Fax" | Name = "Eticheta21"
+
+=== frmDate_soc.txtFax  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtFax"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta22  [eticheta]
+  props: Caption = "E-mail" | Name = "Eticheta22"
+
+=== frmDate_soc.txtEmail  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtEmail"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.cboCasaAsig  [combo]
+  props: RowSourceType = 2 | RowSource = "Case_Asig.Denumire,cod_FNUASS" | ControlSource = "" | Name = "cboCasaAsig"
+
+=== frmDate_soc.Eticheta23  [eticheta]
+  props: Caption = "Casa de asigurari unitate" | Name = "Eticheta23"
+
+=== frmDate_soc.cboContr_AccM  [cbodanu]
+  props: Name = "cboContr_AccM"
+
+=== frmDate_soc.Eticheta24  [eticheta]
+  props: Caption = "Unitatea datoreaza contributii accidente de munca" | Name = "Eticheta24"
+
+=== frmDate_soc.Eticheta25  [eticheta]
+  props: Caption = "Semnatura declaratii" | Name = "Eticheta25"
+
+=== frmDate_soc.txtSFunctie  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtSFunctie"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta26  [eticheta]
+  props: Caption = "Functie" | Name = "Eticheta26"
+
+=== frmDate_soc.txtSNume  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtSNume"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.txtSPrenume  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtSPrenume"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta27  [eticheta]
+  props: Caption = "Nume" | Name = "Eticheta27"
+
+=== frmDate_soc.Eticheta28  [eticheta]
+  props: Caption = "Prenume" | Name = "Eticheta28"
+
+=== frmDate_soc.txtCod_Caen  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtCod_Caen"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta29  [eticheta]
+  props: Caption = "Cod CAEN" | Name = "Eticheta29"
+
+=== frmDate_soc.Eticheta36  [eticheta]
+  props: Caption = "Categorie familie ocupationala" | Name = "Eticheta36"
+
+=== frmDate_soc.Eticheta31  [eticheta]
+  props: Caption = "Telefon" | Name = "Eticheta31"
+
+=== frmDate_soc.txtTel_SedS  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtTel_SedS"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta32  [eticheta]
+  props: Caption = "Fax" | Name = "Eticheta32"
+
+=== frmDate_soc.txtFax_SedS  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtFax_SedS"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta33  [eticheta]
+  props: Caption = "E-mail" | Name = "Eticheta33"
+
+=== frmDate_soc.txtEmail_SedS  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtEmail_SedS"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta30  [eticheta]
+  props: Caption = "Sediu social" | Name = "Eticheta30"
+
+=== frmDate_soc.Eticheta37  [eticheta]
+  props: Caption = "Nume intocmit" | Name = "Eticheta37"
+
+=== frmDate_soc.txtNume_M500  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtNume_M500"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta38  [eticheta]
+  props: Caption = "Prenume intocmit" | Name = "Eticheta38"
+
+=== frmDate_soc.txtPrenume_M500  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtPrenume_M500"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta39  [eticheta]
+  props: Caption = "E-mail" | Name = "Eticheta39"
+
+=== frmDate_soc.txtEmail_M500  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtEmail_M500"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.Eticheta40  [eticheta]
+  props: Caption = "Telefon" | Name = "Eticheta40"
+
+=== frmDate_soc.txtTel_M500  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "txtTel_M500"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmDate_soc.cboCategorieOcupationala_M500  [cbodanu]
+  props: ColumnCount = 0 | RowSourceType = 6 | RowSource = "Alltrim(crsCategoriiOcupationaleM500.DenumireAll),iId" | Name = "cboCategorieOcupationala_M500"
+
+=== frmDate_soc.efecte1  [efecte]
+  props: Name = "efecte1"

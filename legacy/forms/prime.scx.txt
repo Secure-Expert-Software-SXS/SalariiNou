@@ -1,0 +1,410 @@
+### forms/prime.scx
+
+=== kkjj  [dataenvironment]
+  props: Name = "kkjj"
+
+=== frmPrime  [forma]
+  props: Caption = "Initializare - Prime angajati" | Name = "frmPrime"
+PROCEDURE cursorprime
+DODEFAULT()
+LOCAL ldDataS, ldDataE
+
+ldDataS = CTOD('01.' + PADL(ALLTRIM(STR(MONTH(ThisForm.txtDataS.Value))), 2, '0') + ;
+		'.' + PADL(ALLTRIM(STR(YEAR(ThisForm.txtDataS.Value))), 4, '0'))
+ldDataE = GOMONTH(CTOD('01.' + PADL(ALLTRIM(STR(MONTH(ThisForm.txtDataE.Value))), 2, '0') + ;
+		'.' + PADL(ALLTRIM(STR(YEAR(ThisForm.txtDataE.Value))), 4, '0')), 1) - 1
+ThisForm.lstPrime.RowSource = ''
+SELECT Marca, Id, Valoare, Data FROM PrimeAng ;
+	WHERE ((BETWEEN(Data, ldDataS, ldDataE)) AND (Marca = cSal13.Marca) AND ;
+			(Id = Date_Soc.Id_prima)) ;
+	INTO CURSOR cPrime
+SELECT cPrime
+*BROWSE 
+ThisForm.lstPrime.RowSource = 'cPrime.Data,Valoare'
+ThisForm.lstPrime.Requery 
+
+ENDPROC
+PROCEDURE salvare_prime
+DODEFAULT()
+LOCAL ldDataS, ldDataE, ldDataStart, lnZiua, lcZiua, lnLuni
+LOCAL lnNrCrt, lnNrMax, lnPozitie, lcFiltru
+
+SELECT PrimeAng
+lcFiltru = FILTER()
+SET FILTER TO 
+ldDataS = CTOD('01.' + PADL(ALLTRIM(STR(MONTH(ThisForm.txtDataS.Value))), 2, '0') + ;
+		'.' + PADL(ALLTRIM(STR(YEAR(ThisForm.txtDataS.Value))), 4, '0'))
+ldDataE = GOMONTH(CTOD('01.' + PADL(ALLTRIM(STR(MONTH(ThisForm.txtDataE.Value))), 2, '0') + ;
+		'.' + PADL(ALLTRIM(STR(YEAR(ThisForm.txtDataE.Value))), 4, '0')), 1) - 1
+lnZiua = DAY(ThisForm.txtDataS.Value)
+lcZiua = PADL(ALLTRIM(STR(lnZiua)), 2, '0')
+ldDataStart = CTOD(lcZiua + '.' + PADL(ALLTRIM(STR(MONTH(ldDataS))), 2, '0') + ;
+		'.' + PADL(ALLTRIM(STR(YEAR(ldDataS))), 4, '0'))
+lnLuni = 0
+DO WHILE GOMONTH(ldDataS, lnLuni) <= ldDataE
+	lnLuni = lnLuni + 1
+ENDDO 
+SELECT cSal13
+lnPozitie = RECNO()
+lnNrCrt = 0
+COUNT FOR lSelect = .t. TO lnNrMax
+GO TOP 
+SCAN FOR lSelect = .t.
+	lnNrCrt = lnNrCrt + 1
+	WAIT WINDOW NOWAIT 'Lucrez... ' + ALLTRIM(STR(lnNrCrt / lnNrMax * 100)) + '%'
+	FOR i = 1 TO lnLuni
+		m.Marca = cSal13.Marca
+		m.Id = Date_Soc.Id_Prima
+		m.Valoare = cSal13.nPrima
+		m.Data = GOMONTH(ldDataStart, i - 1)
+		SELECT Primeang
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDFOR 
+	SELECT cSal13
+ENDSCAN 
+
+SELECT PrimeAng
+SET FILTER TO &lcFiltru
+SELECT cSal13
+GO lnPozitie
+ThisForm.CursorPrime 
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE anulare_prime
+DODEFAULT()
+LOCAL ldDataS, ldDataE, ldDataStart, lnZiua, lcZiua, lnLuni
+LOCAL lnNrCrt, lnNrMax, lnPozitie, lcFiltru
+
+SELECT PrimeAng
+lcFiltru = FILTER()
+SET FILTER TO 
+ldDataS = CTOD('01.' + PADL(ALLTRIM(STR(MONTH(ThisForm.txtDataS.Value))), 2, '0') + ;
+		'.' + PADL(ALLTRIM(STR(YEAR(ThisForm.txtDataS.Value))), 4, '0'))
+ldDataE = GOMONTH(CTOD('01.' + PADL(ALLTRIM(STR(MONTH(ThisForm.txtDataE.Value))), 2, '0') + ;
+		'.' + PADL(ALLTRIM(STR(YEAR(ThisForm.txtDataE.Value))), 4, '0')), 1) - 1
+lnZiua = DAY(ThisForm.txtDataS.Value)
+lcZiua = PADL(ALLTRIM(STR(lnZiua)), 2, '0')
+ldDataStart = CTOD(lcZiua + '.' + PADL(ALLTRIM(STR(MONTH(ldDataS))), 2, '0') + ;
+		'.' + PADL(ALLTRIM(STR(YEAR(ldDataS))), 4, '0'))
+lnLuni = 0
+DO WHILE GOMONTH(ldDataS, lnLuni) <= ldDataE
+	lnLuni = lnLuni + 1
+ENDDO 
+SELECT cSal13
+lnPozitie = RECNO()
+lnNrCrt = 0
+COUNT FOR lSelect = .t. TO lnNrMax
+GO TOP 
+SCAN FOR lSelect = .t.
+	lnNrCrt = lnNrCrt + 1
+	WAIT WINDOW NOWAIT 'Lucrez... ' + ALLTRIM(STR(lnNrCrt / lnNrMax * 100)) + '%'
+	FOR i = 1 TO lnLuni
+		m.Marca = cSal13.Marca
+		m.Id = Date_Soc.Id_Prima
+		m.Data = GOMONTH(ldDataStart, i - 1)
+		SELECT Primeang
+		DELETE ALL FOR ((Marca = m.Marca) AND (Id = m.Id) AND ;
+			(MONTH(Data) = MONTH(m.Data)) AND (YEAR(Data) = YEAR(m.Data)))
+	ENDFOR 
+	SELECT cSal13
+ENDSCAN 
+
+SELECT PrimeAng
+SET FILTER TO &lcFiltru
+SELECT cSal13
+GO lnPozitie
+ThisForm.CursorPrime 
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.txtDataS.Value = dDataInceput
+ThisForm.txtDataE.Value = dDataInceput
+ThisForm.txtProcent.Value = 0.001
+ThisForm.txtRotunjire.Value = 0
+SELECT cSal13
+GO TOP 
+ThisForm.CursorPrime 
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+*CLOSE TABLES all
+
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF
+IF NOT USED('Istoric')
+	USE Istoric IN 0 SHARED 
+ENDIF 
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+IF NOT USED('Prime')
+	USE Prime IN 0 SHARED 
+ENDIF 
+IF NOT USED('Primeang')
+	USE PrimeAng IN 0 SHARED 
+ENDIF 
+SELECT Marca, ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'Nume', ;
+	VenitBrut1 as 'SalTarifar', ;
+	.f. as 'lSelect', 00000000000000 as 'nPrima', Functionar ;
+	FROM FisPers ;
+	WHERE Activ = .t. ;
+	ORDER BY Nume, Prenume ;
+	INTO CURSOR cSal13 READWRITE 
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED('cSal13')
+	USE IN cSal13
+ENDIF 
+IF USED('cPrime')
+	USE IN cPrime
+ENDIF 
+***
+ENDPROC
+
+=== frmPrime.cmdSalvare  [Buton]
+  props: Caption = "Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lcPerioada
+lcPerioada = PADL(ALLTRIM(STR(MONTH(ThisForm.txtDataS.Value))), 2, '0') + '.' + ;
+	PADL(ALLTRIM(STR(YEAR(ThisForm.txtDataS.Value))), 4, '0') + '  -  ' + ;
+	PADL(ALLTRIM(STR(MONTH(ThisForm.txtDataE.Value))), 2, '0') + '.' + ;
+	PADL(ALLTRIM(STR(YEAR(ThisForm.txtDataE.Value))), 4, '0')
+IF ThisForm.Optiongroup1.Value = 1
+	lcMesaj = 'Ati optat pentru salvarea primelor angajatilor selectati in perioada ' + lcPerioada + ;
+		CHR(13) + CHR(13) + 'Confirmati ???'
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32, '')
+	IF lnRaspuns = 6
+		ThisForm.Salvare_Prime 
+		lcMesaj = 'Salvare prime angajati selectati terminata.'
+	ELSE 
+		lcMesaj = 'Salvare prime angajati anulata de utilizator'
+	ENDIF 
+ELSE 
+	lcMesaj = 'Ati optat pentru anularea primelor angajatilor selectati in perioada ' + lcPerioada + ;
+		CHR(13) + CHR(13) + 'Confirmati ???'
+	lnRaspuns = MESSAGEBOX(lcMesaj, 4+32, '')
+	IF lnRaspuns = 6
+		ThisForm.Anulare_Prime 
+		lcMesaj = 'Anulare prime angajati selectati terminata.'
+	ELSE 
+		lcMesaj = 'Anulare prime angajati anulata de utilizator'
+	ENDIF 
+ENDIF 
+WAIT CLEAR 
+MESSAGEBOX(lcMesaj, 64, '')
+ENDPROC
+
+=== frmPrime.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+thisform.release()
+
+ENDPROC
+
+=== frmPrime.cSal13  [Tabel]
+  props: ColumnCount = 5 | RecordSource = "cSal13" | Name = "cSal13"
+PROCEDURE AfterRowColChange
+LPARAMETERS nColIndex
+DODEFAULT(nColIndex)
+ThisForm.CursorPrime 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmPrime.cSal13.Column1.Header1  [header]
+  props: Caption = "Marca" | Name = "Header1"
+
+=== frmPrime.cSal13.Column1.Text1  [Text]
+  props: ControlSource = "Marca" | Name = "Text1"
+
+=== frmPrime.cSal13.Column2.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== frmPrime.cSal13.Column2.Text1  [Text]
+  props: ControlSource = "Nume" | Name = "Text1"
+
+=== frmPrime.cSal13.Column3.Header1  [header]
+  props: Caption = "Venit Brut I " | Name = "Header1"
+
+=== frmPrime.cSal13.Column3.Text1  [Text]
+  props: ControlSource = "Saltarifar" | InputMask = "999,999,999,999" | Name = "Text1"
+
+=== frmPrime.cSal13.Column4.Header1  [header]
+  props: Caption = "Calcul" | Name = "Header1"
+
+=== frmPrime.cSal13.Column4.Text1  [Text]
+  props: ControlSource = "lSelect" | Name = "Text1"
+
+=== frmPrime.cSal13.Column4.CHECK1  [Bife]
+  props: Caption = "" | ControlSource = "lSelect" | Name = "CHECK1"
+
+=== frmPrime.cSal13.Column5.Header1  [header]
+  props: Caption = "Prima" | Name = "Header1"
+
+=== frmPrime.cSal13.Column5.Text1  [Text]
+  props: ControlSource = "nPrima" | InputMask = "999,999,999,999" | Name = "Text1"
+
+=== frmPrime.cmdSelectAll  [Buton]
+  props: Caption = "Selectare Toate" | Name = "cmdSelectAll"
+PROCEDURE Click
+DODEFAULT()
+LOCAL nPoz
+SELECT cSal13
+nPoz = RECNO()
+DO CASE
+	CASE ThisForm.Optiongroup2.Value = 2
+		REPLACE ALL lSelect WITH .t. FOR Functionar = .t.
+	CASE ThisForm.Optiongroup2.Value = 3
+		REPLACE ALL lSelect WITH .t. FOR Functionar = .f.
+	OTHERWISE 
+		REPLACE ALL lSelect WITH .t.
+ENDCASE 
+GO nPoz
+ThisForm.Refresh
+ENDPROC
+
+=== frmPrime.cmdUnselectAll  [Buton]
+  props: Caption = "Deselectare Toate" | Name = "cmdUnselectAll"
+PROCEDURE Click
+DODEFAULT()
+LOCAL nPoz
+SELECT cSal13
+nPoz = RECNO()
+DO CASE
+	CASE ThisForm.Optiongroup2.Value = 2
+		REPLACE ALL lSelect WITH .f. FOR Functionar = .t.
+	CASE ThisForm.Optiongroup2.Value = 3
+		REPLACE ALL lSelect WITH .f. FOR Functionar = .f.
+	OTHERWISE 
+		REPLACE ALL lSelect WITH .f.
+ENDCASE 
+GO nPoz
+ThisForm.Refresh
+ENDPROC
+
+=== frmPrime.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+
+=== frmPrime.cmdCalcul  [Buton]
+  props: Caption = "Calcul" | Name = "cmdCalcul"
+PROCEDURE Click
+DODEFAULT()
+LOCAL OldNume, tmpProcent, tmpRotunjire, lnPozitie
+LOCAL lnNrCrt, lnNrMax
+tmpProcent = ThisForm.txtProcent.Value
+tmpRotunjire = - (LEN(ALLTRIM(STR(ThisForm.txtRotunjire.Value))) - 1)
+SELECT cSal13
+lnPozitie = RECNO()
+lnNrCrt = 0
+COUNT FOR lSelect = .t. TO lnNrMax
+GO TOP 
+SCAN FOR lSelect = .t.
+	lnNrCrt = lnNrCrt + 1
+	WAIT WINDOW NOWAIT 'Lucrez... ' + ALLTRIM(STR(lnNrCrt / lnNrMax * 100)) + '%'
+	SCATTER FIELDS SalTarifar MEMVAR 
+	IF ThisForm.Optiongroup1.Value = 1
+		m.nPrima = ROUND(m.SalTarifar * tmpProcent / 100, tmpRotunjire)
+	ELSE 
+		m.nPrima = 0
+	ENDIF 
+	GATHER FIELDS nPrima MEMVAR 
+ENDSCAN
+WAIT CLEAR 
+SELECT cSal13
+GO lnPozitie
+ThisForm.Refresh 
+MESSAGEBOX('Calcul Terminat', 64, '')
+ENDPROC
+
+=== frmPrime.lstPrime  [Lista]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "" | ControlSource = "" | Name = "lstPrime"
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.btnSel.Click 
+ENDPROC
+
+=== frmPrime.Eticheta1  [Eticheta]
+  props: Caption = "Procent Indexare" | Name = "Eticheta1"
+
+=== frmPrime.txtProcent  [Text]
+  props: ControlSource = "" | InputMask = "999.99" | Name = "txtProcent"
+
+=== frmPrime.txtRotunjire  [Text]
+  props: ControlSource = "" | InputMask = "999,999,999" | Name = "txtRotunjire"
+
+=== frmPrime.Eticheta2  [Eticheta]
+  props: Caption = "Rotunjire la" | Name = "Eticheta2"
+
+=== frmPrime.Eticheta5  [Eticheta]
+  props: Caption = "%" | Name = "Eticheta5"
+
+=== frmPrime.txtDataS  [Text]
+  props: ControlSource = "" | InputMask = "{}" | Name = "txtDataS"
+PROCEDURE Valid
+DODEFAULT()
+LOCAL ldDataS, ldDataE, lcData, lnPozitie
+
+WAIT WINDOW 'Asteptati, Va rog pregatirea datelor...' NOWAIT 
+ldDataS = This.Value 
+ldDataE = CTOD('01.' + PADL(ALLTRIM(STR(MONTH(ldDataS))), 2, '0') + '.' + ;
+			PADL(ALLTRIM(STR(YEAR(ldDataS))), 4, '0'))
+ldDataE = GOMONTH(ldDataE, 1) - 1
+ThisForm.txtDataE.Value = ldDataE
+ThisForm.txtDataE.Refresh 
+lcData = PADL(ALLTRIM(STR(YEAR(ldDataS))), 4, '0') + ;
+	PADL(ALLTRIM(STR(MONTH(ldDataS))), 2, '0')
+SELECT Istoric
+IF ((MONTH(ldDataS) = MONTH(dDataInceput)) AND (YEAR(ldDataS) = YEAR(dDataInceput)))
+	SELECT * from FisPers INTO CURSOR cIstoric
+ELSE 
+	SELECT * from Istoric WHERE ((ALLTRIM(Luna) == lcData)) INTO CURSOR cIstoric
+ENDIF 
+SELECT cSal13
+lnPozitie = RECNO()
+GO TOP 
+SCAN 
+	SCATTER FIELDS Marca MEMVAR 
+	SELECT cIstoric
+	GO TOP 
+	LOCATE FOR Marca = m.Marca
+	IF FOUND()
+		m.SalTarifar = cIstoric.VenitBrut1
+	ELSE 
+		m.SalTarifar = 0
+	ENDIF 
+	SELECT cSal13
+	GATHER FIELDS SalTarifar MEMVAR 
+ENDSCAN 
+IF USED('cIstoric')
+	USE IN cIstoric
+ENDIF 
+SELECT cSal13
+IF lnPozitie > RECCOUNT()
+	GO TOP 
+ELSE 
+	GO lnPozitie
+ENDIF 
+WAIT CLEAR 
+ENDPROC
+
+=== frmPrime.txtDataE  [Text]
+  props: ControlSource = "" | InputMask = "{}" | Name = "txtDataE"
+
+=== frmPrime.Eticheta3  [Eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta3"
+
+=== frmPrime.Eticheta4  [Eticheta]
+  props: Caption = "De la" | Name = "Eticheta4"
+
+=== frmPrime.Eticheta6  [Eticheta]
+  props: Caption = "Pana la" | Name = "Eticheta6"
+
+=== frmPrime.Optiongroup2  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"

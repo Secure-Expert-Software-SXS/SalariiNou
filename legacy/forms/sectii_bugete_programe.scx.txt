@@ -1,0 +1,237 @@
+### forms/sectii_bugete_programe.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Sectii_Bugete_Programe  [forma]
+  props: Caption = "Configurare surse finantare & programe sectii unitate" | Name = "Sectii_Bugete_Programe"
+PROCEDURE getdata
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+USE IN SELECT("crsNote")
+IF llSuccess 
+	ThisForm.grdTabel.RecordSource = ""
+	SELECT ncd.iId, ncd.Cont_Db, ncd.Cont_cr, ncd.ArticolId, ab.Articol, ncd.Explicatii, ncd.Formula, LEFT(ncd.Formula, 200) As FormulaSc, ncd.Ordine ;
+		FROM NoteContabile_Definire ncd ;
+			LEFT JOIN Articol ab ON ncd.ArticolId = ab.iId ;
+		ORDER BY ncd.Ordine ;
+		INTO CURSOR crsNote 
+ENDIF 
+IF llSuccess AND NOT USED("crsNote")
+	llSuccess = .f.
+ENDIF 
+
+RETURN llSuccess 
+ENDPROC
+PROCEDURE Init
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+llSuccess = llSuccess And ThisForm.GetData()
+llSuccess = llSuccess And ThisForm.grdTabel.FormatareGrid()
+
+RETURN llSuccess
+ENDPROC
+
+=== Sectii_Bugete_Programe.cmdListare  [buton]
+  props: Caption = "\<Listare" | Name = "cmdListare"
+
+=== Sectii_Bugete_Programe.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== Sectii_Bugete_Programe.grdTabel  [tabel]
+  props: ColumnCount = 3 | Name = "grdTabel"
+PROCEDURE formataregrid
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess AND NOT USED("crsNote")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess 
+	SELECT crsNote
+	This.RecordSource = "crsNote"
+	This.Column1.ControlSource = "Cont_Db"
+	This.Column2.ControlSource = "Cont_Cr"
+	This.Column3.ControlSource = "Articol"
+	This.Column4.ControlSource = "Explicatii"
+	This.Column5.ControlSource = "FormulaSc"
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE DblClick
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	IF ThisForm.cmdEdit.Enabled AND ThisForm.cmdEdit.Visible
+		ThisForm.cmdEdit.Click()
+	ENDIF 
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== Sectii_Bugete_Programe.grdTabel.Column1.Header1  [header]
+  props: Caption = " Sectie" | Name = "Header1"
+
+=== Sectii_Bugete_Programe.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Sectii_Bugete_Programe.grdTabel.Column2.Header1  [header]
+  props: Caption = " Sursa finantare" | Name = "Header1"
+
+=== Sectii_Bugete_Programe.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Sectii_Bugete_Programe.grdTabel.Column3.Header1  [header]
+  props: Caption = " Program" | Name = "Header1"
+
+=== Sectii_Bugete_Programe.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== Sectii_Bugete_Programe.cmdNew  [buton]
+  props: Caption = "\<Adaugare" | Name = "cmdNew"
+PROCEDURE Click
+LOCAL llSuccess, loRecord, lnId
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	loRecord = CreateObject("Empty")
+	AddProperty(loRecord, "iId", 0)
+	AddProperty(loRecord, "Action", "New")
+	AddProperty(loRecord, "lSalvat", .f.)
+	
+	DO FORM NoteContabile_Definire_Edit WITH loRecord TO loRecord
+	
+	IF VARTYPE(loRecord) # "O"
+		llSuccess = .f.
+	ENDIF 
+	IF llSuccess
+		IF loRecord.lSalvat
+			lnId = loRecord.iId
+			ThisForm.grdTabel.RecordSource = ""
+			llSuccess = llSuccess And ThisForm.GetData()
+			llSuccess = llSuccess and ThisForm.grdTabel.FormatareGrid()
+			IF llSuccess
+				ThisForm.Refresh()
+				SELECT crsNote 
+				GO TOP 
+				LOCATE FOR iId = lnId
+				IF NOT FOUND()
+					GO TOP 
+				ENDIF 
+			ENDIF 
+		ENDIF 
+	ENDIF 
+ENDIF 
+ThisForm.Refresh()
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== Sectii_Bugete_Programe.cmdEdit  [buton]
+  props: Caption = "\<Modificare" | Name = "cmdEdit"
+PROCEDURE Click
+LOCAL llSuccess, loRecord, lnId
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	lnId = NVL(crsNote.iId, 0)
+	IF lnId = 0
+		lcMesaj = "Selectati mai intai o pozitie..."
+		MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess
+	loRecord = CreateObject("Empty")
+	AddProperty(loRecord, "iId", lnId)
+	AddProperty(loRecord, "Action", "Edit")
+	AddProperty(loRecord, "lSalvat", .f.)
+	
+	DO FORM NoteContabile_Definire_Edit WITH loRecord TO loRecord
+	
+	IF VARTYPE(loRecord) # "O"
+		llSuccess = .f.
+	ENDIF 
+	IF llSuccess
+		IF loRecord.lSalvat
+			ThisForm.grdTabel.RecordSource = ""
+			llSuccess = llSuccess And ThisForm.GetData()
+			llSuccess = llSuccess and ThisForm.grdTabel.FormatareGrid()
+			IF llSuccess
+				ThisForm.Refresh()
+				SELECT crsNote 
+				GO TOP 
+				LOCATE FOR iId = lnId
+				IF NOT FOUND()
+					GO TOP 
+				ENDIF 
+			ENDIF 
+		ENDIF 
+	ENDIF 
+ENDIF 
+ThisForm.Refresh()
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== Sectii_Bugete_Programe.cmdDelete  [buton]
+  props: Caption = "\<Stergere" | Name = "cmdDelete"
+PROCEDURE Click
+LOCAL llSuccess, lnId, lnRecno, lcMesaj
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	lnId = NVL(crsNote.iId, 0)
+	lnRecno = RECNO("crsNote")
+	IF lnId = 0
+		lcMesaj = "Selectati mai intai o pozitie..."
+		MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess
+	lcMesaj = "Confirmati stergerea pozitiei selectate ?"
+	IF MESSAGEBOX(lcMesaj, 4+32+256, _Screen.Caption) = 6
+		DELETE FROM NoteContabile_Definire WHERE iId = lnId
+		ThisForm.grdTabel.RecordSource = ""
+		llSuccess = llSuccess And ThisForm.GetData()
+		llSuccess = llSuccess And ThisForm.grdTabel.FormatareGrid()
+		ThisForm.Refresh()
+		IF llSuccess 
+			SELECT crsNote 
+			IF lnRecno <= RECCOUNT()
+				GO RECORD lnRecno
+			ELSE 
+				GO BOTTOM 
+			ENDIF 
+		ENDIF 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC

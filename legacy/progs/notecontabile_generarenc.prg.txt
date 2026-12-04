@@ -1,0 +1,142 @@
+PROCEDURE NoteContabile_GenerareNC
+PARAMETERS parSectieId
+LOCAL llSuccess, lcMesajEroare, lcFiltruSectii, lnanul, lnLuna, lcWaitMessage, lcWaitMessageS, lnCrtS, lnMaxS, lnCrt, lnMax
+
+llSuccess = .t.
+lcMesajEroare = ""
+lcWaitMessage = "Asteptati generarea notei contabile..." + SPACE(100) + CHR(13)
+WAIT WINDOW NOWAIT lcWaitMessage
+lnAnul = YEAR(dDataInceput)
+lnLuna = MONTH(dDataInceput)
+IF VARTYPE(parSectieId) # "N"
+	parSectieId = 0
+ENDIF 
+CREATE CURSOR crsTabeleDeschid (cTabel C(50), lDeschis L(1))
+INSERT INTO crsTabeleDeschid (cTabel) VALUES ("NoteContabile_Struct")
+INSERT INTO crsTabeleDeschid (cTabel) VALUES ("NoteContabile_Definire")
+INSERT INTO crsTabeleDeschid (cTabel) VALUES ("NoteContabile_Valori")
+INSERT INTO crsTabeleDeschid (cTabel) VALUES ("State_Plata")
+INSERT INTO crsTabeleDeschid (cTabel) VALUES ("Struct")
+INSERT INTO crsTabeleDeschid (cTabel) VALUES ("Handicap_Grade")
+INSERT INTO crsTabeleDeschid (cTabel) VALUES ("Bonuri_Masa")
+INSERT INTO crsTabeleDeschid (cTabel) VALUES ("Zile")
+SELECT crsTabeleDeschid
+REPLACE ALL lDeschis WITH .f.
+GO TOP 
+SCAN 
+	lcFileName = ALLTRIM(crsTabeleDeschid.cTabel)
+	llDeschis = .t.
+	IF NOT USED(lcFileName)
+		llDeschis = .f.
+		TRY 
+			USE (lcFileName) IN 0 SHARED 
+		CATCH 
+			llSuccess = .f.
+			lcMesajEroare = "Nu am putut deschide fisierele cu datele..."
+		ENDTRY 
+	ENDIF 
+	IF llSuccess
+		SELECT (lcFileName)
+		SET FILTER TO 
+		SET ORDER TO 
+	ENDIF 
+	SELECT crsTabeleDeschid
+	REPLACE lDeschis WITH llDeschis
+	IF NOT llSuccess
+		EXIT 
+	ENDIF 
+ENDSCAN 
+lcFiltruSectii = ""
+IF parSectieId # 0
+	lcFiltruSectii = "WHERE Id = " + ALLTRIM(TRANSFORM(parSectieId))
+ENDIF 
+SELECT Id, Text As Sectie, BugetId, ProgramId FROM Struct &lcFiltruSectii ORDER BY Text INTO CURSOR crsSectii_GenerezNC
+SELECT State_Plata
+SCATTER NAME loAngajat BLANK 
+SELECT ncs.iId, ncs.UniqueId, ncs.Formula, ncs.Explicatii, ncs.Ordine, ncs.TipUniqueId, 0000000000 As Valoare ;
+	FROM NoteContabile_Struct ncs ;
+	ORDER BY ncs.Ordine ;
+	INTO CURSOR crsNote_StructuraValori READWRITE 
+SELECT iId, Explicatii, Cont_Db, Cont_Cr, ArticolId, 000000 As BugetId, 000000 As ProgramId, Formula, Ordine, 0000000000 As Valoare ;
+	FROM NoteContabile_Definire ;
+	ORDER BY Ordine ;
+	INTO CURSOR crsNoteContabile_DefinireValori READWRITE 
+SELECT crsSectii_GenerezNC
+COUNT TO lnMaxS
+lnCrtS = 0
+GO TOP 
+SCAN 
+	SCATTER NAME loSectie
+	lnCrtS = lnCrtS + 1
+	lcWaitMessageS = lcWaitMessage + CHR(13) + "Generez sumele pentru sectii " + ALLTRIM(STR(lnCrtS / lnMaxS * 100)) + "%" + CHR(13)
+	WAIT WINDOW NOWAIT lcWaitMessageS
+	SELECT * FROM State_Plata WHERE Activ AND ALLTRIM(DenLocM) == ALLTRIM(loSectie.Sectie) INTO CURSOR crsAngajatiSectie
+	loUnitate = SumeUnitate("crsAngajatiSectie", 0, "I")
+	SELECT crsNote_StructuraValori
+	COUNT TO lnMax
+	lnCrt = 0
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		WAIT WINDOW NOWAIT lcWaitMessageS + "Pas 1 - Calcul sume - " + ALLTRIM(STR(lnCrtS / lnMaxS * 100)) + "%"
+		lnValoare = 0
+		SCATTER NAME loRecno
+		SELECT crsAngajatiSectie
+		lcCamp = ALLTRIM(loRecno.Formula)
+		DO CASE 
+			CASE ALLTRIM(loRecno.TipUniqueId) == "Angajat"
+				SUM &lcCamp to lnValoare
+			CASE ALLTRIM(loRecno.TipUniqueId) == "Unitate"
+				lnValoare = &lcCamp
+		ENDCASE 
+		SELECT crsNote_StructuraValori
+		REPLACE Valoare WITH lnValoare
+	ENDSCAN 
+	USE IN SELECT("crsAngajatiSectie")
+	SELECT crsNoteContabile_DefinireValori
+	COUNT TO lnMax
+	lnCrt = 0
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		WAIT WINDOW NOWAIT lcWaitMessageS + "Pas 1 - Calcul sume - " + ALLTRIM(STR(lnCrtS / lnMaxS * 100)) + "%"
+		lnValoare = 0
+		SCATTER NAME loNcVal
+		lnFormula = ALINES(laFormula, ALLTRIM(crsNoteContabile_DefinireValori.Formula), 1, "+", "-", "/", "*", ",", ";")
+		SELECT crsNote_StructuraValori
+		FOR lnI = 1 TO lnFormula
+			lcFormula = laFormula[lnI]
+			SUM Valoare FOR ALLTRIM(UniqueId) == lcFormula TO lnValoareTemp
+			lnValoare = lnValoare + lnValoareTemp
+		ENDFOR 
+		loNcVal.Valoare = lnValoare
+		SELECT NoteContabile_Valori
+		GO TOP 
+		LOCATE FOR Luna = lnLuna AND Anul = lnAnul AND NotaId = loNcVal.iId AND SectieId = loSectie.Id
+		IF FOUND()
+			REPLACE Cont_Db WITH loNcVal.Cont_Db, Cont_Cr WITH loNcVal.Cont_Cr, Explicatii WITH loNcVal.Explicatii, ;
+					ArticolId WITH loNcVal.ArticolId, BugetId WITH losectie.BugetId, ProgramId WITH loSectie.ProgramId, ;
+					Valoare WITH loNcVal.Valoare
+		ELSE 
+			INSERT INTO NoteContabile_Valori (Luna, Anul, NotaId, Cont_Db, Cont_Cr, Explicatii, Articolid, BugetId, ProgramId, SectieId, Valoare) ;
+				VALUES (lnLuna, lnAnul, loNcVal.iId, loNcVal.Cont_Db, loNcVal.Cont_Cr, loNcVal.Explicatii, loNcVal.Articolid, loSectie.BugetId, loSectie.ProgramId, loSectie.Id, lnValoare)
+		ENDIF 
+		SELECT crsNoteContabile_DefinireValori
+	ENDSCAN 
+	GO TOP 
+	SELECT crsSectii_GenerezNC
+ENDSCAN 
+USE IN SELECT("crsSectii_GenerezNC")
+USE IN SELECT("crsNote_StructuraValori")
+SELECT crsTabeleDeschid
+GO TOP 
+SCAN FOR NOT lDeschis
+	lcFileName = ALLTRIM(crsTabeleDeschid.cTabel)
+	USE IN SELECT(lcFileName)
+	SELECT crsTabeleDeschid
+ENDSCAN 
+USE IN SELECT("crsTabeleDeschid")
+WAIT CLEAR 
+
+RETURN llSuccess
+

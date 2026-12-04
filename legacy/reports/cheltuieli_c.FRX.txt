@@ -1,0 +1,97 @@
+### reports/cheltuieli_c.FRX
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9 :: 
+[obj8]  :: "Pentru luna " + Lunacuv(dDataInceput) + ' ' + alltrim(Str(year(dDataInceput)))
+[obj8]  :: Den_Str
+[obj8]  :: CMAsig
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "STRUCTURAPERSONAL"
+[obj5]  :: "Nr. Persoane"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj8]  :: "CENTRALIZATOR CHELTUIELI"
+[obj8]  :: pcFiltru
+[obj5]  :: "Salariide baza"
+[obj5]  :: "Salariimerit"
+[obj5]  :: "Ind.cond"
+[obj5]  :: "Titlustiintific"
+[obj5]  :: "SporVechime"
+[obj5]  :: "Spor 8B"
+[obj5]  :: "Spor 8A"
+[obj5]  :: "Oresupl"
+[obj5]  :: "Altesporuri"
+[obj5]  :: "OreGarda"
+[obj5]  :: "OreMajorate"
+[obj5]  :: "Orenoapte"
+[obj5]  :: "Spor 3ture"
+[obj5]  :: "Orediverse"
+[obj5]  :: "Platacu ora"
+[obj8]  :: Persoane
+[obj8]  :: VenBr1
+[obj8]  :: Prime
+[obj8]  :: ValDiverse
+[obj8]  :: ValNoapte
+[obj8]  :: ValGarzi
+[obj8]  :: ValSupl
+[obj8]  :: Sp8b
+[obj8]  :: VenBr2
+[obj8]  :: CMSoc
+[obj8]  :: Dif
+[obj8]  :: ValCO
+[obj8]  :: 0
+[obj8]  :: Val3Ture
+[obj8]  :: ValDuble
+[obj8]  :: Sp8a
+[obj8]  :: SpTitlu
+[obj8]  :: SpVec
+[obj8]  :: SalMerit
+[obj8]  :: IndCond
+[obj8]  :: SalBaza
+[obj8]  :: SpAlte
+[obj5]  :: "Primebrute"
+[obj5]  :: "Concediuodihna"
+[obj5]  :: "Tot. sal.brute"
+[obj5]  :: "Dif.salarii"
+[obj5]  :: "C.M.Asigurari"
+[obj5]  :: "C.M.unitate"
+[obj5]  :: "TOTALVENITURIBRUTE"
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: "TOTAL GENERAL"
+[obj8]  :: CMAsig
+[obj8]  :: Persoane
+[obj8]  :: VenBr1
+[obj8]  :: Prime
+[obj8]  :: ValDiverse
+[obj8]  :: ValNoapte
+[obj8]  :: ValGarzi
+[obj8]  :: ValSupl
+[obj8]  :: Sp8b
+[obj8]  :: VenBr2
+[obj8]  :: CMSoc
+[obj8]  :: Dif
+[obj8]  :: ValCO
+[obj8]  :: 0
+[obj8]  :: Val3Ture
+[obj8]  :: ValDuble
+[obj8]  :: Sp8a
+[obj8]  :: SpTitlu
+[obj8]  :: SpVec
+[obj8]  :: SalMerit
+[obj8]  :: IndCond
+[obj8]  :: SalBaza
+[obj8]  :: SpAlte
+[obj8]  :: iif(type('sursa_finantare')<>"U",sursa_finantare,"")
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

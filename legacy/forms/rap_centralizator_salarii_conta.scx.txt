@@ -1,0 +1,254 @@
+### forms/rap_centralizator_salarii_conta.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_centralizator_salarii_conta  [forma]
+  props: Caption = "Centralizator SALARII - Sume de plata" | Name = "frmRap_centralizator_salarii_conta"
+PROCEDURE data2nr
+Parameters pdData
+DoDefault(pdData)
+
+Local lnNumar
+If Empty(pdData)
+	pdData = dDataInceput
+Endif
+lnNumar = Val(Padl(Alltrim(Str(Year(pdData))), 4, "0") + Padl(Alltrim(Str(Month(pdData))), 2, "0"))
+
+
+Return lnNumar
+ENDPROC
+PROCEDURE raport_centralizat
+DoDefault()
+Local lnLungime
+lnLungime = get_setare_id(69)
+lnLungime = lnLungime + 1
+Select fp.DenLocM, st.Gestiune, fp.Litera, fp.DenLocM As "Denumire", Space(lnLungime - 1) As "Cod_LocM", ;
+		Sum(SalBaza) As "SalBaza", ;
+		Sum(IndCond) As "IndCond", Sum(SalMerit) As "SalMerit", ;
+		Sum(SpVec) As "SpVec", Sum(SpTitlu) As "SpTitlu", ;
+		Sum(Sp8a) As "Sp8a", Sum(Sp8b) As "Sp8b", ;
+		Sum(SpAlte) As "SpAlte", Sum(ValSupl) As "ValSupl", ;
+		Sum(ValDuble) As "ValDuble", Sum(ValGarzi) As "ValGarzi", ;
+		Sum(Val3Ture) As "Val3Ture", Sum(ValNoapte) As "ValNoapte", Sum(IndClinica) As IndClinica, ;
+		Sum(ValDiverse) As "ValDiverse", Sum(ValCO) As "ValCO", ;
+		Sum(Prime) As "Prime", Sum(Dif) As "Dif", ;
+		Sum(VenBr1) As "VenBr1", Sum(VenBr1_i) As "VenBr1_i", Sum(CMSoc) As "CMSoc", ;
+		Sum(CMAsig + CMDif + CmAcc) As "CMAsig", Sum(VenBr2) As "VenBr2", Sum(VenBr2_i) As "VenBr2_i", ;
+		Sum(CAS) As "CAS", Sum(CASS) As "CASS", Sum(Somaj) As "Somaj", ;
+		Sum(VenitNet) As "VenitNet", Sum(Deduceri) As "Deduceri", ;
+		Sum(BazaImp) As "BazaImp", Sum(Impozit) As "Impozit", Sum(SalNet) As "SalNet", ;
+		Sum(Avans) As "Avans", Sum(AvansCO) As "AvansCO", ;
+		Sum(Chirii) As "Chirii", Sum(Rate) As "Rate", Sum(Imobil) As "Imobil", ;
+		Sum(CEC) As "CEC", Sum(Popriri) As "Popriri", ;
+		Sum(PensM) As "PensM", Sum(PensC) As "PensC", Sum(CAR) As "CAR", ;
+		Sum(Sindicat) As "Sindicat", Sum(OAMR) As "OAMR", Sum(Fsmapr) As "Fsmapr", ;
+		Sum(CotMedici) As "CotMedici", Sum(Dentisti) As "Dentisti", Sum(ImpBonuri) As "ImpBonuri", ;
+		Sum(Bio) As "Bio", Sum(Pens_Fac + AlteRet) As "AlteRet", Sum(DifNet+deces) As "DifNet", ;
+		Sum(SumaCard) As "SumaCard", Sum(RestPlata) As "RestPlata" ,;
+		Sum(deces) As "deces", 0000000000 As "SomajU", 0000000000 As "SomajUI", ;
+		0000000000 As "FdRiscU", 0000000000 As "FdRiscUI", ;
+		0000000000 As "SanatateU", 0000000000 As "SanatateUI", ;
+		0000000000 As "CAS_CN_V", 0000000000 As "CAS_CN_VI", ;
+		0000000000 As "CAS_CD_V", 0000000000 As "CAS_CD_VI", ;
+		0000000000 As "CAS_CS_V", 0000000000 As "CAS_CS_VI", ;
+		0000000000 As "FNUASS_V", 0000000000 As "FNUASS_VI", ;
+		0000000000 As "FA_V", 0000000000 As "FA_VI", ;
+		0000000000 As "FSHandic", 0000000000 As "FSHandicI", ;
+		0000000000 As "Indemn_CM", 0000000000 As "Indemn_CMI" ;
+	From cFisPers fp ;
+		Left Join Struct st On Alltrim(fp.DenLocM) == Alltrim(st.Text) ;
+	Group By 1;
+	Order By 1;
+	Into Cursor cRaport Readwrite
+Select cRaport
+Replace All Denumire With Right(Denumire, Len(Denumire) - lnLungime)
+Replace All Cod_LocM With Left(DenLocM, lnLungime - 1)
+Go Top
+Scan
+	Thisform.Sume_Unitate(Alltrim(cRaport.DenLocM))
+	Select cRaport
+	Scatter Memvar
+	Select cTotal
+	Scatter Memvar
+	Select cRaport
+	Gather Memvar
+Endscan
+Select cRaport
+Sum CAS_CN_V, SanatateU, SomajU, FSHandic, FA_V, Indemn_CM To ;
+	lnCAS_CN_V, lnSanatateU, lnSomajU, lnFSHandic, lnFA_V, lnIndemn_CM
+lcMesaj = "Sume unitate pe toate sectiile:" + Chr(13) + ;
+	"CAS Unitate: " + Alltrim(Str(lnCAS_CN_V)) + Chr(13) + ;
+	"CASS Unitate: " + Alltrim(Str(lnSanatateU)) + Chr(13) + ;
+	"Somaj Unitate: " + Alltrim(Str(lnSomajU)) + Chr(13) + ;
+	"Fond risc: " + Alltrim(Str(lnFSHandic)) + Chr(13) + ;
+	"Indemn+CM: " + Alltrim(Str(lnIndemn_CM)) + Chr(13) + ;
+	"Fond accidente: " + Alltrim(Str(lnFA_V))
+Messagebox(lcMesaj)
+Go Top
+
+If oApp.ProcentReducereSalar = 0
+	Label Form Centralizator_Salarii_Sectii To Printer Prompt Preview
+Else
+	Label Form Centralizator_Salarii_Sectii_75 To Printer Prompt Preview
+Endif
+Use In Select('cRaport')
+Use In Select('cTotal')
+ENDPROC
+PROCEDURE sume_unitate
+Parameters pcSectie
+DoDefault(pcSectie)
+Local lcSectie, loSumeUnitate, loSumeUnitateI
+
+Select Marca From cFisPers Where Activ And DenLocM == pcSectie Into Cursor crsFisPersSU
+Select crsFisPersTemp
+Append From Dbf("crsFisPersSU")
+Select crsFisPersSU
+loSumeUnitate = SumeUnitate("crsFisPersSU", 0)
+loSumeUnitateI = SumeUnitate("crsFisPersSU", 0)
+Use In Select("crsFisPersSU")
+Insert Into crsSumeUnitateSectii (Sectie, BazaCass, Cass, BazaCas, Cas) Values (pcSectie, loSumeUnitateI.CassBaza, loSumeUnitateI.CassVal, ;
+	loSumeUnitateI.CasBaza, loSumeUnitateI.CASVal)
+Create Cursor cTotal (SomajU N(10), FdRiscU N(10), SanatateU N(10), ;
+	CAS_CN_V N(10), CAS_CD_V N(10), CAS_CS_V N(10), FNUASS_V N(10), ;
+	FA_V N(10), FSHandic N(10), Indemn_CM N(10),SomajUI N(10), FdRiscUI N(10), SanatateUI N(10), ;
+	CAS_CN_VI N(10), CAS_CD_VI N(10), CAS_CS_VI N(10), FNUASS_VI N(10), ;
+	FA_VI N(10), FSHandicI N(10), Indemn_CMI N(10), CasBaza N(10), CasBazaCM N(10), CASVal N(10))
+Select cTotal
+Append Blank
+Replace SomajU With loSumeUnitate.SomajVal, FdRiscU With loSumeUnitate.FdRiscVal, ;
+	SanatateU With loSumeUnitate.CassVal, CAS_CN_V With loSumeUnitate.CASValCN, ;
+	CAS_CD_V With loSumeUnitate.CASValCD, CAS_CS_V With loSumeUnitate.CASValCS, ;
+	FNUASS_V With loSumeUnitate.FNUASSValPlata, FA_V With loSumeUnitate.FondAccVal, ;
+	FSHandic With loSumeUnitate.CASSHand, Indemn_CM With loSumeUnitate.FNUASSVal, ;
+	SomajUI With loSumeUnitateI.SomajVal, FdRiscUI With loSumeUnitateI.FdRiscVal, ;
+	SanatateUI With loSumeUnitateI.CassVal, CAS_CN_VI With loSumeUnitateI.CASValCN, ;
+	CAS_CD_VI With loSumeUnitateI.CASValCD, CAS_CS_VI With loSumeUnitateI.CASValCS, ;
+	FNUASS_VI With loSumeUnitateI.FNUASSValPlata, FA_VI With loSumeUnitateI.FondAccVal, ;
+	FSHandicI With loSumeUnitateI.CASSHand, Indemn_CMI With loSumeUnitate.FNUASSVal,;
+	CasBaza With loSumeUnitate.CasBaza, CasBazaCM With loSumeUnitate.CasBazaCM, CASVal With loSumeUnitate.CASVal
+Select cTotal
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+Use In Select('cStructura')
+ENDPROC
+PROCEDURE Load
+DoDefault()
+Local lnLungime
+lnLungime = get_setare_id(69)
+lnLungime = lnLungime + 1
+
+If Not Used('Date_Soc')
+	Use Date_Soc In 0 Shared
+Endif
+If Not Used('FisPers')
+	Use FisPers In 0 Shared
+Endif
+If Not Used('Struct')
+	Use Struct In 0 Shared
+Endif
+If Not Used('State_Plata')
+	Use State_Plata In 0 Shared
+Endif
+If Not Used('Setari')
+	Use Setari In 0 Shared
+Endif
+If Not Used('ParLun')
+	Use ParLun In 0 Shared
+Endif
+Select Struct
+Select Ordine, Left(Alltrim(Text), lnLungime - 1) As 'Litera', ;
+	Text As 'DenLocM', Space(50) As 'Sectie' From Struct ;
+	WHERE Occurs(".", Ordine) >= 1 Into Cursor cStructura Readwrite
+
+ENDPROC
+PROCEDURE Init
+DoDefault()
+Thisform.Optiongroup2.Click
+lcSir = ""
+For i = 65 To 90
+	lcSir = lcSir + Chr(i)
+Endfor
+Thisform.txtLitere.Value = lcSir
+Wait Clear
+ENDPROC
+
+=== frmRap_centralizator_salarii_conta.btnIesire  [buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmRap_centralizator_salarii_conta.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE Click
+DoDefault()
+Public pcFiltru, pcData
+Local lcFiltru, lcFiltruSp, lnIdr
+
+Store 0 To lnIdr
+Store "" To pcFiltru
+
+Set EngineBehavior 70
+Create Cursor crsSumeUnitateSectii (iId I(4) Autoinc, Sectie C(200), BazaCass I(4), CASS I(4), BazaCas I(4), Cas I(4))
+lcFiltru = "WHERE ((Activ = .t.)"
+lcSectii = Upper(Alltrim(Thisform.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcFiltru = "Filele: " + Alltrim(lcSectii)
+If Thisform.Optiongroup2.Value = 2
+	lcLitera = Alltrim(cStructura.Litera)
+	lnLitera = Len(lcLitera)
+	lcFiltru = lcFiltru + " AND (LEFT(DenLocM, " + Alltrim(Str(lnLitera)) + ") == '" + ;
+		lcLitera + "')"
+	pcFiltru = pcFiltru + Chr(13) + "O sectie: " + Alltrim(cStructura.Sectie)
+Endif
+
+lcFiltru = lcFiltru + ")"
+Select * From State_Plata &lcFiltru Into Cursor cFisPers Readwrite
+Select * From cFisPers Where .F. Into Cursor crsFisPersTemp Readwrite
+pcData = Dtoc(Date()) + " / " + Left(Time(),5)
+Thisform.Raport_Centralizat()
+
+If Used('cFisPers')
+	Use In cFisPers
+Endif
+Release pcFiltru, pcData
+ENDPROC
+
+=== frmRap_centralizator_salarii_conta.Optiongroup2  [butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboSectii.Enabled = .f.
+	CASE This.Value = 2		&&	O Sectie
+		ThisForm.cboSectii.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_centralizator_salarii_conta.cboSectii  [combo]
+  props: RowSourceType = 2 | RowSource = "Alltrim(cStructura.DenLocM)" | Name = "cboSectii"
+
+=== frmRap_centralizator_salarii_conta.txtLitere  [text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmRap_centralizator_salarii_conta.Eticheta3  [eticheta]
+  props: Caption = "Filele" | Name = "Eticheta3"
+
+=== frmRap_centralizator_salarii_conta.Buton1  [buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC

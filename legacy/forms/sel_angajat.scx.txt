@@ -1,0 +1,136 @@
+### forms/sel_angajat.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmSel_angajat  [forma]
+  props: Caption = "Selectie Angajat" | Name = "frmSel_angajat"
+PROCEDURE selectie
+DODEFAULT()
+SELECT Marca, Nume, Prenume, CarnetMunc as 'Dosar', ;
+	ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'NumPren' ;
+	FROM FisPers ;
+	INTO CURSOR cSelectie ;
+	ORDER BY Nume, Prenume
+
+ENDPROC
+PROCEDURE Activate
+DODEFAULT()
+RELEASE Sir_Caut
+PUBLIC Sir_Caut
+
+STORE '' TO Sir_Caut
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cSelectie
+USE 
+RELEASE Sir_Caut
+RETURN ThisForm.nMarca
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+*!*	PUBLIC Sir_Caut
+
+*!*	STORE '' TO Sir_Caut
+ENDPROC
+PROCEDURE Init
+PARAMETERS pcParam
+DODEFAULT(pcParam)
+LOCAL lcEnable, lnParametri
+lcEnable = .f.
+lnParametri = 0
+lnParametri = PARAMETERS()
+IF lnParametri = 0
+	lcEnable = .t.
+ELSE 
+	lcEnable = pcParam
+ENDIF 
+IF lcEnable = .f.
+	ThisForm.cmdNomAng.Enabled = .f.
+ENDIF 
+ThisForm.Selectie 
+ThisForm.lstBolnavi.Requery 
+ThisForm.LstBolnavi.ListIndex = 1
+ThisForm.nMarca = 0
+ThisForm.Refresh 
+ENDPROC
+
+=== frmSel_angajat.lstBolnavi  [lista]
+  props: ColumnCount = 3 | RowSourceType = 2 | RowSource = "cSelectie.NumPren,Marca,Dosar" | Name = "lstBolnavi"
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+LOCAL lnLung, lcFiltru
+lnLung = 0
+IF nKeyCode = 13
+	ThisForm.cmdSelectie.Click 
+	RETURN 0
+ENDIF 
+*IF BETWEEN(nKeyCode, 49, 122)
+IF nKeyCode >= 32
+	IF nKeyCode = 127
+		Sir_Caut = LEFT(Sir_Caut, LEN(Sir_Caut) - 1)
+	ELSE 
+		Sir_Caut = Sir_Caut + UPPER(CHR(nKeyCode))
+	ENDIF 
+	lnLung = LEN(Sir_Caut)
+	SELECT cSelectie
+	lcFiltru = "SET FILTER TO UPPER(LEFT(NumPren, " + (STR(lnLung)) + ;
+		")) == '" + (Sir_Caut) + "'"
+	&lcFiltru 
+	This.Requery 
+	This.ListIndex = 1
+	ThisForm.Refresh 
+ENDIF 
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.cmdSelectie.Click 
+ENDPROC
+
+=== frmSel_angajat.cmdSelectie  [buton]
+  props: Caption = "Selectie" | Name = "cmdSelectie"
+PROCEDURE Click
+DODEFAULT()
+SELECT cSelectie
+SCATTER MEMVAR 
+ThisForm.nMarca = cSelectie.Marca
+ThisForm.Release 
+ENDPROC
+
+=== frmSel_angajat.cmdNomAng  [buton]
+  props: Caption = "Angajat Nou..." | Name = "cmdNomAng"
+PROCEDURE Click
+DODEFAULT()
+LOCAL NrLista, marcanoua
+SET DELETED OFF
+SELECT MAX(marca) AS marca FROM FisPers INTO CURSOR crMaxMarca
+SET DELETED ON
+USE SalariiTarifare AGAIN IN 0 SHARED ALIAS Sal
+USE fispers AGAIN IN 0 SHARED ALIAS fp
+SELECT fp 
+marcanoua=crMaxMarca.marca+1
+DO FORM fisanoua WITH marcanoua
+SELECT fp
+USE 
+SELECT Sal
+USE 
+SELECT crMaxMarca
+USE 
+ThisForm.Selectie 
+ThisForm.lstBolnavi.Requery 
+SELECT cSelectie
+LOCATE FOR Marca = MarcaNoua
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+NrLista = RECNO()
+ThisForm.lstBolnavi.ListIndex = NrLista
+*ThisForm.cmdSelectie.Click 
+ThisForm.Refresh 
+
+ENDPROC
+
+=== frmSel_angajat.txtCaut  [text]
+  props: ControlSource = "Sir_Caut" | Name = "txtCaut"

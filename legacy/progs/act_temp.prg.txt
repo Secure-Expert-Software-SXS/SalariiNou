@@ -1,0 +1,127 @@
+***************************************************************************
+***																		***
+***     Procedura de actualizare a fisierelor TEMP.DBF SI TEMP3.DBF     ***
+***																		***
+***************************************************************************
+
+PROCEDURE Act_temp
+
+Local tmpFisActiv, tmpFiltru
+tmpFisActiv = ALIAS()
+
+USE fispers AGAIN IN 0 ALIAS tmpfp
+If Used('temp')
+	Select temp
+	Use
+ENDIF
+Use temp In 0 Exclusive
+If Used('temp3')
+	Select temp3
+	Use
+Endif
+Use temp3 In 0 Exclusive
+Select temp
+Zap
+Append From fispers
+Select temp3
+Zap
+Append From fispers
+If Not Used("Retang")
+	Use retang In 0
+ENDIF
+SELECT retang
+*tmpFiltru = SET("Filter")
+tmpFiltru = FILTER()
+SET FILTER TO
+
+SELECT RetAng
+SELECT ra.Marca, ra.Id, ra.De_la, ra.Pana_la, ra.Act, ra.Valoare, rt.AvansCO, rt.tip ;
+	From RetAng ra LEFT JOIN Retineri rt ON ra.Id = rt.Id ;
+	WHERE (BETWEEN(MONTH(dDataInceput), MONTH(ra.De_la), MONTH(ra.Pana_la)) AND ;
+	(NOT rt.AvansCO)) ;
+	INTO CURSOR Tmp
+SELECT Tmp
+LOCAL AlteRetineri, TotalRetineri
+STORE 0 TO AlteRetineri, TotalRetineri
+Select temp3
+GO top
+SCAN
+	AlteRetineri = 0
+	***		CAR
+	s=0
+	Select Tmp
+	Sum valoare To s For Id=4 And marca=temp3.marca
+	Select temp3
+	Repla car With s
+	AlteRetineri = AlteRetineri + s
+	***		CHIRII
+	s=0
+	Select Tmp
+	Sum valoare To s FOR ((UPPER(ALLTRIM(tip)) = 'CHIRII') AND (marca = temp3.marca))
+	Select temp3
+	Repla chirii With s
+	AlteRetineri = AlteRetineri + s
+	***		POPRIRI
+	s=0
+	Select Tmp
+	Sum valoare To s FOR ((UPPER(ALLTRIM(tip)) = 'POPRIRI') AND (marca = temp3.marca))
+	Select temp3
+	Repla popriri With s
+	AlteRetineri = AlteRetineri + s
+	***		COMISION CEC
+	s=0
+	Select Tmp
+	Sum valoare To s FOR ((UPPER(ALLTRIM(tip)) = 'COMISION CEC') AND (marca = Temp3.marca))
+	Select temp3
+	Repla sindicat With s
+	AlteRetineri = AlteRetineri + s
+	***		VIRARI CONT PERSONAL
+	s=0
+	SELECT Tmp
+	SUM valoare TO s FOR ID=8 AND marca=temp3.marca
+	SELECT temp3
+	REPLA viraricont WITH s
+	AlteRetineri = AlteRetineri + s
+	***		GARANTII
+	s=0
+	Select Tmp
+	Sum valoare To s FOR ((UPPER(ALLTRIM(tip)) = 'GARANTII') AND (marca = Temp3.marca))
+	Select temp3
+	Repla garantii With s
+	AlteRetineri = AlteRetineri + s
+
+	***		ALTE RETINERI
+	s=0
+	Select Tmp
+	Sum valoare To s FOR (marca = Temp3.marca)
+	TotalRetineri = s
+	s = s - AlteRetineri
+	Select temp3
+	Repla colmedici With s
+
+	***		TOTAL RETINERI
+	SELECT Temp3
+	TotalRetineri = TotalRetineri + Suma7 + Suma5 + Suma1 + Impozit + Avans + ;
+		AvansCO - Spor21
+	SELECT Temp3
+	REPLACE Tot_Ret WITH TotalRetineri
+	
+	***		CARD BANCA
+	SELECT tmpfp
+	SUM sumacard TO m.card FOR marca = temp3.marca
+	SELECT temp3
+	replace card WITH m.card
+ENDSCAN
+SELECT temp
+USE
+SELECT temp3
+use
+SELECT retang
+SET FILTER TO &tmpfiltru
+SELECT tmpfp
+USE
+IF ((ALLTRIM(tmpFisActiv) = '') OR (tmpfisactiv = 'temp') OR (tmpfisactiv = 'temp3'))
+	SELECT 1
+ELSE 
+	SELECT (tmpFisActiv)
+ENDIF 

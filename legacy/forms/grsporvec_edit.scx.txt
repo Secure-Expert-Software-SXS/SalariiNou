@@ -1,0 +1,128 @@
+### forms/grsporvec_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmgrSporVec_Edit  [forma]
+  props: Caption = "Editare spor vechime" | Name = "frmgrSporVec_Edit"
+PROCEDURE validari
+DODEFAULT()
+LOCAL lcMesajEroare
+lcMesajEroare = ""
+
+IF ALLTRIM(ThisForm.oPozitie.GradatieId) = "0"
+	lcMesajEroare = lcMesajEroare + CHR(13) + "   gradatia trebuie specificata"
+ENDIF 
+IF ALLTRIM(ThisForm.oPozitie.GradId) = "0"
+	lcMesajEroare = lcMesajEroare + CHR(13) + "   gradul trebuie specificat"
+ENDIF 
+IF NOT INLIST(ThisForm.oPozitie.ClaseSupl, 0, 3, 5, 7, 8, 9)
+	lcMesajEroare = lcMesajEroare + CHR(13) + "   numarul de clase suplimentare fata de baza poate lua doar valorile: 0, 3, 5, 7, 8, 9"
+ENDIF 
+
+IF NOT EMPTY(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la introducerea datelor." + CHR(13) + lcMesajEroare
+ENDIF 
+RETURN lcMesajEroare
+ENDPROC
+PROCEDURE setcontrols
+ThisForm.txtId.ControlSource = "ThisForm.oPozitie.iId"
+ThisForm.txtDe_La.ControlSource = "ThisForm.oPozitie.De_La"
+ThisForm.txtPana_La.ControlSource = "ThisForm.oPozitie.Pana_La"
+ThisForm.txtProcent.ControlSource = "ThisForm.oPozitie.Procent"
+ThisForm.txtProc2009.ControlSource = "ThisForm.oPozitie.Proc2009"
+ThisForm.cboGradatie.ControlSource = "ThisForm.oPozitie.GradatieId"
+ThisForm.cboGrad.ControlSource = "ThisForm.oPozitie.GradId"
+ThisForm.txtClaseSupl.ControlSource = "ThisForm.oPozitie.ClaseSupl"
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oPozitie
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT()
+ThisForm.oPozitie = poPozitie
+ThisForm.oPozitie.lSalvat = .f.
+ThisForm.SetControls()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmgrSporVec_Edit.btnNou  [buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj
+lcMesaj = ThisForm.Validari()
+IF EMPTY(lcMesaj)
+	ThisForm.oPozitie.lSalvat = .t.
+	ThisForm.Release()
+ELSE 
+	MESSAGEBOX(lcMesaj, 48, "")
+ENDIF 
+ENDPROC
+
+=== frmgrSporVec_Edit.btnIesire  [buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmgrSporVec_Edit.txtId  [text]
+  props: Name = "txtId"
+
+=== frmgrSporVec_Edit.txtDe_La  [text]
+  props: InputMask = "99" | Name = "txtDe_La"
+
+=== frmgrSporVec_Edit.txtPana_La  [text]
+  props: InputMask = "99" | Name = "txtPana_La"
+
+=== frmgrSporVec_Edit.txtProcent  [text]
+  props: InputMask = "99 %" | Name = "txtProcent"
+
+=== frmgrSporVec_Edit.Eticheta5  [eticheta]
+  props: Caption = "Procent spor vechime" | Name = "Eticheta5"
+
+=== frmgrSporVec_Edit.Eticheta4  [eticheta]
+  props: Caption = "Vechime pana la" | Name = "Eticheta4"
+
+=== frmgrSporVec_Edit.Eticheta3  [eticheta]
+  props: Caption = "Vechime de la" | Name = "Eticheta3"
+
+=== frmgrSporVec_Edit.txtProc2009  [text]
+  props: InputMask = "99 %" | Name = "txtProc2009"
+
+=== frmgrSporVec_Edit.Eticheta1  [eticheta]
+  props: Caption = "Procent spor vechime 2009" | Name = "Eticheta1"
+
+=== frmgrSporVec_Edit.Eticheta6  [eticheta]
+  props: Caption = "Gradatie" | Name = "Eticheta6"
+
+=== frmgrSporVec_Edit.Eticheta2  [eticheta]
+  props: Caption = "ani" | Name = "Eticheta2"
+
+=== frmgrSporVec_Edit.Eticheta7  [eticheta]
+  props: Caption = "ani" | Name = "Eticheta7"
+
+=== frmgrSporVec_Edit.cboGradatie  [combo]
+  props: RowSourceType = 6 | RowSource = "Gradatii.Denumire,iId" | Name = "cboGradatie"
+
+=== frmgrSporVec_Edit.Eticheta8  [eticheta]
+  props: Caption = "Grad" | Name = "Eticheta8"
+
+=== frmgrSporVec_Edit.cboGrad  [combo]
+  props: RowSourceType = 6 | RowSource = "Grade.Denumire,iId" | Name = "cboGrad"
+
+=== frmgrSporVec_Edit.txtClaseSupl  [text]
+  props: InputMask = "99" | Name = "txtClaseSupl"
+
+=== frmgrSporVec_Edit.Eticheta9  [eticheta]
+  props: Caption = "Clase suplimentare fata de baza" | Name = "Eticheta9"

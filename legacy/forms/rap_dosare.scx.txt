@@ -1,0 +1,52 @@
+### forms/rap_dosare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_dosare  [forma]
+  props: Caption = "Rapoarte Dosare" | Name = "frmRap_dosare"
+PROCEDURE Load
+DODEFAULT()
+***
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Refresh
+
+ENDPROC
+
+=== frmRap_Posta.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRap_Posta.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmRap_Posta.lblTitlu  [Eticheta]
+  props: Caption = "Rapoarte Dosare" | Name = "lblTitlu"
+
+=== frmRap_Posta.cmdOk  [Buton]
+  props: Caption = "Ok" | Name = "cmdOk"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Visible = .f.
+DO CASE 
+	CASE ThisForm.Optiongroup1.Value = 1		&&	Dosare care expira in luna XX
+		DO FORM Rap_Dosare_Expira
+	CASE ThisForm.Optiongroup1.Value = 2		&&	Dosare noi in luna XX
+		DO FORM Rap_Dosare_Noi
+	CASE ThisForm.Optiongroup1.Value = 3		&&	Borderou Plata
+		DO FORM Rap_Borderou_Plata
+	CASE ThisForm.Optiongroup1.Value = 4		&&	Dosare prelungite in luna XX
+		DO FORM Rap_Dosare_Prelungite
+	OTHERWISE 
+		MESSAGEBOX('NEIMPLEMENTAT !!!', 64, 'Neimplementat ...')
+ENDCASE 
+ThisForm.Visible = .t.
+ENDPROC
+
+=== frmRap_Posta.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"

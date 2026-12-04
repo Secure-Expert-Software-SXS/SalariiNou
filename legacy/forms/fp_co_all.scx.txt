@@ -1,0 +1,216 @@
+### forms/fp_co_all.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== frmFp_co_all  [forma]
+  props: Caption = "Lista concedii angajati" | Name = "frmFp_co_all"
+PROCEDURE formatgrid
+DODEFAULT()
+SELECT crsConcedii
+ThisForm.grdLista.RecordSource = "crsConcedii"
+ThisForm.grdLista.Column1.ControlSource = "NumePrenume"
+ThisForm.grdLista.Column2.ControlSource = "Concediu"
+ThisForm.grdLista.Column3.ControlSource = "De_La"
+ThisForm.grdLista.Column4.ControlSource = "Pana_La"
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+SELECT Id, Denumire FROM Concedii ORDER BY Denumire INTO CURSOR cConcedii
+SELECT Marca, ALLTRIM(Nume) + " " + ALLTRIM(Prenume) + " (" + ALLTRIM(STR(Marca)) + ")" As "Nume" ;
+	FROM FisPers ORDER BY Nume, Prenume INTO CURSOR cAngajati
+CREATE CURSOR crsAni (Anul C(4))
+lnAnul = YEAR(dDataInceput)
+FOR i = lnAnul - 10 TO lnAnul + 10
+	INSERT INTO crsAni (Anul) VALUES (PADL(ALLTRIM(STR(i)), 4, "0"))
+ENDFOR 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("cConcedii")
+USE IN SELECT("cAngajati")
+USE IN SELECT("crsAni")
+USE IN SELECT("crsConcedii")
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.cboAnul.Value = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0")
+ThisForm.cmdAfisare.Click()
+ENDPROC
+
+=== fp_co_all.cmdSave  [Buton]
+  props: Caption = "\<Stergere" | Name = "cmdSave"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnId
+SELECT crsConcedii
+lnId = NVL(crsConcedii.Id_Pozitie, 0)
+IF lnId # 0
+	IF crsConcedii.De_La < dDataInceput
+		lcMesaj = "Nu puteti sterge un concediu anterior perioadei de lucru !!!"
+		MESSAGEBOX(lcMesaj, 48, "")
+	ELSE 
+		lcMesaj = "Sigur doriti stergerea concediului ?"
+		IF MESSAGEBOX(lcMesaj, 36, "") = 6
+			lnId = NVL(crsConcedii.Id_Pozitie, 0)
+			lnRecno = RECNO()
+			DELETE FROM ConcAng WHERE Id_Pozitie = lnId 
+			ThisForm.cmdAfisare.Click()
+			SELECT crsConcedii 
+			IF lnRecno <= RECCOUNT()
+				GO RECORD lnRecno 
+			ELSE 
+				GO BOTTOM 
+			ENDIF 
+			ThisForm.grdLista.Refresh()
+		ENDIF 
+	ENDIF 
+ELSE 
+	lcMesaj = "Nu ati selectat niciun concediu pentru a fi sters !!!"
+	MESSAGEBOX(lcMesaj, 48, "")
+ENDIF 
+ENDPROC
+
+=== fp_co_all.cmdExit  [Buton]
+  props: Caption = "\<Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== fp_co_all.cboConcediu  [Combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(cConcedii.Denumire),Id" | Value = 0 | Name = "cboConcediu"
+
+=== fp_co_all.grdLista  [Tabel]
+  props: ColumnCount = 4 | Name = "grdLista"
+
+=== fp_co_all.grdLista.Column1.Header1  [header]
+  props: Caption = "Angajat" | Name = "Header1"
+
+=== fp_co_all.grdLista.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== fp_co_all.grdLista.Column3.Header1  [header]
+  props: Caption = "Data Inceput" | Name = "Header1"
+
+=== fp_co_all.grdLista.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== fp_co_all.grdLista.Column2.Header1  [header]
+  props: Caption = "Concediu" | Name = "Header1"
+
+=== fp_co_all.grdLista.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== fp_co_all.grdLista.Column4.Header1  [header]
+  props: Caption = "Data sfarsit" | Name = "Header1"
+
+=== fp_co_all.grdLista.Column4.Text1  [Text]
+  props: Name = "Text1"
+
+=== fp_co_all.cmdAngajat  [Buton]
+  props: Caption = "..." | Name = "cmdAngajat"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.cboAngajat.Value = 0
+ThisForm.cboAngajat.Refresh()
+ENDPROC
+
+=== fp_co_all.cmdAfisare  [Buton]
+  props: Caption = "\<Afisare" | Name = "cmdAfisare"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId, lcFiltru, lcOrdine, lnAnul
+
+lnAnul = ThisForm.cboAnul.Value
+lcFiltru = "WHERE ((BETWEEN(" + lnAnul + ", YEAR(ca.De_La), YEAR(ca.Pana_La)))"
+ThisForm.cFiltru = "Valabil pentru anul " + lnAnul
+IF ThisForm.cboAngajat.Value # 0
+	lcFiltru = lcFiltru + " AND (ca.Marca = " + ALLTRIM(STR(ThisForm.cboAngajat.Value)) + ")"
+	ThisForm.cFiltru = ThisForm.cFiltru + CHR(13) + "Un angajat: " + ALLTRIM(ThisForm.cboAngajat.DisplayValue)
+ENDIF 
+IF ThisForm.cboConcediu.Value # 0
+	lcFiltru = lcFiltru + " AND (ca.Id = " + ALLTRIM(STR(ThisForm.cboConcediu.Value)) + ")"
+	ThisForm.cFiltru = ThisForm.cFiltru + CHR(13) + "Un concediu: " + ALLTRIM(ThisForm.cboConcediu.DisplayValue)
+ENDIF 
+lcFiltru = lcFiltru + ")"
+lcOrdine = "fp.Nume, fp.Prenume, ca.De_La"
+IF USED("crsConcedii")
+	lnId = NVL(crsConcedii.Id_Pozitie, 0)
+ELSE 
+	lnId = 0
+ENDIF 
+ThisForm.grdLista.RecordSource = ""
+SELECT ca.Id_Pozitie, ca.Id, c.Denumire As "Concediu", ca.Marca, ;
+		ALLTRIM(NVL(fp.Nume, "")) + " " + ALLTRIM(NVL(fp.Prenume, "")) + " (" + ALLTRIM(STR(ca.Marca)) + ")" As "NumePrenume", ;
+		ca.de_La, ca.Pana_La ;
+	FROM ConcAng ca ;
+		LEFT JOIN Concedii c ON ca.Id = c.Id ;
+		LEFT JOIN FisPers fp ON ca.Marca = fp.Marca ;
+	&lcFiltru ;
+	ORDER BY &lcOrdine ;
+	INTO CURSOR crsConcedii 
+SELECT crsConcedii 
+ThisForm.FormatGrid()
+ThisForm.grdLista.Refresh()
+LOCATE FOR Id_Pozitie = lnId
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ThisForm.Refresh()
+ENDPROC
+
+=== fp_co_all.cboAngajat  [Combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(cAngajati.Nume),Marca" | Value = 0 | Name = "cboAngajat"
+
+=== fp_co_all.cboAnul  [Combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsAni.Anul)" | Name = "cboAnul"
+
+=== fp_co_all.cmdConcediu  [Buton]
+  props: Caption = "..." | Name = "cmdConcediu"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.cboConcediu.Value = 0
+ThisForm.cboConcediu.Refresh()
+ENDPROC
+
+=== fp_co_all.Eticheta2  [Eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"
+
+=== fp_co_all.Eticheta5  [Eticheta]
+  props: Caption = "Concediu" | Name = "Eticheta5"
+
+=== fp_co_all.Eticheta1  [Eticheta]
+  props: Caption = "Angajat" | Name = "Eticheta1"
+
+=== fp_co_all.cmdListare  [Buton]
+  props: Caption = "\<Listare" | Name = "cmdListare"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcSubtitlu
+
+pcSubtitlu = ThisForm.cFiltru
+SELECT NumePrenume, Concediu, DTOC(De_La) + " - " + DTOC(Pana_La) As "Perioada" ;
+	FROM crsConcedii ORDER BY NumePrenume, De_La INTO CURSOR cRaport
+SELECT cRaport 
+IF RECCOUNT() > 0
+	REPORT FORM Concedii_All TO PRINTER PROMPT PREVIEW 
+ELSE 
+	lcMesaj = "Nu sunt date conform cerintelor."
+	MESSAGEBOX(lcMesaj, 64, "")
+ENDIF 
+USE IN SELECT("cRaport")
+RELEASE pcSubtitlu
+ENDPROC

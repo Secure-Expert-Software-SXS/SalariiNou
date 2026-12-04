@@ -1,0 +1,521 @@
+### forms/rap_centralizatorsalarii_istoric.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC  [forma]
+  props: Caption = "Centralizator salarii - istoric" | Name = "RAP_CENTRALIZATORSALARII_ISTORIC"
+PROCEDURE getfiltrudate
+LOCAL llSuccess, lcFiltru, lcConditie, lcSubTitlu
+llSuccess = DODEFAULT()
+
+lcSubTitlu = ""
+lcFiltru = ""
+IF llSuccess
+	lcFiltru = "((fpi.Activ)"
+	DO CASE 
+		CASE ThisForm.optAngajatSectie.Value = 2		&&	Un angajat
+			lcFiltru = lcFiltru + " And (fpi.Marca = " + ALLTRIM(TRANSFORM(NVL(ThisForm.cboAngajati.Value, 0))) + ")"
+			lcSubTitlu = lcSubTitlu + CHR(13) + "Un angajat: " + ALLTRIM(ThisForm.cboAngajati.DisplayValue)
+		CASE ThisForm.optAngajatSectie.Value = 3		&&	O sectie
+			lcFiltru = lcFiltru + " And (ALLTRIM(fpi.DenLocM) == '" + ALLTRIM(TRANSFORM(NVL(ThisForm.cboSectii.Value, ""))) + "')"
+			lcSubTitlu = lcSubTitlu + CHR(13) + "O sectie: " + ALLTRIM(ThisForm.cboSectii.DisplayValue)
+	ENDCASE 
+	IF ThisForm.chkCnpAngajat.Value = 1
+		lcConditie = ALLTRIM(TRANSFORM(NVL(ThisForm.txtCnpAngajat.Value, "")))
+		lcFiltru = lcFiltru + " And (ALLTRIM(TRANSFORM(fplc.Cnp)) == '" + lcConditie + "')"
+		lcsubTitlu = lcsubTitlu + CHR(13) + "Un angajat - CNP angajat: " + lcConditie
+	ENDIF 
+	DO CASE 
+		CASE ThisForm.optFunctionariPublici.Value = 2	&&	Doar functionari publici
+			lcFiltru = lcFiltru + " And (fpi.Functionar)"
+			lcSubTitlu = lcSubTitlu + CHR(13) + "Doar functionarii publici"
+		CASE ThisForm.optFunctionariPublici.Value = 3	&&	Doar cei care nu sunt functionari publici
+			lcFiltru = lcFiltru + " And (Not fpi.Functionar)"
+			lcSubTitlu = lcSubTitlu + CHR(13) + "Doar cei care nu sunt functionari publici"
+	ENDCASE 
+	IF ThisForm.chkActiviLc.Value = 1
+		lcFiltru = lcFiltru + " And (fplc.Activ)"
+		lcSubTitlu = lcSubTitlu + CHR(13) + "Doar angajatii activi in luna curenta"
+	ENDIF 
+	lcFiltru = lcFiltru + ")"
+ENDIF 
+ThisForm.cFiltruDate = lcFiltru
+ThisForm.cSubTitlu = lcSubTitlu
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE generaresituatie
+Local llSuccess, ldDataS, ldDataE, lcFiltru, lcMesajErr, lnLuna, lnZileLucratoare, lcLuniEronate, lcLuniFaraDate, lcPensFac, lcVenBr1I, lcCmAcc, lcImpNormaHr
+llSuccess = DoDefault()
+
+Store "" To lcLuniEronate, lcLuniFaraDate
+If llSuccess
+	ldDataS = Date(Thisform.spnAnulS.Value, Int(Val(Alltrim(Transform(Nvl(Thisform.cboLunaS.Value, 0))))), 1)
+	ldDataE = Gomonth(Date(Thisform.spnAnulE.Value, Int(Val(Alltrim(Transform(Nvl(Thisform.cboLunaE.Value, 0))))), 1), 1) - 1
+	If Vartype(ldDataS) # "D" Or Vartype(ldDataS) # "D"
+		lcMesajErr = lcMesajErr + "Eroare la determinarea perioadei de raportare a datelor"
+	Endif
+Endif
+lcFiltru = Thisform.cFiltruDate
+If Not Empty(lcFiltru)
+	lcFiltru = "WHERE (" + lcFiltru + ")"
+Endif
+If llSuccess
+	Select "      " As LunaCalcul, Space(25) As Luna, Nvl(fp.Ordine, Space(100)) As Ordine, fp.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) As Nume, fp.FuncAng As Functie, fp.DenLocM As Sectie, ;
+			000 As ZileLucratoare, fp.OreLucrate As ZileLucrate, 0000 As OreLucratoare, 0000 As OreLucrate, ;
+			sp.SalBaza, sp.IndCond, sp.SalMerit, sp.SpVec, sp.SpTitlu, sp.Sp8a, sp.Sp8b, sp.ValSupl, sp.ValDuble, sp.ValNoapte, ;
+			sp.Val3Ture, sp.SpAlte, sp.ValGarzi, sp.ValDiverse, sp.ValCO, sp.Prime, sp.Dif, sp.VenBr1_i As VenBr1, sp.CmSoc, ;
+			sp.CmAsig + sp.CmDif + sp.CmAcc As CmAsig, sp.VenBr2_i As VenBr2, sp.Cass, sp.Somaj, sp.Cas, sp.VenitNet, sp.Deduceri, sp.BazaImp, ;
+			sp.Impozit + sp.ImpBonuri As ImpozitTotal, sp.Impozit, sp.ImpBonuri, sp.Avans, sp.AvansCO, sp.Rate, sp.Cec, sp.Imobil, ;
+			sp.Chirii, sp.Popriri, sp.PensM, sp.PensC, sp.Pens_Fac, sp.Car, sp.Sindicat, sp.Oamr, sp.CotMedici, sp.Dentisti, sp.Fsmapr, ;
+			sp.Bio, sp.DifNet, sp.AlteRet, 000000000 As Retineri, sp.SumaCard + sp.RestPlata As ValPlata, sp.SumaCard, sp.RestPlata ;
+		From FisPers fp ;
+			Left Join State_Plata sp On fp.Marca = sp.Marca ;
+		Where .F. ;
+		Into Cursor crsRaport Readwrite
+	lnLuna = 0
+	Do While Gomonth(ldDataS, lnLuna) < ldDataE
+		lnZileLucratoare = ZileLuc1(Gomonth(ldDataS, lnLuna))
+		Do Case
+			Case Gomonth(ldDataS, lnLuna) < dDataInceput		&&	Istoric
+				lcLuna = Left(Dtos(Gomonth(ldDataS, lnLuna)), 6)
+				lcLunaAfis = LunaCuv(Gomonth(ldDataS, lnLuna)) + " " + Left(Dtos(Gomonth(ldDataS, lnLuna)), 4)
+				lcLunaDir = Right(lcLuna, 2) + Left(lcLuna, 4)
+				lcDirIstoric = Fullpath(Curdir())
+				lcDirIstoric = Left(lcDirIstoric, Len(lcDirIstoric) - 7)
+				lcDirIstoric = Addbs(lcDirIstoric ) + "Istoric\" + lcLunaDir + "\Data\Model\"
+				llSucceed = .T.
+				If Not Directory(lcDirIstoric)
+					lcLuniFaraDate = lcLuniFaraDate + Iif(Empty(lcLuniFaraDate), "", ", ") + lcLunaAfis
+					llSucceed = .F.
+				Endif
+				If llSucceed
+					Set Database To
+					Try
+						Open Database (lcDirIstoric + "Luna") Shared
+					Catch
+						llSucceed = .F.
+					Endtry
+				Endif
+				If llSucceed
+					Try
+						Use FisPers In 0 Shared Alias FisPersIstoric
+						Use State_Plata In 0 Shared Alias State_PlataIstoric
+					Catch
+						llSucceed = .F.
+					Endtry
+					If llSucceed
+						lcPensFac = ", spi.Pens_Fac"
+						Try
+							lValoare = State_PlataIstoric.Pens_Fac
+						Catch
+							lcPensFac = ", 0000000000 As Pens_Fac"
+						Endtry
+						lcCmAcc = " + spi.CmAcc"
+						Try
+							lValoare = State_PlataIstoric.CmAcc
+						Catch
+							lcCmAcc = ""
+						Endtry
+						lcVenBr1I = ", spi.VenBr1_i As VenBr1"
+						Try
+							lValoare = State_PlataIstoric.VenBr1_i
+						Catch
+							lcVenBr1I = ""
+						Endtry
+						If Empty(lcVenBr1I)
+							lcVenBr1I = ", spi.VenBr1 As VenBr1"
+							Try
+								lValoare = State_PlataIstoric.VenBr1
+							Catch
+								lcVenBr1I = ""
+							Endtry
+						Endif
+						If Empty(lcVenBr1I)
+							lcVenBr1I = ", 0000000000 As VenBr1"
+						Endif
+						lcVenBr2I = ", spi.VenBr2_i As VenBr2"
+						Try
+							lValoare = State_PlataIstoric.VenBr2_i
+						Catch
+							lcVenBr2I = ""
+						Endtry
+						If Empty(lcVenBr2I)
+							lcVenBr2I = ", spi.VenBr2 As VenBr2"
+							Try
+								lValoare = State_PlataIstoric.VenBr2
+							Catch
+								lcVenBr2I = ""
+							Endtry
+						Endif
+						If Empty(lcVenBr2I)
+							lcVenBr2I = ", 0000000000 As VenBr2"
+						Endif
+						lcImpozit = ", spi.Impozit"
+						lcImpBonuri = ", spi.ImpBonuri"
+						Try
+							lValoare = State_PlataIstoric.ImpBonuri
+							lcImpozit = lcImpozit + " + spi.ImpBonuri"
+						Catch
+							lcImpBonuri = ", 0000000000"
+						Endtry
+						Try
+							lValoare = State_PlataIstoric.ImpNormaHr
+							lcImpozit = lcImpozit + " + spi.ImpNormaHr"
+							lcImpBonuri = lcImpBonuri + " + spi.ImpNormaHr"
+						Catch
+						Endtry
+						lcImpozit = lcImpozit + " As ImpozitTotal"
+						lcImpBonuri = lcImpBonuri + " As ImpBonuri"
+*!*							lcImpozit = ", spi.Impozit + spi.ImpBonuri As ImpozitTotal"
+*!*							Try
+*!*								lValoare = State_PlataIstoric.ImpBonuri
+*!*							Catch
+*!*								lcImpozit = ", spi.Impozit As ImpozitTotal"
+*!*							Endtry
+*!*							lcImpBonuri = ", spi.ImpBonuri"
+*!*							Try
+*!*								lValoare = State_PlataIstoric.ImpBonuri
+*!*							Catch
+*!*								lcImpBonuri = ", 0000000000 As ImpBonuri"
+*!*							Endtry
+*!*							lcImpNormaHr = ", spi.ImpNormaHr As ImpNormaHr"
+*!*							Try
+*!*								lValoare = State_PlataIstoric.ImpNormaHr
+*!*							Catch
+*!*								lcImpNormaHr = ", 0000000000 As ImpNormaHr"
+*!*							Endtry
+						lcFsmApr = ", spi.Fsmapr"
+						Try
+							lValoare = State_PlataIstoric.Fsmapr
+						Catch
+							lcFsmApr = ", 0000000000 As Fsmapr"
+						Endtry
+						Select lcLuna As LunaCalcul, lcLunaAfis As Luna, Nvl(fplc.Ordine, Space(100)) As Ordine, fpi.Marca, ;
+								Nvl(Alltrim(fplc.Nume) + " " + Alltrim(fplc.Prenume), Alltrim(fpi.Nume) + " " + Alltrim(fpi.Prenume)) As Nume, ;
+								fpi.FuncAng As Functie, fpi.DenLocM As Sectie, lnZileLucratoare As ZileLucratoare, fpi.OreLucrate As ZileLucrate, ;
+								Round(fpi.OreRegLuc * lnZileLucratoare, 0) As OreLucratoare, Round(fpi.OreRegLuc * fpi.OreLucrate, 0) As OreLucrate, ;
+								spi.SalBaza, spi.IndCond, spi.SalMerit, spi.SpVec, spi.SpTitlu, spi.Sp8a, spi.Sp8b, spi.ValSupl, spi.ValDuble, spi.ValNoapte, ;
+								spi.Val3Ture, spi.SpAlte, spi.ValGarzi, spi.ValDiverse, spi.ValCO, spi.Prime, spi.Dif &lcVenBr1I, spi.CmSoc, ;
+								spi.CmAsig + spi.CmDif &lcCmAcc As CmAsig &lcVenBr2I, spi.Cass, spi.Somaj, spi.Cas, spi.VenitNet, spi.Deduceri, spi.BazaImp ;
+								&lcImpozit, spi.Impozit &lcImpBonuri, spi.Avans, spi.AvansCO, spi.Rate, spi.Cec, spi.Imobil, ;
+								spi.Chirii, spi.Popriri, spi.PensM, spi.PensC &lcPensFac, spi.Car, spi.Sindicat, spi.Oamr, spi.CotMedici, spi.Dentisti &lcFsmApr, ;
+								spi.Bio, spi.DifNet, spi.AlteRet, 000000000 As Retineri, spi.SumaCard + spi.RestPlata As ValPlata, spi.SumaCard, spi.RestPlata ;
+							From FisPersIstoric fpi ;
+								Left Join State_PlataIstoric spi On fpi.Marca = spi.Marca ;
+								Left Join FisPers fplc On fpi.Marca = fplc.Marca ;
+							&lcFiltru ;
+							Into Cursor crsRaportIstoric
+						If Used("crsRaportIstoric")
+							Select crsRaport
+							Append From Dbf("crsRaportIstoric")
+						Endif
+						Use In Select("crsRaportIstoric")
+					Endif
+					Use In Select("FisPersIstoric")
+					Use In Select("State_PlataIstoric")
+					Close Databases
+					Set Database To Luna
+				Endif
+			Case Gomonth(ldDataS, lnLuna) = dDataInceput		&&	Luna curenta
+				lcLuna = Left(Dtos(dDataInceput), 6)
+				lcLunaAfis = LunaCuv(dDataInceput) + " " + Left(Dtos(dDataInceput), 4)
+				lcLunaDir = Right(lcLuna, 2) + Left(lcLuna, 4)
+				Select lcLuna As LunaCalcul, lcLunaAfis As Luna, Nvl(fpi.Ordine, Space(100)) As Ordine, fpi.Marca, Alltrim(fpi.Nume) + " " + Alltrim(fpi.Prenume) As Nume, fpi.FuncAng As Functie, fpi.DenLocM As Sectie, ;
+						lnZileLucratoare As ZileLucratoare, fpi.OreLucrate As ZileLucrate, Round(fpi.OreRegLuc * lnZileLucratoare, 0) As OreLucratoare, Round(fpi.OreRegLuc * fpi.OreLucrate, 0) As OreLucrate, ;
+						spi.SalBaza, spi.IndCond, spi.SalMerit, spi.SpVec, spi.SpTitlu, spi.Sp8a, spi.Sp8b, spi.ValSupl, spi.ValDuble, spi.ValNoapte, ;
+						spi.Val3Ture, spi.SpAlte, spi.ValGarzi, spi.ValDiverse, spi.ValCO, spi.Prime, spi.Dif, spi.VenBr1_i As VenBr1, spi.CmSoc, ;
+						spi.CmAsig + spi.CmDif + spi.CmAcc As CmAsig, spi.VenBr2_i As VenBr2, spi.Cass, spi.Somaj, spi.Cas, spi.VenitNet, spi.Deduceri, spi.BazaImp, ;
+						spi.Impozit + spi.ImpBonuri As ImpozitTotal, spi.Impozit, spi.ImpBonuri, spi.Avans, spi.AvansCO, spi.Rate, spi.Cec, spi.Imobil, ;
+						spi.Chirii, spi.Popriri, spi.PensM, spi.PensC, spi.Pens_Fac, spi.Car, spi.Sindicat, spi.Oamr, spi.CotMedici, spi.Dentisti, spi.Fsmapr, ;
+						spi.Bio, spi.DifNet, spi.AlteRet, 000000000 As Retineri, spi.SumaCard + spi.RestPlata As ValPlata, spi.SumaCard, spi.RestPlata ;
+					From FisPers fpi ;
+						Left Join State_Plata spi On fpi.Marca = spi.Marca ;
+						Left Join FisPers fplc On fpi.Marca = fplc.Marca ;
+					&lcFiltru ;
+					Into Cursor crsRaportIstoric
+				Select crsRaport
+				Append From Dbf("crsRaportIstoric")
+				Use In Select("crsRaportIstoric")
+			Case Gomonth(ldDataS, lnLuna) > dDataInceput		&&	Luna viitoare
+				lcLunaAfis = LunaCuv(Gomonth(ldDataS, lnLuna)) + " " + Left(Dtos(Gomonth(ldDataS, lnLuna)), 4)
+				lcLuniEronate = Iif(Empty(lcLuniEronate), "", ", ") + lcLunaAfis
+		Endcase
+		lnLuna = lnLuna + 1
+	Enddo
+Endif
+If Used("crsRaport")
+	Replace All Retineri With Nvl(Avans + AvansCO + Rate + Cec + Imobil + Chirii + Popriri + PensM + PensC + Pens_Fac + Car + ;
+		Sindicat + Oamr + CotMedici + Dentisti + Fsmapr + Bio + DifNet + AlteRet, 0)
+	Go Top
+	Do Case
+		Case Thisform.optOrdine.Value = 2		&&	State plata
+			lcFiltru = "Order By r.Ordine, r.Nume, r.Marca"
+		Case Thisform.optOrdine.Value = 3		&&	Marca
+			lcFiltru = "Order By r.Marca"
+		Otherwise 								&&	Nume
+			lcFiltru = "Order By r.Nume, r.Marca"
+	Endcase
+	If Thisform.optFormatRaport.Value = 1
+		lcFiltru = lcFiltru + ", r.LunaCalcul"
+	Endif
+	If Thisform.optFormatRaport.Value = 1		&&	Detaliat
+		lcFiltru = Strtran(lcFiltru, "r.", "")
+		Select Alltrim(Nume) + " (" + Alltrim(Str(Marca)) + ")" + " - " + Alltrim(Functie) As Angajat, Marca As AngajatId, ;
+				Alltrim(Transform(Marca)) + " - " + Alltrim(Functie) As AngajatGr, ;
+				LunaCalcul, Luna, Ordine, "" As Marca, Alltrim(Luna) As Nume, "" As Functie, ZileLucratoare, ZileLucrate, OreLucratoare, OreLucrate, ;
+				SalBaza, IndCond, SalMerit, SpVec, SpTitlu, Sp8a, Sp8b, ValSupl, ValDuble, ValNoapte, Val3Ture, SpAlte, ValGarzi, ;
+				ValDiverse, ValCO, Prime, Dif, VenBr1, CmSoc, CmAsig, VenBr2, Cass, Somaj, Cas, VenitNet, Deduceri, BazaImp, ;
+				ImpozitTotal, Impozit, ImpBonuri, VenitNet - Impozit As SalarNet, Retineri, Sindicat, Retineri - Sindicat As AlteRetineri, ;
+				ValPlata, SumaCard, RestPlata ;
+			From crsRaport ;
+			&lcFiltru ;
+			Into Cursor crsRaport Readwrite
+	Else 										&&	Centralizat
+		Select "" As Angajat, 0 As AngajatId, "" As LunaCalcul, "" As Luna, r.Ordine, r.Marca, r.Nume, r.Functie, ;
+				Alltrim(Transform(r.Marca)) + " - " + Alltrim(r.Functie) As AngajatGr, ;
+				Sum(r.ZileLucratoare) As ZileLucratoare, Sum(r.ZileLucrate) As ZileLucrate, Sum(r.OreLucratoare) As OreLucratoare, Sum(r.OreLucrate) As OreLucrate, ;
+				Sum(r.SalBaza) As SalBaza, Sum(r.IndCond) As IndCond, Sum(r.SalMerit) As SalMerit, Sum(r.SpVec) As SpVec, Sum(r.SpTitlu) As SpTitlu, ;
+				Sum(r.Sp8a) As Sp8a, Sum(r.Sp8b) As Sp8b, Sum(r.ValSupl) As ValSupl, Sum(r.ValDuble) As ValDuble, Sum(r.ValNoapte) As ValNoapte, ;
+				Sum(r.Val3Ture) As Val3Ture, Sum(r.SpAlte) As SpAlte, Sum(r.ValGarzi) As ValGarzi, Sum(r.ValDiverse) As ValDiverse, ;
+				Sum(r.ValCO) As ValCO, Sum(r.Prime) As Prime, Sum(r.Dif) As Dif, Sum(r.VenBr1) As VenBr1, Sum(r.CmSoc) As CmSoc, Sum(r.CmAsig) As CmAsig, ;
+				Sum(r.VenBr2) As VenBr2, Sum(r.Cass) As Cass, Sum(r.Somaj) As Somaj, Sum(r.Cas) As Cas, Sum(r.VenitNet) As VenitNet, ;
+				Sum(r.Deduceri) As Deduceri, Sum(r.BazaImp) As BazaImp, Sum(r.ImpozitTotal) As ImpozitTotal, Sum(r.Impozit) As Impozit, ;
+				Sum(r.ImpBonuri) As ImpBonuri, Sum(VenitNet - Impozit) As SalarNet, Sum(r.Retineri) As Retineri, Sum(Sindicat) As Sindicat, ;
+				Sum(Retineri - Sindicat) As AlteRetineri, Sum(r.ValPlata) As ValPlata, Sum(r.SumaCard) As SumaCard, Sum(r.RestPlata) As RestPlata ;
+			From crsRaport r ;
+			Group By r.Marca, r.Nume, r.Functie, r.Ordine ;
+			&lcFiltru ;
+			Into Cursor crsRaport Readwrite
+	Endif
+Else
+	llSuccess = .F.
+Endif
+If Not llSuccess
+	Thisform.cErrorMessage = lcMesajErr
+Endif
+If Not Empty(lcLuniEronate) Or Not Empty(lcLuniFaraDate)
+	Thisform.cAvertizareMessage = "Au aparut unele probleme la generarea informatiilor aferente unor luni!" + Chr(13) + Chr(13)
+	If Not Empty(lcLuniEronate)
+		Thisform.cAvertizareMessage = Thisform.cAvertizareMessage + "Luni eronate: " + lcLuniEronate
+	Endif
+	If Not Empty(lcLuniFaraDate)
+		If Not Empty(lcLuniEronate)
+			Thisform.cAvertizareMessage = Thisform.cAvertizareMessage + Chr(13)
+		Endif
+		Thisform.cAvertizareMessage = Thisform.cAvertizareMessage + "Luni fara date: " + lcLuniFaraDate
+	Endif
+	Thisform.cAvertizareMessage = Thisform.cAvertizareMessage + Chr(13) + Chr(13) + "Situatia NU contine date aferente acestor luni..."
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+LOCAL llSuccess, lcMesajErr
+llSuccess = DODEFAULT()
+
+lcMesajErr = ""
+IF NOT USED("FisPers") OR NOT USED("Struct")
+	lcMesajErr = "Fisierele cu date nu au putut fi deschise..."
+	llSuccess = .f.
+ENDIF 
+IF llSuccess 
+	SELECT Marca, ALLTRIM(Nume) + " " + ALLTRIM(Prenume) + " (Marca " + ALLTRIM(STR(Marca)) + "; CNP " + ALLTRIM(TRANSFORM(Cnp)) + ")" As Nume ;
+		FROM FisPers ;
+		ORDER BY Nume, Prenume, Marca ;
+		INTO CURSOR crsAngajati
+	IF NOT USED("crsAngajati")
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess
+	SELECT Id, Text, Ordine, ALLTRIM(Text) + " (" + ALLTRIM(Ordine) + ")" As Sectie ;
+		FROM Struct ;
+		ORDER BY Text, Ordine ;
+		INTO CURSOR crsSectii
+	IF NOT USED("crsSectii")
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+llSuccess = llSuccess And Creaza_Cursor_Luni("crsLuniS", SET("Datasession"))
+llSuccess = llSuccess And Creaza_Cursor_Luni("crsLuniE", SET("Datasession"))
+IF NOT llSuccess
+	IF NOT EMPTY(lcMesajErr)
+		MESSAGEBOX(lcMesajErr, 48, _Screen.Caption)
+	ENDIF 
+ENDIF 
+
+RETURN llSuccess 
+ENDPROC
+PROCEDURE Unload
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+USE IN SELECT("crsAngajati")
+USE IN SELECT("crsSectii")
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Init
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	ThisForm.cboLunaS.Value = "1"
+	ThisForm.spnAnulS.Value = YEAR(dDataInceput)
+	ThisForm.cboLunaE.Value = ALLTRIM(STR(MONTH(dDataInceput)))
+	ThisForm.spnAnulE.Value = YEAR(dDataInceput)
+	ThisForm.cboAngajati.ListIndex = 1
+	ThisForm.cboSectii.ListIndex = 1
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.cboAngajati  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsAngajati.Nume),Marca" | Name = "cboAngajati"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.cboSectii  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsSectii.Sectie),Text" | Name = "cboSectii"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.cboLunaS  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsLuniS.cDenumire),nNumar" | Name = "cboLunaS"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.cboLunaE  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsLuniE.cDenumire),nNumar" | Name = "cboLunaE"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.spnAnulS  [contoar]
+  props: Name = "spnAnulS"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.spnAnulE  [contoar]
+  props: Name = "spnAnulE"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.optAngajatSectie  [butoaneradio]
+  props: Value = 1 | Name = "optAngajatSectie"
+PROCEDURE Click
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+ThisForm.cboAngajati.Enabled = .f.
+ThisForm.cbosectii.Enabled = .f.
+DO CASE 
+	CASE This.Value = 2
+		ThisForm.cboAngajati.Enabled = .t.
+	CASE This.Value = 3
+		ThisForm.cboSectii.Enabled = .t.
+ENDCASE 
+
+RETURN llSuccess
+ENDPROC
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.optFormatRaport  [butoaneradio]
+  props: Value = 1 | Name = "optFormatRaport"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.optOrdine  [butoaneradio]
+  props: Value = 1 | Name = "optOrdine"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.chkExcel  [bife]
+  props: Caption = "Generare date si intr-un fisier excel" | Name = "chkExcel"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.optFunctionariPublici  [butoaneradio]
+  props: Value = 1 | Name = "optFunctionariPublici"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.chkActiviLc  [bife]
+  props: Caption = "Doar angajatii activi in luna curenta" | Name = "chkActiviLc"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.cmdListare  [buton]
+  props: Caption = "Listare" | Name = "cmdListare"
+PROCEDURE Click
+Public pcTitlu, pcSubTitlu
+Local llSuccess, lcReportName, lcNumeFisierXls
+llSuccess = DoDefault()
+
+Thisform.cSubTitlu = ""
+Thisform.cFiltruDate = ""
+Thisform.cErrorMessage = ""
+Thisform.cAvertizareMessage = ""
+llSuccess = llSuccess And Thisform.GetFiltruDate()
+llSuccess = llSuccess And Thisform.GenerareSituatie()
+pcSubTitlu = "Perioada: " + Alltrim(Thisform.cboLunaS.DisplayValue) + " " + Alltrim(Transform(Thisform.spnAnulS.Value)) + " - " + ;
+	Alltrim(Thisform.cboLunaE.DisplayValue) + " " + Alltrim(Transform(Thisform.spnAnulE.Value)) + Thisform.cSubTitlu
+pcTitlu = "Centralizator salarii - istoric"
+If llSuccess And Used("crsRaport")
+	If Not Empty(Thisform.cAvertizareMessage)
+		Messagebox(Thisform.cAvertizareMessage, 48, _Screen.Caption)
+	Endif
+	lcReportName = "CentralizatorSalarii_Istoric"
+	If Thisform.optFormatRaport.Value = 1
+		lcReportName = lcReportName + "_d"
+	Else
+		lcReportName = lcReportName + "_c"
+	Endif
+	Select crsRaport
+	If Thisform.chkExcel.Value = 1
+		lcNumeFisierXls = "Centralizator_Salarii_" + Dtos(Date()) + "_" + Strtran(Time(), ":", "")
+		ExportDbfToXls("crsRaport", lcNumeFisierXls, 1)
+		*Copy To &lcNumeFisierXls Type Xls
+	Endif
+	If Reccount() > 0
+		Report Form &lcReportName To Printer Prompt Preview
+	Else
+		Messagebox("Nu sunt date conform selectiei...", 64, _Screen.Caption)
+	Endif
+Else
+	If Not Empty(Thisform.cErrorMessage)
+		Messagebox(Thisform.cErrorMessage, 48, _Screen.Caption)
+	Endif
+Endif
+
+*!*	RELEASE pcTitlu, pcSubTitlu
+Return llSuccess
+ENDPROC
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.cmdIesire  [buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.Eticheta2  [eticheta]
+  props: Caption = "Pana la luna" | Name = "Eticheta2"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.Eticheta1  [eticheta]
+  props: Caption = "De la luna" | Name = "Eticheta1"
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.chkCnpAngajat  [bife]
+  props: Caption = "Un angajat - CNP angajat" | Name = "chkCnpAngajat"
+PROCEDURE Click
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+ThisForm.txtCnpAngajat.Enabled = This.Value
+ThisForm.txtCnpAngajat.Refresh()
+
+RETURN llSuccess
+ENDPROC
+
+=== RAP_CENTRALIZATORSALARII_ISTORIC.txtCnpAngajat  [text]
+  props: Name = "txtCnpAngajat"

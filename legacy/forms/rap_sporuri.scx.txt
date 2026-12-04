@@ -1,0 +1,332 @@
+### forms/rap_sporuri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRap_sporuri  [forma]
+  props: Caption = "Sporuri angajati" | Name = "frmRap_sporuri"
+PROCEDURE export_excel
+DODEFAULT()
+LOCAL i, NrSheets
+LOCAL oExcel AS "excel.application"
+oExcel = CreateObject("excel.application")
+NrSheets = oExcel.SheetsInNewWorkBook
+oExcel.SheetsInNewWorkBook = 1
+oExcel.Workbooks.Add
+oExcel.SheetsInNewWorkBook = NrSheets
+oExcel.Columns(1).ColumnWidth = 7
+oExcel.Columns(2).ColumnWidth = 35
+oExcel.Columns(3).ColumnWidth = 14
+oExcel.Columns(4).ColumnWidth = 10
+oExcel.Columns(5).ColumnWidth = 30
+oExcel.Columns(6).ColumnWidth = 10
+oExcel.Activesheet.COLUMNS[3].COLUMNS.NumberFormat = "0"
+oExcel.Activesheet.COLUMNS[4].COLUMNS.NumberFormat = "#,###"
+oExcel.Activesheet.COLUMNS[6].COLUMNS.NumberFormat = "#,###"
+oExcel.Activesheet.Columns[4].HorizontalAlignment = -4152
+oExcel.Activesheet.Columns[6].HorizontalAlignment = -4152
+oExcel.Cells(1,1).Value = 'Nr. Crt.'
+oExcel.Cells(1,2).Value = 'Nume si Prenume'
+oExcel.Cells(1,3).Value = 'CNP'
+oExcel.Cells(1,4).Value = 'Salar'
+oExcel.Cells(1,5).Value = 'Sporuri'
+oExcel.Cells(1,6).Value = 'Valoare'
+oExcel.Activesheet.Rows(1).Font.Bold = .T.
+oExcel.Cells(1,4).VerticalAlignment =  -4108
+oExcel.Cells(1,6).VerticalAlignment =  -4108
+oExcel.ActiveWorkbook.ActiveSheet.Name = 'Sporuri_Angajati'
+oExcel.Visible=.T.
+LOCAL lnMarca
+lnMarca = 0
+SELECT cSporuri
+i = 1
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	i = i + 1
+	IF m.Marca = lnMarca
+		m.NrCrt = ''
+		m.Nume = ''
+		m.CNP = ''
+		m.Sal_Incadrare = ''
+		m.Valoare = ALLTRIM(STR(m.Valoare))
+	ELSE 
+		m.NrCrt = ALLTRIM(STR(m.NrCrt))
+		m.CNP = ' ' + ALLTRIM(STR(m.CNP,13))
+		m.Valoare = ''
+		m.Sal_Incadrare = ALLTRIM(STR(m.Sal_Incadrare))
+		m.Spor = ''
+	ENDIF 
+	oExcel.Cells(i,1).Value = ALLTRIM(m.NrCrt)
+	oExcel.Cells(i,2).Value = ALLTRIM(m.Nume)
+	oExcel.Cells(i,3).Value = ALLTRIM(m.CNP)
+	oExcel.Cells(i,4).Value = ALLTRIM(m.Sal_Incadrare)
+	oExcel.Cells(i,5).Value = ALLTRIM(m.Spor)
+	oExcel.Cells(i,6).Value = m.Valoare
+	oExcel.Cells(i,6).Activate
+	lnMarca = m.Marca
+ENDSCAN 
+oExcel.Activesheet.RANGE("A1:E" + ALLTRIM(STR(i+1))).COLUMNS.AUTOFIT()
+oExcel.Cells(1,1).Activate
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('SpAng')
+	USE SpAng IN 0 SHARED 
+ENDIF 
+SELECT SpAng
+SET FILTER TO 
+SET ORDER TO 
+IF NOT USED('Sporuri')
+	USE Sporuri IN 0 SHARED 
+ENDIF 
+SELECT Sporuri
+SET FILTER TO 
+SET ORDER TO 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+SELECT Fispers
+SET FILTER TO 
+SET ORDER TO 
+***
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+***
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.spnLuna.Value = MONTH(dDataInceput)
+ThisForm.spnAnul.Value = YEAR(dDataInceput)
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_Sporuri.lbAnul  [Eticheta]
+  props: Caption = "Anul:" | Name = "lbAnul"
+
+=== frmRap_Sporuri.spnAnul  [Contoar]
+  props: Value = 0 | Name = "spnAnul"
+
+=== frmRap_Sporuri.cmdExport  [Buton]
+  props: Caption = "Export" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnCrt, lnMax, lnErori
+
+STORE 0 TO lnCrt, lnMax, m.NrCrt
+
+WAIT WINDOW 'Asteptati... Pregatesc datele.' NOWAIT 
+
+Select Sporuri.Id, Sporuri.Tip, Sporuri.Denumire, Sporuri.Procent, Sporuri.Valoare, ;
+	SpAng.De_la_data as 'De_la', SpAng.Pana_la_da as 'Pana_la', SpAng.Marca ;
+	FROM Sporuri INNER JOIN SpAng ;
+		ON  Sporuri.Id = SpAng.Id ;
+	Into Cursor crSporuri1 READWRITE 
+SELECT crSporuri1
+GO TOP 
+SCAN 
+	SCATTER FIELDS De_la, Pana_la MEMVAR 
+	IF EMPTY(m.De_La)
+		m.De_La = dDataInceput
+	ENDIF 
+	IF EMPTY(m.Pana_la)
+		m.Pana_la = dDataSfarsit
+	ENDIF 
+	GATHER FIELDS De_la, Pana_la MEMVAR 
+	IF BETWEEN(ALLTRIM(STR(YEAR(dDataInceput))) + PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, '0'), ;
+		ALLTRIM(STR(YEAR(m.De_la))) + PADL(ALLTRIM(STR(MONTH(m.De_la))),2,'0'), ;
+		ALLTRIM(STR(YEAR(m.Pana_la))) + PADL(ALLTRIM(STR(MONTH(m.Pana_la))),2,'0'))
+		***		E in luna curenta... ne intereseaza
+		IF m.De_La < dDataInceput
+			m.De_La = dDataInceput
+		ENDIF 
+		IF m.Pana_la > dDataSfarsit
+			m.Pana_la = dDataSfarsit
+		ENDIF 
+		GATHER FIELDS De_la, Pana_la MEMVAR 
+	ELSE 
+		DELETE NEXT 1
+	ENDIF 
+ENDSCAN 
+SELECT * FROM crSporuri1 WHERE NOT DELETED() INTO CURSOR crSporuri
+IF USED('crSporuri1')
+	USE IN crSporuri1
+ENDIF 
+CREATE CURSOR cSporuri (NrCrt N(10), Marca N(10), Nume C(100), CNP N(13), ;
+	Spor C(50), Procent N(5,2), Valoare N(10), Sal_Incadrare N(10))
+SELECT FisPers
+SET ORDER TO NUME   && ALLTRIM(NUME)+" "+ALLTRIM(PRENUME)
+COUNT FOR ((Activ = .t.) AND (not DELETED())) TO lnMax
+GO TOP 
+SCAN FOR ((Activ = .t.) AND (not DELETED()))
+	lnCrt = lnCrt + 1
+	WAIT WINDOW 'Lucrez - ' + ALLTRIM(STR(lnCrt / lnMax * 100)) + ' %.' NOWAIT 
+	SCATTER MEMVAR 
+	SELECT * FROM crSporuri WHERE Marca = m.Marca INTO CURSOR cTemp
+	m.NrCrt = m.NrCrt + 1
+	m.Nume = ALLTRIM(m.Nume) + " " + ALLTRIM(m.Prenume)
+	m.Spor = ""
+	m.Procent = 0
+	m.Valoare = 0
+	m.Sal_Incadrare = 0
+	***		Salar Incadrare
+	m.Spor = 'SALAR INCADRARE'
+	m.Sal_Incadrare = m.SalIncadrare
+	SELECT cSporuri
+	APPEND BLANK 
+	GATHER MEMVAR 
+	m.Sal_Incadrare = 0
+	***		Indemnizatia de conducere
+	IF m.IndCond > 0
+		SELECT cTemp
+		LOCATE FOR Tip = 4
+		IF FOUND()
+			m.Spor = ALLTRIM(cTemp.Denumire)
+			m.Procent = cTemp.Procent
+		ELSE 
+			m.Spor = 'INDEMNIZATIE DE CONDUCERE'
+			m.Procent = 0
+		ENDIF 
+		m.Valoare = m.IndCond
+		SELECT cSporuri
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	***		Salariul de merit
+	IF m.SalMerit > 0
+		SELECT cTemp
+		LOCATE FOR Tip = 6
+		IF FOUND()
+			m.Spor = ALLTRIM(cTemp.Denumire)
+			m.Procent = cTemp.Procent
+		ELSE 
+			m.Spor = 'SALARIU DE MERIT'
+			m.Procent = 0
+		ENDIF 
+		m.Valoare = m.SalMerit
+		SELECT cSporuri
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	***		Sporul de vechime
+	IF m.SporVec > 0
+		m.Spor = 'SPOR DE VECHIME - ' + ALLTRIM(STR(m.SpvProc)) + '%'
+		m.Procent = m.SpvProc
+		m.Valoare = m.SporVec
+		SELECT cSporuri
+		APPEND BLANK 
+		GATHER MEMVAR 
+	ENDIF 
+	***		Celelalte sporuri
+	
+	***		DataContractM, DataIncetare
+	m.ZileLuc = 0
+	IF EMPTY(m.DataContractM)
+		m.DataContractM = dDataInceput
+	ENDIF 
+	IF EMPTY(m.DataIncetare)
+		m.DataIncetare = dDataSfarsit
+	ENDIF 
+	IF m.DataContractM < dDataInceput
+		m.DataContractM = dDataInceput
+	ENDIF 
+	IF m.DataIncetare > dDataSfarsit
+		m.DataIncetare = dDataSfarsit
+	ENDIF 
+	FOR i = 0 TO m.DataIncetare - m.DataContractM
+		IF ZiLucratoare1(m.DataContractM + i)
+			m.ZileLuc = m.ZileLuc + 1
+		ENDIF 
+	ENDFOR 
+	IF m.ZileLuc < 0
+		m.ZileLuc = 0
+	ENDIF 
+	IF m.ZileLuc = 0
+		nSuma00 = 0
+	ELSE 
+		nSuma00 = m.SalBazaZL / m.ZileLuc
+	ENDIF 
+	nSuma02 = 0
+	SELECT cTemp
+	SCAN FOR ((Tip <> 4) AND (Tip <> 6))
+		nSuma02 = 0
+		FOR i = 0 TO (cTemp.Pana_la - cTemp.De_la)
+			IF ZiLucratoare1(cTemp.De_la + i)
+				nSuma02 = nSuma02 + 1
+			ENDIF 
+		ENDFOR
+		nSuma02 = nSuma02 - m.OreCM - m.OreCO - m.OreAbs
+		nSuma01 = (nSuma00 * cTemp.Procent / 100) * nSuma02
+		SELECT cSporuri
+		m.Spor = ALLTRIM(cTemp.Denumire)
+		m.Procent = ctemp.Procent
+		m.Valoare = nSuma01
+		APPEND BLANK 
+		GATHER MEMVAR 
+		SELECT cTemp
+	ENDSCAN 
+
+		
+	IF USED('cTemp')
+		USE IN cTemp
+	ENDIF 
+	SELECT FisPers
+ENDSCAN 
+WAIT WINDOW 'Verificare ...' NOWAIT 
+SELECT Marca, Nume, Prenume, CNP, 0000000000 as 'Spor_FP', 0000000000 as 'Spor_calc' ;
+	FROM FisPers WHERE activ = .t. INTO CURSOR cVerificare READWRITE 
+SELECT cVerificare 
+GO TOP 
+SCAN 
+	SCATTER FIELDS Marca MEMVAR 
+	SELECT FisPers 
+	SUM Spor2 + SporVec + IndCond + SalMerit + SporCFP TO m.Spor_FP FOR Marca = m.Marca
+	SELECT cSporuri
+	SUM Valoare TO m.Spor_Calc FOR Marca = m.Marca
+	SELECT cVerificare 
+	GATHER FIELDS Spor_FP, Spor_Calc MEMVAR 
+ENDSCAN 
+WAIT CLEAR 
+lnErori = 0
+COUNT FOR (Spor_FP <> Spor_Calc) TO lnErori
+IF lnErori > 0
+	lcMesaj = 'Din motive obiective au aparut unele diferente la unele persoane...'
+	MESSAGEBOX(lcMesaj, 16, '')
+	DEFINE WINDOW cTemp FROM 0,0 TO 1,1 TITLE 'Verificare' SYSTEM close 
+	ACTIVATE WINDOW cTemp
+	ZOOM WINDOW cTemp MAX 
+	BROWSE
+	RELEASE WINDOWS cTemp
+ENDIF 
+ThisForm.Export_Excel 
+IF USED('cVerificare')
+	USE IN cVerificare 
+ENDIF 
+IF USED('crSporuri')
+	USE IN crSporuri
+ENDIF 
+IF USED('cSporuri')
+	USE IN cSporuri
+ENDIF 
+
+ENDPROC
+
+=== frmRap_Sporuri.cmdRenuntare  [Buton]
+  props: Caption = "Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmRap_Sporuri.Label1  [Eticheta]
+  props: Caption = "Luna:" | Name = "Label1"
+
+=== frmRap_Sporuri.spnLuna  [Contoar]
+  props: Value = 0 | Name = "spnLuna"
+
+=== frmRap_Sporuri.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRap_Sporuri.lblTitlu  [Eticheta]
+  props: Caption = "Pentru acuratetea raportului trebuie dat un calcul toti angajatii inainte de a scoate raportul." | Name = "lblTitlu"

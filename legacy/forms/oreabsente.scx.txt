@@ -1,0 +1,220 @@
+### forms/oreabsente.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmOreabsente  [forma]
+  props: Caption = "Introducere absente" | Name = "frmOreabsente"
+PROCEDURE formataretabel
+DODEFAULT()
+ThisForm.Tabel1.RecordSource = 'cSal'
+ThisForm.Tabel1.ColumnCount = 5
+ThisForm.Tabel1.Column1.ControlSource = 'De_la'
+ThisForm.Tabel1.Column2.ControlSource = 'Pana_la'
+ThisForm.Tabel1.Column3.ControlSource = 'OreAbs'
+ThisForm.Tabel1.Column4.ControlSource = 'ZAbsNem'
+ThisForm.Tabel1.Column5.ControlSource = 'Z_Nelucr'
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+tmpNrOre = 0
+tmpNrOre1 = 0
+SELECT cSal
+GO top
+SCAN
+	SCATTER FIELDS OreAbs, ZAbsNem, Z_Nelucr MEMVAR 
+	tmpNrOre = tmpNrOre + m.OreAbs + m.Z_Nelucr
+	tmpNrOre1 = tmpNrOre1 + m.ZAbsNem
+ENDSCAN 
+IF USED('cSal')
+	USE IN cSal
+ENDIF 
+IF USED('cSalariat')
+	USE IN cSalariat
+ENDIF 
+RETURN ThisForm.lSalvat
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+*!*	IF NOT USED('FisPers')
+*!*		USE FisPers AGAIN IN 0 SHARED
+*!*	ENDIF
+*!*	IF NOT USED('OreSpeciale')
+*!*		USE OreSpeciale AGAIN IN  0 SHARED
+*!*	ENDIF
+*!*	IF NOT USED('SalariiTarifare')
+*!*		USE SalariiTarifare AGAIN IN 0 SHARED
+*!*	ENDIF
+
+ENDPROC
+PROCEDURE Init
+PARAMETERS tmpMarca
+DODEFAULT(tmpMarca)
+*tmpMarca = 130
+*!*	SELECT FisPers
+*!*	SELECT * From FisPers WHERE Marca = tmpMarca INTO CURSOR cSalariat
+
+SELECT * From fp WHERE Marca = tmpMarca INTO CURSOR cSalariat
+ThisForm.lSalvat = .f.
+SELECT cSalariat
+THISFORM.lblNumeAngajat.CAPTION = ALLTRIM(cSalariat.Nume) + ' ' + ALLTRIM(cSalariat.prenume)
+STORE 0 TO m.ZileCal, m.ZileLuc, m.Z_Nelucr
+SELECT Marca, De_la, Pana_la From Sal ;
+	WHERE ((Marca = cSalariat.Marca) AND NOT DELETED()) ;
+	ORDER BY De_la INTO CURSOR cSala READWRITE 
+SELECT cSala
+GO top
+SCAN
+	SCATTER FIELDS De_la, Pana_la MEMVAR 
+	IF m.de_la > dDataSfarsit
+		DELETE 
+		LOOP 
+	ENDIF
+	IF m.Pana_la = {}
+		m.Pana_la = dDataSfarsit
+		GATHER FIELDS Pana_la MEMVAR 
+	ENDIF 
+	IF m.Pana_la < dDataInceput
+		DELETE 
+		LOOP
+	ENDIF 
+ENDSCAN 
+SELECT * From cSala INTO CURSOR cSal READWRITE 
+SELECT cSala
+USE
+SELECT cSal
+ALTER TABLE cSal ADD OreAbs N(10)
+ALTER TABLE cSal ADD ZAbsNem N(10)
+ALTER TABLE cSal ADD Z_Nelucr N(10)
+IF RECCOUNT() = 0
+	APPEND BLANK 
+	Replace Marca WITH cSalariat.Marca
+ENDIF 
+SELECT cSal
+GO TOP 
+IF De_la < dDataInceput
+	Replace De_la WITH dDataInceput
+ENDIF
+GO BOTTOM 
+IF pana_la > dDataSfarsit
+	REPLACE Pana_La WITH dDataSfarsit
+ENDIF 
+SELECT * From OreSpeciale WHERE Marca = cSalariat.Marca INTO CURSOR cOreAbs
+SELECT cSal
+SCAN
+	SCATTER FIELDS Marca, De_la, Pana_la MEMVAR 
+	Select cOreAbs
+	LOCATE FOR ((De_La = m.De_la) AND (Pana_la = m.Pana_la))
+	IF FOUND()
+		SCATTER FIELDS OreAbs, ZAbsNem, Z_Nelucr MEMVAR 
+	ELSE
+		SCATTER FIELDS OreAbs, ZAbsNem, Z_Nelucr MEMVAR BLANK 
+	ENDIF 		
+	SELECT cSal
+	GATHER FIELDS OreAbs, ZAbsNem, Z_Nelucr MEMVAR 
+	SELECT cSal
+ENDSCAN 
+SELECT cOreAbs
+USE
+SELECT cSal
+GO TOP 
+Thisform.FormatareTabel 
+*BROWSE
+ThisForm.Tabel1.Column3.SetFocus 
+ThisForm.Refresh
+
+
+ENDPROC
+
+=== OREABSENTE.Eticheta1  [Eticheta]
+  props: Caption = "Introduceti numarul de zile de absente pentru" | Name = "Eticheta1"
+
+=== OREABSENTE.lblNumeAngajat  [Eticheta]
+  props: Caption = "a" | Name = "lblNumeAngajat"
+
+=== OREABSENTE.btnValidare  [Buton]
+  props: Caption = "Salvare" | Name = "btnValidare"
+PROCEDURE Click
+DODEFAULT()
+SELECT cSal
+GO TOP 
+SCAN
+	SCATTER MEMVAR
+	SELECT OreSpeciale
+	GO TOP 
+	LOCATE FOR ((Marca = m.Marca) AND (De_la = m.De_la) AND (Pana_la = m.Pana_la))
+	IF FOUND()
+		GATHER FIELDS OreAbs, ZAbsNem, Z_Nelucr MEMVAR 
+	ELSE
+		APPEND BLANK 
+		GATHER FIELDS Marca, De_la, Pana_la, OreAbs, ZAbsNem, Z_Nelucr MEMVAR 
+	ENDIF
+	SELECT cSal
+ENDSCAN 
+*WAIT WINDOW 'Validare Terminata' NOWAIT 
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== OREABSENTE.btnIesire  [Buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== OREABSENTE.Tabel1  [Tabel]
+  props: ColumnCount = 5 | RecordSource = "OreSpeciale" | Name = "Tabel1"
+
+=== OREABSENTE.Tabel1.Column1.Header1  [header]
+  props: Caption = "De la data" | Name = "Header1"
+
+=== OREABSENTE.Tabel1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== OREABSENTE.Tabel1.Column2.Header1  [header]
+  props: Caption = "Pana la data" | Name = "Header1"
+
+=== OREABSENTE.Tabel1.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== OREABSENTE.Tabel1.Column3.Header1  [header]
+  props: Caption = "Zile Absente" | Name = "Header1"
+
+=== OREABSENTE.Tabel1.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== OREABSENTE.Tabel1.Column4.Header1  [header]
+  props: Caption = "Nemotivate" | Name = "Header1"
+
+=== OREABSENTE.Tabel1.Column4.Text1  [Text]
+  props: Name = "Text1"
+PROCEDURE Valid
+DODEFAULT()
+SELECT cSal
+IF cSal.ZAbsNem < 0
+	txtMesaj = 'Numarul de zile de absente nemotivate nu poate fi negativ...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	Replace ZAbsNem WITH 0
+	This.Refresh 
+	RETURN 0
+ENDIF
+IF cSal.ZAbsNem > cSal.OreAbs
+	txtMesaj = 'Numarul de zile de absente nemotivate nu poate fi mai mare decat numarul total de zile absente...'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE !!!')
+	Replace ZAbsNem WITH 0
+	This.Refresh 
+	RETURN 0
+ENDIF
+
+ENDPROC
+
+=== OREABSENTE.Tabel1.Column5.Header1  [header]
+  props: Caption = "Dosare" | Name = "Header1"
+
+=== OREABSENTE.Tabel1.Column5.Text1  [Text]
+  props: InputMask = "" | Name = "Text1"

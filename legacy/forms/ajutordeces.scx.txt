@@ -1,0 +1,321 @@
+### forms/ajutordeces.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== AjutorDeces  [forma]
+  props: Caption = "Ajutoare deces" | Name = "AjutorDeces"
+PROCEDURE getdata
+Local llSuccess, ldDataS, ldDataE
+llSuccess = DoDefault()
+
+Store 0 To lnId
+ldDataS = Iif(Vartype(Thisform.txtDataS.Value) = "D", Thisform.txtDataS.Value, dDataInceput)
+ldDataS = Iif(Empty(ldDataS), Date(1000, 1, 1), ldDataS)
+ldDataE = Iif(Vartype(Thisform.txtDataE.Value) = "D", Thisform.txtDataE.Value, dDataSfarsit)
+ldDataE = Iif(Empty(ldDataE), Date(2999, 12, 31), ldDataE)
+If llSuccess
+	Use In Select("crsAjDeces")
+	Select ad.Id, ad.Marca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) + " (" + Alltrim(Str(fp.Marca)) + ")" As Angajat, ;
+			ad.Data As DataAcordare, ad.Valoare, ad.Cnp_d, ad.Den_d, ad.Nr_Act_d, ad.Data_d ;
+		From AjDeces ad ;
+			Left Join FisPers fp On ad.Marca = fp.Marca ;
+		Where Between(ad.Data, ldDataS, ldDataE) ;
+		Order By ad.Data, fp.Nume, fp.Prenume ;
+		Into Cursor crsAjDeces
+	If Not Used("crsAjDeces")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+Thisform.Refresh()
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces.grdTabel  [tabel]
+  props: ColumnCount = 7 | Name = "grdTabel"
+PROCEDURE DblClick
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Thisform.cmdEdit.Enabled And Thisform.cmdEdit.Visible
+	Thisform.cmdEdit.Click()
+Endif
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE formataregrid
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("crsAjDeces")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsAjDeces
+	This.RecordSource = "crsAjDeces"
+	This.Column1.ControlSource = "Angajat"
+	This.Column2.ControlSource = "DataAcordare"
+	This.Column3.ControlSource = "Valoare"
+	This.Column4.ControlSource = "Cnp_d"
+	This.Column5.ControlSource = "Den_d"
+	This.Column6.ControlSource = "Nr_Act_d"
+	This.Column7.ControlSource = "Data_d"
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces.grdTabel.Column1.Header1  [header]
+  props: Caption = "Angajat" | Name = "Header1"
+
+=== AjutorDeces.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== AjutorDeces.grdTabel.Column2.Header1  [header]
+  props: Caption = "Data acordare" | Name = "Header1"
+
+=== AjutorDeces.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== AjutorDeces.grdTabel.Column3.Header1  [header]
+  props: Caption = "Valoare acordata" | Name = "Header1"
+
+=== AjutorDeces.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== AjutorDeces.grdTabel.Column4.Header1  [header]
+  props: Caption = "CNP pers. decedata" | Name = "Header1"
+
+=== AjutorDeces.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== AjutorDeces.grdTabel.Column5.Header1  [header]
+  props: Caption = "Nume pers. decedata" | Name = "Header1"
+
+=== AjutorDeces.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== AjutorDeces.grdTabel.Column6.Header1  [header]
+  props: Caption = "Certificat deces" | Name = "Header1"
+
+=== AjutorDeces.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== AjutorDeces.grdTabel.Column7.Header1  [header]
+  props: Caption = "Data deces" | Name = "Header1"
+
+=== AjutorDeces.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== AjutorDeces.cmdNew  [buton]
+  props: Name = "cmdNew"
+PROCEDURE Click
+Local llSuccess, llSucceed, loRecord
+llSuccess = DoDefault()
+
+If llSuccess
+	loRecord = Createobject("Empty")
+	AddProperty(loRecord, "iId", .Null.)
+	AddProperty(loRecord, "Action", "New")
+
+	Do Form AjutorDeces_Edit With loRecord To llSucceed
+
+	If llSucceed
+		Thisform.grdTabel.RecordSource = ""
+		Thisform.GetData()
+		Thisform.grdTabel.FormatareGrid()
+		Select crsAjDeces
+		Go Top
+		Thisform.grdTabel.Refresh()
+		Locate For Id = loRecord.iId
+		If Not Found()
+			Go Top
+		Endif
+		Thisform.Refresh()
+	Endif
+	llSuccess = llSuccess And llSucceed
+Endif
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces.cmdDelete  [buton]
+  props: Name = "cmdDelete"
+PROCEDURE Click
+Local llSuccess, lnId, lnRecno
+llSuccess = DoDefault()
+
+Store 0 To lnId
+If llSuccess
+	lnId = Nvl(crsAjDeces.Id, 0)
+	If lnId # 0
+		lcMesaj = "Confirmati stergerea pozitiei selectate ?"
+		If Messagebox(lcMesaj, 4+32, _Screen.Caption) = 6
+			Delete From AjDeces Where Id = lnId
+			Select crsAjDeces
+			lnRecno = Recno()
+			Thisform.grdTabel.RecordSource = ""
+			Thisform.GetData()
+			Thisform.grdTabel.FormatareGrid()
+			Select crsAjDeces
+			Go Top
+			Thisform.Refresh()
+			If lnRecno <= Reccount()
+				Go Record lnRecno
+			Else
+				Go Bottom
+			Endif
+			Wait Window Nowait "Stergere efectuata..."
+		Endif
+	Else
+		lcMesaj = "Nu aveti nicio pozitie selectata pentru a fi stearsa."
+		Messagebox(lcMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces.cmdExit  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdExit"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces.cmdEdit  [buton]
+  props: Name = "cmdEdit"
+PROCEDURE Click
+Local llSuccess, llSucceed, loRecord, lnId
+llSuccess = DoDefault()
+
+Store 0 To lnId
+If llSuccess
+	lnId = Nvl(crsAjDeces.Id, 0)
+	If lnId # 0
+		loRecord = Createobject("Empty")
+		AddProperty(loRecord, "iId", lnId)
+		AddProperty(loRecord, "Action", "Edit")
+
+		Do Form AjutorDeces_Edit With loRecord To llSucceed
+
+		If llSucceed
+			Thisform.grdTabel.RecordSource = ""
+			Thisform.GetData()
+			Thisform.grdTabel.FormatareGrid()
+			Select crsAjDeces
+			Go Top
+			Thisform.grdTabel.Refresh()
+			Locate For Id = lnId
+			If Not Found()
+				Go Top
+			Endif
+			Thisform.Refresh()
+		Endif
+		llSuccess = llSuccess And llSucceed
+	Else
+		lcMesaj = "Nu aveti nicio pozitie selectata pentru a fi modificata."
+		Messagebox(lcMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces.txtDataS  [text]
+  props: Name = "txtDataS"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	This.Value = dDataInceput
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces.txtDataE  [text]
+  props: Name = "txtDataE"
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	This.Value = dDataSfarsit
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+lnId = 0
+If llSuccess And Used("crsAjDeces")
+	lnId = Nvl(crsAjDeces.Id, 0)
+Endif
+Thisform.grdTabel.RecordSource = ""
+llSuccess = llSuccess And Thisform.GetData()
+llSuccess = llSuccess And Thisform.grdTabel.FormatareGrid()
+Thisform.Refresh()
+If llSuccess And lnId # 0
+	Select crsAjDeces
+	Go Top
+	Locate For Id = lnId
+	If Not Found()
+		Go Top
+	Endif
+	Thisform.Refresh()
+Endif
+Thisform.grdTabel.SetFocus()
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces.Eticheta1  [eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== AjutorDeces.cmdRaport  [buton]
+  props: Name = "cmdRaport"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Thisform.Visible = .F.
+	Do Form AjDeces_R
+	Thisform.Visible = .T.
+Endif
+
+Return llSuccess
+ENDPROC

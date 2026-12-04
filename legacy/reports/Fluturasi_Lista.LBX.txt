@@ -1,0 +1,79 @@
+### reports/Fluturasi_Lista.LBX
+DRIVER=winspool
+DEVICE=Bullzip PDF Printer
+OUTPUT=BULLZIP
+ORIENTATION=0
+PAPERSIZE=9
+SCALE=100
+ASCII=0
+COPIES=1
+DEFAULTSOURCE=15
+PRINTQUALITY=600
+COLOR=2
+YRESOLUTION=600
+TTOPTION=2
+COLLATE=1
+
+
+
+DenLocM
+Marca
+Tip
+
+
+
+
+
+
+
+Valoare
+"Nume:"
+"Sectia:"
+"Luna:"
+"Functie:"
+Nume
+
+Brut
+RestPlata
+lunacuv(ddatainceput)
+year(ddatainceput)
+Nrc
+Card
+
+cRaport_DenumireSpital
+cRaport_AdresaSpital
+Net
+Descriere
+"BRUT:"
+"Salariu net"
+"Card"
+"Rest de plata"
+
+
+UM
+
+
+
+
+Functie
+NormaHrana
+"Indemnizatie hrana"
+TotalPlata
+"Salariu net"
+denlocm
+"Anul:"
+"Nr."
+Val_Mic
+0
+
+
+
+
+
+
+Top = 123
+Left = 290
+Width = 377
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

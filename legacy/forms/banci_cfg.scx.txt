@@ -1,0 +1,230 @@
+### forms/banci_cfg.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmBanci_cfg  [forma]
+  props: Caption = "Configurare excel banca" | Name = "frmBanci_cfg"
+PROCEDURE getdata
+PARAMETERS pnId, pcPozitie
+DODEFAULT()
+LOCAL lcAlias, lnId, lcPozitie
+lcAlias = ALIAS()
+lnId = 0
+lcPozitie = "TOP"
+IF VARTYPE(pcPozitie) = "C"
+	lcPozitie = pcPozitie
+ENDIF 
+SELECT vBanci_cfg
+IF NOT (EOF() OR BOF())
+	lnId = vBanci_cfg.iId
+ENDIF 
+IF VARTYPE(pnId) = "N"
+	lnId = pnId
+ENDIF 
+_ciId_Banca = ALLTRIM(STR(ThisForm.oPozitie.iId_Banca))
+REQUERY()
+LOCATE FOR iId = lnId
+IF NOT FOUND()
+	GO &lcPozitie
+ENDIF 
+IF NOT EMPTY(lcAlias)
+	SELECT (lcAlias)
+ENDIF 
+ENDPROC
+PROCEDURE formataregrid
+DODEFAULT()
+SELECT vBanci_Cfg
+ThisForm.Tabel.RecordSource = "vBanci_Cfg"
+ThisForm.Tabel.Column1.ControlSource = "Ordine"
+ThisForm.Tabel.Column2.ControlSource = "Nume"
+ThisForm.Tabel.Column3.ControlSource = "Valoare"
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.oPozitie = poPozitie
+ThisForm.Caption = "Configurare fisier export banca " + ALLTRIM(ThisForm.oPozitie.Nume)
+ThisForm.Tabel.RecordSource = ""
+ThisForm.GetData()
+SELECT vBanci_Cfg
+ThisForm.FormatareGrid()
+ThisForm.Refresh 
+ENDPROC
+
+=== frmBanci_Cfg.btnNou  [buton]
+  props: Name = "btnNou"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult, lnPozitie, lnMaxim
+SELECT vBanci_Cfg
+lnPozitie = RECNO()
+CALCULATE MAX(Ordine) TO lnMaxim 
+TRY 
+	GO RECORD lnPozitie
+CATCH 
+	GO BOTTOM 
+ENDTRY 
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", 0)
+AddProperty(loPozitie, "iId_Banca", ThisForm.oPozitie.iId_Banca)
+AddProperty(loPozitie, "Ordine", lnMaxim + 1)
+AddProperty(loPozitie, "Nume", "")
+AddProperty(loPozitie, "Valoare", "")
+DO FORM Banci_Cfg_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	ThisForm.Tabel.RecordSource = ""
+	SELECT vBanci_cfg
+	ThisForm.GetData()
+	LOCATE FOR Ordine = loPozitie.Ordine
+	llGasit = FOUND()
+	SELECT Banci_Cfg
+	IF llGasit = .t.
+		UPDATE Banci_cfg SET Ordine = Ordine + 1 WHERE Ordine >= loPozitie.Ordine
+	ENDIF 
+	INSERT INTO Banci_cfg (iId_Banca, Ordine, Nume, Valoare) ;
+		VALUES (loPozitie.iId_Banca, loPozitie.Ordine, loPozitie.Nume, loPozitie.Valoare)
+	GO BOTTOM 
+	loPozitie.iId = Banci_Cfg.iId
+	ThisForm.GetData(loPozitie.iId)
+	SELECT vBanci_Cfg
+	ThisForm.FormatareGrid()
+ENDIF 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmBanci_Cfg.btnStergere  [buton]
+  props: Name = "btnStergere"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, llDeschis
+SELECT vBanci_Cfg
+IF EOF() OR BOF()
+	lcMesaj = "Nu aveti ce sterge..."
+	MESSAGEBOX(lcMEsaj, 16, "")
+	RETURN 0
+ENDIF 
+lcMesaj = 'Ati selectat pentru stergere pozitia ' + ALLTRIM(vBanci_Cfg.Nume) + CHR(13) + ;
+	ALLTRIM(vBanci_Cfg.Valoare) + CHR(13) + CHR(13) + ;
+	"Confirmati ?"
+lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+IF lnRaspuns = 6
+	SELECT vBanci_Cfg
+	lnId_Sterg = vBanci_Cfg.iId
+	SKIP 
+	IF NOT EOF()
+		lnId = vBanci_Cfg.iId
+	ELSE 
+		lnId = 0
+	ENDIF 
+	DELETE FROM Banci_Cfg WHERE iId = lnId_Sterg
+	ThisForm.Tabel.RecordSource = ""
+	ThisForm.GetData(lnId, "BOTTOM")
+	ThisForm.FormatareGrid()
+ENDIF 
+ThisForm.Tabel.SetFocus
+ThisForm.Refresh
+ENDPROC
+
+=== frmBanci_Cfg.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmBanci_Cfg.Buton4  [buton]
+  props: Name = "Buton4"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult, lnPozitie, lnMaxim, llGasit
+SELECT vBanci_Cfg
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", vBanci_cfg.iId)
+AddProperty(loPozitie, "iId_Banca", vBanci_cfg.iId_Banca)
+AddProperty(loPozitie, "Ordine", vBanci_cfg.Ordine)
+AddProperty(loPozitie, "Nume", vBanci_cfg.Nume)
+AddProperty(loPozitie, "Valoare", vBanci_cfg.Valoare)
+DO FORM Banci_Cfg_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	SELECT vBanci_cfg
+	IF vBanci_Cfg.Ordine # loPozitie.Ordine
+		ThisForm.GetData()
+		LOCATE FOR Ordine = loPozitie.Ordine
+		llGasit = FOUND()
+		SELECT Banci_Cfg
+		IF llGasit = .t.
+			UPDATE Banci_cfg SET Ordine = Ordine + 1 WHERE Ordine >= loPozitie.Ordine AND iId # loPozitie.iId
+		ENDIF 
+	ENDIF 
+	UPDATE Banci_cfg SET Ordine = loPozitie.Ordine, Nume = loPozitie.Nume, Valoare = loPozitie.Valoare ;
+		WHERE iId = loPozitie.iId
+ENDIF 
+ThisForm.GetData(loPozitie.iId)
+ThisForm.Refresh 
+ENDPROC
+
+=== frmBanci_Cfg.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmBanci_Cfg.Tabel  [tabel]
+  props: ColumnCount = 3 | RecordSource = "vBanci_cfg" | Name = "Tabel"
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.Buton4.Click 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmBanci_Cfg.Tabel.Column1.Header1  [header]
+  props: Caption = "Ordine  " | Name = "Header1"
+
+=== frmBanci_Cfg.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmBanci_Cfg.Tabel.Column2.Header1  [header]
+  props: Caption = "Cap tabel" | Name = "Header1"
+
+=== frmBanci_Cfg.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmBanci_Cfg.Tabel.Column3.Header1  [header]
+  props: Caption = "Valori tabel" | Name = "Header1"
+
+=== frmBanci_Cfg.Tabel.Column3.Text1  [text]
+  props: Name = "Text1"

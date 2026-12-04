@@ -1,0 +1,720 @@
+### forms/rap_retineridetaliatepearticolebugetare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE  [forma]
+  props: Caption = "Detaliere sume angajati pe articole bugetare" | Name = "RAP_RETINERIDETALIATEPEARTICOLEBUGETARE"
+PROCEDURE initializaredate
+Local llSuccess
+DoDefault()
+
+llSuccess = .T.
+Thisform.grdTabel.RecordSource = ""
+Thisform.GetData()
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	Go Top
+	Thisform.grdTabel.FormatareGrid()
+Endif
+Thisform.Refresh()
+
+Return
+ENDPROC
+PROCEDURE creaza_crsraport
+Local llSuccess
+DoDefault()
+
+llSuccess = .T.
+If llSuccess
+	Use In Select("crsRaport")
+	Create Cursor crsRaport (TipSuma C(50), ArticolId I(4), Articol C(25), ArticolDenumire C(150), Denumire C(150), ;
+		cProcent C(15), Suma N(10) Null, UniqueId C(50), lBold L(1))
+	If Not Used("crsRaport")
+		llSuccess = .F.
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE get_cursors
+Local llSuccess, lcFiltru, loRecno, lnCmSoc, lnCmAsig, lnSectieId, lcSectie
+llSuccess = DoDefault()
+
+lnSectieId = Int(Val(Alltrim(Transform(Nvl(Thisform.cboSectie.Value, 0)))))
+If llSuccess
+	lcFiltru = "Where ((Activ)"
+	If lnSectieId # 0
+		lcSectie = Alltrim(Transform(Nvl(crsSectii.Denumire, "")))
+		lcFiltru = lcFiltru + " And (DenLocM == '" + lcSectie + "')"
+	Endif
+	lcFiltru = lcFiltru + ")"
+Endif
+If llSuccess
+	Select * From State_Plata &lcFiltru Into Cursor crsSumeAngajati
+	If Not Used("crsSumeAngajati")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select ncd.iId, ncd.Explicatii, ncd.ArticolId, Nvl(a.Articol, Space(50)) As Articol, ;
+			Nvl(a.Denumire, Space(150)) As ArticolDenumire, ncd.Formula ;
+		From NoteContabile_Definire ncd ;
+		Left Join Articol a On ncd.ArticolId = a.iId ;
+		Order By Ordine ;
+		Into Cursor crsNoteDef Readwrite
+	If Not Used("crsNoteDef")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Update crsNoteDef Set ArticolId = 0 Where ArticolId = -1
+	Go Top
+	Select ncs.iId As NcsId, ncs.UniqueId, ncs.Explicatii As Denumire, ncs.Formula, 000000 As ArticolId, Space(50) As Articol, Space(150) As ArticolDenumire, ;
+			ncs.Ordine, ncs.TipSuma, 0000000000 As Suma, 0000000000 As Suma_Br1, 0000000000 As Suma_Br1Cmsoc, 0000000000 As Suma_Br2 ;
+		From NoteContabile_Struct ncs ;
+		Where ((Alltrim(ncs.TipUniqueId) == "Angajat")) ;
+		Into Cursor crsFormule Readwrite
+	If Not Used("crsFormule")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsFormule
+	Replace All Formula With "CASS" For Upper(Alltrim(UniqueId)) == "CASANGAJAT"
+	Replace All Formula With "CAS" For Upper(Alltrim(UniqueId)) == "CASSANGAJAT"
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Formula = Alltrim(loRecno.Formula)
+		Select crsNoteDef
+		Go Top
+		Locate For Occurs(Alltrim(loRecno.UniqueId), Formula) > 0
+		If Found()
+			loRecno.ArticolId = Nvl(crsNoteDef.ArticolId, 0)
+			loRecno.Articol = Nvl(crsNoteDef.Articol, "")
+			loRecno.ArticolDenumire = Nvl(crsNoteDef.ArticolDenumire, "")
+		Endif
+		Select crsFormule
+		Gather Fields ArticolId, Articol, ArticolDenumire Name loRecno
+	Endscan
+	Select crsFormule
+	Go Top
+	Locate For Alltrim(UniqueId) == "SalarBaza"
+	If Found()
+		Scatter Name Thisform.oArticol_SalBaza
+	Else
+		Scatter Name Thisform.oArticol_SalBaza Blank
+	Endif
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Formula = Alltrim(loRecno.Formula)
+		Select crsSumeAngajati
+		lnValoare = 0
+		If Not Empty(loRecno.Formula)
+			lcFiltru = "Sum " + Alltrim(loRecno.Formula) + " TO lnValoare"
+			&lcFiltru
+		Endif
+		loRecno.Suma = lnValoare
+		loRecno.Suma_Br2 = lnValoare
+		lnValoare = 0
+		loRecno.Formula = Strtran(loRecno.Formula, "CmAsig", "")
+		If Not Empty(loRecno.Formula)
+			lcFiltru = "SUM " + Alltrim(loRecno.Formula) + " TO lnValoare"
+			&lcFiltru
+		Endif
+		loRecno.Suma_Br1Cmsoc = lnValoare
+		lnValoare = 0
+		loRecno.Formula = Strtran(loRecno.Formula, "CmSoc", "")
+		If Not Empty(loRecno.Formula)
+			lcFiltru = "SUM " + Alltrim(loRecno.Formula) + " TO lnValoare"
+			&lcFiltru
+		Endif
+		loRecno.Suma_Br1 = lnValoare
+		Select crsFormule
+		Gather Fields Suma, Suma_Br1, Suma_Br1Cmsoc, Suma_Br2 Name loRecno
+	Endscan
+	Select ArticolId, Articol, ArticolDenumire, Sum(Suma) As Suma, ;
+			Sum(Suma_Br1) As Suma_Br1, Sum(Suma_Br1Cmsoc) As Suma_Br1Cmsoc, Sum(Suma_Br2) As Suma_Br2, ;
+			0000000000 As TotalBrut1, 0000000000 As TotalBrut1CmSoc, 0000000000 As TotalBrut2, ;
+			0000.00 As Procent_Vb1, 0000.00 As Procent_Vb1CmSoc, 0000.00 As Procent_Vb2 ;
+		From crsFormule ;
+		Where ((Nvl(ArticolId, 0) # 0)) ;
+		Group By ArticolId, Articol, ArticolDenumire ;
+		Having Sum(Suma) # 0 ;
+		Order By Articol ;
+		Into Cursor crsArticoleSume Readwrite
+	If Not Used("crsArticoleSume")
+		llSuccess = .F.
+	Endif
+	Select ArticolId, Articol, ArticolDenumire, Sum(Suma) As Suma, ;
+			Sum(Suma_Br1) As Suma_Br1, Sum(Suma_Br1Cmsoc) As Suma_Br1Cmsoc, Sum(Suma_Br2) As Suma_Br2, ;
+			0000000000 As TotalBrut1, 0000000000 As TotalBrut1CmSoc, 0000000000 As TotalBrut2, ;
+			0000.00 As Procent_Vb1, 0000.00 As Procent_Vb1CmSoc, 0000.00 As Procent_Vb2 ;
+		From crsFormule ;
+		Where ((Nvl(ArticolId, 0) # 0) And (Not Alltrim(Articol) == "10.01.17")) ;
+		Group By ArticolId, Articol, ArticolDenumire ;
+		Having Sum(Suma) # 0 ;
+		Order By Articol ;
+		Into Cursor crsArticoleSume_Retineri Readwrite
+	If Not Used("crsArticoleSume_Retineri")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsArticoleSume
+	Scatter Name loRecno
+	Select crsSumeAngajati
+	Sum VenBr1, VenBr1 + CmSoc, VenBr2 To loRecno.TotalBrut1, loRecno.TotalBrut1CmSoc, loRecno.TotalBrut2
+	Select crsArticoleSume
+	Replace All TotalBrut1 With loRecno.TotalBrut1, TotalBrut1CmSoc With loRecno.TotalBrut1CmSoc, TotalBrut2 With loRecno.TotalBrut2
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Procent_Vb1 = Round(loRecno.Suma_Br1 / loRecno.TotalBrut1 * 100, 2)
+		loRecno.Procent_Vb1CmSoc = Round(loRecno.Suma_Br1Cmsoc / loRecno.TotalBrut1CmSoc * 100, 2)
+		loRecno.Procent_Vb2 = Round(loRecno.Suma_Br2 / loRecno.TotalBrut2 * 100, 2)
+		Gather Fields Procent_Vb1, Procent_Vb1CmSoc, Procent_Vb2 Name loRecno
+	Endscan
+	Go Top
+	Select crsArticoleSume_Retineri
+	Scatter Name loRecno
+	Select crsSumeAngajati
+	Sum VenBr1, VenBr1 + CmSoc, VenBr2 To loRecno.TotalBrut1, loRecno.TotalBrut1CmSoc, loRecno.TotalBrut2
+	Select crsArticoleSume_Retineri
+	Replace All TotalBrut1 With loRecno.TotalBrut1, TotalBrut1CmSoc With loRecno.TotalBrut1CmSoc, TotalBrut2 With loRecno.TotalBrut2
+	Go Top
+	Scan
+		Scatter Name loRecno
+		loRecno.Procent_Vb1 = Round(loRecno.Suma_Br1 / loRecno.TotalBrut1 * 100, 2)
+		loRecno.Procent_Vb1CmSoc = Round(loRecno.Suma_Br1Cmsoc / loRecno.TotalBrut1CmSoc * 100, 2)
+		loRecno.Procent_Vb2 = Round(loRecno.Suma_Br2 / loRecno.TotalBrut2 * 100, 2)
+		Gather Fields Procent_Vb1, Procent_Vb1CmSoc, Procent_Vb2 Name loRecno
+	Endscan
+	Go Top
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE raport_setsporuri
+Local llSuccess, lcTipSuma
+llSuccess = DoDefault()
+
+&&		Sume brute
+lcTipSuma = "Sporuri"
+If llSuccess
+	Select crsRaport
+	Scatter Name loRecno Blank
+	loRecno.TipSuma = lcTipSuma
+	loRecno.Denumire = "TOTAL sume brute angajati, din care:"
+	loRecno.lBold = .T.
+	Select crsFormule
+	Sum Suma For TipSuma = lcTipSuma And Left(Articol, 5) == "10.01" To loRecno.Suma
+	Select crsRaport
+	Append Blank
+	Gather Name loRecno
+	Select crsArticoleSume
+	Go Top
+	Scan
+		Select crsRaport
+		Scatter Name loRecno Blank
+		loRecno.TipSuma = lcTipSuma
+		loRecno.ArticolId = crsArticoleSume.ArticolId
+		loRecno.Articol = Alltrim(crsArticoleSume.Articol)
+		loRecno.ArticolDenumire = Alltrim(crsArticoleSume.ArticolDenumire)
+		loRecno.cProcent = Alltrim(Str(crsArticoleSume.Procent_Vb2, 6, 2)) + " %"
+		lcFiltru = "((ALLTRIM(TipSuma) == '" + lcTipSuma + "') And Left(Articol, 5) == '10.01' And (ArticolId = " + Alltrim(Transform(loRecno.ArticolId)) + ") AND (Suma # 0))"
+		Select crsFormule
+		Sum Suma To loRecno.Suma For &lcFiltru
+		loRecno.Denumire = Space(5) + loRecno.Articol + " - " + loRecno.ArticolDenumire
+		loRecno.lBold = .T.
+		Select crsRaport
+		Append Blank
+		Gather Name loRecno
+		loRecno.cProcent = ""
+		loRecno.lBold = .F.
+		Select crsFormule
+		Go Top
+		Scan For &lcFiltru
+			loRecno.Denumire = Space(10) + Alltrim(crsFormule.Denumire)
+			loRecno.Suma = crsFormule.Suma
+			loRecno.UniqueId = crsFormule.UniqueId
+			Select crsRaport
+			Append Blank
+			Gather Name loRecno
+			Select crsFormule
+		Endscan
+		Select crsArticoleSume
+	Endscan
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE raport_setretineri
+Local llSuccess, lcTipSuma
+llSuccess = DoDefault()
+
+&&		Sume brute - detaliere retinere / articol bugetar
+lcTipSuma = "Retineri"
+Select crsRaport
+Append Blank
+Replace Suma With .Null.
+If llSuccess
+	Select NcsId, UniqueId, Denumire, Formula, Ordine, TipSuma, Sum(Suma) As Suma ;
+		From crsRetineri ;
+		Group By NcsId, UniqueId, Denumire, Formula, Ordine, TipSuma ;
+		Order By Ordine ;
+		Into Cursor crsRetineri_Group
+	Select crsRaport
+	Scatter Name loRecno Blank
+	loRecno.TipSuma = lcTipSuma
+	loRecno.Denumire = "TOTAL retineri angajati (detaliere pe retinere / articol bugetar), din care:"
+	Select crsRetineri_Group
+	Sum Suma To loRecno.Suma
+	Select crsRaport
+	loRecno.lBold = .T.
+	Append Blank
+	Gather Name loRecno
+	Select crsRetineri_Group
+	Go Top
+	Scan
+		Select crsRaport
+		Scatter Name loRecno Blank
+		loRecno.TipSuma = lcTipSuma
+		loRecno.Denumire = Space(5) + Alltrim(crsRetineri_Group.Denumire)
+		loRecno.Suma = crsRetineri_Group.Suma
+		loRecno.UniqueId = Alltrim(crsRetineri_Group.UniqueId)
+		loRecno.lBold = .T.
+		Select crsRaport
+		Append Blank
+		Gather Name loRecno
+		loRecno.lBold = .F.
+		loRecno.Suma = 0
+		Select crsRetineri
+		Go Top
+		Scan For NcsId = crsRetineri_Group.NcsId And Suma # 0
+			loRecno.ArticolId = crsRetineri.ArticolId
+			loRecno.Articol = Alltrim(crsRetineri.Articol)
+			loRecno.ArticolDenumire = Alltrim(crsRetineri.ArticolDenumire)
+			loRecno.Denumire = Space(10) + Alltrim(crsRetineri.Articol) + " - " + Alltrim(crsRetineri.ArticolDenumire)
+			loRecno.Suma = crsRetineri.Suma
+			loRecno.UniqueId = crsRetineri.UniqueId
+			Select crsRaport
+			Append Blank
+			Gather Name loRecno
+			Select crsRetineri
+		Endscan
+		Select crsRetineri_Group
+	Endscan
+Endif
+
+&&		Sume brute - detaliere articol bugetar / retinere
+Select crsRaport
+Append Blank
+Replace Suma With .Null.
+If llSuccess
+	Select ArticolId, Articol, ArticolDenumire, TipSuma, Sum(Suma) As Suma ;
+		From crsRetineri ;
+		Group By ArticolId, Articol, ArticolDenumire, TipSuma ;
+		Order By Articol ;
+		Into Cursor crsRetineri_Group
+	Select crsRaport
+	Scatter Name loRecno Blank
+	loRecno.TipSuma = lcTipSuma
+	loRecno.Denumire = "TOTAL retineri angajati (detaliere pe articol bugetar / retinere), din care:"
+	Select crsRetineri_Group
+	Sum Suma To loRecno.Suma
+	Select crsRaport
+	loRecno.lBold = .T.
+	Append Blank
+	Gather Name loRecno
+	Select crsRetineri_Group
+	Go Top
+	Scan
+		Select crsRaport
+		Scatter Name loRecno Blank
+		loRecno.TipSuma = lcTipSuma
+		loRecno.ArticolId = crsRetineri.ArticolId
+		loRecno.Articol = Alltrim(crsRetineri.Articol)
+		loRecno.ArticolDenumire = Alltrim(crsRetineri.ArticolDenumire)
+		loRecno.Denumire = Space(5) + Alltrim(crsRetineri_Group.Articol) + " - " + Alltrim(crsRetineri_Group.ArticolDenumire)
+		loRecno.Suma = crsRetineri_Group.Suma
+		loRecno.lBold = .T.
+		Select crsRaport
+		Append Blank
+		Gather Name loRecno
+		loRecno.lBold = .F.
+		loRecno.Suma = 0
+		Select crsRetineri
+		Go Top
+		Scan For ArticolId = crsRetineri_Group.ArticolId And Suma # 0
+			loRecno.Denumire = Space(10) + Alltrim(crsRetineri.Denumire)
+			loRecno.UniqueId = Alltrim(crsRetineri.UniqueId)
+			loRecno.Suma = crsRetineri.Suma
+			Select crsRaport
+			Append Blank
+			Gather Name loRecno
+			Select crsRetineri
+		Endscan
+		Select crsRetineri_Group
+	Endscan
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE raport_calculezaretineri
+Local llSuccess, lcTipSuma, lcProcent, lnProcent
+llSuccess = DoDefault()
+
+&&		Retineri
+lcTipSuma = "Retineri"
+If llSuccess
+	Create Cursor crsRetineri (NcsId I(4), UniqueId C(25), Denumire C(150), Formula C(150), ArticolId I(4), Articol C(50), ArticolDenumire C(150), ;
+		Ordine I(4), TipSuma C(25), Suma N(10))
+	If Not Used("crsRetineri")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsFormule
+	Go Top
+	Scan For Alltrim(TipSuma) == lcTipSuma And Suma # 0
+		Scatter Name loRecno
+		If Alltrim(loRecno.UniqueId) == "NormaHranaAngajat"
+			Set Step On
+		Endif
+		loRecno.Suma = 0
+		lcProcent = ""
+		lnDif = 0
+		Do Case
+			Case loRecno.UniqueId = "CassAngajat"
+				lcProcent = "crsArticoleSume_Retineri.Procent_Vb1"
+				loRecno.Suma = loRecno.Suma_Br1
+			Case loRecno.UniqueId = "SomajAngajat"
+				lcProcent = "crsArticoleSume_Retineri.Procent_Vb1CmSoc"
+				loRecno.Suma = loRecno.Suma_Br1CmSoc
+			Otherwise
+				lcProcent = "crsArticoleSume_Retineri.Procent_Vb2"
+				loRecno.Suma = loRecno.Suma_Br2
+		Endcase
+		lnSumaRetinere = loRecno.Suma
+		lnSumaCalculata = 0
+		Use In Select("crsRetineri_Temp")
+		Select * From crsRetineri Where .F. Into Cursor crsRetineri_Temp Readwrite
+		Do Case
+			Case Alltrim(loRecno.UniqueId) == "ImpozitBmAngajat"
+				loRecno.ArticolId = Thisform.oArticol_SalBaza.ArticolId
+				loRecno.Articol = Alltrim(Thisform.oArticol_SalBaza.Articol)
+				loRecno.ArticolDenumire = Alltrim(Thisform.oArticol_SalBaza.ArticolDenumire)
+				lnProcent = 100
+				loRecno.Suma = Round(lnSumaRetinere * lnProcent / 100, 0)
+				lnSumaCalculata = lnSumaCalculata + loRecno.Suma
+				Select crsRetineri_Temp
+				Append Blank
+				Gather Name loRecno
+			Otherwise
+				Select crsArticoleSume_Retineri
+				Go Top
+				Scan
+					loRecno.ArticolId = crsArticoleSume_Retineri.ArticolId
+					loRecno.Articol = Alltrim(crsArticoleSume_Retineri.Articol)
+					loRecno.ArticolDenumire = Alltrim(crsArticoleSume_Retineri.ArticolDenumire)
+					lnProcent = &lcProcent
+					loRecno.Suma = Round(lnSumaRetinere * lnProcent / 100, 0)
+					lnSumaCalculata = lnSumaCalculata + loRecno.Suma
+					Select crsRetineri_Temp
+					Append Blank
+					Gather Name loRecno
+					Select crsArticoleSume_Retineri
+				Endscan
+				lnDif = lnSumaRetinere - lnSumaCalculata
+		Endcase
+		If lnDif # 0
+			Select crsRetineri_Temp
+			Calculate Max(Suma) To lnSuma
+			Go Top
+			Locate For Suma = lnSuma
+			If Not Found()
+				Go Top
+			Endif
+			If Not Eof() Or Not Bof()
+				Replace Suma With Suma + lnDif
+			Endif
+		Endif
+		Select crsRetineri_Temp
+		Go Top
+		Select crsRetineri
+		Append From Dbf("crsRetineri_Temp")
+		Use In Select("crsRetineri_Temp")
+		Select crsFormule
+	Endscan
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess 
+	USE IN SELECT("crsRaport")
+	ThisForm.Creaza_crsRaport()
+	IF NOT USED("crsRaport")
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+llSuccess = llSuccess And ThisForm.Get_Cursors()
+llSuccess = llSuccess And ThisForm.Raport_CalculezaRetineri()
+llSuccess = llSuccess And ThisForm.Raport_SetSporuri()
+llSuccess = llSuccess And ThisForm.Raport_SetRetineri()
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsSectii")
+Use In Select("crsSumeAngajati")
+Use In Select("crsNoteDef")
+Use In Select("crsFormule")
+Use In Select("crsArticoleSume")
+Use In Select("crsArticoleSume_Retineri")
+Use In Select("crsRetineri")
+Use In Select("crsRetineri_Group")
+Use In Select("crsRaport")
+
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Local llSuccess
+llSuccess = DoDefault()
+
+ThisForm.cboSectie.Value = 0
+If llSuccess
+	Thisform.Creaza_crsRaport()
+Endif
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select crsRaport
+	Go Top
+	Thisform.grdTabel.FormatareGrid()
+	Thisform.grdTabel.SetAll("DynamicFontBold", "IIF(lBold, .t., .f.)", "Column")
+	Thisform.Refresh()
+Endif
+ThisForm.cmdAfisareDate.Click()
+
+Return llSuccess
+
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess
+	Use In Select("crsSectii_Temp")
+	Select Id, Text As Denumire, Alltrim(Text) + " (" + Alltrim(Ordine) + ")" As Sectie, 1 As Ordine ;
+		From Struct ;
+		Order By Text ;
+		Into Cursor crsSectii_Temp Readwrite
+	If Not Used("crsSectii_Temp")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsSectii_Temp
+	Insert Into crsSectii_Temp (Id, Sectie, Ordine) Values (0, "Toate sectiile", 0)
+	Select * From crsSectii_Temp Order By Ordine, Sectie Into Cursor crsSectii
+	If Not Used("crsSectii")
+		llSuccess = .F.
+	Endif
+Endif
+*!*	If llSuccess
+*!*		Thisform.Creaza_crsRaport()
+*!*	Endif
+Use In Select("crsSectii_Temp")
+
+Return llSuccess
+ENDPROC
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.grdTabel  [tabel]
+  props: ColumnCount = 3 | Name = "grdTabel"
+PROCEDURE formataregrid
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess AND NOT USED("crsRaport")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	SELECT crsRaport 
+	This.RecordSource = "crsRaport"
+	This.Column1.ControlSource = "Denumire"
+	This.Column2.ControlSource = "ALLTRIM(cProcent)"
+	This.Column3.ControlSource = "Suma"
+	This.Column3.InputMask = "999,999,999,999"
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.grdTabel.Column1.Header1  [header]
+  props: Caption = " Denumire" | Name = "Header1"
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.grdTabel.Column2.Header1  [header]
+  props: Caption = "Procent  " | Name = "Header1"
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.grdTabel.Column3.Header1  [header]
+  props: Caption = "Valoare  " | Name = "Header1"
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.cmdExcel  [buton]
+  props: Caption = "Excel" | Name = "cmdExcel"
+PROCEDURE Click
+Local llSuccess, lcAlias, lcMesajErr, lnNrSheets, lnCol, lnColStart, lnCrt, lnMax
+Local oExcel As "Excel.Application"
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+lcAlias = Alias()
+If llSuccess And Not Used("crsRaport")
+	llSuccess = .F.
+	lcMesajErr = "Eroare interna (nu este pregatita lista angajatilor)."
+Endif
+If llSuccess And Reccount("crsRaport") < 1
+	llSuccess = .F.
+	lcMesajErr = "Nu sunt date conform selectiei."
+Endif
+If llSuccess
+	Try
+		oExcel = Createobject("Excel.Application")
+	Catch
+		llSuccess = .F.
+		lcMesajErr = "Nu aveti excelul instalat"
+	Endtry
+Endif
+If llSuccess
+	Select * From crsRaport Into Cursor crsRaport_Excel
+	If Not Used("crsRaport_Excel")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsRaport_Excel
+	lnNrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add()
+	oExcel.SheetsInNewWorkBook = lnNrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = "Detaliere sume angajati"
+	oExcel.Cells(1,1).Value = Upper(Alltrim(Date_Soc.Nume_Soc))
+	oExcel.Cells(2,1).Value = Upper(Alltrim(Date_Soc.Adresa_Soc))
+	oExcel.Cells(4,1).Value = "Detaliere sume angajati pe articole bugetare"
+	oExcel.Cells(4,1).WrapText = .T.
+	oExcel.Cells(4,1).Font.Bold = .T.
+	oExcel.Range("A4:C4").MergeCells = .T.
+	oExcel.Cells(6, 1) = "Descriere"
+	oExcel.Cells(6, 2) = "Procent"
+	oExcel.Cells(6, 3) = "Valoare"
+	oExcel.ActiveSheet.Range("A6:C6").Columns.Font.Bold = .T.
+	lnCol = 6
+	lnColStart = lnCol
+	lnCrt = 0
+	Select crsRaport_Excel
+	Count To lnMax
+	Go Top
+	Scan
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		Wait Window "Procesez... " + Alltrim(Str(lnCrt / lnMax * 100)) + "%" Nowait
+		oExcel.Cells(lnCol, 1) = Rtrim(crsRaport_Excel.Denumire)
+		oExcel.Cells(lnCol, 2) = Rtrim(crsRaport_Excel.cProcent)
+		oExcel.Cells(lnCol, 3) = Iif(crsRaport_Excel.Suma # 0, crsRaport_Excel.Suma, "")
+		If crsRaport_Excel.lBold
+			oExcel.Rows(lnCol).Font.Bold = .T.
+		Endif
+	Endscan
+	Wait Window "Formatez fisier rezultat..." Nowait
+	oExcel.Columns(2).HorizontalAlignment = -4152
+	oExcel.ActiveSheet.Range("A1:A4").HorizontalAlignment = 2
+	oExcel.Columns(3).NumberFormat = '#,##0'
+	oExcel.Columns(3).HorizontalAlignment = -4152
+	oExcel.Columns.AutoFit()
+	oExcel.Rows.AutoFit()
+	oExcel.Cells(4,1).HorizontalAlignment = 3
+	oExcel.ActiveSheet.Range("A6:C" + Alltrim(Str(lnCol))).BorderS.LineStyle = 1
+	Wait Clear
+	oExcel.Visible=.T.
+	oExcel.Cells(1,1).Activate
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+Endif
+Use In Select("crsRaport_Excel")
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+If Not Empty(lcAlias) And Used(lcAlias)
+	Select (lcAlias)
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+ThisForm.Release()
+ENDPROC
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.cmdAfisareDate  [buton]
+  props: Caption = "Afisare date" | Name = "cmdAfisareDate"
+PROCEDURE Click
+ThisForm.InitializareDate()
+ENDPROC
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.cboSectie  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsSectii.Sectie),Id" | Name = "cboSectie"
+PROCEDURE InteractiveChange
+Nodefault
+ENDPROC
+
+=== RAP_RETINERIDETALIATEPEARTICOLEBUGETARE.Eticheta2  [eticheta]
+  props: Caption = "Sectie" | Name = "Eticheta2"

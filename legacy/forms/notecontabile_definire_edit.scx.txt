@@ -1,0 +1,215 @@
+### forms/notecontabile_definire_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1')
+ENDPROC
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== NOTECONTABILE_DEFINIRE_EDIT  [forma]
+  props: Caption = "Definire note contabile (contabilitate) - editare pozitie" | Name = "NOTECONTABILE_DEFINIRE_EDIT"
+PROCEDURE validaredate
+Local llSuccess, lcMesajEroare
+lcMesajEroare = ""
+llSuccess = .T.
+
+If Empty(Alltrim(Thisform.Record.Cont_Db))
+	lcMesajEroare = lcMesajEroare + Chr(13) + " - contul debitor trebuie specificat"
+Endif
+If Empty(Alltrim(Thisform.Record.Cont_Cr))
+	lcMesajEroare = lcMesajEroare + Chr(13) + " - contul creditor trebuie specificat"
+Endif
+If Empty(Alltrim(Thisform.Record.Explicatii))
+	lcMesajEroare = lcMesajEroare + Chr(13) + " - explicatiile trebuiesc specificate"
+Endif
+
+If Not Empty(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la validarea datelor..." + Chr(13) + lcMesajEroare
+	Messagebox(lcMesajEroare, 48, _Screen.Caption)
+	llSuccess = .F.
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+DoDefault()
+
+Return Thisform.Parameter
+ENDPROC
+PROCEDURE Init
+Parameters parParametru
+Local llSuccess, lcBlank, lnId, lcFormula
+
+llSuccess = .T.
+
+If Vartype(parParametru) # "O" And _vfp.StartMode = 0
+	parParametru = Createobject("Empty")
+	AddProperty(parParametru, "iId", 46)
+	AddProperty(parParametru, "Action", "Edit")
+	AddProperty(parParametru, "lSalvat", .F.)
+Endif
+
+If Vartype(parParametru) # "O"
+	llSuccess = .F.
+Endif
+llSuccess = llSuccess And DoDefault()
+
+If llSuccess
+	Thisform.Parameter = parParametru
+	lnId = Thisform.Parameter.iId
+	lcBlank = " Blank"
+	If Thisform.Parameter.Action = "Edit"
+		lcBlank = ""
+	Endif
+	lcFormula = ""
+	Select * From NoteContabile_Definire Where iId = lnId Into Cursor crsRecordTemp
+	Select crsRecordTemp
+	If Reccount() < 1 And Thisform.Parameter.Action = "Edit"
+		Thisform.Parameter.Action = "New"
+		Thisform.Parameter.iId = 0
+		lcBlank = " Blank"
+	Endif
+	Scatter Name Thisform.Record &lcBlank
+	lcFormula = Nvl(crsRecordTemp.Formula, "")
+	AddProperty(Thisform.Record, "Formula", lcFormula)
+	Use In Select("crsRecordTemp")
+
+	Thisform.cboArticol.Value = Thisform.Record.ArticolId
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess
+llSuccess = DoDefault()
+
+If llSuccess And Not Used("NoteContabile_Definire")
+	llSuccess = .F.
+Endif
+If llSuccess
+	Select iId, Alltrim(Articol) + " - " + Alltrim(Denumire) As Articol, 9 As Ordine ;
+		From Articol ;
+		Order By Articol ;
+		Into Cursor crsArticole Readwrite
+	Insert Into crsArticole (iId, Articol, Ordine) Values (0, "Fara articol bugetar", 1)
+	Insert Into crsArticole (iId, Articol, Ordine) Values (-1, "Detaliere pe articole bugetare cf. venituri", 2)
+	Select * From crsArticole Order By Ordine, Articol Into Cursor crsArticole
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE_EDIT.cmdSalvare  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+Local llSuccess, lnId, loRecord
+
+llSuccess = DoDefault()
+llSuccess = llSuccess And Thisform.ValidareDate()
+If llSuccess
+	Select NoteContabile_Definire
+	lnId = Thisform.Parameter.iId
+	Thisform.Record.ArticolId = Int(Val(Alltrim(Transform(Thisform.cboArticol.Value))))
+	If Thisform.Parameter.Action = "New"
+		If Thisform.Record.Ordine = 0
+			Calculate Max(Ordine) To lnOrdine
+			If Vartype(lnOrdine) # "N"
+				lnOrdine = 0
+			Endif
+			Thisform.Record.Ordine = lnOrdine + 10
+		Endif
+		Insert Into NoteContabile_Definire (Cont_Db, Cont_Cr, ArticolId, Explicatii, Formula, Ordine) Values ;
+			(Thisform.Record.Cont_Db, Thisform.Record.Cont_Cr, Thisform.Record.ArticolId, Thisform.Record.Explicatii, ;
+			ThisForm.Record.Formula, Thisform.Record.Ordine)
+		Thisform.Parameter.iId = Nvl(NoteContabile_Definire.iId, 0)
+	Else
+		loRecord = Thisform.Record
+		Update NoteContabile_Definire Set Cont_Db = loRecord.Cont_Db, Cont_Cr = loRecord.Cont_Cr, ;
+			ArticolId = loRecord.ArticolId, Explicatii = loRecord.Explicatii, ;
+			Formula = loRecord.Formula, Ordine = loRecord.Ordine ;
+			Where iId = lnId
+	Endif
+	Thisform.Parameter.lSalvat = .T.
+	Thisform.Release()
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE_EDIT.cmdIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE_EDIT.Eticheta1  [eticheta]
+  props: Caption = "Cont DB" | Name = "Eticheta1"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.txtContDb  [text]
+  props: ControlSource = "ThisForm.Record.Cont_Db" | Name = "txtContDb"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.cboArticol  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsArticole.Articol),iId" | Name = "cboArticol"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.Eticheta2  [eticheta]
+  props: Caption = "Cont CR" | Name = "Eticheta2"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.Eticheta3  [eticheta]
+  props: Caption = "Articol bugetar" | Name = "Eticheta3"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.Eticheta4  [eticheta]
+  props: Caption = "Explicatii" | Name = "Eticheta4"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.Eticheta5  [eticheta]
+  props: Caption = "Formula calcul" | Name = "Eticheta5"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.txtContCr  [text]
+  props: ControlSource = "ThisForm.Record.Cont_Cr" | Name = "txtContCr"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.txtExplicatii  [text]
+  props: ControlSource = "ThisForm.Record.Explicatii" | Name = "txtExplicatii"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.edtFormula  [edit]
+  props: ControlSource = "ThisForm.Record.Formula" | Name = "edtFormula"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.txtId  [text_id]
+  props: ControlSource = "ThisForm.Record.iId" | Name = "txtId"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.cmdFormula  [buton]
+  props: Caption = "..." | Name = "cmdFormula"
+PROCEDURE Click
+LOCAL llSuccess, lcFormula
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	lcFormula = ALLTRIM(TRANSFORM(NVL(ThisForm.Record.Formula, "")))
+	
+	DO FORM NoteContabile_Definire_Edit_GetFormula WITH lcFormula TO lcFormula
+	
+	IF VARTYPE(lcFormula) = "C" AND NOT EMPTY(lcFormula)
+		ThisForm.Record.Formula = lcFormula
+		ThisForm.edtFormula.Refresh()
+	ENDIF 
+ENDIF 
+
+ThisForm.txtOrdine.SetFocus()
+
+
+RETURN llSuccess
+ENDPROC
+
+=== NOTECONTABILE_DEFINIRE_EDIT.txtOrdine  [text]
+  props: ControlSource = "ThisForm.Record.Ordine" | Name = "txtOrdine"
+
+=== NOTECONTABILE_DEFINIRE_EDIT.Eticheta6  [eticheta]
+  props: Caption = "Ordine" | Name = "Eticheta6"

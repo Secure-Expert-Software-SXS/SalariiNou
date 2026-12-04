@@ -1,0 +1,172 @@
+### forms/rap_s1_trim_config.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmRap_s1_trim_config  [forma]
+  props: Caption = "Configurare raportare S1 - Raport Trimestrial" | Name = "frmRap_s1_trim_config"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+
+ENDPROC
+
+=== RAP_S1_TRIM_CONFIG.Tabel  [Tabel]
+  props: ColumnCount = 3 | RecordSource = "S1_Trim_Config" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== RAP_S1_TRIM_CONFIG.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== RAP_S1_TRIM_CONFIG.Tabel.Column1.Text1  [Text]
+  props: ControlSource = "Nr_Crt" | Name = "Text1"
+
+=== RAP_S1_TRIM_CONFIG.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== RAP_S1_TRIM_CONFIG.Tabel.Column2.Text1  [Text]
+  props: ControlSource = "Denumire" | Name = "Text1"
+
+=== RAP_S1_TRIM_CONFIG.Tabel.Column3.Header1  [header]
+  props: Caption = "Denumire - Raport" | Name = "Header1"
+
+=== RAP_S1_TRIM_CONFIG.Tabel.Column3.Text1  [Text]
+  props: ControlSource = "Den_Afis" | Name = "Text1"
+
+=== RAP_S1_TRIM_CONFIG.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", 0)
+AddProperty(loPozitie, "Nr_Crt", "")
+AddProperty(loPozitie, "Denumire", "")
+AddProperty(loPozitie, "Den_Afis", "")
+AddProperty(loPozitie, "Optiune", "A")
+DO FORM Rap_S1_Config_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	SELECT S1_Trim_Config
+	INSERT INTO S1_Trim_Config (Nr_Crt, Denumire, Den_Afis) ;
+		VALUES (loPozitie.Nr_Crt, loPozitie.Denumire, loPozitie.Den_Afis)
+ENDIF 
+SELECT S1_Trim_Config
+SET ORDER TO Nr_Crt
+ThisForm.Refresh 
+ENDPROC
+
+=== RAP_S1_TRIM_CONFIG.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, llDeschis
+llDeschis = .t.
+SELECT S1_Trim_Config 
+IF EOF() OR BOF()
+	lcMesaj = "Nu aveti ce sterge..."
+	MESSAGEBOX(lcMEsaj, 16, "")
+	RETURN 0
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+	llDeschis = .f.
+ENDIF 
+SELECT FisPers 
+COUNT FOR Id_S1t = S1_Trim_Config.iId TO lnGasiti
+IF llDeschis = .f.
+	USE IN SELECT('FisPers')
+ENDIF 
+IF lnGasiti > 0
+	lcMesaj = "Nu pot face stergerea. Exista inregistrari pe acest cod."
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+lcMesaj = 'Ati selectat pentru stergere pozitia ' + CHR(13) + ;
+	"Nr. " + ALLTRIM(S1_Trim_Config.Nr_Crt) + CHR(13) + ;
+	ALLTRIM(S1_Trim_Config.Denumire) + CHR(13) + CHR(13) + ;
+	"Confirmati ?"
+lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+IF lnRaspuns = 6
+	SELECT S1_Trim_Config 
+	lnId_Sterg = S1_Trim_Config.iId
+	SKIP 
+	IF NOT EOF()
+		lnId = S1_Trim_Config.iId
+	ELSE 
+		lnId = 0
+	ENDIF 
+	DELETE FROM S1_Trim_Config WHERE iId = lnId_Sterg
+	GO TOP 
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO BOTTOM 
+	ENDIF 
+ENDIF 
+ThisForm.Tabel.SetFocus
+ThisForm.Refresh
+ENDPROC
+
+=== RAP_S1_TRIM_CONFIG.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== RAP_S1_TRIM_CONFIG.Buton4  [Buton]
+  props: Name = "Buton4"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", S1_Trim_Config.iId)
+AddProperty(loPozitie, "Nr_Crt", S1_Trim_Config.Nr_Crt)
+AddProperty(loPozitie, "Denumire", S1_Trim_Config.Denumire)
+AddProperty(loPozitie, "Den_Afis", S1_Trim_Config.Den_Afis)
+AddProperty(loPozitie, "Optiune", "M")
+DO FORM Rap_S1_Config_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	SELECT S1_Trim_Config
+	UPDATE S1_Trim_Config SET Nr_Crt = loPozitie.Nr_Crt, ;
+			Denumire = loPozitie.Denumire, ;
+			Den_Afis = loPozitie.Den_Afis ;
+		WHERE iId = loPozitie.iId
+ENDIF 
+ThisForm.Refresh 
+ThisForm.Tabel.SetFocus 
+ENDPROC
+
+=== RAP_S1_TRIM_CONFIG.efecte1  [efecte]
+  props: Name = "efecte1"

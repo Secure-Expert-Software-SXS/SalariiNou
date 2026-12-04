@@ -1,0 +1,241 @@
+### reports/Stat_Salarii.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=131
+COLOR=1 :: 
+[obj9]  :: litera
+[obj9]  :: denlocm
+[obj9]  :: funcang
+[obj5]  :: "NUME SALARIAT"
+[obj5]  :: "      ORE PONTAJ"
+[obj5]  :: "CO Brut     Df.Salar Prima          TOTAL                 SALARIU"
+[obj5]  :: "Indem.CM  Dif.CMVENIT         BRUT"
+[obj5]  :: "Diferente  In ContTOT PLATA"
+[obj8]  :: SpVecp
+[obj8]  :: SpTitlup
+[obj8]  :: Sp8ap
+[obj8]  :: Sp8bp
+[obj8]  :: SpAltep
+[obj8]  :: Sal_inc
+[obj8]  :: IndCondp
+[obj8]  :: SalMeritp
+[obj8]  :: OreLucrate
+[obj8]  :: OreAbsente
+[obj8]  :: OreSupl
+[obj8]  :: OreDuble
+[obj8]  :: OreNoapte
+[obj8]  :: Sp3Turep
+[obj8]  :: Diverse
+[obj8]  :: OreGarda
+[obj8]  :: 0
+[obj8]  :: OreCO
+[obj8]  :: OreCMSoc + OreCMAsig
+[obj8]  :: SalMerit
+[obj8]  :: IndCond
+[obj8]  :: SalBaza
+[obj8]  :: SpTitlu
+[obj8]  :: SpVec
+[obj8]  :: SpAlte
+[obj8]  :: Sp8b
+[obj8]  :: Sp8a
+[obj8]  :: ValNoapte + Val3Ture
+[obj8]  :: ValDuble
+[obj8]  :: ValSupl
+[obj8]  :: 0
+[obj8]  :: ValGarzi
+[obj8]  :: ValDiverse
+[obj8]  :: ValCO
+[obj8]  :: Dif
+[obj8]  :: Prime
+[obj8]  :: VenBr1
+[obj8]  :: VenBr2
+[obj8]  :: CMDif
+[obj8]  :: CMSoc + CMAsig
+[obj8]  :: Somaj
+[obj8]  :: CASS
+[obj8]  :: CAS
+[obj8]  :: Deduceri
+[obj8]  :: NrPers
+[obj8]  :: 0
+[obj8]  :: Impozit
+[obj8]  :: BazaImp
+[obj8]  :: VenitNet
+[obj8]  :: SalNet
+[obj8]  :: Chirii
+[obj8]  :: AvansCO
+[obj8]  :: Avans
+[obj8]  :: CEC
+[obj8]  :: Imobil
+[obj8]  :: Rate
+[obj8]  :: Popriri
+[obj8]  :: PensC
+[obj8]  :: PensM
+[obj8]  :: AlteRet
+[obj8]  :: CAR
+[obj8]  :: Sindicat
+[obj8]  :: DifNet
+[obj8]  :: OAMR
+[obj8]  :: (cRaport.SumaCard + cRaport.RestPlata) - cRaport.Old_Suma
+[obj8]  :: SumaCard
+[obj8]  :: RestPlata
+[obj8]  :: Nume
+[obj8]  :: PreNume
+[obj8]  :: Marca
+[obj8]  :: Nrc
+[obj5]  :: "Virat pe CARD"
+[obj8]  :: SumaCard
+[obj5]  :: "TOTAL PLATA"
+[obj8]  :: RestPlata
+[obj5]  :: "Spor 3 Ture"
+[obj8]  :: Val3Ture
+[obj5]  :: "CM / Unitate"
+[obj8]  :: OreCMSoc
+[obj5]  :: "CM / Unitate"
+[obj8]  :: CMSoc
+[obj5]  :: "Salarii Baza"
+[obj5]  :: "Ind Conducere"
+[obj5]  :: "Salar Merit"
+[obj8]  :: SalMerit
+[obj8]  :: IndCond
+[obj8]  :: SalBaza
+[obj8]  :: SpTitlu
+[obj8]  :: SpVec
+[obj8]  :: SpAlte
+[obj8]  :: Sp8b
+[obj8]  :: Sp8a
+[obj8]  :: ValNoapte + Val3Ture
+[obj8]  :: ValDuble
+[obj8]  :: ValSupl
+[obj8]  :: 0
+[obj8]  :: ValGarzi
+[obj8]  :: ValDiverse
+[obj8]  :: ValCO
+[obj8]  :: Dif
+[obj8]  :: Prime
+[obj8]  :: VenBr1
+[obj8]  :: VenBr2
+[obj8]  :: CMDif
+[obj8]  :: CMSoc + CMAsig
+[obj8]  :: Somaj
+[obj8]  :: CASS
+[obj8]  :: CAS
+[obj8]  :: Deduceri
+[obj8]  :: 0
+[obj8]  :: Impozit
+[obj8]  :: BazaImp
+[obj8]  :: VenitNet
+[obj8]  :: SalNet
+[obj8]  :: Chirii
+[obj8]  :: AvansCO
+[obj8]  :: Avans
+[obj8]  :: CEC
+[obj8]  :: Imobil
+[obj8]  :: Rate
+[obj8]  :: Popriri
+[obj8]  :: PensC
+[obj8]  :: PensM
+[obj8]  :: AlteRet
+[obj8]  :: CAR
+[obj8]  :: Sindicat
+[obj8]  :: CotMedici + Dentisti + Bio
+[obj8]  :: DifNet
+[obj8]  :: OAMR
+[obj8]  :: SumaCard
+[obj8]  :: RestPlata
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: "Se certifica exactitatea si valabilitatea datelor cuprinse in prezentul stat de plata pentru luna " + lunacuv(ddatainceput)+' '+alltrim(str(year(ddatainceput))) + " , in valoare " + Alltrim(Str(lnRestPlata)) + " lei. "
+[obj5]  :: "Marca"
+[obj5]  :: "Nr. Crt."
+[obj5]  :: "S T A T   D E   P L A T A"
+[obj8]  :: "pentru luna "+lunacuv(ddatainceput)+' '+alltrim(str(year(ddatainceput)))
+[obj8]  :: pcFiltru
+[obj8]  :: Dtoc(Date()) + " / " + Left(Time(),5)
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Coef."
+[obj5]  :: "INCADRARE"
+[obj5]  :: "SPORURI"
+[obj5]  :: "Sal.BAZA"
+[obj5]  :: "Vech"
+[obj5]  :: "8a"
+[obj5]  :: "Ind.Cond"
+[obj5]  :: "Titl"
+[obj5]  :: "8b"
+[obj5]  :: "Sal.Merit"
+[obj5]  :: "Altele"
+[obj5]  :: "Lucrat"
+[obj5]  :: "Absent"
+[obj5]  :: "Suplim"
+[obj5]  :: "Major"
+[obj5]  :: "Nopti"
+[obj5]  :: "3Ture"
+[obj5]  :: "Diver"
+[obj5]  :: "Garzi"
+[obj5]  :: "P.Ore"
+[obj5]  :: "CO"
+[obj5]  :: "CM"
+[obj5]  :: "Sal.BAZA     REALIZARI     Spor"
+[obj5]  :: "   +IndCli           Spor            [8a]"
+[obj5]  :: "Sal.Merit        Sp.Titl       Alte Sp"
+[obj5]  :: "  Ind.Cond       Vechime         [8b]"
+[obj5]  :: "SUME/ORE"
+[obj5]  :: "Suplim."
+[obj5]  :: "Diverse"
+[obj5]  :: "Majorat"
+[obj5]  :: "Garzi"
+[obj5]  :: "Nopti+3T"
+[obj5]  :: "P1.Ore"
+[obj5]  :: "CAS/Sal      Ch.Prof     VENIT NET"
+[obj5]  :: "9,50% "
+[obj5]  :: "DEDUCERI"
+[obj5]  :: "Bz.Impoz"
+[obj5]  :: "1% Som"
+[obj5]  :: "Nr.Pers"
+[obj5]  :: "Sanatate"
+[obj5]  :: "Deduc."
+[obj5]  :: "retinut"
+[obj5]  :: "SALARIU    NET"
+[obj5]  :: "Impozit"
+[obj8]  :: CotMedici
+[obj8]  :: Dentisti
+[obj8]  :: Bio
+[obj5]  :: "Chenzia"
+[obj5]  :: "Rate+"
+[obj5]  :: "Pensii "
+[obj5]  :: "Alte"
+[obj5]  :: "Cotiz."
+[obj5]  :: "AvansCO"
+[obj5]  :: "Impr."
+[obj5]  :: "Mandat"
+[obj5]  :: "Retineri"
+[obj5]  :: "Medici"
+[obj5]  :: "+AlteSum"
+[obj5]  :: "Imobil."
+[obj5]  :: "In Cont"
+[obj5]  :: "CAR"
+[obj5]  :: "SumePlus"
+[obj5]  :: "Chirii "
+[obj5]  :: "RateCEC"
+[obj5]  :: "Popriri"
+[obj5]  :: "Sind+OAMR"
+[obj5]  :: "Dent"
+[obj5]  :: "Bio"
+[obj5]  :: "(DIFERENTE)"
+[obj8]  :: SumaCard + RestPlata - Old_Suma
+[obj8]  :: "SECTIA "+denlocm
+[obj8]  :: "FUNCTIA "+funcang
+[obj18] _I :: RestPlata
+[obj18] lnRestPlata :: RestPlata
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

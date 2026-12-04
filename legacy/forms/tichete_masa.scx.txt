@@ -1,0 +1,540 @@
+### forms/tichete_masa.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmTichete_masa  [forma]
+  props: Caption = "Tichete de masa " | Name = "frmTichete_masa"
+PROCEDURE data2nr
+PARAMETERS pdData
+DODEFAULT(pdData)
+
+LOCAL lnNumar
+
+IF EMPTY(pdData)
+	pdData = dDataInceput
+ENDIF 
+lnNumar = VAL(PADL(ALLTRIM(STR(YEAR(pdData))), 4, "0") + ;
+	PADL(ALLTRIM(STR(MONTH(pdData))), 2, "0"))
+
+
+RETURN lnNumar
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Optiongroup2.Click 
+ThisForm.Buton1.Click 
+ThisForm.cboLitere.ListIndex = 1
+ThisForm.cboSectii.ListIndex = 1
+WAIT CLEAR 
+
+
+WITH thisform.grid1
+		.Column1.ControlSource = "cfispers.nume"
+		.Column1.Width = 225
+		.Column1.Name = "Column1"
+		.Column3.ControlSource = "cfispers.funcang"
+		.Column3.Width = 140
+		.Column3.Name = "Column3"
+		.Column4.ControlSource = "cfispers.zl"
+		.Column4.Width = 42
+		.Column4.Name = "Column4"
+		.Column5.ControlSource = "cfispers.orelucrate"
+		.Column5.Width = 60
+		.Column5.Name = "Column5"
+		.Column6.ControlSource = "cfispers.drept"
+		.Column6.Width = 38
+		.Column6.Name = "Column6"
+		.Column7.ControlSource = "cfispers.bonuri_masa"
+		.Column7.Width = 75
+		.Column7.Name = "Column7"
+ENDWITH 
+
+thisform.grid1.SetAll("DynamicBackColor", ;
+   "IIF(initial=bonuri_masa, RGB(255,255,255) ;
+   , RGB(0,255,0))", "Column")  && Alternate white and green records
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+ENDIF 
+IF NOT USED('Struct')
+	USE Struct IN 0 SHARED 
+ENDIF 
+IF NOT USED('Setari')
+	USE Setari IN 0 SHARED 
+ENDIF 
+
+IF NOT USED('regluc')
+	USE regluc  IN 0 SHARED 
+ENDIF 
+
+IF NOT USED('concang')
+	USE concang IN 0 SHARED 
+ENDIF 
+
+SELECT Struct 
+SELECT DISTINCT ;
+	DenLocM ;
+	FROM FisPers;
+	ORDER BY DenLocM ;
+	INTO CURSOR cSectii
+	
+SELECT ;
+	Ordine, ;
+	Text as 'Litera', ;
+	text as 'DenLocM',;
+	text as 'Sectie' ;
+	FROM Struct ;
+	INTO CURSOR cStructura READWRITE 
+	
+*!*	SELECT cStructura 
+*!*	GO TOP 
+*!*	SCAN 
+*!*		SCATTER MEMVAR 
+*!*		m.Litera = ALLTRIM(m.Litera)
+*!*		lcLitera = ALLTRIM(m.Ordine)
+*!*		lnLitera = LEN(lcLitera)
+*!*		SELECT Struct 
+*!*		GO TOP 
+*!*		LOCATE FOR ((LEFT(ALLTRIM(Ordine), lnLitera + 1) == lcLitera + "."))
+*!*		IF FOUND()
+*!*			m.DenLocM = ALLTRIM(Struct.Text)
+*!*		ENDIF 
+*!*		IF LEN(m.DenLocM) > 5
+*!*			m.Sectie = RIGHT(m.DenLocM, LEN(DenLocM) - 5)
+*!*		ELSE 
+*!*			m.Sectie = m.DenLocM
+*!*		ENDIF 
+*!*		SELECT cStructura
+*!*		GATHER FIELDS DenLocM, Sectie MEMVAR 
+*!*	ENDSCAN 
+
+IF MONTH(ddatainceput)=12 AND YEAR(ddatainceput)=2007
+	thisform.__bonuri_masa = 19
+ELSE 
+	thisform.__bonuri_masa = 20
+ENDIF 
+__bonurimasa=thisform.__bonuri_masa
+__bonurimasaredus=thisform.__bonuri_masa-3
+
+try_close("cFispers")
+_medici="'MEDIC REZIDENT ANUL III*','MEDIC REZIDENT ANUL III','MEDIC PRIMAR','MEDIC SPECIALIST'"
+
+SELECT drept_bonuri,.f. as fara_bonuri,.f. as sal_8_ore,marca,ALLTRIM(nume)+" "+ALLTRIM(prenume) as numpren,nume,prenume,funcang,denlocm,cnp,;
+	zileluc1(dDataInceput) as zl,orelucrate,;
+	IIF("'"+ALLTRIM(funcang)+"'"$_medici,IIF(EMPTY(drept_bonuri),__bonurimasaredus,drept_bonuri),__bonurimasa) as drept,;
+	IIF(!EMPTY(bonuri_masa),round(bonuri_masa,0),;
+	IIF("'"+ALLTRIM(funcang)+"'"$_medici,IIF(EMPTY(drept_bonuri),__bonurimasaredus,drept_bonuri),__bonurimasa)/(zileluc(dDataInceput)-1)*orelucrate) as bonuri_masa,000000 as initial; 
+	FROM fispers  WHERE 1=2 INTO CURSOR cFispers ORDER BY denlocm,funcang,nume,prenume READWRITE 
+	
+INDEX on UPPER(numpren) TAG numpren 
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+try_close("cfispers")
+ENDPROC
+
+=== frmrap_rec_retineri.Optiongroup2  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup2"
+PROCEDURE Click
+DODEFAULT()
+DO CASE 
+	CASE This.Value = 1		&&	Toti angajatii
+		ThisForm.cboLitere.Enabled = .f.
+		ThisForm.cboSectii.Enabled = .f.
+	CASE This.Value = 2		&&	O Fila
+		ThisForm.cboLitere.Enabled = .t.
+		ThisForm.cboSectii.Enabled = .f.
+	CASE This.Value = 3		&&	O Sectie
+		ThisForm.cboLitere.Enabled = .f.
+		ThisForm.cboSectii.Enabled = .t.
+ENDCASE 
+ThisForm.Refresh 
+ENDPROC
+
+=== frmrap_rec_retineri.btnIesire  [Buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+
+ENDPROC
+
+=== frmrap_rec_retineri.btnListare  [Buton]
+  props: Caption = "Filtrare" | Name = "btnListare"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcFiltru
+SELECT cfispers
+LOCATE FOR bonuri_masa<>initial
+IF FOUND()
+	IF !MESSAGEBOX("Au fost facute modificari!"+CHR(13)+"Continuati fara salvare?",4+32+256,"Confirmare")=6
+		SELECT cfispers 
+		RETURN 
+	ENDIF 
+ENDIF 
+WAIT WINDOW NOWAIT "Operatii pregatitoare...."
+*SET STEP ON 
+lcFiltru = "WHERE ((Activ = .t.) and tipcontractm<>'GARZI' and fara_bonuri=.f. "
+lcSectii = UPPER(ALLTRIM(ThisForm.txtLitere.Value))
+lcFiltru = lcFiltru + " AND (OCCURS(LEFT(UPPER(ALLTRIM(DenLocM)),1), '" + lcSectii + ;
+	"') > 0)"
+pcFiltru = "Filele: " + lcSectii
+IF ThisForm.Optiongroup2.Value = 3
+	lcSectie = ALLTRIM(ThisForm.cboSectii.Value)
+	lcFiltru = lcFiltru + " AND (ALLTRIM(DenLocM) == '" + lcSectie + "')"
+	pcFiltru = pcFiltru + CHR(13) + "O sectie: " + lcSectie
+ENDIF 
+IF ThisForm.Optiongroup2.Value = 2
+	lcLitera = ALLTRIM(ThisForm.cboLitere.Value)
+	lnLitera = LEN(lcLitera)
+	lcFiltru = lcFiltru + " AND (LEFT(DenLocM, " + ALLTRIM(STR(lnLitera)) + ") == '" + ;
+		lcLitera + "')"
+	pcFiltru = pcFiltru + CHR(13) + "O sectie: " + ALLTRIM(cStructura.Sectie)
+ENDIF 
+_medici="'MEDIC REZIDENT ANUL III*','MEDIC REZIDENT ANUL III','MEDIC PRIMAR','MEDIC SPECIALIST','MEDIC REZIDENT ANUL IV - V *','MEDIC REZIDENT ANUL VI - VII','MEDIC REZIDENT ANUL IV - V'"
+lcFiltru = lcFiltru + ")"
+try_close("_cFispers")
+
+SELECT fispers 
+SCAN
+	SELECT regluc 
+	LOCATE FOR id=fispers.idregluc
+	IF FOUND()
+		SELECT fispers 
+		replace sal_8_ore WITH regluc.sal_8_ore
+	ENDIF 
+ENDSCAN 
+
+SELECT;
+	drept_bonuri,; 
+	fara_bonuri,;
+	sal_8_ore,;
+	marca,;
+	ALLTRIM(nume)+" "+ALLTRIM(prenume) as numpren,;
+	nume,;
+	prenume,;
+	funcang,;
+	grad ,;
+	denlocm,;
+	cnp,;
+	Iif(MONTH(ddatainceput)=12 AND YEAR(ddatainceput)=2007,19,zileluc1(dDataInceput)) as zl,;
+	Iif(MONTH(ddatainceput)=12 AND YEAR(ddatainceput)=2007,19,orelucrate) as orelucrate,;
+	000 as drept ,;
+	000 as bonuri_masa,; 
+	bonuri_masa  as initial;
+	FROM fispers INTO CURSOR _cFispers &lcFiltru ORDER BY denlocm,funcang,nume,prenume READWRITE 
+ 
+
+ 
+
+IF !(MONTH(ddatainceput)=12 AND YEAR(ddatainceput)=2007)
+		SELECT _cfispers
+		Scan
+			SELECT concang 
+			_filt = FILTER()
+			SET FILTER TO 
+			ia_prima = .t.
+			SCAN FOR marca = _cfispers.marca AND INLIST(id,1,12)
+					IF BETWEEN(ddatainceput,de_la,pana_la)
+						ia_prima =.f.
+					ENDIF 
+			ENDSCAN 
+			SELECT concang 
+			IF EMPTY(_filt)
+				b= " set filter to "+_filt
+				&b 
+			ENDIF 
+			SELECT _cfispers
+			replace drept WITH 20
+			IF "'"+ALLTRIM(funcang)+"'"$_medici AND !"FAMILIE"$grad
+				replace drept WITH 17 
+			ENDIF 
+			IF !EMPTY(drept_bonuri)
+				replace drept WITH drept_bonuri
+			ENDIF 
+			IF !EMPTY(initial)
+				replace bonuri_masa WITH round(initial,0)
+			ELSE 
+				REPLACE bonuri_masa WITH ROUND((orelucrate*drept)/zileluc1(dDataInceput),0)
+			ENDIF 
+			
+		ENDSCAN 
+		
+	SELECT _cfispers	
+		REPLACE ALL drept WITH drept_bonuri FOR !EMPTY(drept_bonuri)
+
+	
+	replace ALL zl WITH ROUND(zl/2,0) FOR sal_8_ore=.f.
+	replace ALL orelucrate WITH ROUND(orelucrate/2,0) FOR sal_8_ore=.f.
+	replace ALL drept WITH ROUND(drept/2,0) FOR sal_8_ore=.f.
+	replace ALL bonuri_masa WITH drept/zl*orelucrate FOR sal_8_ore=.f.
+
+	replace ALL drept WITH 17  FOR drept=18 AND initial=0
+	replace ALL bonuri_masa WITH 17 FOR bonuri_masa=18  AND initial=0
+
+	replace ALL drept WITH 20 FOR drept>20 AND initial=0
+	replace ALL bonuri_masa WITH 20 FOR bonuri_masa>20 AND initial=0
+
+	replace ALL initial WITH bonuri_masa 
+	
+ENDIF 
+
+** bonuri pentru lana a 12 anul 2007
+__bonurimasa=thisform.__bonuri_masa 
+__bonurimasaredus=__bonurimasa-3
+IF MONTH(ddatainceput)=12 AND YEAR(ddatainceput)=2007
+		SELECT _cfispers
+		SCAN
+			replace drept WITH __bonurimasa
+			IF "'"+ALLTRIM(funcang)+"'"$_medici AND !"FAMILIE"$grad
+				replace drept WITH __bonurimasaredus
+			ENDIF 
+			IF !EMPTY(drept_bonuri)
+				replace drept WITH drept_bonuri
+			ENDIF 
+			IF !EMPTY(initial)
+				replace bonuri_masa WITH round(initial,0)
+			ELSE 
+				REPLACE bonuri_masa WITH ROUND((19*drept)/19,0)
+			ENDIF 
+			
+		ENDSCAN 
+		
+		REPLACE ALL drept WITH drept_bonuri FOR !EMPTY(drept_bonuri)
+
+	replace ALL zl WITH ROUND(zl/2,0) FOR sal_8_ore=.f.
+	replace ALL orelucrate WITH ROUND(19/2,0) FOR sal_8_ore=.f.
+	replace ALL drept WITH ROUND(drept/2,0) FOR sal_8_ore=.f.
+	replace ALL bonuri_masa WITH drept/zl*19 FOR sal_8_ore=.f.
+
+	replace ALL drept WITH __bonurimasaredus FOR drept=17 AND initial=0
+	replace ALL bonuri_masa WITH __bonurimasaredus FOR bonuri_masa=17  AND initial=0
+
+	replace ALL drept WITH __bonurimasa FOR drept>__bonurimasa AND initial=0
+	replace ALL bonuri_masa WITH __bonurimasa FOR __bonurimasa>19 AND initial=0
+
+	replace ALL initial WITH bonuri_masa 
+ENDIF 
+**********************
+SELECT cFisPers
+ZAP
+APPEND FROM DBF("_cFispers")
+GO top
+
+INDEX on denlocm+funcang TAG denlocm 
+
+
+WITH thisform.grid1
+		.RecordSourceType= 1 
+		.RecordSource = "cfispers"
+		.Column1.ControlSource = "cfispers.numpren"
+		.Column1.Width = 225
+		.Column1.readonly=.t.
+		.Column1.Name = "Column1"
+		
+		.Column3.ControlSource = "cfispers.funcang"
+		.Column3.Width = 140
+		.Column3.readonly=.t.
+		.Column3.Name = "Column3"
+		
+		.Column4.ControlSource = "cfispers.zl"
+		.Column4.Width = 42
+		.Column4.Name = "Column4"
+		.Column4.readonly=.t.
+
+		.Column5.ControlSource = "cfispers.orelucrate"
+		.Column5.Width = 60
+		.Column5.Name = "Column5"
+		.Column5.readonly=.t.
+				
+		.Column6.ControlSource = "cfispers.drept"
+		.Column6.Width = 38
+		.Column6.Name = "Column6"
+		.Column6.readonly=.t.
+				
+		.Column7.ControlSource = "cfispers.bonuri_masa"
+		.Column7.Width = 75
+		.Column7.Name = "Column7"
+		.Column7.readonly=.f.
+		.column7.inputmask="999"
+				
+
+ENDWITH 
+
+WAIT CLEAR 
+
+thisform.Refresh 
+
+replace ALL bonuri_masa WITH ROUND(MIN(Drept, Bonuri_Masa),0)
+
+
+SELECT cFispers
+IF RECCOUNT() > 0
+
+ELSE 
+	lcMesaj = "Nu sunt date conform selectiei."
+	MESSAGEBOX(lcMesaj, 48, "")
+ENDIF 
+
+RELEASE pcFiltru
+
+
+SELECT cfispers
+COPY TO "d:\Tichete_Masa_Paulescu.dbf"
+GO top
+
+
+
+
+
+
+
+
+ENDPROC
+
+=== frmrap_rec_retineri.cboLitere  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "cStructura.DenLocM,Litera" | Name = "cboLitere"
+
+=== frmrap_rec_retineri.txtLitere  [Text]
+  props: ControlSource = "" | Name = "txtLitere"
+
+=== frmrap_rec_retineri.Eticheta3  [Eticheta]
+  props: Caption = "File" | Name = "Eticheta3"
+
+=== frmrap_rec_retineri.Buton1  [Buton]
+  props: Caption = "Toate" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+lcSir = ""
+FOR i = 65 TO 90
+	lcSir = lcSir + CHR(i)
+ENDFOR 
+ThisForm.txtLitere.Value = lcSir
+ThisForm.txtLitere.Refresh 
+ENDPROC
+
+=== frmrap_rec_retineri.cboSectii  [Combo]
+  props: ColumnCount = 1 | RowSourceType = 2 | RowSource = "cSectii.DenLocM" | Name = "cboSectii"
+
+=== frmrap_rec_retineri.Grid1  [Tabel]
+  props: ColumnCount = 6 | RecordSource = "" | Name = "Grid1"
+
+=== frmrap_rec_retineri.Grid1.Column1.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== frmrap_rec_retineri.Grid1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmrap_rec_retineri.Grid1.Column3.Header1  [header]
+  props: Caption = "Funcang" | Name = "Header1"
+
+=== frmrap_rec_retineri.Grid1.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmrap_rec_retineri.Grid1.Column4.Header1  [header]
+  props: Caption = "Zl" | Name = "Header1"
+
+=== frmrap_rec_retineri.Grid1.Column4.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmrap_rec_retineri.Grid1.Column5.Header1  [header]
+  props: Caption = "Orelucrate" | Name = "Header1"
+
+=== frmrap_rec_retineri.Grid1.Column5.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmrap_rec_retineri.Grid1.Column6.Header1  [header]
+  props: Caption = "Drept" | Name = "Header1"
+
+=== frmrap_rec_retineri.Grid1.Column6.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmrap_rec_retineri.Grid1.Column7.Header1  [header]
+  props: Caption = "Bonuri_mas" | Name = "Header1"
+
+=== frmrap_rec_retineri.Grid1.Column7.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmrap_rec_retineri.Buton2  [Buton]
+  props: Caption = "Salvare" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+IF MESSAGEBOX("Salvati modificarile?",4+32+256,"Confirmare")=6
+	SELECT fispers
+	SET ORDER TO marca
+	SELECT cfispers
+	SCAN
+		SELECT cfispers 
+		SCATTER MEMO MEMVAR 
+		SELECT fispers
+		IF SEEK(cfispers.marca,"fispers","marca")
+			SELECT fispers
+			GATHER MEMO MEMVAR 
+		ENDIF
+		SELECT cfispers 
+		replace initial WITH bonuri_masa
+	ENDSCAN 
+ENDIF 
+ENDPROC
+
+=== frmrap_rec_retineri.Optiongroup1  [Butoaneradio]
+  props: Value = 1 | Name = "Optiongroup1"
+
+=== frmrap_rec_retineri.Command1  [Buton]
+  props: Caption = "Listare" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+IF thisform.optiongroup1.Value=1
+	SELECT cfispers
+	If get_setare_id(70)=1
+		REPORT FORM tichete_masa_detaliat_sectie TO PRINTER PROMPT PREVIEW 	
+	Else 
+		REPORT FORM tichete_masa_detaliat TO PRINTER PROMPT PREVIEW 
+	EndIf 
+	
+ENDIF 
+IF thisform.optiongroup1.Value=2
+ 
+
+	nrchars = get_setare_id(69)
+	SELECT LEFT(b.denlocm,nrchars) as lit, SUM(b.bonuri_masa) as bonuri,SUM(Iif(b.bonuri_masa>0,b.bonuri_masa,0)) as bonuri_plus;
+		FROM cstructura a,cfispers b WHERE a.litera=LEFT(b.denlocm,nrchars);
+		GROUP BY 1 ORDER BY 1;
+		INTO CURSOR centralizator1
+
+	SELECT DISTINCT a.litera,a.sectie,b.bonuri,b.bonuri_plus ;
+		FROM cstructura a ,centralizator1 b WHERE Left(a.litera,nrchars)=b.lit;
+		ORDER BY 1;
+		into cursor centralizator
+	
+	SELECT centralizator 
+	
+
+	
+	REPORT FORM tichete_masa_centralizat TO PRINTER PROMPT PREVIEW 
+ENDIF 
+ENDPROC
+
+=== frmrap_rec_retineri.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmrap_rec_retineri.Command2  [Buton]
+  props: Caption = "Filtrare nume " | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+IF NOT EMPTY(thisform.text1.Value)
+	SELECT cfispers
+	SET FILTER TO ALLTRIM(thisform.text1.value)$cfispers.nume
+ELSE 
+	SELECT cfispers
+	SET FILTER TO 
+	
+ENDIF 
+thisform.Refresh 
+ENDPROC

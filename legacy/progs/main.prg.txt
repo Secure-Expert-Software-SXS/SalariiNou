@@ -1,0 +1,46 @@
+Local llSuccess, lcMesajErr
+
+Store .T. To llSuccess
+Store "" To lcMesajErr
+
+If llSuccess
+	Do Progs/Init					&& Se creaza spa_iul de lucru
+	Set Cpdialog Off
+	_Screen.Visible=.T.
+	corect=.F.
+	frmMainForm.WindowState = 2
+	If _vfp.StartMode = 0
+		frmMainForm.Release()
+	Endif
+	WriteLog("", "I", "Initializare program")
+Endif
+If llSuccess
+	Do Form Login To Corect
+	If Not Corect
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	If Not Verifica_Tabele()
+		llSuccess = .f.
+	Endif
+Endif
+If llSuccess
+	If _vfp.StartMode = 0
+		Clear Events
+		Set Sysmenu To Default
+		Close Tables All
+		Update_Setari(1)
+	Else
+		Read Events
+	Endif
+Endif
+
+If Not llSuccess
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+	Quit
+Endif
+
+Return llSuccess

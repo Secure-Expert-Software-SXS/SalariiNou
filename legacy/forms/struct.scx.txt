@@ -1,0 +1,669 @@
+### forms/struct.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.struct  [cursor]
+  props: Name = "struct"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== frmStruct  [forma]
+  props: Caption = "Structura societate" | Name = "frmStruct"
+PROCEDURE cheie_noua
+LOCAL lcCheie
+DODEFAULT()
+lcCheie = ThisForm.Cheia_Urmatoare
+ThisForm.Cheia_Urmatoare = ALLTRIM(STR(VAL(ThisForm.Cheia_Urmatoare) + 1) + "_")
+RETURN lcCheie
+
+ENDPROC
+PROCEDURE incarc_structura
+DoDefault()
+Thisform.container1.olecontrol1.Visible = .f.
+Select cStruct
+Thisform.container1.olecontrol1.nodes.Clear
+Scan
+	lcText = Alltrim(Ordine) + " - " + Alltrim(Text)
+	If Alltrim(Parent) = '0_'
+		Thisform.container1.olecontrol1.nodes.Add(,1,Alltrim(Key),lcText,0)
+	Else
+		Thisform.container1.olecontrol1.nodes.Add(Alltrim(Parent),4,Alltrim(Key), lcText,0)
+	Endif
+Endscan
+Select Max(Val(Key)) As 'Maxim' From cStruct Into Cursor cMaxim
+Select cMaxim
+Go Top
+lcMaxim = 0
+If ((Not Eof()) Or (Not Bof()))
+	If Not Isnull(Maxim)
+		lcMaxim = cMaxim.Maxim
+	Endif
+Endif
+If Used('cMaxim')
+	Use In cMaxim
+Endif
+Select cStruct
+lcMaxim = lcMaxim + 1
+Thisform.cheia_urmatoare = (Alltrim(Str(lcMaxim)) + "_")
+Thisform.Adaugsoc.Enabled=.T.
+For N = 1 To Thisform.container1.olecontrol1.nodes.Count
+	Thisform.container1.olecontrol1.nodes(N).expanded=.T.
+	Thisform.container1.olecontrol1.nodes(N).Sorted=.F.
+Endfor
+Thisform.container1.olecontrol1.Sorted=.F.
+Select cStruct
+Go Top
+Thisform.container1.olecontrol1.SelectedItem = Thisform.container1.olecontrol1.nodes(1)
+Thisform.container1.olecontrol1.Visible = .t.
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+DECLARE INTEGER GetSysColor IN Win32api INTEGER
+THISFORM.Chenar.BACKCOLOR=GetSysColor(5)
+ThisForm.Lungime = 3
+ThisForm.Lungime = Parlun.l_Soc
+ThisForm.GetData()
+ThisForm.Incarc_Structura()
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+IF USED('cStruct')
+	USE IN cStruct
+ENDIF 
+
+try_close("sporuri")
+
+try_close("surse_finantare")
+try_close("_surse")
+try_close("xfp")
+
+ENDPROC
+PROCEDURE getdata
+LOCAL llSuccess
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	USE IN SELECT("cStruct")
+	SELECT Id, Parent, Key, Text, Ordine, Ore_Norma, Posturi, Id_Spor, Zile_Conc, Id_Sursa, Centru_Cost, Gestiune, StatFuncId, BugetId, ;
+			StrApId_M5, SpAprid_M5 ;
+		FROM Struct str ;
+		ORDER BY Ordine ;
+		INTO CURSOR cStruct READWRITE 
+ENDIF 
+ENDPROC
+
+=== frmStruct.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmStruct.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmStruct.lblTitlu  [eticheta]
+  props: Caption = "Structura ierarhica a societatilor si locurilor de munca" | Name = "lblTitlu"
+
+=== frmStruct.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmStruct.Adaugsoc  [buton]
+  props: Caption = "Adaugare sectie" | Name = "Adaugsoc"
+PROCEDURE Click
+Local Txt_loc, lnOrdine, lnMax
+DoDefault()
+
+Select cStruct
+Scatter Name loRecord Blank
+loRecord.Id_Spor = Alltrim(Str(loRecord.Id_Spor))
+loRecord.Id_Sursa = Alltrim(Str(loRecord.Id_Sursa))
+loRecord.StatFuncId = Alltrim(Str(loRecord.StatFuncId))
+AddProperty(loRecord, "Action", "New")
+AddProperty(loRecord, "lSalvat", .F.)
+
+Do Form Struct_Edit With loRecord To loRecord
+
+If loRecord.lSalvat
+	loRecord.Id_Spor = Val(loRecord.Id_Spor)
+	loRecord.Id_Sursa = Val(loRecord.Id_Sursa)
+	loRecord.StatFuncId = Val(loRecord.StatFuncId)
+	Select Struct
+	Select Max(Val(Ordine)) As 'Maxim' ;
+		FROM cStruct ;
+		WHERE Alltrim(Parent) == "0_" ;
+		INTO Cursor cMaxim
+	loRecord.Ordine = Alltrim(Str(Nvl(cMaxim.Maxim, 0) + 1))
+	Use In Select("cMaxim")
+	Select Max(Id) As 'Maxim' ;
+		FROM cStruct ;
+		INTO Cursor cMaxim
+	loRecord.Id = Nvl(cMaxim.Maxim, 0) + 1
+	loRecord.Key = Alltrim(Str(loRecord.Id)) + "_"
+	Use In Select("cMaxim")
+	loRecord.Parent = "0_"
+	Select Struct
+	Insert Into Struct From Name loRecord
+	Thisform.GetData()
+	Thisform.Incarc_Structura()
+	Thisform.Container1.OleControl1.Nodes(loRecord.Key).Selected = .T.
+	Thisform.Container1.OleControl1.SetFocus()
+Endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+
+=== frmStruct.AdaugSub  [buton]
+  props: Caption = "Adaugare subsectie" | Name = "AdaugSub"
+PROCEDURE Click
+Local llSuccess, loRecord, Txt_loc, lnOrdine, lnMax
+DoDefault()
+
+llSuccess = .T.
+If llSuccess And Isnull(Thisform.Container1.olecontrol1.SelectedItem)
+	lcMesaj = 'Selectati mai intai societatea !!!'
+	Messagebox(lcMesaj, 16, "")
+	llSuccess = .F.
+Endif
+If llSuccess
+	lcCheie = Thisform.Container1.olecontrol1.SelectedItem.Key
+	Select cStruct
+	Go Top
+	Locate For Alltrim(Key) == Alltrim(lcCheie)
+	If Not Found()
+		lcMeaj = "Eroare interna !!!" + Chr(13) + "Localizare key."
+		Messagebox(lcMesaj, 16, "")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select cStruct
+	Scatter Name loRecord Blank
+	loRecord.Id_Spor = Alltrim(Str(loRecord.Id_Spor))
+	loRecord.Id_Sursa = Alltrim(Str(loRecord.Id_Sursa))
+	loRecord.StatFuncId = Alltrim(Str(loRecord.StatFuncId))
+	AddProperty(loRecord, "Action", "New")
+	AddProperty(loRecord, "lSalvat", .F.)
+
+	Do Form Struct_Edit With loRecord To loRecord
+
+	If loRecord.lSalvat
+		loRecord.Id_Spor = Val(loRecord.Id_Spor)
+		loRecord.Id_Sursa = Val(loRecord.Id_Sursa)
+		loRecord.StatFuncId = Val(loRecord.StatFuncId)
+		Select cStruct
+		lcCheieParinte = Alltrim(cStruct.Key)
+		lcOrdineParinte = Alltrim(cStruct.Ordine)
+		Select Max(Val(Right(Alltrim(Ordine), Thisform.Lungime ))) As 'Maxim' ;
+			FROM cStruct ;
+			WHERE Alltrim(Parent) == lcCheieParinte ;
+			INTO Cursor cMaxim
+		loRecord.Ordine = Nvl(cMaxim.Maxim, 0) + 1
+		Use In Select("cMaxim")
+		Select Max(Id) As 'Maxim' ;
+			FROM cStruct ;
+			INTO Cursor cMaxim
+		loRecord.Id = Nvl(cMaxim.Maxim, 0) + 1
+		Use In Select("cMaxim")
+
+		loRecord.Parent = lcCheieParinte
+		loRecord.Key = Alltrim(Str(loRecord.Id)) + "_"
+		loRecord.Ordine = lcOrdineParinte + "." + Padl(Alltrim(Str(loRecord.Ordine)), Thisform.Lungime, '0')
+		Select Struct
+		Insert Into Struct From Name loRecord
+		Thisform.GetData()
+		Thisform.Incarc_Structura()
+		Thisform.Container1.olecontrol1.Nodes(loRecord.Key).Selected = .T.
+		Thisform.Container1.olecontrol1.SetFocus()
+	Endif
+Endif
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+
+=== frmStruct.Stergelement  [buton]
+  props: Caption = "Stergere sectie" | Name = "Stergelement"
+PROCEDURE Click
+DODEFAULT()
+LOCAL llSuccess, nRaspuns, lcMesaj, lnId
+nRaspuns = 0
+llSuccess = .t.
+***		Verificare selectare unitate
+IF llSuccess AND ISNULL(ThisForm.Container1.olecontrol1.SELECTEDITEM)
+	lcMesaj = 'Selectati mai intai societatea !!!'
+	MESSAGEBOX(lcMesaj, 16, "")
+	llSuccess = .f.
+ENDIF 
+***		Localizare unitate in cursor
+IF llSuccess 
+	lcCheie = ThisForm.Container1.olecontrol1.SelectedItem.Key
+	SELECT cStruct
+	GO TOP 
+	LOCATE FOR ALLTRIM(Key) == ALLTRIM(lcCheie)
+	lnId = NVL(cStruct.Id, 0)
+	IF lnId = 0
+		lcMeaj = "Eroare interna !!!" + CHR(13) + "Localizare key."
+		MESSAGEBOX(lcMesaj, 16, "")
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+***		Verificare subunitati
+IF llSuccess
+	SELECT COUNT(Key) as 'Numar' ;
+		FROM cStruct ;
+		WHERE ALLTRIM(Parent) == ALLTRIM(lcCheie) ;
+		INTO CURSOR cNumar
+	lnNumar = NVL(cNumar.Numar, 0)
+	USE IN SELECT("cNumar")
+	IF lnNumar > 0
+		lcMesaj = "Sectia selectata pentru stergere" + CHR(13) + ;
+			'"' + ALLTRIM(cStruct.Text) + '"' + CHR(13) + ;
+			"are subsectii." + CHR(13) + CHR(13) + ;
+			"Stergerea NU poate fi efectuata !!!"
+		MESSAGEBOX(lcMesaj, 16, "")
+		llSuccess = .f.
+	ENDIF 
+	SELECT cStruct
+ENDIF 
+***		Verificare angajati
+IF llSuccess
+	SELECT COUNT(Marca) AS 'Numar' FROM FisPers ;
+		WHERE (IdLocM) = cStruct.Id ;
+		INTO CURSOR cNumar
+	lnNumar = NVL(cNumar.Numar, 0)
+	USE IN SELECT("cNumar")
+	IF lnNumar > 0
+		lcMesaj = "Aveti angajati care apartin sectiei " + CHR(13) + ;
+			'"' + ALLTRIM(cStruct.Text) + '"' + CHR(13) + CHR(13) + ;
+			"Stergerea NU poate fi efectuata !!!"
+		MESSAGEBOX(lcMesaj, 16, "")
+		llSuccess = .f.
+	ENDIF 
+	SELECT cStruct
+ENDIF 
+***************************
+IF llSuccess 
+	lcMesaj = "Ati selectat pentru stergere societatea" + CHR(13) + ;
+		'"' + ALLTRIM(cStruct.Text) + '"' + CHR(13) + CHR(13) + ;
+		"Confirmati ?"
+	IF MESSAGEBOX(lcMesaj, 4+32+256, "") = 6
+		SELECT cStruct 
+		lnRecno = RECNO()
+		DELETE FROM Struct WHERE Id = lnId
+		ThisForm.GetData()
+		SELECT cStruct 
+		IF lnRecno <= RECCOUNT()
+			GO RECORD lnRecno
+		ELSE 
+			GO BOTTOM 
+		ENDIF 
+		lcKey = ALLTRIM(cStruct.Key)
+		ThisForm.Incarc_Structura()
+		FOR N=1 TO ThisForm.Container1.olecontrol1.nodes.COUNT
+			ThisForm.Container1.olecontrol1.nodes(N).expanded=.T.
+		ENDFOR
+		ThisForm.Container1.olecontrol1.Nodes(lcKey).SELECTED = .T.
+		Thisform.Container1.OleControl1.SetFocus()
+		ThisForm.Refresh()
+	ENDIF 
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+
+=== frmStruct.Container1  [container]
+  props: Name = "Container1"
+
+=== frmStruct.Container1.Olecontrol1  [olecontrol]
+  props: Name = "Olecontrol1"
+PROCEDURE AfterLabelEdit
+*** ActiveX Control Event ***
+LPARAMETERS cancel, newstring
+IF !ISNULL(newstring)
+	THIS.SelectedItem.Text = newstring
+ENDIF
+ENDPROC
+PROCEDURE NodeClick
+*** ActiveX Control Event ***
+Lparameters node
+*Thisform.verific_butoane
+
+ENDPROC
+PROCEDURE MouseMove
+*** ActiveX Control Event ***
+LPARAMETERS button, shift, x, y
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmStruct.btnModificNume  [buton]
+  props: Caption = "Modificare sectie" | Name = "btnModificNume"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+PROCEDURE Click
+Local llSuccess, lnId, lcDenumire
+DoDefault()
+
+nRaspuns = 0
+llSuccess = .T.
+If llSuccess And Isnull(Thisform.Container1.olecontrol1.SelectedItem)
+	lcMesaj = 'Selectati mai intai sectia !!!'
+	Messagebox(lcMesaj, 16, "")
+	llSuccess = .F.
+Endif
+If llSuccess
+	lcCheie = Thisform.Container1.olecontrol1.SelectedItem.Key
+	Select cStruct
+	Go Top
+	Locate For Alltrim(Key) == Alltrim(lcCheie)
+	If Not Found()
+		lcMeaj = "Eroare interna !!!" + Chr(13) + "Localizare key."
+		Messagebox(lcMesaj, 16, "")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select cStruct
+	lnId = cStruct.Id
+	lcDenumire = Alltrim(cStruct.Text)
+	Scatter Name loRecord
+	AddProperty(loRecord, "Action", "Edit")
+	AddProperty(loRecord, "lSalvat", .F.)
+	loRecord.Id_Spor = Alltrim(Str(loRecord.Id_Spor))
+	loRecord.Id_Sursa = Alltrim(Str(loRecord.Id_Sursa))
+	loRecord.StatFuncId = Alltrim(Str(loRecord.StatFuncId))
+
+	Do Form Struct_Edit With loRecord To loRecord
+
+	If loRecord.lSalvat
+		loRecord.Id_Spor = Val(loRecord.Id_Spor)
+		loRecord.Id_Sursa = Val(loRecord.Id_Sursa)
+		loRecord.StatFuncId = Val(loRecord.StatFuncId)
+		loRecord.Text = Alltrim(loRecord.Text)
+		loRecord.Key = Alltrim(loRecord.Key)
+		Select Struct
+		Update Struct Set Text = loRecord.Text, Ore_Norma = loRecord.Ore_Norma, Posturi = loRecord.Posturi, ;
+			Id_Spor = loRecord.Id_Spor, Zile_Conc = loRecord.Zile_Conc, Id_Sursa = loRecord.Id_Sursa, ;
+			Centru_Cost = loRecord.Centru_Cost, Gestiune = loRecord.Gestiune, StatFuncId = loRecord.StatFuncId ;
+			WHERE Id = lnId
+		If Not loRecord.Text == lcDenumire
+			Update FisPers Set DenLocM = loRecord.Text Where Alltrim(DenLocM) == lcDenumire
+		Endif
+		Thisform.GetData()
+		Thisform.Incarc_Structura()
+		Thisform.Container1.olecontrol1.Nodes(loRecord.Key).Selected = .T.
+		Thisform.Container1.olecontrol1.SetFocus()
+	Endif
+Endif
+ENDPROC
+
+=== frmStruct.btnSus  [buton]
+  props: Caption = "ń" | Name = "btnSus"
+PROCEDURE Click
+DODEFAULT()
+LOCAL llSuccess, lcCheie, lcOrdine, lcBaza, lcNumar, lcOrdineNew, lnId
+
+STORE "" TO lcCheie, lcOrdine, lcBaza, lcNumar, lcOrdineNew
+STORE 0 TO lnId
+STORE .t. TO llSuccess
+IF llSuccess AND ISNULL(ThisForm.Container1.olecontrol1.SELECTEDITEM)
+	lcMesaj = 'Selectati mai intai sectia !!!'
+	MESSAGEBOX(lcMesaj, 16, "")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	lcCheie = ThisForm.Container1.olecontrol1.SelectedItem.Key
+	SELECT cStruct
+	GO TOP 
+	LOCATE FOR ALLTRIM(Key) == ALLTRIM(lcCheie)
+	IF NOT FOUND()
+		lcMeaj = "Eroare interna !!!" + CHR(13) + "Localizare key."
+		MESSAGEBOX(lcMesaj, 16, "")
+		llSuccess = .f.
+	ENDIF  
+ENDIF 
+IF llSuccess
+	lnId = cStruct.Id
+	lcOrdine = ALLTRIM(cStruct.Ordine)
+	lnOrdine = LEN(lcOrdine)
+	lnBaza = OCCURS(".", lcOrdine)
+	lnBaza = AT(".", lcOrdine, lnBaza)
+	lcBaza = LEFT(lcOrdine, lnBaza)
+	lnBaza = LEN(lcBaza)
+	llEroare = .f.
+	SELECT * FROM Struct WHERE LEFT(Ordine, lnBaza) == lcBaza ORDER BY Ordine INTO CURSOR cTempOrdine
+	SELECT cTempOrdine
+	GO TOP 
+	LOCATE FOR Id = lnId
+	IF NOT FOUND()
+		llSuccess = .f.
+		MESSAGEBOX("Eroare localizare.", 64, "")
+	ENDIF 
+	IF RECNO() < 2
+		MESSAGEBOX("Sunteti pe prima pozitie.", 64, "")
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess
+	lcNumar = RIGHT(lcOrdine, lnOrdine - lnBaza)
+	lnNumar = LEN(lcNumar)
+	SELECT * FROM cStruct WHERE ((Ordine < lcOrdine) AND (LEN(ALLTRIM(Ordine)) = lnOrdine)) ;
+		ORDER BY Ordine DESC INTO CURSOR cTempOrdineTmp
+	SELECT cTempOrdineTmp
+	GO TOP 
+	lcNumarNew = RIGHT(ALLTRIM(cTempOrdineTmp.Ordine), lnOrdine - lnBaza)
+	USE IN SELECT('cTempOrdineTmp')
+	SELECT cTempOrdine
+	lcNumar = lcBaza + lcNumar
+	lcNumarNew = lcBaza + lcNumarNew
+	SELECT * FROM Struct WHERE LEFT(ALLTRIM(Ordine), LEN(lcNumar)) == lcNumar INTO CURSOR cNumar READWRITE 
+	SELECT * FROM Struct WHERE LEFT(ALLTRIM(Ordine), LEN(lcNumarNew)) == lcNumarNew INTO CURSOR cNumarNew READWRITE 
+	SELECT cNumar
+	GO TOP 
+	SCAN 
+		SCATTER MEMVAR 
+		m.Ordine = ALLTRIM(m.Ordine)
+		m.Ordine = STRTRAN(m.Ordine, lcNumar, lcNumarNew)
+		SELECT Struct 
+		GO TOP 
+		LOCATE FOR Id = m.Id
+		IF FOUND()
+			GATHER MEMVAR 
+		ENDIF 
+		SELECT cNumar
+	ENDSCAN 
+	SELECT cNumarNew
+	GO TOP 
+	SCAN 
+		SCATTER MEMVAR 
+		m.Ordine = ALLTRIM(m.Ordine)
+		m.Ordine = STRTRAN(m.Ordine, lcNumarNew, lcNumar)
+		SELECT Struct 
+		GO TOP 
+		LOCATE FOR Id = m.Id
+		IF FOUND()
+			GATHER MEMVAR 
+		ENDIF 
+		SELECT cNumarNew
+	ENDSCAN 
+ENDIF 
+USE IN SELECT('cNumarNew')
+USE IN SELECT('cNumar')
+USE IN SELECT('cTempOrdine')
+ThisForm.GetData()
+ThisForm.Incarc_Structura
+ThisForm.Container1.olecontrol1.Nodes(lcCheie).SELECTED = .T.
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+
+=== frmStruct.btnJos  [buton]
+  props: Caption = "ň" | Name = "btnJos"
+PROCEDURE Click
+DODEFAULT()
+LOCAL llSuccess, lcCheie, lcOrdine, lcBaza, lcNumar, lcOrdineNew, lnId
+
+STORE "" TO lcCheie, lcOrdine, lcBaza, lcNumar, lcOrdineNew
+STORE 0 TO lnId
+STORE .t. TO llSuccess
+IF llSuccess AND ISNULL(ThisForm.Container1.olecontrol1.SELECTEDITEM)
+	lcMesaj = 'Selectati mai intai sectia !!!'
+	MESSAGEBOX(lcMesaj, 16, "")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	lcCheie = ThisForm.Container1.olecontrol1.SelectedItem.Key
+	SELECT cStruct
+	GO TOP 
+	LOCATE FOR ALLTRIM(Key) == ALLTRIM(lcCheie)
+	IF NOT FOUND()
+		lcMeaj = "Eroare interna !!!" + CHR(13) + "Localizare key."
+		MESSAGEBOX(lcMesaj, 16, "")
+		llSuccess = .f.
+	ENDIF  
+ENDIF 
+IF llSuccess
+	lnId = cStruct.Id
+	lcOrdine = ALLTRIM(cStruct.Ordine)
+	lnOrdine = LEN(lcOrdine)
+	lnBaza = OCCURS(".", lcOrdine)
+	lnBaza = AT(".", lcOrdine, lnBaza)
+	lcBaza = LEFT(lcOrdine, lnBaza)
+	lnBaza = LEN(lcBaza)
+	llEroare = .f.
+	SELECT * FROM cStruct WHERE LEFT(Ordine, lnBaza) == lcBaza ORDER BY Ordine DESC INTO CURSOR cTempOrdine
+	SELECT cTempOrdine
+	GO TOP 
+	LOCATE FOR Id = lnId
+	IF NOT FOUND()
+		llSuccess = .f.
+		MESSAGEBOX("Eroare localizare.", 64, "")
+	ENDIF 
+	IF RECNO() < 2
+		MESSAGEBOX("Sunteti pe ultima pozitie.", 64, "")
+		llSuccess = .f.
+	ENDIF 
+ENDIF 
+IF llSuccess
+	lcNumar = RIGHT(lcOrdine, lnOrdine - lnBaza)
+	lnNumar = LEN(lcNumar)
+	SELECT * FROM Struct WHERE ((Ordine > lcOrdine) AND (LEN(ALLTRIM(Ordine)) = lnOrdine)) ;
+		ORDER BY Ordine INTO CURSOR cTempOrdineTmp
+	SELECT cTempOrdineTmp
+	GO TOP 
+	lcNumarNew = RIGHT(ALLTRIM(cTempOrdineTmp.Ordine), lnOrdine - lnBaza)
+	USE IN SELECT('cTempOrdineTmp')
+	SELECT cTempOrdine
+	lcNumar = lcBaza + lcNumar
+	lcNumarNew = lcBaza + lcNumarNew
+	SELECT * FROM cStruct WHERE LEFT(ALLTRIM(Ordine), LEN(lcNumar)) == lcNumar INTO CURSOR cNumar READWRITE 
+	SELECT * FROM cStruct WHERE LEFT(ALLTRIM(Ordine), LEN(lcNumarNew)) == lcNumarNew INTO CURSOR cNumarNew READWRITE 
+	SELECT cNumar
+	GO TOP 
+	SCAN 
+		SCATTER MEMVAR 
+		m.Ordine = ALLTRIM(m.Ordine)
+		m.Ordine = STRTRAN(m.Ordine, lcNumar, lcNumarNew)
+		SELECT Struct 
+		GO TOP 
+		LOCATE FOR Id = m.Id
+		IF FOUND()
+			GATHER MEMVAR 
+		ENDIF 
+		SELECT cNumar
+	ENDSCAN 
+	SELECT cNumarNew
+	GO TOP 
+	SCAN 
+		SCATTER MEMVAR 
+		m.Ordine = ALLTRIM(m.Ordine)
+		m.Ordine = STRTRAN(m.Ordine, lcNumarNew, lcNumar)
+		SELECT Struct 
+		GO TOP 
+		LOCATE FOR Id = m.Id
+		IF FOUND()
+			GATHER MEMVAR 
+		ENDIF 
+		SELECT cNumarNew
+	ENDSCAN 
+ENDIF 
+USE IN SELECT('cNumarNew')
+USE IN SELECT('cNumar')
+USE IN SELECT('cTempOrdine')
+ThisForm.GetData()
+ThisForm.Incarc_Structura()
+ThisForm.Container1.olecontrol1.Nodes(lcCheie).SELECTED = .T.
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+
+=== frmStruct.Buton1  [buton]
+  props: Caption = "Actualizeaza denumiri" | Name = "Buton1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.HighLightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+lcCheie = ThisForm.Container1.olecontrol1.SelectedItem.Key
+SELECT cStruct 
+GO TOP 
+SCAN 
+	SCATTER FIELDS Parent, Text, Ordine MEMVAR 
+	m.Ordine = ALLTRIM(m.Ordine)
+	lnPuncte = OCCURS(".", m.Ordine)
+	m.Text = ALLTRIM(m.Text)
+	FOR i = 0 TO 2
+		IF lnPuncte = i
+			m.Ordine = m.Ordine + ".000"
+			lnPuncte = lnPuncte + 1
+		ENDIF 
+	ENDFOR 
+	lcText = CHR(64 + VAL(LEFT(m.Ordine, 1)))
+	IF NOT ALLTRIM(m.Parent) == "0_"
+		lcText = lcText + PADL(ALLTRIM(STR(VAL(SUBSTR(m.Ordine, 3, 3)))), 2, "0")
+		lcText = lcText + PADL(ALLTRIM(STR(VAL(SUBSTR(m.Ordine, 7, 3)))), 2, "0")
+	ENDIF 
+	lcInlocuiesc = LEFT(ALLTRIM(m.Text), 5)
+	lnPozitie = AT("_", m.Text)
+	IF lnPozitie > 0
+		m.Text = RIGHT(m.Text, LEN(m.Text) - lnPozitie)
+	ENDIF 
+	m.Text = lcText + "_" + m.Text
+	GATHER FIELDS Text MEMVAR 
+ENDSCAN 
+GO TOP 
+ThisForm.Incarc_Structura
+ThisForm.Container1.olecontrol1.Nodes(lcCheie).SELECTED = .T.
+lcMesaj = "Modificare efectuata cu succes."
+MESSAGEBOX(lcMesaj, 64, "")
+ENDPROC

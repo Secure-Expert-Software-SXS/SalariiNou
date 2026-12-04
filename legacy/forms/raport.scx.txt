@@ -1,0 +1,131 @@
+### forms/raport.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.CURSOR1  [cursor]
+  props: Name = "CURSOR1"
+
+=== frmRaport  [forma]
+  props: Caption = "Pontaj" | Name = "frmRaport"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+SET ENGINEBEHAVIOR 70
+
+
+lcAlias = "rapoarte"
+lcOrder = ""
+lcCursorSource = "rapoarte"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "rap_grupe"
+lcOrder = ""
+lcCursorSource = "rap_grupe"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "rap_cont_grupe"
+lcOrder = ""
+lcCursorSource = "rap_cont_grupe"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+IF USED("pontaj")
+	USE IN pontaj
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+
+IF USED("fp")
+	USE IN fp
+ENDIF 
+
+IF USED("zile")
+	USE IN zile
+ENDIF 
+
+try_close("litere")
+
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Generare raport " | Name = "lblTitlu"
+
+=== PONTAJ.List1  [Lista]
+  props: ColumnCount = 0 | RowSourceType = 6 | RowSource = "rapoarte.denumire" | Name = "List1"
+
+=== PONTAJ.Command1  [Buton]
+  props: Caption = "Iesire" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+thisform.Release 
+
+ENDPROC
+
+=== PONTAJ.edtFirst_select  [Edit]
+  props: ControlSource = "rapoarte.first_select" | Name = "edtFirst_select"
+
+=== PONTAJ.edtSecond_select  [Edit]
+  props: ControlSource = "rapoarte.second_select" | Name = "edtSecond_select"
+
+=== PONTAJ.Adaugare  [Buton]
+  props: Caption = "Adaugare" | Name = "Adaugare"
+
+=== PONTAJ.Command3  [Buton]
+  props: Caption = "Stergere" | Name = "Command3"
+
+=== PONTAJ.Command2  [Buton]
+  props: Caption = "Command2" | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+
+Try 
+	Local script 
+	script = alltrim(thisform.edtFirst_select.Value)+" into cursor first_select"
+	k = ExecScript(script)
+
+	Browse 
+Catch
+	MessageBox(Message())
+	Debug
+	Suspend
+	
+EndTry 
+ENDPROC

@@ -1,0 +1,69 @@
+### forms/lista_sal13.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmLista_sal13  [forma]
+  props: Caption = "Lista al 13-lea salariu" | Name = "frmLista_sal13"
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED
+ENDIF 
+
+ENDPROC
+
+=== LISTA_SAL13.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== LISTA_SAL13.cmdIesire  [Buton]
+  props: Caption = "Iesire" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== LISTA_SAL13.lblTitlu  [Eticheta]
+  props: Caption = "Lista al 13-lea salariu" | Name = "lblTitlu"
+
+=== LISTA_SAL13.Command1  [Buton]
+  props: Caption = "Listare" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pc_Titlu_Raport
+LOCAL lcFiltru, lnAn_Raport
+lcFiltru = ''
+STORE 0 TO lnAn_Raport
+IF ThisForm.Optiongroup1.Value = 2
+	lcFiltru = ' Where Prima2 <> 0 '
+ENDIF 
+
+lnAn_Raport = YEAR(dDataInceput) - 1
+IF MONTH(dDataInceput) = 12
+	lnAn_Raport = lnAn_Raport + 1
+ENDIF 
+pc_Titlu_Raport = 'Aferent anului ' + ALLTRIM(STR(lnAn_Raport))
+SELECT FisPers
+SELECT * from fisPers INTO CURSOR Tmp &lcFiltru ORDER BY Nume, Prenume
+SELECT Tmp
+IF RECCOUNT() > 0
+	REPORT FORM Lista_Salariu13 NOCONSOLE TO PRINTER PROMPT PREVIEW
+ELSE
+	txtMesaj = 'Nu sunt date conform selectiei !!!'
+	MESSAGEBOX(txtMesaj, 64, 'Terminat ...')
+ENDIF 
+SELECT Tmp
+USE 
+RELEASE pc_Titlu_Raport
+ENDPROC
+
+=== LISTA_SAL13.Optiongroup1  [Butoaneradio]
+  props: Value = 2 | Name = "Optiongroup1"

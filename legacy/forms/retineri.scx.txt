@@ -1,0 +1,433 @@
+### forms/retineri.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRetineri  [forma]
+  props: Caption = "Retineri" | Name = "frmRetineri"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE interogare
+DODEFAULT()
+lnLuna=thisform.combo1.ListIndex
+lnAnul=thisform.contoar1.Value 
+lcLuna=thisform.combo1.DisplayValue 
+
+_data='{^'+ALLTRIM(STR(lnanul))+'-'+PADL(ALLTRIM(STR(lnLuna)),2,"0")+'-01}'
+
+ldDataS = CTOD("01." + PADL(ALLTRIM(STR(lnLuna)), 2, "0") + "." + PADL(ALLTRIM(STR(lnAnul)), 4, "0"))
+ldDataE = GOMONTH(ldDataS, 1) - 1
+xdata=_data
+filtru =" and (a.activ) AND (VenitBrut # Prima2)"
+filtru = " AND (Activ)"
+IF ThisForm.cboTipAngajati.ListIndex = 1
+	filtru = filtru + " AND (IIF(EMPTY(DataIncetare), dDataSfarsit, DataIncetare) > dDataInceput)"
+ENDIF 
+
+DO CASE 
+	CASE UPPER(ALLTRIM(cRetineri.Tip)) == UPPER("ImpozitTicheteMasa")
+		SELECT fp.Marca,fp.nume,fp.prenume,fp.ImpBonuri+fp.ImpBMSupl As "Val1", 0 As "comision1", 0 As "comision2", ;
+				dDataInceput As "De_La", dDataSfarsit As "Pana_La", fp.denlocm, fp.cnp,;
+				Space(20) as stare, .f. as "Ramane", fp.SalTarifar;
+			FROM cFispers fp WHERE ((fp.ImpBonuri+fp.ImpBMSupl # 0) and (fp.salnetreal>0)) ;
+			ORDER BY 1,2,8;
+			INTO CURSOR _retineri READWRITE
+	CASE UPPER(ALLTRIM(cRetineri.Tip)) == UPPER("ImpozitNormaHrana")
+		SELECT fp.Marca, fp.nume, fp.prenume, fp.ImpNhTot As "Val1", 0 As "comision1", 0 As "comision2", ;
+				dDataInceput As "De_La", dDataSfarsit As "Pana_La", fp.denlocm, fp.cnp,;
+				Space(20) as stare, .f. as "Ramane", fp.SalTarifar;
+			FROM cFispers fp WHERE ((fp.ImpNhTot # 0) and (fp.salnetreal>0)) ;
+			ORDER BY 1,2,8;
+			INTO CURSOR _retineri READWRITE
+	OTHERWISE 
+		If get_setare_id(4) = cRetineri.id
+			SELECT a.nume,a.prenume,a.SalTarifar,b.valoare As "val1",b.comision1,b.comision2, b.De_La, b.Pana_La, ;
+					denlocm,cnp,a.Marca, ;
+					Iif(a.salnetreal<=0,"SUSPENDAT",Space(20)) as stare,venitbrut1,prime, .f. as "Ramane"; 
+				FROM cFispers a ,retang b WHERE a.marca=b.marca AND b.id=cRetineri.id &filtru ;
+				ORDER BY 1,2,8;
+				INTO CURSOR _retineri READWRITE 
+		Else 
+			SELECT a.nume,a.prenume,a.SalTarifar,b.val1,b.comision1,b.comision2, b.De_La, b.Pana_La, denlocm,cnp ,;
+					a.Marca, Space(20) as stare, .f. as "Ramane";
+				FROM cFispers a ,retang b WHERE a.marca=b.marca AND b.id=cRetineri.id &filtru and a.salnetreal>0;
+				ORDER BY 1,2,8;
+				INTO CURSOR _retineri READWRITE
+		EndIf 	
+ENDCASE 
+SELECT _retineri 
+GO TOP 
+SCAN 
+	m.Ramane = .t.
+	SCATTER FIELDS De_La, Pana_La MEMVAR 
+	IF EMPTY(m.De_La)
+		m.De_La = GOMONTH(ldDataS, -1)
+	ENDIF 
+	IF EMPTY(m.Pana_La)
+		m.Pana_La = GOMONTH(ldDataE, 1)
+	ENDIF 
+	IF m.De_La > m.Pana_La
+		m.Ramane = .f.
+	ENDIF 
+	IF m.Pana_La < ldDataS
+		m.Ramane = .f.
+	ENDIF 
+	IF m.De_La > ldDataE
+		m.Ramane = .f.
+	ENDIF 
+	GATHER FIELDS Ramane MEMVAR 
+ENDSCAN 
+SELECT * FROM _retineri WHERE Ramane = .t. ORDER BY Stare, Nume, Prenume INTO CURSOR _retineri 
+WITH thisform.grid1 
+		.ColumnCount = 6 
+		.Left = 12
+		.RecordSource = "_retineri"
+		.Top = 89
+		.Column1.ControlSource = "_retineri.nume"
+		.column1.header1.caption="Nume"
+		.Column1.Width = 143
+		
+		.Column2.ControlSource = "_retineri.prenume"
+		.Column2.Width = 140
+		.column2.header1.caption="Prenume"
+		
+		.Column3.ControlSource = "_retineri.val1"
+		.Column3.Width = 75
+		.column3.header1.caption="Valoare"
+		.column3.Format="Z"
+		
+		.Column4.ControlSource = "_retineri.comision1"
+		.Column4.Width = 75
+		.column4.header1.caption="Comision 1"
+		.column4.Format="Z"
+		
+		.Column5.ControlSource = "_retineri.comision2"
+		.Column5.Width = 75
+		.column5.header1.caption="Comision 2"
+		.column5.Format="Z"
+		
+		.Column6.ControlSource = "val1+comision1+comision2"
+		.column6.header1.caption="Val TOTALA"
+		.column6.Format="Z"
+		.readonly = .t.
+ENDWITH
+
+
+SUM val1+comision1+comision2 TO thisform.text1.Value 
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+
+lcAlias = "retineri"
+lcOrder = ""
+lcCursorSource = "retineri"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "retang"
+lcOrder = ""
+lcCursorSource = "retang"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "Date_Soc"
+lcOrder = ""
+lcCursorSource = "Date_Soc"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+SELECT retang 
+replace ALL pana_la WITH {^2999-01-01} for EMPTY(pana_la)
+
+SELECT DISTINCT activ,marca,nume,prenume,SalTarifar,salnetreal,denlocm,STR(cnp,13) as cnp,avans,;
+		venitbrut,venitbrut1,prime, Prima2,DataContractM, DataIncetare, ImpBonuri, ImpBMSupl, ImpNormaHr, ImpNHSupl, ImpNhTot ;
+	FROM fp ;
+	WHERE (activ and (venitbrut1-prime>0)) OR (ACTIV AND ORELUCRATE=0)  ;
+	ORDER BY 2,3 ;
+	INTO CURSOR cFispers 
+
+SELECT id,denumire,"Retinere" + SPACE(50) As "Tip" ;
+	FROM retineri ;
+	WHERE id in (SELECT DISTINCT id FROM retang);
+	ORDER BY 2 ;
+	into cursor cRetineri READWRITE 
+INSERT INTO cRetineri (Id, Denumire, Tip) VALUES (-1, UPPER("Impozit tichete masa"), "ImpozitTicheteMasa")
+INSERT INTO cRetineri (Id, Denumire, Tip) VALUES (-2, UPPER("Impozit norma hrana"), "ImpozitNormaHrana")
+SELECT * FROM cRetineri ORDER BY Denumire INTO CURSOR cRetineri
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+try_close("cretineri")
+try_close("cfispers")
+try_close("fp")
+try_close("retineri")
+try_close("retang")
+*try_close("_retineri")
+
+ENDPROC
+
+=== frmRetineri.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRetineri.lblTitlu  [eticheta]
+  props: Caption = "Retineri" | Name = "lblTitlu"
+
+=== frmRetineri.Buton2  [buton]
+  props: Caption = "\<Listare" | Name = "Buton2"
+PROCEDURE Click
+PUBLIC pcTitluRaport, plAfisareSalIncadrare, pcLuna, pcAnul, pcTitlu
+DODEFAULT()
+
+SELECT _Retineri 
+pcTitluRaport = "RETINERI"
+plAfisareSalIncadrare = IIF(ThisForm.chkSalIncadrare.Value = 1, .t., .f.)
+pcLuna = ALLTRIM(TRANSFORM(ThisForm.Combo1.DisplayValue))
+pcAnul = ALLTRIM(STR(ThisForm.Contoar1.value))
+pcTitlu = ALLTRIM(TRANSFORM(ThisForm.Combo2.DisplayValue ))
+
+REPORT FORM Listare_Retineri TO PRINTER PROMPT PREVIEW 
+
+RELEASE pcTitluRaport, plAfisareSalIncadrare, pcLuna, pcAnul, pcTitlu
+ENDPROC
+
+=== frmRetineri.Combo2  [combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "cRetineri.denumire" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+PROCEDURE InteractiveChange
+DODEFAULT()
+*thisform.interogare
+
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+thisform.interogare 
+ENDPROC
+
+=== frmRetineri.Eticheta3  [eticheta]
+  props: Caption = "Retinere" | Name = "Eticheta3"
+
+=== frmRetineri.Grid1  [tabel]
+  props: ColumnCount = 6 | RecordSource = "" | Name = "Grid1"
+
+=== frmRetineri.Grid1.Column1.Header1  [header]
+  props: Caption = "Nume" | Name = "Header1"
+
+=== frmRetineri.Grid1.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRetineri.Grid1.Column2.Header1  [header]
+  props: Caption = "Prenume" | Name = "Header1"
+
+=== frmRetineri.Grid1.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRetineri.Grid1.Column3.Header1  [header]
+  props: Caption = "Val1" | Name = "Header1"
+
+=== frmRetineri.Grid1.Column3.Text1  [text]
+  props: InputMask = "999,999,999,999" | Name = "Text1"
+
+=== frmRetineri.Grid1.Column4.Header1  [header]
+  props: Caption = "Comision1" | Name = "Header1"
+
+=== frmRetineri.Grid1.Column4.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRetineri.Grid1.Column5.Header1  [header]
+  props: Caption = "Comision2" | Name = "Header1"
+
+=== frmRetineri.Grid1.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRetineri.Grid1.Column6.Header1  [header]
+  props: Caption = "Valoare" | Name = "Header1"
+
+=== frmRetineri.Grid1.Column6.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRetineri.Label1  [eticheta]
+  props: Caption = "TOTAL" | Name = "Label1"
+
+=== frmRetineri.Text1  [text]
+  props: Value = 0 | InputMask = "999,999,999,999.99" | Name = "Text1"
+
+=== frmRetineri.Combo1  [combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+	this.ListIndex=MONTH(ddatainceput)
+ENDPROC
+PROCEDURE InteractiveChange
+DODEFAULT()
+thisform.interogare 
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+thisform.interogare 
+ENDPROC
+
+=== frmRetineri.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== frmRetineri.Eticheta2  [eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"
+
+=== frmRetineri.Contoar1  [contoar]
+  props: Name = "Contoar1"
+PROCEDURE Init
+DODEFAULT()
+this.Value=this.value+YEAR(dDataInceput)
+ENDPROC
+PROCEDURE InteractiveChange
+DODEFAULT()
+thisform.interogare 
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+thisform.interogare 
+ENDPROC
+
+=== frmRetineri.Buton1  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== frmRetineri.Buton3  [buton]
+  props: Caption = "\<Export EXCEL" | Name = "Buton3"
+PROCEDURE Click
+DoDefault()
+ExportDbfToXls("_Retineri", "export_"+Strtran(Alltrim(Thisform.combo2.DisplayValue)," ","_"), 1)
+*Copy To (Thisform.cale_export+"export_"+Strtran(Alltrim(Thisform.combo2.DisplayValue)," ","_")+".xls") Type Xls
+Messagebox("Export efectuat cu success in "+Chr(13)+;
+	(Thisform.cale_export+"export_"+Strtran(Alltrim(Thisform.combo2.DisplayValue)," ","_")+".xls"),0+64+256,"Export")
+
+ENDPROC
+
+=== frmRetineri.txtDirExp  [text]
+  props: ControlSource = "thisform.cale_export" | Name = "txtDirExp"
+
+=== frmRetineri.btnDirExp  [buton]
+  props: Caption = "..." | Name = "btnDirExp"
+PROCEDURE Click
+LOCAL llSuccess, lcCaleExport
+llSuccess = DODEFAULT()
+
+IF llSuccess
+	lcCaleExport = ALLTRIM(ThisForm.Cale_Export)
+	lcCaleExport = ALLTRIM(GETDIR(lcCaleExport, "Cale export date", "Cale export date..."))
+	IF NOT EMPTY(lcCaleExport)
+		ThisForm.Cale_export = ADDBS(FULLPATH(lcCaleExport))
+		ThisForm.txtDirExp.Refresh()
+	ENDIF 
+ENDIF 
+
+RETURN llSuccess
+
+DODEFAULT()
+LOCAL ctFolderSomaj
+ctFolderSomaj = ALLTRIM(GETDIR('c:\declsom'))
+IF LEN(ALLTRIM(ctFolderSomaj)) = 0
+	RETURN 0
+ENDIF
+IF DIRECTORY(ctFolderSomaj) = .F.
+	MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+ctFolderSomaj = ADDBS(ctFolderSomaj)
+thisform.txtDirExp.Refresh
+
+ENDPROC
+
+=== frmRetineri.cboTipAngajati  [combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Doar persoanele angajate,Si cei plecati - al XIII-lea salariu" | Name = "cboTipAngajati"
+PROCEDURE Init
+DODEFAULT()
+This.ListIndex = 1
+ENDPROC
+
+=== frmRetineri.Eticheta4  [eticheta]
+  props: Caption = "Director Export Situatie" | Name = "Eticheta4"
+
+=== frmRetineri.Buton4  [buton]
+  props: Caption = "\<Pensii alimentare" | Name = "Buton4"
+PROCEDURE Click
+PUBLIC pcTitluRaport, plAfisareSalIncadrare, pcLuna, pcAnul, pcTitlu
+DODEFAULT()
+
+pcTitluRaport = "RETINERI"
+plAfisareSalIncadrare = IIF(ThisForm.chkSalIncadrare.Value = 1, .t., .f.)
+pcLuna = ALLTRIM(TRANSFORM(ThisForm.Combo1.DisplayValue))
+pcAnul = ALLTRIM(STR(ThisForm.Contoar1.value))
+pcTitlu = ALLTRIM(TRANSFORM(ThisForm.Combo2.DisplayValue ))
+
+lnNrCarSectie = Get_Setare_Id(69)
+lnNrCarSectie = IIF(VARTYPE(lnNrCarSectie) = "N" AND BETWEEN(lnNrCarSectie, 1, 10), lnNrCarSectie, 5)
+lcRetinere = LOWER(ALLTRIM(ThisForm.Combo2.DisplayValue))
+lcRetinere = UPPER(LEFT(lcRetinere, 1)) + RIGHT(lcRetinere, LEN(lcRetinere) - 1)
+CREATE CURSOR crsRaport (Nr_Crt I(4), Marca I(4), Nume_Prenume C(200), Loc_Munca C(150), Retinere C(50), Valoare N(13, 2), Tip_Suma C(25))
+lnNrCrt = 0
+SELECT _Retineri 
+GO TOP 
+SCAN 
+	SCATTER NAME loRecno 
+	SELECT crsRaport 
+	SCATTER NAME loRaport
+	lnNrCrt = lnNrCrt + 1
+	loRaport.Nr_Crt = lnNrCrt
+	loRaport.Marca = loRecno.Marca
+	loRaport.Nume_Prenume = ALLTRIM(loRecno.Nume) + " " + ALLTRIM(loRecno.Prenume)
+	loRaport.Loc_Munca = LEFT(ALLTRIM(loRecno.DenLocM), lnNrCarSectie)
+	loRaport.Retinere = lcRetinere
+	loRaport.Valoare = loRecno.Val1
+	loRaport.Tip_Suma = "Retinere"
+	APPEND BLANK 
+	GATHER NAME loRaport
+	loRaport.Nr_Crt = 0
+	loRaport.Loc_Munca = ""
+	loRaport.Retinere = "Taxe postale"
+	loRaport.Valoare = loRecno.Comision1 + loRecno.Comision2
+	loRaport.Tip_Suma = "TaxePostale"
+	APPEND BLANK 
+	GATHER NAME loRaport
+	loRaport.Retinere = "Total"
+	loRaport.Valoare = loRecno.Val1 + loRecno.Comision1 + loRecno.Comision2
+	loRaport.Tip_Suma = "Total"
+	APPEND BLANK 
+	GATHER NAME loRaport 
+	SELECT _Retineri 
+ENDSCAN 
+SELECT crsRaport 
+
+REPORT FORM Listare_PensiiAlimentare TO PRINTER PROMPT PREVIEW 
+
+USE IN SELECT("crsRaport")
+RELEASE pcTitluRaport, plAfisareSalIncadrare, pcLuna, pcAnul, pcTitlu
+ENDPROC
+
+=== frmRetineri.chkSalIncadrare  [bife]
+  props: Caption = "Afisare salar incadrare in raport" | Name = "chkSalIncadrare"

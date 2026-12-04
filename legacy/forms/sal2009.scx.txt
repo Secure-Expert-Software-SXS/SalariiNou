@@ -1,0 +1,189 @@
+### forms/sal2009.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmSal2009  [forma]
+  props: Caption = "Salarii angajati - decembrie 2009" | Name = "frmSal2009"
+PROCEDURE get_data
+LOCAL lcFiltru, lcOrdine
+lcFiltru = "WHERE ((NOT DELETED())"
+lcFiltru = lcFiltru + " AND (Activ)"
+lcFiltru = lcFiltru + ")"
+lcOrdine = "Nume, Prenume"
+SELECT Marca, ALLTRIM(Nume) + " " + ALLTRIM(Prenume) As "Nume", SalTar09, IndCond09, SalMerit09, ;
+	SalBaza09, SpVec09, SpPrev09, PrimaStab09 ;
+	FROM fp ;
+	&lcFiltru ;
+	ORDER BY &lcOrdine ;
+	INTO CURSOR crsAngajati
+ENDPROC
+PROCEDURE formatare_grid
+ThisForm.grdTabel.RecordSource = "crsAngajati"
+ThisForm.grdTabel.Column1.ControlSource = "Nume"
+ThisForm.grdTabel.Column2.ControlSource = "Marca"
+ThisForm.grdTabel.Column3.ControlSource = "SalTar09"
+ThisForm.grdTabel.Column4.ControlSource = "IndCond09"
+ThisForm.grdTabel.Column5.ControlSource = "SalMerit09"
+ThisForm.grdTabel.Column6.ControlSource = "SalBaza09"
+ThisForm.grdTabel.Column7.ControlSource = "SpVec09"
+ThisForm.grdTabel.Column8.ControlSource = "SpPrev09"
+ThisForm.grdTabel.Column9.ControlSource = "PrimaStab09"
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = ""
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+FOR i = 3 TO 9
+	lcComanda = "ThisForm.grdTabel.Column" + ALLTRIM(STR(i)) + ".Format = '999,999,999,999'"
+	&lcComanda
+	lcComanda = "ThisForm.grdTabel.Column" + ALLTRIM(STR(i)) + ".InputMask = '999,999,999,999'"
+	&lcComanda
+ENDFOR 
+SELECT crsAngajati
+GO TOP 
+ThisForm.Refresh()
+ENDPROC
+
+=== frmSal2009.cmdModific  [buton]
+  props: Caption = "Modificare" | Name = "cmdModific"
+PROCEDURE Click
+DODEFAULT()
+lnMarca = NVL(crsAngajati.Marca, 0)
+IF lnMarca = 0
+	lcMesaj = "Nu aveti selectat niciun angajat pentru a modifica datele anului 2009"
+	MESSAGEBOX(lcMesaj, 48, "")
+ELSE 
+	loRecord = CreateObject("Empty")
+	AddProperty(loRecord, "Marca", crsAngajati.Marca)
+	AddProperty(loRecord, "NumeAngajat", ALLTRIM(crsAngajati.Nume))
+	AddProperty(loRecord, "SalTar09", crsAngajati.SalTar09)
+	AddProperty(loRecord, "SalMerit09", crsAngajati.SalMerit09)
+	AddProperty(loRecord, "IndCond09", crsAngajati.IndCond09)
+	AddProperty(loRecord, "SalBaza09", crsAngajati.SalBaza09)
+	AddProperty(loRecord, "SpVec09", crsAngajati.SpVec09)
+	AddProperty(loRecord, "SpPrev09", crsAngajati.SpPrev09)
+	AddProperty(loRecord, "PrimaStab09", crsAngajati.PrimaStab09)
+	AddProperty(loRecord, "Action", "Edit")
+	AddProperty(loRecord, "lSalvat", .f.)
+	
+	DO FORM fp_Sal2009 WITH loRecord TO loRecord
+	
+	IF loRecord.lSalvat
+		SELECT fp
+		UPDATE fp SET SalTar09 = loRecord.SalTar09, SalMerit09 = loRecord.SalMerit09, ;
+			IndCond09 = loRecord.IndCond09, SalBaza09 = loRecord.SalBaza09, ;
+			SpVec09 = loRecord.SpVec09, SpPrev09 = loRecord.SpPrev09, ;
+			PrimaStab09 = loRecord.PrimaStab09 ;
+			WHERE Marca = lnMarca
+		GO RECORD RECNO()
+		ThisForm.grdTabel.RecordSource = ""
+		ThisForm.Get_Data() 
+		ThisForm.Formatare_Grid()
+		ThisForm.Refresh()
+		SELECT crsAngajati
+		LOCATE FOR Marca = lnMarca
+		IF NOT FOUND()
+			GO TOP 
+		ENDIF 
+		ThisForm.Refresh()
+	ENDIF 
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC
+
+=== frmSal2009.cmdExit  [buton]
+  props: Caption = "Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmSal2009.grdTabel  [tabel]
+  props: ColumnCount = 9 | Name = "grdTabel"
+PROCEDURE DblClick
+ThisForm.cmdModific.Click()
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+IF nKeyCode = 13
+	This.DblClick()
+ENDIF 
+ENDPROC
+
+=== frmSal2009.grdTabel.Column1.Header1  [header]
+  props: Caption = "Nume Angajat" | Name = "Header1"
+
+=== frmSal2009.grdTabel.Column1.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSal2009.grdTabel.Column2.Header1  [header]
+  props: Caption = "Marca" | Name = "Header1"
+
+=== frmSal2009.grdTabel.Column2.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSal2009.grdTabel.Column3.Header1  [header]
+  props: Caption = "Sal Tarifar" | Name = "Header1"
+
+=== frmSal2009.grdTabel.Column3.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSal2009.grdTabel.Column4.Header1  [header]
+  props: Caption = "Ind cond" | Name = "Header1"
+
+=== frmSal2009.grdTabel.Column4.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSal2009.grdTabel.Column5.Header1  [header]
+  props: Caption = "Sal merit" | Name = "Header1"
+
+=== frmSal2009.grdTabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSal2009.grdTabel.Column6.Header1  [header]
+  props: Caption = "Sal baza" | Name = "Header1"
+
+=== frmSal2009.grdTabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSal2009.grdTabel.Column7.Header1  [header]
+  props: Caption = "Spor vech" | Name = "Header1"
+
+=== frmSal2009.grdTabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSal2009.grdTabel.Column8.Header1  [header]
+  props: Caption = "Pr. prev" | Name = "Header1"
+
+=== frmSal2009.grdTabel.Column8.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSal2009.grdTabel.Column9.Header1  [header]
+  props: Caption = "Prima stab" | Name = "Header1"
+
+=== frmSal2009.grdTabel.Column9.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmSal2009.cmdCaut  [buton]
+  props: Caption = "Cauta angajat" | Name = "cmdCaut"
+PROCEDURE Click
+DODEFAULT()
+DO FORM Sel_Angajat WITH .f. TO lnMarca
+IF lnMarca # 0
+	SELECT crsAngajati
+	GO TOP 
+	ThisForm.Refresh()
+	LOCATE FOR Marca = lnMarca
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus()
+ENDPROC

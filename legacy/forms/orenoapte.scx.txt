@@ -1,0 +1,179 @@
+### forms/orenoapte.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmOrenoapte  [forma]
+  props: Caption = "Introducere ore de noapte" | Name = "frmOrenoapte"
+PROCEDURE formataretabel
+DODEFAULT()
+ThisForm.Tabel1.RecordSource = 'cSal'
+ThisForm.Tabel1.ColumnCount = 3
+ThisForm.Tabel1.Column1.ControlSource = 'De_la'
+ThisForm.Tabel1.Column2.ControlSource = 'Pana_la'
+ThisForm.Tabel1.Column3.ControlSource = 'OreNoapte'
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+tmpNrOre = 0
+SELECT cSal
+GO top
+SCAN
+	SCATTER FIELDS OreNoapte MEMVAR 
+	tmpNrOre = tmpNrOre + m.OreNoapte
+ENDSCAN 
+USE IN SELECT("cSal")
+USE IN SELECT("cSalariat")
+RETURN ThisForm.lSalvat
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('FisPers')
+	USE FisPers AGAIN IN 0 SHARED
+ENDIF
+IF NOT USED('OreSpeciale')
+	USE OreSpeciale AGAIN IN  0 SHARED
+ENDIF
+IF NOT USED('SalariiTarifare')
+	USE SalariiTarifare AGAIN IN 0 SHARED
+ENDIF
+
+ENDPROC
+PROCEDURE Init
+PARAMETERS tmpMarca
+DODEFAULT(tmpMarca)
+*tmpMarca = 130
+ThisForm.lSalvat = .f.
+SELECT FisPers
+SELECT * From FisPers WHERE Marca = tmpMarca INTO CURSOR cSalariat
+SELECT cSalariat
+THISFORM.lblNumeAngajat.CAPTION = ALLTRIM(cSalariat.Nume) + ' ' + ALLTRIM(cSalariat.prenume)
+*!*	SELECT Marca, De_la, Pana_la From SalariiTarifare ;
+*!*		WHERE ((De_La <= dDataSfarsit) AND (Marca = cSalariat.Marca) ;
+*!*		AND (IIF(pana_la = {}, Marca = cSalariat.Marca, Pana_la >= dDataInceput)) ;
+*!*		AND NOT DELETED()) ;
+*!*		ORDER BY De_la INTO CURSOR cSal READWRITE 
+SELECT Marca, De_la, Pana_la From SalariiTarifare ;
+	WHERE ((Marca = cSalariat.Marca) AND NOT DELETED()) ;
+	ORDER BY De_la INTO CURSOR cSala READWRITE 
+SELECT cSala
+GO top
+SCAN
+	SCATTER FIELDS De_la, Pana_la MEMVAR 
+	IF m.de_la > dDataSfarsit
+		DELETE 
+		LOOP 
+	ENDIF
+	IF m.Pana_la = {}
+		m.Pana_la = dDataSfarsit
+		GATHER FIELDS Pana_la MEMVAR 
+	ENDIF 
+	IF m.Pana_la < dDataInceput
+		DELETE 
+		LOOP
+	ENDIF 
+ENDSCAN 
+SELECT * From cSala INTO CURSOR cSal READWRITE 
+SELECT cSala
+USE
+SELECT cSal
+ALTER TABLE cSal ADD OreNoapte N(10)
+IF RECCOUNT() = 0
+	APPEND BLANK 
+	Replace Marca WITH cSalariat.Marca
+ENDIF 
+SELECT cSal
+GO TOP 
+IF De_la < dDataInceput
+	Replace De_la WITH dDataInceput
+ENDIF
+GO BOTTOM 
+IF pana_la > dDataSfarsit
+	REPLACE Pana_La WITH dDataSfarsit
+ENDIF 
+SELECT * From OreSpeciale WHERE Marca = cSalariat.Marca INTO CURSOR cOreNoapte
+SELECT cSal
+SCAN
+	SCATTER FIELDS Marca, De_la, Pana_la MEMVAR 
+	Select cOreNoapte
+	LOCATE FOR ((De_La = m.De_la) AND (Pana_la = m.Pana_la))
+	IF FOUND()
+		SCATTER FIELDS OreNoapte MEMVAR 
+	ELSE
+		SCATTER FIELDS OreNoapte MEMVAR BLANK 
+	ENDIF 		
+	SELECT cSal
+	GATHER FIELDS OreNoapte MEMVAR 
+	SELECT cSal
+ENDSCAN 
+SELECT cOreNoapte
+USE
+SELECT cSal
+GO TOP 
+Thisform.FormatareTabel 
+*BROWSE
+ThisForm.Tabel1.Column3.SetFocus 
+ThisForm.Refresh
+ENDPROC
+
+=== ORENOAPTE.Eticheta1  [Eticheta]
+  props: Caption = "Introduceti numarul de ore de noapte pentru" | Name = "Eticheta1"
+
+=== ORENOAPTE.lblNumeAngajat  [Eticheta]
+  props: Caption = "a" | Name = "lblNumeAngajat"
+
+=== ORENOAPTE.btnValidare  [Buton]
+  props: Caption = "Salvare" | Name = "btnValidare"
+PROCEDURE Click
+DODEFAULT()
+SELECT cSal
+GO TOP 
+SCAN
+	SCATTER MEMVAR
+	SELECT OreSpeciale
+	GO TOP 
+	LOCATE FOR ((Marca = m.Marca) AND (De_la = m.De_la) AND (Pana_la = m.Pana_la))
+	IF FOUND()
+		GATHER FIELDS OreNoapte MEMVAR 
+	ELSE
+		APPEND BLANK 
+		GATHER FIELDS Marca, De_la, Pana_la, OreNoapte MEMVAR 
+	ENDIF
+	SELECT cSal
+ENDSCAN 
+*WAIT WINDOW 'Validare Terminata' NOWAIT 
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== ORENOAPTE.btnIesire  [Buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== ORENOAPTE.Tabel1  [Tabel]
+  props: ColumnCount = 3 | RecordSource = "OreSpeciale" | Name = "Tabel1"
+
+=== ORENOAPTE.Tabel1.Column1.Header1  [header]
+  props: Caption = "De la data" | Name = "Header1"
+
+=== ORENOAPTE.Tabel1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== ORENOAPTE.Tabel1.Column2.Header1  [header]
+  props: Caption = "Pana la data" | Name = "Header1"
+
+=== ORENOAPTE.Tabel1.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== ORENOAPTE.Tabel1.Column3.Header1  [header]
+  props: Caption = "Ore Noapte" | Name = "Header1"
+
+=== ORENOAPTE.Tabel1.Column3.Text1  [Text]
+  props: Name = "Text1"

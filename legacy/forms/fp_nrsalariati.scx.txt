@@ -1,0 +1,320 @@
+### forms/fp_nrsalariati.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== frmFp_NrAngajati  [forma]
+  props: Caption = "Numar angajati" | Name = "frmFp_NrAngajati"
+PROCEDURE get_data
+LOCAL lcConditie, lnValoare, lnOreLucrate, lnOreCO, lcSectieGranduri
+
+DODEFAULT()
+WAIT WINDOW NOWAIT "Asteptati..."
+lcSectieGranduri = ""
+IF ThisForm.chkGranduri.Value = 1
+	lcConditie = Get_Setare_Id(89)
+	IF VARTYPE(lcConditie) # "C"
+		lcConditie = ""
+	ENDIF 
+	lcSectieGranduri = ALLTRIM(lcConditie)
+ENDIF 
+lcConditie = "WHERE ((NOT DELETED()) AND (Activ)"
+IF NOT EMPTY(lcSectieGranduri)
+	lcConditie = lcConditie + " AND (NOT LEFT(ALLTRIM(DenLocM), " + ALLTRIM(STR(LEN(lcSectieGranduri))) + ") == '" + lcSectieGranduri + "')"
+ENDIF 
+ThisForm.Tabel.RecordSource = ""
+USE IN SELECT("crsRaport")
+CREATE CURSOR crsRaport (Denumire C(250), Valoare N(15,2))
+SELECT FisPers
+DO CASE 
+	CASE ALLTRIM(ThisForm.cboTipRaport.Value) = "01"
+		SELECT Marca, CNP, Nume, Prenume, TipLocM, DataContractM, " " As "Bifat", .t. As "Ramane" FROM FisPers ORDER BY Nume, Prenume ;
+			WHERE Activ AND ALLTRIM(TipLocM) == "SECUNDAR" INTO CURSOR crsFisPersFara READWRITE 
+		SELECT crsFisPersFara
+		GO TOP 
+		SCAN 
+			SCATTER NAME loAngajat
+			SELECT FisPers 
+			LOCATE FOR ((Activ) AND (CNP = loAngajat.CNP) AND (Marca # loAngajat.Marca) AND ;
+				(ALLTRIM(TipLocM) == "PRINCIPAL") AND (IIF(EMPTY(Dataincetare), dDataSfarsit + 1, Dataincetare) >= loAngajat.DataContractM))
+			IF FOUND()
+				loAngajat.Ramane = .f.
+			ENDIF 
+			SELECT crsFisPersFara
+			GATHER FIELDS Ramane NAME loAngajat
+		ENDSCAN 
+		SELECT * FROM crsFisPersFara WHERE Ramane INTO CURSOR crsFisPersFara READWRITE 
+		lcConditie = lcConditie + " AND (Marca NOT IN (SELECT Marca FROM crsFisPersFara))"
+	OTHERWISE 
+ENDCASE 
+lcConditie = lcConditie + ")"
+SELECT * FROM FisPers &lcConditie INTO CURSOR crsFisPers 
+SELECT * FROM crsFisPers INTO CURSOR crsFisPersSume READWRITE 
+***		La calculul sumelor, iau in considerare toate persoanele din Granduri
+IF NOT EMPTY(lcSectieGranduri)
+	SELECT * FROM FisPers WHERE ((Activ) AND (LEFT(ALLTRIM(DenLocM), LEN(lcSectieGranduri)) == lcSectieGranduri)) INTO CURSOR crsFisPersGranduri
+	SELECT crsFisPersSume 
+	APPEND FROM DBF("crsFisPersGranduri")
+	USE IN SELECT("crsFisPersGranduri")
+ENDIF 
+***
+lnZileLunaLuc = zileluc1(ddatainceput)
+SELECT crsFisPers 
+SELECT CNT(*) as nr FROM crsFisPers ;
+	WHERE ((ore_cmfp=lnZileLunaLuc) AND (IIF(EMPTY(DataIncetare), dDataSfarsit, DataIncetare) >= dDataInceput)) ;
+	INTO CURSOR ccc
+SELECT Marca, ALLTRIM(Nume) + " " + ALLTRIM(Prenume) As "Nume", Cnp, FuncAng As "Functie", DenLocM As "Sectie" ;
+	FROM crsFisPers ;
+	WHERE ((ore_cmfp=lnZileLunaLuc) AND (IIF(DataIncetare={}, dDataSfarsit, DataIncetare) >= dDataInceput)) ;
+	ORDER BY Nume, PreNume ;
+	INTO CURSOR crsNeplatiti
+
+SELECT CNT(*) as nr, b.norma, b.ore ;
+	FROM crsFisPers a LEFT JOIN regluc b ON a.idregluc = b.id ;
+	WHERE ((IIF(EMPTY(DataIncetare), dDataSfarsit, DataIncetare) >= dDataInceput)) ;
+	GROUP BY 2,3 ;
+	ORDER BY b.Ore ;
+	INTO CURSOR aaa
+SELECT SUM(IIF(tipcontractm="GARZI",1,0)) as persgarzi, SUM(IIF(tipcontractm="GARZI",garzi,0)) as sumgarzi, ;
+		SUM(orelucrate * oreregluc) as normale, SUM(ores100) as suplimentare ;
+	FROM crsFisPers ;
+	WHERE ((IIF(EMPTY(DataIncetare), dDataSfarsit, DataIncetare) >= dDataInceput)) ;
+	INTO CURSOR bbb
+SELECT SUM(Prima2) As "Sal13", SUM(Prime - Prima2) As "Prime", SUM(VenitBrut - CMSoc - CMAsig - CmAcc) As "Brut1", ;
+		SUM(CMSoc) As "CMSoc", SUM(CMAsig) As "CMAsig", SUM(CmAcc) As "CmAcc", SUM(VenitBrut) As "Brut2", ;
+		SUM(Suma1) As "Somaj", SUM(Suma5) As "CAS", SUM(Suma7) As "CASS", ;
+		SUM(Impozit) As "Impozit", SUM(ImpBonuri + ImpBmSupl) As "ImpBonuri", SUM(Impozit + ImpBonuri + ImpBmSupl) As "ImpozitTotal" ;
+	FROM crsFisPersSume ;
+	INTO CURSOR crsSumeAngajat
+lnValoareBon = Get_Setare_Id(77)
+IF VARTYPE(lnValoareBon) = "C"
+	lnValoareBon = VAL(lnValoareBon)
+ELSE 
+	lnValoareBon = 1
+ENDIF 
+SELECT lnValoareBon * SUM(NrBonuri) As "ValoareBonuri", SUM(NrBonuri) As "NrBonuri" ;
+	FROM Bonuri_Masa ;
+	WHERE ((Anul = YEAR(dDataInceput)) AND (Luna = MONTH(dDataInceput)) AND ;
+		(Marca IN (SELECT Marca FROM crsFisPers))) ;
+	INTO CURSOR crsBonuriMasa
+SELECT aaa
+SUM nr TO lnValoare
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Total angajati", lnValoare)
+SELECT aaa 
+SCAN 
+	INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Regim de lucru " + ALLTRIM(STR(aaa.ore,14,2)) + ;
+		" ore; Norma intreaga " + ALLTRIM(STR(aaa.norma)) + " ore; Nr salariati:", aaa.Nr)
+ENDSCAN
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Ore normale", bbb.Normale)
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Ore suplimentare", bbb.Suplimentare)
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Neplatiti in luna curenta", ccc.Nr)
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Numar persoane din afara unitaii care efectueaza GARZI platite ", bbb.PersGarzi)
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Suma platita persoanelor din afara unitaii care efectueaza GARZI platite ", bbb.SumGarzi)
+SELECT crsFisPers 
+SUM OreLucrate, OreCO + Ore_CE TO lnOreLucrate, lnOreCO FOR IIF(EMPTY(DataIncetare), dDataSfarsit, DataIncetare) >= dDataInceput
+lnZileLucratoare = ZileLuc1(dDataInceput)
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Zile lucrate", lnOreLucrate)
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Zile CO", lnOreCO)
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Numar mediu salariati", (lnOreLucrate + lnOreCO) / lnZileLucratoare)
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Salariu 13", NVL(crsSumeAngajat.Sal13, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Prime brute", NVL(crsSumeAngajat.Prime, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Venit brut 1", NVL(crsSumeAngajat.Brut1, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Concedii medicale unitate", NVL(crsSumeAngajat.CMSoc, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Venit brut 1 + concedii medicale unitate", NVL(crsSumeAngajat.Brut1, 0) + NVL(crsSumeAngajat.CMSoc, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Concedii medicale asigurari - FNUASS", NVL(crsSumeAngajat.CMAsig, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Concedii medicale asigurari - FAAMBP", NVL(crsSumeAngajat.CMAcc, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Venit brut 2", NVL(crsSumeAngajat.Brut2, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Numar bonuri de masa", NVL(crsBonuriMasa.NrBonuri, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Valoare bonuri de masa", NVL(crsBonuriMasa.ValoareBonuri, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Somaj angajati", NVL(crsSumeAngajat.Somaj, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("CAS angajati", NVL(crsSumeAngajat.CAS, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("CASS angajati", NVL(crsSumeAngajat.CASS, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Impozit salarii", NVL(crsSumeAngajat.Impozit, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Impozit tichete masa", NVL(crsSumeAngajat.ImpBonuri, 0))
+INSERT INTO crsRaport (Denumire, Valoare) VALUES ("Impozit TOTAL", NVL(crsSumeAngajat.ImpozitTotal, 0))
+
+*!*	USE IN SELECT("aaa")
+*!*	USE IN SELECT("bbb")
+*!*	USE IN SELECT("ccc")
+*!*	USE IN SELECT("crsBonuriMasa")
+*!*	USE IN SELECT("crsFisPersFara")
+*!*	USE IN SELECT("crsSumeAngajat")
+*!*	USE IN SELECT("crsFisPers")
+*!*	USE IN SELECT("crsFisPersSume")
+*!*	USE IN SELECT("Setari")
+*!*	USE IN SELECT("Zile")
+WAIT CLEAR 
+SELECT crsRaport 
+GO TOP 
+ThisForm.Formatare_Grid()
+ThisForm.Tabel.Refresh()
+ENDPROC
+PROCEDURE formatare_grid
+ThisForm.Tabel.RecordSource = "crsRaport"
+ThisForm.Tabel.Column1.ControlSource = "Denumire"
+ThisForm.Tabel.Column2.ControlSource = "Valoare"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+*!*	ThisForm.Get_Data()
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+CREATE CURSOR crsRaport (Denumire C(250), Valoare N(15,2))
+CREATE CURSOR crsTipRaport (cId C(2), Descriere C(100))
+INSERT INTO crsTipRaport (cId, Descriere) VALUES ("00", "Toti angajatii")
+INSERT INTO crsTipRaport (cId, Descriere) VALUES ("01", "Toti angajatii mai putin cei cu jumatate de norma (fara norma intreaga in unitate)")
+
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+*!*	USE IN SELECT("crsTipRaport")
+*!*	USE IN SELECT("crsRaport")
+*!*	USE IN SELECT("crsNeplatiti")
+ENDPROC
+
+=== frmFp_NrAngajati.Tabel  [tabel]
+  props: ColumnCount = 2 | RecordSource = "crsConcedii" | Name = "Tabel"
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmFp_NrAngajati.Tabel.Column1.Header1  [header]
+  props: Caption = "Indicator" | Name = "Header1"
+
+=== frmFp_NrAngajati.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFp_NrAngajati.Tabel.Column2.Header1  [header]
+  props: Caption = "Valoare " | Name = "Header1"
+
+=== frmFp_NrAngajati.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmFp_NrAngajati.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmFp_NrAngajati.cboTipRaport  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsTipRaport.Descriere),cId" | Name = "cboTipRaport"
+PROCEDURE Init
+This.ListIndex = 1
+ENDPROC
+
+=== frmFp_NrAngajati.Buton1  [buton]
+  props: Caption = "Afisare date" | Name = "Buton1"
+PROCEDURE Click
+ThisForm.Get_Data()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmFp_NrAngajati.Eticheta1  [eticheta]
+  props: Caption = "Optiuni calcul" | Name = "Eticheta1"
+
+=== frmFp_NrAngajati.btnExcel  [buton]
+  props: Caption = "EXCEL" | Name = "btnExcel"
+PROCEDURE Click
+DODEFAULT()
+LOCAL i, NrSheets, llEroare, pcSubtitlu, llSuccess
+LOCAL oExcel AS "excel.application"
+
+pcSubtitlu = "Situatie pentru raportul S1 - Primarie"
+llSuccess = .t.
+SELECT crsRaport 
+IF RECCOUNT() < 1
+	lcMesaj = "Nu sunt date conform selectiei."
+	MESSAGEBOX(lcMesaj, 64, "")
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	TRY 
+		oExcel = CreateObject("Excel.Application")
+	CATCH 
+		llSuccess = .f.
+	ENDTRY 
+	IF NOT llSuccess
+		lcMesaj = "Nu aveti excelul instalat"
+		MESSAGEBOX(lcMesaj, 48, "")
+	ENDIF 
+ENDIF 
+IF llSuccess
+	NrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = NrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = 'Raportare S1'
+	oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+	oExcel.Cells(3,1).Value = "LUNA " + PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0") + "." + ;
+		PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0")
+	oExcel.Cells(4,1).Value = ALLTRIM(ThisForm.cboTipRaport.DisplayValue)
+	oExcel.Cells(1,1).Font.Bold = .t.
+	oExcel.Cells(3,1).Font.Bold = .t.
+	SELECT crsRaport
+	lnMax = RECCOUNT()
+	lnCrt = 0
+	lnCol = 6
+	oExcel.Cells(lnCol, 1) = "Nr. crt."
+	oExcel.Cells(lnCol, 2) = "Denumire"
+	oExcel.Cells(lnCol, 3) = "Valoare"
+	oExcel.Activesheet.RANGE("A5:C5").COLUMNS.Font.Bold = .t.
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+		oExcel.Cells(lnCol, 1) = ALLTRIM(STR(lnCrt))
+		oExcel.Cells(lnCol, 2) = ALLTRIM(crsRaport.Denumire)
+		oExcel.Cells(lnCol, 3) = crsRaport.Valoare
+	ENDSCAN 
+	oExcel.Activesheet.RANGE("B1:C" + ALLTRIM(STR(lnCol+1))).COLUMNS.AUTOFIT()
+	oExcel.Columns(3).NumberFormat = "#,##0.00"
+	oExcel.Visible=.T.
+	oExcel.Cells(1,1).Activate
+ENDIF 
+ENDPROC
+
+=== frmFp_NrAngajati.chkGranduri  [bife]
+  props: Caption = 'Nu iau in considerare la generarea numaului de angajati si ore persoanele din sectia "Granduri"' | Value = 1 | Name = "chkGranduri"
+
+=== frmFp_NrAngajati.Buton2  [buton]
+  props: Caption = "Vizualizare neplatiti" | Name = "Buton2"
+PROCEDURE Click
+LOCAL lcMesaj
+DODEFAULT()
+
+IF USED("crsNeplatiti")
+	SELECT crsNeplatiti
+	DEFINE WINDOW wTemp FROM 0, 0 TO 1, 1 TITLE "Lista angajati neplatiti in luna curenta" ;
+		SYSTEM CLOSE FLOAT GROW MDI FONT "Arial", 9 ZOOM  
+	*ACTIVATE WINDOW wtemp 
+	ZOOM WINDOW wTemp MAX 
+	BROWSE LAST TITLE "Lista angajati neplatiti in luna curenta" WINDOW wTemp 
+	RELEASE WINDOWS wTemp 
+ELSE 
+	lcMesaj = "Nu exista fisierul cu angajatii neplatiti." + CHR(13) + "Incercati dupa de dati <Afisare date>"
+	MESSAGEBOX(lcMesaj, 48, _Screen.Caption)
+ENDIF 
+ENDPROC

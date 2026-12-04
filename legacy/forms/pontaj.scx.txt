@@ -1,0 +1,202 @@
+### forms/pontaj.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmPontaj  [forma]
+  props: Caption = "Pontaj" | Name = "frmPontaj"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+SET ENGINEBEHAVIOR 70
+
+
+lcAlias = "str_pers"
+lcOrder = ""
+lcCursorSource = "str_pers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+SELECT DISTINCT " " as cod,denlocm FROM fp ORDER BY denlocm INTO CURSOR sectii READWRITE 
+SELECT DISTINCT " " as cod,PADR(LEFT(denlocm,1),30," ") as denlocm FROM fp ORDER BY denlocm INTO CURSOR litere READWRITE 
+
+SELECT sectii
+INDEX on denlocm TAG denlocm
+
+APPEND BLANK 
+replace cod WITH "*"
+replace denlocm WITH " TOATE SECTIILE"
+
+SELECT sectii 
+APPEND FROM DBF("litere")
+
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+IF USED("pontaj")
+	USE IN pontaj
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+IF USED("sectii")
+	USE IN sectii
+ENDIF 
+
+IF USED("fp")
+	USE IN fp
+ENDIF 
+
+IF USED("zile")
+	USE IN zile
+ENDIF 
+
+try_close("litere")
+
+ENDPROC
+
+=== frmPontaj.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmPontaj.lblTitlu  [eticheta]
+  props: Caption = "Pontaj" | Name = "lblTitlu"
+
+=== frmPontaj.Buton1  [buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+STORE 0 TO lnLuna,lnAnul
+
+lnLuna=thisform.combo1.ListIndex
+lnAnul=thisform.contoar1.Value 
+lcLuna=thisform.combo1.DisplayValue 
+
+
+SELECT SELECT(0)
+
+SELECT ALLTRIM(denlocm)+IIF(("GARZI"$tipcontractm)," - GARZI","") as denlocm,nume,prenume,marca,Nvl(str_pers.denumire," structura necompletata") as categorie,funcang,;
+	.f. as _1,.f. as _2,.f. as _3,.f. as _4,.f. as _5,.f. as _6,.f. as _7,.f. as _8,.f. as _9,.f. as _10,;
+	.f. as _11,.f. as _12,.f. as _13,.f. as _14,.f. as _15,.f. as _16,.f. as _17,.f. as _18,.f. as _19,.f. as _20,;
+	.f. as _21,.f. as _22,.f. as _23,.f. as _24,.f. as _25,.f. as _26,.f. as _27,.f. as _28,.f. as _29,.f. as _30,.f. as _31;
+	FROM fp left join str_pers on fp.id_str=str_pers.id_str ;
+	WHERE !"GARZI"$tipcontractm AND IIF(sectii.cod="*",1=1,IIF(LEN(ALLTRIM(sectii.denlocm))>1,fp.denlocm=sectii.denlocm,LEFT(fp.denlocm,1)=LEFT(sectii.denlocm,1))) AND activ ;
+	INTO TABLE c:\pontaj ORDER BY 1,5,2,3
+	
+
+
+
+
+
+LOCAL a,_data
+a="{^"+ALLTRIM(STR(lnAnul))+"-"+PADL(ALLTRIM(STR(LnLuna)),2,"0")+"-01}"
+_data=&a
+
+USE zile IN 0 
+SELECT zile 
+LOCATE FOR anul=lnanul AND luna=lnluna 
+SELECT pontaj 
+
+*!*	DO WHILE month(_data)=lnLuna 
+*!*		IF INLIST(DOW(_data),1,7)
+*!*			LOCAL c
+*!*			c="replace all _"+ALLTRIM(STR(DAY(_data)))+" with .t."
+*!*			&c
+*!*			RELEASE c
+*!*		ENDIF 	
+*!*		_data=_data+1
+*!*	enddo	
+
+DO WHILE month(_data)=lnLuna 
+	LOCAL a 
+	a="!zile.zi"+ALLTRIM(STR(DAY(_data)))
+	c="replace all _"+ALLTRIM(STR(DAY(_data)))+" with "+a
+	&c
+	RELEASE c
+	RELEASE a
+	_data=_data+1
+enddo	
+
+USE IN zile 
+
+
+
+
+
+
+SELECT pontaj 
+
+REPORT FORM pontaj TO PRINTER PROMPT PREVIEW  
+
+RELEASE lnLuna,LnAnul,lcLuna,a,_data
+ENDPROC
+
+=== frmPontaj.Buton2  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== frmPontaj.Combo1  [combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+	this.ListIndex=MONTH(ddatainceput)
+
+ENDPROC
+
+=== frmPontaj.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== frmPontaj.Eticheta2  [eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"
+
+=== frmPontaj.Contoar1  [contoar]
+  props: Name = "Contoar1"
+PROCEDURE Init
+DODEFAULT()
+this.Value=this.value+YEAR(DATE())
+ENDPROC
+
+=== frmPontaj.Combo2  [combo]
+  props: ColumnCount = 0 | RowSourceType = 2 | RowSource = "sectii.denlocm" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=1
+ENDPROC
+
+=== frmPontaj.Eticheta3  [eticheta]
+  props: Caption = "Sectia" | Name = "Eticheta3"

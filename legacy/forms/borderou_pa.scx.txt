@@ -1,0 +1,129 @@
+### forms/borderou_pa.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmBorderou_pa  [forma]
+  props: Caption = "Borderou" | Name = "frmBorderou_pa"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "ret"
+lcOrder = ""
+lcCursorSource = "retang"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+
+lcAlias = "setari"
+lcOrder = ""
+lcCursorSource = "setari"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+
+
+
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+USE IN fp
+USE IN ret
+USE IN setari
+
+ENDPROC
+
+=== frmBorderou_pa.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmBorderou_pa.lblTitlu  [eticheta]
+  props: Caption = "Pensii alimentare" | Name = "lblTitlu"
+
+=== frmBorderou_pa.Buton1  [buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+STORE 0 TO lnLuna,lnAnul
+
+
+
+SELECT setari 
+LOCATE FOR id=1
+
+lnLuna=thisform.combo1.ListIndex
+lnAnul=thisform.contoar1.Value 
+lcLuna=thisform.combo1.DisplayValue 
+SET STEP ON 
+LOCAL a 
+a="{^"+ALLTRIM(STR(lnAnul))+"-"+ALLTRIM(STR(lnLuna))+"-05}"
+_data=&a 
+
+SELECT ALLTRIM(b.nume)+" "+ALLTRIM(b.initiala)+" "+ALLTRIM(b.prenume) as nume,a.destinatar as pentru ,a.destinatie as adresa ,a.val1,a.comision1,a.valoare,a.de_la,a.pana_la,a.id ;
+	FROM  ret a LEFT JOIN fp b ON a.marca = b.marca ;
+	WHERE BETWEEN(_data,a.de_la,a.pana_la) AND a.id=setari.val_n;
+	into cursor pensie_alimentara
+
+REPORT FORM borderou_pa TO PRINTER PROMPT PREVIEW 
+RELEASE lnLuna,LnAnul,lcLuna,a,_data
+USE IN pensie_alimentara
+ENDPROC
+
+=== frmBorderou_pa.Buton2  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== frmBorderou_pa.Combo1  [combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+	this.ListIndex=MONTH(ddatainceput)
+
+ENDPROC
+
+=== frmBorderou_pa.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== frmBorderou_pa.Eticheta2  [eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"
+
+=== frmBorderou_pa.Contoar1  [contoar]
+  props: Name = "Contoar1"
+PROCEDURE Init
+DODEFAULT()
+this.Value=this.value+YEAR(DATE())
+ENDPROC

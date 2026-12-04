@@ -1,0 +1,351 @@
+### forms/rap_s1_angajati.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== frmRap_s1_angajati  [forma]
+  props: Caption = "Lista angajati" | Name = "frmRap_s1_angajati"
+PROCEDURE get_data
+DODEFAULT()
+LOCAL lnPozitie
+lnPozitie = 0
+SELECT vAngajati_S1
+IF NOT (EOF() OR BOF())
+	lnPozitie = vAngajati_S1.Marca
+ENDIF 
+IF ThisForm.cboS1.Value = 0
+	_cId_S1 = "%"
+ELSE 
+	_cId_S1 = ALLTRIM(STR(ThisForm.cboS1.Value))
+ENDIF 
+REQUERY()
+GO TOP 
+LOCATE FOR Marca = lnPozitie
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ENDPROC
+PROCEDURE pozitii_noi
+DODEFAULT()
+LOCAL llDeschis
+llDeschis = .t.
+IF NOT USED('S1')
+	USE S1 IN 0 SHARED 
+	llDeschis = .f.
+ENDIF 
+lnAnul = ThisForm.spAnul.Value 
+lnLuna = ThisForm.cboLuna.ListIndex 
+SELECT S1_Config 
+GO TOP 
+SCAN 
+	SELECT vRaport_S1
+	GO TOP 
+	LOCATE FOR iId_S1 = S1_Config.iId
+	IF NOT FOUND()
+		INSERT INTO S1 (Anul, Luna, iId_S1, Posturi, Fond_Sal) ;
+			VALUES (lnAnul, lnLuna, S1_Config.iId, 0, 0)
+	ENDIF 
+	SELECT S1_Config
+ENDSCAN 
+IF llDeschis = .f.
+	USE IN SELECT('S1')
+ENDIF 
+ENDPROC
+PROCEDURE formataregrid
+DODEFAULT()
+ThisForm.Tabel.RecordSource = "vAngajati_S1"
+ThisForm.Tabel.Column1.ControlSource = "ALLTRIM(Nume) + ' (' + ALLTRIM(STR(Marca)) + ')'"
+ThisForm.Tabel.Column2.ControlSource = "CNP"
+ThisForm.Tabel.Column3.ControlSource = "FuncAng"
+ThisForm.Tabel.Column4.ControlSource = "DenLocM"
+ThisForm.Tabel.Column5.ControlSource = "NVL(Denumire, 'NESPECIFICAT')"
+ThisForm.Tabel.Column6.ControlSource = "TipLocM"
+ThisForm.Tabel.Column7.ControlSource = "Brut1_CmSoc"
+ThisForm.Tabel.Column7.InputMask = "999 999 999 999"
+ENDPROC
+PROCEDURE Init
+PARAMETERS pId_S1
+DODEFAULT(pId_S1)
+Declare Integer GetSysColor In Win32api Integer
+IF VARTYPE(pId_S1) = "N"
+	ThisForm.cboS1.Value = pId_S1
+ELSE 
+	ThisForm.cboS1.Value = 0
+ENDIF 
+ThisForm.Get_Data()
+ThisForm.FormatareGrid()
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_s1_angajati.btnModific  [buton]
+  props: Caption = "Modifica" | Name = "btnModific"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+SELECT vAngajati_S1
+IF EOF() OR BOF()
+	lcMesaj = "Nu aveti ce modifica."
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "Marca", vAngajati_S1.Marca)
+AddProperty(loPozitie, "Nume", vAngajati_S1.Nume)
+AddProperty(loPozitie, "iId", vAngajati_S1.Id_S1)
+DO FORM Rap_S1_Angajati_Edit WITH loPozitie TO llSuccess
+IF llSuccess = .t.
+	SELECT FisPers 
+	UPDATE FisPers SET Id_S1 = loPozitie.iId WHERE Marca = loPozitie.Marca
+	GO TOP 
+	ThisForm.Get_Data()
+	ThisForm.FormatareGrid()
+	ThisForm.Refresh 
+ENDIF 
+ENDPROC
+
+=== frmRap_s1_angajati.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmRap_s1_angajati.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmRap_s1_angajati.Tabel  [tabel]
+  props: ColumnCount = 7 | RecordSource = "vAngajati_S1" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.btnModific.Click 
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== frmRap_s1_angajati.Tabel.Column1.Header1  [header]
+  props: Caption = "Nume (Marca)" | Name = "Header1"
+
+=== frmRap_s1_angajati.Tabel.Column1.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRap_s1_angajati.Tabel.Column2.Header1  [header]
+  props: Caption = "CNP" | Name = "Header1"
+
+=== frmRap_s1_angajati.Tabel.Column2.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRap_s1_angajati.Tabel.Column3.Header1  [header]
+  props: Caption = "Functia" | Name = "Header1"
+
+=== frmRap_s1_angajati.Tabel.Column3.Text1  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "Text1"
+
+=== frmRap_s1_angajati.Tabel.Column4.Header1  [header]
+  props: Caption = "Sectie" | Name = "Header1"
+
+=== frmRap_s1_angajati.Tabel.Column4.Text1  [text]
+  props: ControlSource = "" | InputMask = "" | Name = "Text1"
+
+=== frmRap_s1_angajati.Tabel.Column5.Header1  [header]
+  props: Caption = "Pozitie raport" | Name = "Header1"
+
+=== frmRap_s1_angajati.Tabel.Column5.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_s1_angajati.Tabel.Column6.Header1  [header]
+  props: Caption = "Tip loc munca" | Name = "Header1"
+
+=== frmRap_s1_angajati.Tabel.Column6.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_s1_angajati.Tabel.Column7.Header1  [header]
+  props: Caption = "Brut1 + CM unitate" | Name = "Header1"
+
+=== frmRap_s1_angajati.Tabel.Column7.Text1  [textbox]
+  props: Name = "Text1"
+
+=== frmRap_s1_angajati.cboS1  [combo]
+  props: ColumnCount = 2 | RowSourceType = 6 | RowSource = "S1_Config.Denumire,Nr_Crt,iId" | Name = "cboS1"
+
+=== frmRap_s1_angajati.btnAfiseaza  [buton]
+  props: Caption = "Toti angajatii" | Name = "btnAfiseaza"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.cboS1.ListIndex = 0
+ThisForm.cboS1.Refresh 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmRap_s1_angajati.Eticheta1  [eticheta]
+  props: Caption = "Pozitie in raport" | Name = "Eticheta1"
+
+=== frmRap_s1_angajati.Buton1  [buton]
+  props: Caption = "Afiseaza" | Name = "Buton1"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Get_Data()
+ThisForm.Refresh 
+ENDPROC
+
+=== frmRap_s1_angajati.btnListez  [buton]
+  props: Caption = "Listare" | Name = "btnListez"
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcSubtitlu
+pcSubtitlu = "Pentru raportul S1"
+SELECT * FROM vAngajati_S1 ORDER BY Nr_Crt, Denumire, Nume INTO CURSOR cRaport 
+SELECT cRaport 
+IF RECCOUNT() < 1
+	lcMesaj = "Nu sunt date conform selectiei."
+	MESSAGEBOX(lcMesaj, 64, "")
+ELSE 
+	REPORT FORM Raport_S1_Trim_Angajati TO PRINTER PROMPT PREVIEW 
+ENDIF 
+USE IN SELECT("cRaport")
+RELEASE pcSubtitlu
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmRap_s1_angajati.btnExcel  [buton]
+  props: Caption = "EXCEL" | Name = "btnExcel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcSubtitlu
+LOCAL i, NrSheets, llEroare
+LOCAL oExcel AS "excel.application"
+
+pcSubtitlu = "Pentru raportul S1 trimestrial"
+SELECT ALLTRIM(Nr_Crt) + ". " + ALLTRIM(Denumire) as "Pozitie", Nume, Marca, CNP, FuncAng, DenlocM, TipLocM, Brut1_CmSoc ;
+	FROM vAngajati_S1 ORDER BY Nr_Crt, Denumire, Nume INTO CURSOR cRaport 
+SELECT cRaport 
+IF RECCOUNT() < 1
+	lcMesaj = "Nu sunt date conform selectiei."
+	MESSAGEBOX(lcMesaj, 64, "")
+ELSE 
+	llEroare = .f.
+	TRY 
+		oExcel = CreateObject("excel.application")
+	CATCH 
+		llEroare = .t.
+	ENDTRY 
+	IF llEroare = .t.
+		lcMesaj = "Nu aveti excelul instalat"
+		MESSAGEBOX(lcMesaj, 48, "")
+		RETURN 0
+	ENDIF 
+	NrSheets = oExcel.SheetsInNewWorkBook
+	oExcel.SheetsInNewWorkBook = 1
+	oExcel.Workbooks.Add
+	oExcel.SheetsInNewWorkBook = NrSheets
+	oExcel.ActiveWorkbook.ActiveSheet.Name = 'Salarii_Angajati'
+	oExcel.Cells(1,1).Value = UPPER(ALLTRIM(Date_Soc.Nume_Soc))
+	oExcel.Cells(3,1).Value = "Lista angajati - pentru raportarea S1 - lunar"
+	oExcel.Cells(4,1).Value = "Luna " + PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0") + "." + ;
+		PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0")
+	oExcel.Range("A1:I1").MergeCells = .t.
+	oExcel.Cells(1,1).Font.Bold = .t.
+	oExcel.Range("A3:I3").MergeCells = .t.
+	oExcel.Cells(3,1).Font.Bold = .t.
+	oExcel.Range("A4:I4").MergeCells = .t.
+	oExcel.Cells(4,1).Font.Bold = .t.
+	SELECT cRaport
+	lnMax = RECCOUNT()
+	lnCrt = 0
+	lnColStart = 6
+	lnCol = lnColStart
+	oExcel.Cells(lnCol, 1) = "Nr. crt."
+	oExcel.Cells(lnCol, 2) = "Pozitie in raport"
+	oExcel.Cells(lnCol, 3) = "Marca"
+	oExcel.Cells(lnCol, 4) = "Nume si prenume"
+	oExcel.Cells(lnCol, 5) = "CNP"
+	oExcel.Cells(lnCol, 6) = "Functie"
+	oExcel.Cells(lnCol, 7) = "Sectie"
+	oExcel.Cells(lnCol, 8) = "Tip loc munca"
+	oExcel.Cells(lnCol, 9) = "Brut1 + CM unitate"
+	oExcel.Activesheet.RANGE("A5:F5").COLUMNS.Font.Bold = .t.
+	GO TOP 
+	SCAN 
+		lnCrt = lnCrt + 1
+		lnCol = lnCol + 1
+		WAIT WINDOW "Procesez... " + ALLTRIM(STR(lnCrt / lnMax * 100)) + "%" NOWAIT 
+		oExcel.Cells(lnCol, 1) = ALLTRIM(STR(lnCrt))
+		oExcel.Cells(lnCol, 2) = ALLTRIM(cRaport.Pozitie)
+		oExcel.Cells(lnCol, 3) = ALLTRIM(STR(cRaport.Marca))
+		oExcel.Cells(lnCol, 4) = ALLTRIM(cRaport.Nume)
+		oExcel.Cells(lnCol, 5) = ALLTRIM(STR(cRaport.CNP, 13))
+		oExcel.Cells(lnCol, 6) = ALLTRIM(cRaport.FuncAng)
+		oExcel.Cells(lnCol, 7) = ALLTRIM(cRaport.DenLocM)
+		oExcel.Cells(lnCol, 8) = ALLTRIM(cRaport.TipLocM)
+		oExcel.Cells(lnCol, 9) = cRaport.Brut1_CmSoc
+	ENDSCAN 
+	oExcel.Activesheet.RANGE("B1:I" + ALLTRIM(STR(lnCol+1))).COLUMNS.AUTOFIT()
+	oExcel.Activesheet.RANGE("A" + ALLTRIM(STR(lnColStart)) + ":I" + ALLTRIM(STR(lnCol))).Borders.LineStyle = 1
+	oExcel.Columns(5).NumberFormat = "###############"
+	oExcel.Columns(9).NumberFormat = '#,##0'
+	oExcel.Cells(3,1).HorizontalAlignment = 3
+	FOR lnI = 1 TO 9 
+		oExcel.Columns(lnI).ColumnWidth = MIN(oExcel.Columns(lnI).ColumnWidth, 35)
+	ENDFOR 
+	oExcel.Visible=.T.
+	oExcel.Cells(1,1).Activate
+	oExcel.WindowState = -4140
+	oExcel.WindowState = -4137
+ENDIF 
+USE IN SELECT("cRaport")
+RELEASE pcSubtitlu
+ENDPROC

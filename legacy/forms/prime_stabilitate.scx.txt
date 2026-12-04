@@ -1,0 +1,347 @@
+### forms/prime_stabilitate.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== Dataenvironment.Cursor5  [cursor]
+  props: Name = "Cursor5"
+
+=== Dataenvironment.Cursor6  [cursor]
+  props: Name = "Cursor6"
+
+=== Dataenvironment.Cursor7  [cursor]
+  props: Name = "Cursor7"
+
+=== Dataenvironment.Cursor8  [cursor]
+  props: Name = "Cursor8"
+
+=== frmPrime_stabilitate  [forma]
+  props: Caption = "Generare & anulare prime de stabilitate" | Name = "frmPrime_stabilitate"
+PROCEDURE calcul_prime
+DODEFAULT()
+LOCAL ldDataS, ldDataE, llSuccess, lcMesaj, lcLuna, llIa_Prima
+llSuccess = .t.
+ldDataS = ThisForm.txtDataS.Value
+ldDataE = ThisForm.txtDataE.Value
+lcLuna = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0") + PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0")
+USE IN SELECT("crsErori")
+CREATE CURSOR crsErori (Marca N(10), Nume C(50), Prenume C(50), FuncAng C(50), CNP N(13), Eroare C(200))
+SELECT FisPers 
+SELECT * FROM FisPers WHERE ((Activ) AND (NOT "GARZI"$TipContractM)) INTO CURSOR crsFisPers ORDER BY Nume, Prenume, Marca
+SET FILTER TO 
+SELECT PRIMEANG 
+SET FILTER TO  
+IF ((ThisForm.Id_Prima_Stabilitate # 0) AND (ThisForm.Id_Retinere_Prima_Stabilitate # 0))
+	DELETE FROM PrimeAng WHERE ((Id = ThisForm.Id_Prima_Stabilitate) AND (BETWEEN(Data, dDataInceput, dDataSfarsit)))
+	DELETE FROM RetAng WHERE ((Id = ThisForm.Id_Retinere_Prima_Stabilitate) AND ;
+		BETWEEN(lcLuna, ;
+			PADL(ALLTRIM(STR(YEAR(De_La))), 4, "0") + PADL(ALLTRIM(STR(MONTH(De_La))), 2, "0"), ;
+			PADL(ALLTRIM(STR(YEAR(Pana_La))), 4, "0") + PADL(ALLTRIM(STR(MONTH(Pana_La))), 2, "0")))
+	SELECT crsFisPers 
+	COUNT TO NrMax
+	ntIndex = 0
+	GO TOP
+	SCAN
+		SCATTER FIELDS Marca, Nume, Prenume, Sal_8_Ore, FuncAng, Pensionar, TipContractM MEMVAR 
+		ntIndex = ntIndex + 1
+		lcMesaj_Afis = "Calcul Prime Stabilitate... " + ALLTRIM(STR(ntIndex / NrMax * 100)) + "%"
+		lnMesaj_Afis = 100 - LEN(lcMesaj_Afis)
+		WAIT WINDOW lcMesaj_Afis + SPACE(lnMesaj_Afis) + CHR(13) + ALLTRIM(m.Nume) + " " + ALLTRIM(m.Prenume) NOWAIT 
+		llIa_Prima = .t.
+		SELECT ConcAng 
+		SET FILTER TO 
+		SCAN FOR Marca = m.Marca AND INLIST(Id,1,12)
+			IF BETWEEN(dDatainceput, De_La, Pana_La)
+				llIa_Prima = .f.
+			ENDIF 
+		ENDSCAN 
+		IF m.Sal_8_Ore = .f.
+			llIa_Prima = .f.
+		ELSE 
+			SELECT Functii
+			GO TOP 
+			LOCATE FOR ALLTRIM(Denumire) == ALLTRIM(m.FuncAng)
+			IF FOUND()
+				lnValoareBrut = Functii.Sal_Minim
+			ELSE 
+				lnValoareBrut = 0
+				llIa_Prima = .f.
+				SELECT crsErori 
+				APPEND FROM FisPers FOR Marca = m.Marca
+				REPLACE Eroare WITH "Functie indexistenta in nomenclatorul de functii."
+			ENDIF 
+		ENDIF 
+		IF llIa_Prima
+			SELECT PrimeAng 
+			SUM Valoare TO lnValoarePrimeAcordate ;
+				FOR ((Marca = m.Marca) AND (Id = ThisForm.Id_Prima_Stabilitate) AND ;
+					BETWEEN(Data, ldDataS, ldDataE))
+			lnValoareBrut = MAX(0, lnValoareBrut - lnValoarePrimeAcordate)
+			IF lnValoareBrut > 0
+				INSERT INTO PrimeAng (Marca, Id, Valoare, Data, Id_CO, Luna_Ret) ;
+					VALUES (m.Marca, ThisForm.Id_Prima_Stabilitate, lnValoareBrut, dDataInceput, 0, "")
+				IF ThisForm.chkRetinereAvans.Value = 1
+					lnSomaj = ROUND(lnValoareBrut * ParLun.SomajSal / 100, 0)
+					IF ((m.Pensionar = .t.) OR (ALLTRIM(m.TipContractM) = 'CUMUL FUNCTII') OR (ALLTRIM(m.tipcontractM) == "GARZI"))
+						lnSomaj = 0
+					ENDIF 
+					lnCAS = ROUND(lnValoareBrut * ParLun.PensSal / 100, 0)
+					lnCASS = ROUND(lnValoareBrut * ParLun.CassSal / 100, 0)
+					lnImpozit = lnValoareBrut - lnSomaj - lnCas - lnCass
+					lnProcent = 0.16
+					IF NOT USED('GrilaImp')
+						USE GrilaImp IN 0 SHARED 
+					ENDIF 
+					SELECT GrilaImp
+					LOCATE FOR BETWEEN(lnImpozit, de_la, pana_la)
+					IF FOUND()
+						lnProcent = GrilaImp.Procent
+					ENDIF 
+					lnImpozit = ROUND(lnImpozit * lnProcent, 0)
+					lnValNet = lnValoareBrut - lnSomaj - lnCas - lnCass - lnImpozit
+					INSERT INTO retang (Marca, Id, De_La, Pana_La, Act, Val1, Comision1, Comision2, Valoare, Destinatie, Destinatar, Id_CO, Luna_Ret) ;
+						VALUES (m.Marca, ThisForm.Id_Retinere_Prima_Stabilitate, dDataInceput, dDataSfarsit, "", lnValNet, 0, 0, lnValNet, "", "", 0, "")
+				ENDIF 
+			ENDIF 
+		ENDIF 
+		SELECT crsFisPers 
+	ENDSCAN
+	WAIT CLEAR 
+	SELECT crsErori 
+	IF RECCOUNT() > 0
+		lcMesaj = "Calculul primelor de stabilitate terminat, dar cu unele erori."
+		MESSAGEBOX(lcMesaj, 64, "")
+		BROWSE NOEDIT NOMENU 
+	ELSE 
+		lcMesaj = "Calculul primelor de stabilitate terminat."
+		MESSAGEBOX(lcMesaj, 64, "")
+	ENDIF 
+ELSE 
+	lcMesaj = "Eroare la setarile programului." + CHR(13) + "Contactati administratorul programului."
+	MESSAGEBOX(lcMesaj, 16, "")
+	llSuccess = .f.
+ENDIF 
+RETURN llSuccess
+ENDPROC
+PROCEDURE get_data
+PARAMETERS pnTip
+DODEFAULT(pnTip)
+IF NOT VARTYPE(pnTip) == "N"
+	pnTip = 1
+ENDIF 
+LOCAL ldDataS, ldDataE
+ldDataS = ThisForm.txtDataS.Value
+ldDataE = ThisForm.txtDataE.Value
+USE IN SELECT("crsPrime")
+lcFiltru = "WHERE ((pa.Id = " + ALLTRIM(STR(ThisForm.Id_Prima_Stabilitate)) + ") AND " + ;
+	"(BETWEEN(pa.Data, CTOD('" + DTOC(ldDataS) + "'), CTOD('" + DTOC(ldDataE) + "'))))"
+IF pnTip = 2
+	SELECT 0 As "Id_Pozitie", pa.Marca, SUM(pa.Valoare) As "Valoare", {} As "Data" ;
+		FROM PrimeAng pa ; 
+		&lcFiltru ;
+		GROUP BY pa.Marca ;
+		INTO CURSOR crsPrime
+	SELECT pa.Id_Pozitie, pa.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) + " (" + ;
+			ALLTRIM(STR(fp.Marca)) + ")" As "Nume", pa.Valoare, pa.Data ;
+		FROM crsPrime pa LEFT JOIN FisPers fp ON pa.Marca = fp.Marca ; 
+		ORDER BY fp.Nume, fp.Prenume, fp.Marca, pa.Data ;
+		INTO CURSOR crsPrime
+ELSE 
+	SELECT pa.Id_Pozitie, pa.Marca, pa.Id, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) + " (" + ;
+			ALLTRIM(STR(fp.Marca)) + ")" As "Nume", pa.Valoare, pa.Data ;
+		FROM PrimeAng pa LEFT JOIN FisPers fp ON pa.Marca = fp.Marca ; 
+		&lcFiltru ;
+		ORDER BY fp.Nume, fp.Prenume, fp.Marca, pa.Data ;
+		INTO CURSOR crsPrime
+ENDIF 
+SELECT crsPrime
+
+ENDPROC
+PROCEDURE format_grid
+DODEFAULT()
+ThisForm.Tabel.RecordSource = "crsPrime"
+ThisForm.Tabel.Column1.ControlSource = "Nume"
+ThisForm.Tabel.Column2.ControlSource = "Data"
+ThisForm.Tabel.Column3.ControlSource = "Valoare"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+LOCAL ldDataS, lcLuna
+Declare Integer GetSysColor In Win32api Integer
+IF BETWEEN(MONTH(dDataInceput), 1, 6)
+	lcLuna = "01"
+ELSE 
+	lcLuna = "07"
+ENDIF 
+ldDataS = CTOD("01." + lcLuna + "." + PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0"))
+ThisForm.txtDataS.Value = ldDataS
+ThisForm.txtDataE.Value = dDataSfarsit
+ThisForm.Id_Prima_Stabilitate = Get_Setare_Id(58)
+ThisForm.Id_Retinere_Prima_Stabilitate = Get_Setare_Id(74)
+ThisForm.Tabel.RecordSource = ""
+ThisForm.Get_Data()
+SELECT crsPrime
+GO TOP 
+ThisForm.Format_Grid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmArticole_Bugetare.Tabel  [Tabel]
+  props: ColumnCount = 3 | RecordSource = "crsPrime" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmArticole_Bugetare.Tabel.Column1.Header1  [header]
+  props: Caption = "  Nume" | Name = "Header1"
+
+=== frmArticole_Bugetare.Tabel.Column1.Text1  [Text]
+  props: ControlSource = "Nume" | Name = "Text1"
+
+=== frmArticole_Bugetare.Tabel.Column2.Header1  [header]
+  props: Caption = "Data" | Name = "Header1"
+
+=== frmArticole_Bugetare.Tabel.Column2.Text1  [Text]
+  props: ControlSource = "Data" | Name = "Text1"
+
+=== frmArticole_Bugetare.Tabel.Column3.Header1  [header]
+  props: Caption = "Valoare  " | Name = "Header1"
+
+=== frmArticole_Bugetare.Tabel.Column3.Text1  [Text]
+  props: ControlSource = "Valoare" | InputMask = "999,999,999" | Name = "Text1"
+
+=== frmArticole_Bugetare.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmArticole_Bugetare.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmArticole_Bugetare.Eticheta1  [Eticheta]
+  props: Caption = "Perioada" | Name = "Eticheta1"
+
+=== frmArticole_Bugetare.txtDataS  [Text]
+  props: Name = "txtDataS"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmArticole_Bugetare.txtDataE  [Text]
+  props: Name = "txtDataE"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmArticole_Bugetare.btnAfisare  [Buton]
+  props: Caption = "\<Afisare" | Name = "btnAfisare"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL lnId
+lnId = NVL(crsPrime.Id_Pozitie, 0)
+ThisForm.Tabel.RecordSource = ""
+ThisForm.Get_Data(ThisForm.opgTip.Value)
+SELECT crsPrime
+GO TOP 
+ThisForm.Format_Grid()
+ThisForm.Refresh()
+LOCATE FOR Id_Pozitie = lnId
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ThisForm.Refresh()
+ThisForm.Tabel.SetFocus()
+ENDPROC
+
+=== frmArticole_Bugetare.btnCalculPrime  [Buton]
+  props: Caption = "\<Calcul prime de stabilitate" | Name = "btnCalculPrime"
+PROCEDURE Click
+DODEFAULT()
+LOCAL llSuccess
+llSuccess = ThisForm.Calcul_Prime()
+IF llSuccess
+	ThisForm.btnAfisare.Click()
+ENDIF 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmArticole_Bugetare.opgTip  [Butoaneradio]
+  props: Value = 1 | Name = "opgTip"
+
+=== frmArticole_Bugetare.btnStergePrime  [Buton]
+  props: Caption = "\<Sterge prime de stabilitate" | Name = "btnStergePrime"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+LOCAL ldDataS, ldDataE, lcMesaj, lcLuna
+lcMesaj = "Ati optat pentru stergerea primelor de stabilitate din luna curenta de lucru." + CHR(13) + ;
+	"Confirmati?"
+IF MESSAGEBOX(lcMesaj, 36, "") = 6
+	lcLuna = PADL(ALLTRIM(STR(YEAR(dDataInceput))), 4, "0") + PADL(ALLTRIM(STR(MONTH(dDataInceput))), 2, "0")
+	SELECT PRIMEANG 
+	SET FILTER TO  
+	IF ((ThisForm.Id_Prima_Stabilitate # 0) AND (ThisForm.Id_Retinere_Prima_Stabilitate # 0))
+		DELETE FROM PrimeAng WHERE ((Id = ThisForm.Id_Prima_Stabilitate) AND (BETWEEN(Data, dDataInceput, dDataSfarsit)))
+		DELETE FROM RetAng WHERE ((Id = ThisForm.Id_Retinere_Prima_Stabilitate) AND ;
+			BETWEEN(lcLuna, ;
+				PADL(ALLTRIM(STR(YEAR(De_La))), 4, "0") + PADL(ALLTRIM(STR(MONTH(De_La))), 2, "0"), ;
+				PADL(ALLTRIM(STR(YEAR(Pana_La))), 4, "0") + PADL(ALLTRIM(STR(MONTH(Pana_La))), 2, "0")))
+		ThisForm.btnAfisare.Click()
+	ELSE 
+		lcMesaj = "Eroare la setarile programului." + CHR(13) + "Contactati administratorul programului."
+		MESSAGEBOX(lcMesaj, 16, "")
+	ENDIF 
+ENDIF 
+
+ENDPROC
+
+=== frmArticole_Bugetare.chkRetinereAvans  [Bife]
+  props: Caption = "Generare si retinere avans" | Value = 1 | Name = "chkRetinereAvans"

@@ -1,0 +1,92 @@
+### forms/utilizatori_schimbare_parola.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Utilizatori  [cursor]
+  props: Name = "Utilizatori"
+
+=== frmUtilizatori_schimbare_parola  [forma]
+  props: Caption = "Schimbare parola" | Name = "frmUtilizatori_schimbare_parola"
+PROCEDURE Init
+DODEFAULT()
+ThisForm.txtUserName.Value = oApp.oUser.Username
+ThisForm.txtParolaVeche.Value = ""
+ThisForm.txtpArolaNoua1.Value = ""
+ThisForm.txtParolaNoua2.Value = ""
+ThisForm.Refresh()
+ENDPROC
+
+=== frmUtilizatori_Schimbare_Parola.cmdAdaugare  [buton]
+  props: Caption = "Salvare" | Name = "cmdAdaugare"
+PROCEDURE Click
+LOCAL lcMesaj
+DODEFAULT()
+LOCAL lcPV, lcPN1, lcPN2, llSuccess
+
+llSuccess = .t.
+lcPV = ALLTRIM(ThisForm.txtParolaVeche.Value)
+lcPV = ALLTRIM(Str2Pass(lcPV))
+lcPN1 = ALLTRIM(ThisForm.txtParolaNoua1.Value)
+lcPN2 = ALLTRIM(ThisForm.txtParolaNoua2.Value)
+SELECT Utilizatori 
+SET FILTER TO 
+GO TOP 
+LOCATE FOR iId = oApp.oUser.iId
+IF llSuccess AND NOT FOUND()
+	lcMesaj = "Nu gasesc utilizatorul in baza de date."
+	llSuccess = .f.
+ENDIF 
+IF llSuccess AND NOT ALLTRIM(Utilizatori.Parola) == lcPV
+	lcMesaj = "Parola veche nu este corecta."
+	llSuccess = .f.
+ENDIF 
+IF llSuccess AND NOT lcPN1 == lcPN2
+	lcMesaj = "Confirmarea noii parole nu este corecta"
+	llSuccess = .f.
+ENDIF 
+IF llSuccess
+	lcPN1 = Str2Pass(lcPN1)
+	SELECT Utilizatori 
+	REPLACE Parola WITH lcPN1
+ENDIF 
+
+IF NOT llSuccess
+	MESSAGEBOX(lcMesaj, 16, "Eroare")
+ELSE 
+	lcMesaj = "Parola a fost schimbata cu succes."
+	MESSAGEBOX(lcMesaj, 64, "")
+	ThisForm.cmdIesire.Click()
+ENDIF 
+ENDPROC
+
+=== frmUtilizatori_Schimbare_Parola.cmdIesire  [buton]
+  props: Caption = "Renuntare" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmUtilizatori_Schimbare_Parola.Eticheta1  [eticheta]
+  props: Caption = "Username" | Name = "Eticheta1"
+
+=== frmUtilizatori_Schimbare_Parola.txtUsername  [text]
+  props: Name = "txtUsername"
+
+=== frmUtilizatori_Schimbare_Parola.Eticheta2  [eticheta]
+  props: Caption = "Parola veche" | Name = "Eticheta2"
+
+=== frmUtilizatori_Schimbare_Parola.txtParolaVeche  [text]
+  props: Name = "txtParolaVeche"
+
+=== frmUtilizatori_Schimbare_Parola.Eticheta3  [eticheta]
+  props: Caption = "Parola noua" | Name = "Eticheta3"
+
+=== frmUtilizatori_Schimbare_Parola.txtParolaNoua1  [text]
+  props: Name = "txtParolaNoua1"
+
+=== frmUtilizatori_Schimbare_Parola.txtParolaNoua2  [text]
+  props: Name = "txtParolaNoua2"
+
+=== frmUtilizatori_Schimbare_Parola.Eticheta4  [eticheta]
+  props: Caption = "Confirmare parola noua" | Name = "Eticheta4"

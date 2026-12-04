@@ -1,0 +1,33 @@
+### reports/retinere_dentisti.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: "RETINERI COLEGIUL MEDICILOR DENTISTI  luna"+alltrim(upper(lcLuna))+" - "+alltrim(str(lnAnul))
+[obj8]  :: marca
+[obj8]  :: alltrim(nume)+" "+alltrim(prenume)
+[obj8]  :: valoare
+[obj8]  :: _nrcrt
+[obj5]  :: "Nr.crt."
+[obj5]  :: "Marca"
+[obj5]  :: "Nume si prenume"
+[obj5]  :: "CNP"
+[obj5]  :: "Cotizatia"
+[obj8]  :: valoare
+[obj5]  :: "TOTAL"
+[obj8]  :: cnp
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj18] _nrcrt :: 0
+[obj25] dataenvironment :: Top = 272
+Left = 139
+Width = 520
+Height = 333
+DataSource = .NULL.
+Name = "Dataenvironment"

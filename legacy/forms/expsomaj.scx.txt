@@ -1,0 +1,441 @@
+### forms/expsomaj.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmExpsomaj  [forma]
+  props: Caption = "Export somaj" | Name = "frmExpsomaj"
+PROCEDURE export
+DODEFAULT()
+LOCAL ntLuna, ntAnul, ntCodFiscal, cCaleFisier
+LOCAL lntCid, lnNA, lnNZL, lcTC, lnNON
+LOCAL cImport, cExport, tmpMesaj, tmpdirector, tmplung
+LOCAL lnNol, lnNoel, lnNos, lnTa
+LOCAL lcFiltruNume
+STORE 0 TO lntCid, lnNA, lnNZL, lnNON
+STORE 0 TO lnNol, lnNoel, lnNos, lnTa
+STORE '' TO lcTC
+tmpdirector = SYS(5) + CURDIR()
+tmplung = LEN(tmpdirector) - 1
+tmpdirector = LEFT(tmpdirector, tmplung)
+FOR i = tmplung TO 1 STEP -1
+	IF RIGHT(tmpdirector,1) = '\'
+		EXIT
+	ENDIF
+	tmpdirector = LEFT(tmpdirector, i)
+ENDFOR 
+cImport = ALLTRIM(Date_Soc.ImpSomaj)
+cExport = ALLTRIM(Date_Soc.ExpSomaj)
+tmpMesaj = ''
+IF NOT FILE(cImport + 'Cap1.dbf')
+	tmpMesaj = '  * CAP1.DBF' + CHR(13)
+ENDIF
+IF NOT FILE(cImport + 'Cap2.dbf')
+	tmpMesaj = '  * CAP2.DBF' + CHR(13)
+ENDIF
+IF NOT EMPTY(tmpMesaj)
+	tmpMesaj = 'Unul sau mai multe fisiere nu exista in directorul de import specificat:' + ;
+		CHR(13) + CHR(13) + tmpMesaj + 'Datele nu au fost exportate !!!'
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!')
+	RETURN 0
+ENDIF
+ntLuna = THISFORM.spnLuna.VALUE
+ntAnul = THISFORM.spnAnul.VALUE
+ntCodFiscal = VAL(Date_Soc.CodFiscal)
+IF ((ntAnul = YEAR(dDataInceput)) AND (ntLuna = MONTH(dDataInceput)))	&&	Lucrez cu perioada curenta
+	cCaleFisier = SYS(5) + CURDIR() + 'Data\Model\'
+ELSE
+	cCaleFisier = tmpdirector + 'Istoric\' + PADL(ALLTRIM(STR(ntLuna)),2,'0') + ;
+		ALLTRIM(STR(ntAnul)) + '\Data\Model\'
+ENDIF
+IF ((NOT DIRECTORY(cCaleFisier)) OR (NOT FILE(cCaleFisier + 'FisPers.dbf')))
+	tmpMesaj = 'Nu au fost gasite datele din luna specificata !!!  (' + ;
+		PADL(ALLTRIM(STR(ntLuna)),2,'0') + '.' + ALLTRIM(STR(ntAnul)) + ')' + CHR(13) + ;
+		cCaleFisier + CHR(13) + CHR(13) + 'Datele nu au fost exportate !!!'
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+USE IN SELECT("Cap1")
+USE IN SELECT("Cap2")
+IF FILE(cExport + 'Cap1.dbf')
+	DELETE FILE (cExport + 'Cap1.dbf')
+ENDIF
+IF FILE(cExport + 'Cap2.dbf')
+	DELETE FILE (cExport + 'Cap2.dbf')
+ENDIF
+USE IN SELECT("FisPers")
+LOCAL tmpEroare
+tmpEroare = .f.
+ON ERROR tmpEroare = .t.
+USE (cCaleFisier + "FisPers.dbf") IN 0 SHARED 
+USE (cCaleFisier + "ParLun.dbf") IN 0 SHARED 
+USE (cCaleFisier + "RegLuc.dbf") IN 0 SHARED 
+USE (cImport + 'Cap1.dbf') SHARE ALIAS cap1i IN 0
+USE (cImport + 'Cap2.dbf') SHARE ALIAS cap2i IN 0
+IF tmpEroare = .t.
+	tmpMesaj = 'Eroare la deschiderea a cel putin unui fisier !!!' + CHR(13) + ;
+		'Datele nu au fost exportate !!!'
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE')
+	ON ERROR
+	RETURN 0
+ENDIF
+ON error
+SELECT Cap1i
+COPY STRUCTURE TO (cExport + 'Cap1.dbf')
+USE (cExport + 'Cap1.dbf') EXCLUSIVE ALIAS cap1e IN 0
+SELECT Cap2i
+COPY STRUCTURE TO (cExport + 'Cap2.dbf')
+USE (cExport + 'Cap2.dbf') EXCLUSIVE ALIAS cap2e IN 0
+SELECT cap2e
+APPEND FROM (cImport + 'Cap2.dbf')
+USE IN SELECT("Cap1i")
+USE IN SELECT("Cap2i")
+
+LOCAL ntIndex, ntSalariuBaza, ntSomaj, ntNrMax, ntFondSalarii, ntZileLuc
+STORE 0 TO ntIndex, ntFondSalarii
+ntNrMax = RECCOUNT("FisPers")
+ntZileLuc = ZileLuc1(dDataInceput)
+SELECT fp.*, rl.Norma ;
+	FROM FisPers fp ;
+		LEFT JOIN regLuc rl ON fp.IdRegLuc = rl.Id ;
+	WHERE ((fp.Activ = .t.) AND (fp.Suma1 > 0)) ;
+	INTO CURSOR cFispers
+SELECT * FROM FisPers ;
+	WHERE ((Activ = .t.)) INTO CURSOR cFispers_Unitate
+SELECT CNP, COUNT(Cnp) As "Pozitii" FROM cFisPers GROUP BY Cnp INTO CURSOR cFp
+SELECT cFP
+GO TOP
+SCAN
+	ntIndex = ntIndex + 1
+	WAIT WINDOW NOWAIT 'Procesez - ' + ALLTRIM(STR(ntIndex * 100 / ntNrMax)) + '% ...'
+	SELECT cap1e
+	SCATTER NAME loCap1 BLANK 
+	SELECT * FROM cFisPers WHERE (Cnp = cFP.Cnp) INTO CURSOR cTemp
+	SELECT cTemp
+	IF RECCOUNT() > 0
+		SELECT cTemp
+		SUM BazaSom TO loCap1.BC
+		SUM Suma1 TO loCap1.Cid
+		IF ThisForm.chkRecalculSomaj.Value = 1 AND cFp.Pozitii > 1
+			loCap1.Cid = ROUND(loCap1.Bc * Parlun.SomajSal / 100, 0)
+		ENDIF 
+		GO TOP 
+		lnNZL = cTemp.OreLucrate + cTemp.OreCO + cTemp.Ore_CE
+		IF lnNZL = 0
+			IF cTemp.OreCMSoc + cTemp.OreCMAsig = ntZileLuc
+				lnNZL = cTemp.OreCMSoc + cTemp.OreCMAsig
+			ENDIF 
+		ENDIF 
+		lnTa = 1
+		IF ((lnNZL = 0) AND (loCap1.Bc > 0) AND (ThisForm.chkNZL.Value = 1))
+			lnNZL = 1
+		ENDIF 
+		loCap1.Nol = ntZileLuc * cTemp.OreRegLuc
+		loCap1.Noel = lnNzl * cTemp.OreRegLuc
+		lnNorma = cTemp.Norma
+		lnNorma = MAX(6, MIN(8, lnNorma))
+		IF cTemp.Sal_8_Ore
+			DO CASE 
+				CASE lnNorma = 6
+					loCap1.Tc = "11"
+				CASE lnNorma = 7
+					loCap1.Tc = "10"
+				CASE lnNorma = 8
+					loCap1.Tc = "1"
+			ENDCASE 
+		ELSE 
+			DO CASE 
+				CASE lnNorma = 6
+					loCap1.Tc = "4"
+				CASE lnNorma = 7
+					loCap1.Tc = "3"
+				CASE lnNorma = 8
+					loCap1.Tc = "2"
+			ENDCASE 
+		ENDIF 
+		loCap1.Nos = MAX(0, loCap1.Nol - loCap1.Noel)
+		loCap1.Ta = 1
+		IF cTemp.Functionar = .t.
+			loCap1.Ta = 2
+		ENDIF 
+		loCap1.Ad = ntAnul
+		loCap1.Ld = ntLuna
+		loCap1.Cf = ntCodFiscal
+		loCap1.Cnpa = 0
+		loCap1.Nume = ALLTRIM(cTemp.Nume) + " " + ALLTRIM(cTemp.Prenume)
+		loCap1.Cnp = cTemp.Cnp
+		loCap1.Tasca = 1
+		SELECT cap1e
+		INSERT INTO Cap1e FROM NAME loCap1
+	ENDIF 
+	SELECT cFP
+ENDSCAN
+SELECT cFispers_Unitate
+SUM VenitBrut1 + CMSoc FOR ((Activ = .t.) AND (Functionar = .f.) AND (Pensionar = .f.)) TO ntFondSalarii1
+SUM VenitBrut1 + CMSoc FOR ((Activ = .t.) AND (Functionar = .t.) AND (Pensionar = .f.)) TO ntFondSalarii2
+SELECT cap1e
+SUM CID TO lntCid
+COUNT FOR (Ta = 2) TO ntTa
+COUNT TO lnNA
+SELECT cap2e
+SELECT * FROM Cap2e WHERE (cf = ntCodFiscal) INTO CURSOR cCap2e
+SELECT cCap2e
+IF RECCOUNT() = 0
+	SCATTER MEMVAR BLANK
+ELSE 
+	SCATTER MEMVAR 
+ENDIF 
+USE IN SELECT("cCap2e")
+m.cf = ntCodFiscal
+m.ad = ntAnul
+m.ld = ntLuna
+SELECT cap2e
+DELETE ALL 
+PACK 
+APPEND BLANK 
+GATHER MEMVAR 
+REPLACE fs1 WITH ntFondSalarii1
+REPLACE fs2 WITH ntFondSalarii2
+REPLACE tCid WITH lntCid
+REPLACE NA WITH lnNA
+REPLACE NI WITH lnNA
+REPLACE nTa WITH ntTa
+USE IN SELECT("Cap1e")
+USE IN SELECT("Cap2e")
+WAIT CLEAR 
+MESSAGEBOX('Exportul de date s-a efectuat cu succes.',64,'Terminat !!!')
+ENDPROC
+PROCEDURE terminare
+DODEFAULT()
+*!*	wait window nowait 'Export complet!'
+
+*!*	close databases all
+
+*!*	if _vfp.startmode<>4
+*!*	  clear events
+*!*	  set sysmenu to default
+*!*	  thisform.release()
+*!*	else
+*!*	  quit
+*!*	endif
+
+ENDPROC
+PROCEDURE export_old
+DODEFAULT()
+LOCAL ctFolderSomaj
+ctFolderSomaj = ALLTRIM( GETDIR( 'c:\declsom' ) )
+IF LEN( ctFolderSomaj ) = 0
+	RETURN
+ENDIF
+IF DIRECTORY( ctFolderSomaj ) = .F.
+	RETURN
+ENDIF
+ctFolderSomaj = ADDBS( ctFolderSomaj )
+
+CLOSE DATABASES ALL
+
+LOCAL ntLuna, ntAnul
+ntLuna = THISFORM.spnLuna.VALUE
+ntAnul = THISFORM.spnAnul.VALUE
+
+LOCAL ntCodFiscal
+ntCodFiscal = 0
+
+USE ( ctFolderSomaj + 'dbf\initpar.dbf' ) SHARED ALIAS dconfig IN 0
+SELECT dconfig
+ntCodFiscal = dconfig.cf
+USE IN dconfig
+
+LOCAL ctFisier_fispers, ctFisier_anexa
+ctFisier_fispers = 'c:\Anacreon\salarii\istoric\' + ;
+	PADL( ALLTRIM( STR( ntLuna ) ), 2, '0' ) + ;
+	ALLTRIM( STR( ntAnul ) ) + ;
+	'\data\model\fispers.dbf'
+ctFisier_anexa = ctFolderSomaj + 'dbf\a1.dbf'
+IF FILE( ctFisier_anexa ) = .F.
+	= MESSAGEBOX( 'Initializati intai luna in cadrul programului SOMAJ', 'Salarii' )
+	RETURN
+ENDIF
+
+USE ( ctFisier_fispers ) IN 0 SHARED
+USE ( ctFisier_anexa ) IN 0 EXCLUSIVE ALIAS anexa
+SELECT anexa
+ZAP IN anexa
+
+LOCAL ntIndex, ntSalariuBaza, ntSomaj
+ntIndex = 0
+
+SELECT fispers
+GOTO TOP
+SCAN
+
+	ntIndex = ntIndex + 1
+	WAIT WINDOW NOWAIT ALLTRIM( STR( ntIndex * 100 / RECCOUNT( 'fispers' ) ) )
+	IF fispers.suma1 + fispers.suma11 = 0
+		LOOP
+	ENDIF
+	ntSalariuBaza = fispers.bazasom
+	ntSomaj = fispers.suma1 + fispers.suma11
+
+	SELECT anexa
+	APPEND BLANK IN anexa
+	REPLACE ;
+		ad		WITH ntAnul ;
+		ld		WITH ntLuna ;
+		cf		WITH ntCodFiscal ;
+		cnpa		WITH 0 ;
+		nume	WITH ALLTRIM( fispers.nume ) + ' ' + ALLTRIM( fispers.prenume ) ;
+		cnp		WITH fispers.cnp ;
+		tc		WITH tn ;
+		non		WITH 0 ;
+		bc		WITH ntSalariuBaza ;
+		cid		WITH ntSomaj ;
+		civ		WITH ntSomaj ;
+		nzn		WITH 0 ;
+		IN anexa
+
+*!*	an		WITH ntAnul ;
+		ln		WITH ntLuna ;
+		cf		WITH ntCodFiscal ;
+		cn		WITH 0 ;
+		nume	WITH ALLTRIM( fispers.nume ) + ' ' + ALLTRIM( fispers.prenume ) ;
+		cnp		WITH fispers.cnp ;
+		rm		WITH 1 ;
+		cv		WITH 0 ;
+		sbl		WITH ntSalariuBaza ;
+		cid		WITH ntSomaj ;
+		civ		WITH ntSomaj ;
+		cin		WITH 0 ;
+
+	SELECT fispers
+ENDSCAN
+
+USE IN anexa
+THISFORM.Terminare()
+
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.spnLuna.Value = MONTH(dDataInceput)
+ThisForm.spnAnul.Value = YEAR(dDataInceput)
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SET DATABASE TO &old_database
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+PUBLIC old_database
+old_database = DBC()
+LOCAL tmpcale
+IF NOT USED('Date_soc')
+	USE Date_Soc IN 0 SHARED
+endif
+SELECT Date_Soc
+ENDPROC
+
+=== frmExpsomaj.Shape1  [shape]
+  props: Name = "Shape1"
+
+=== frmExpsomaj.lbAnul  [eticheta]
+  props: Caption = "Anul" | Name = "lbAnul"
+
+=== frmExpsomaj.spnAnul  [contoar]
+  props: Value = 0 | Name = "spnAnul"
+
+=== frmExpsomaj.cmdExport  [buton]
+  props: Caption = "Export" | Name = "cmdExport"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Export()
+ThisForm.cmdRenuntare.SetFocus
+ENDPROC
+
+=== frmExpsomaj.cmdRenuntare  [buton]
+  props: Caption = "Iesire" | Name = "cmdRenuntare"
+PROCEDURE Click
+DODEFAULT()
+thisform.release()
+
+ENDPROC
+
+=== frmExpsomaj.Label1  [eticheta]
+  props: Caption = "Luna" | Name = "Label1"
+
+=== frmExpsomaj.spnLuna  [contoar]
+  props: Value = 0 | Name = "spnLuna"
+
+=== frmExpsomaj.txtDirImport  [text]
+  props: ControlSource = "Date_Soc.ImpSomaj" | Name = "txtDirImport"
+
+=== frmExpsomaj.btnDirImport  [buton]
+  props: Caption = "..." | Name = "btnDirImport"
+PROCEDURE Click
+DODEFAULT()
+LOCAL ctFolderSomaj, tmpMesaj
+tmpMesaj = ''
+ctFolderSomaj = ALLTRIM(GETDIR('c:\declsom'))
+IF LEN(ALLTRIM(ctFolderSomaj)) = 0
+	RETURN 0
+ENDIF
+IF DIRECTORY(ctFolderSomaj) = .F.
+	MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+ctFolderSomaj = ADDBS(ctFolderSomaj)
+IF NOT FILE(ctFolderSomaj + 'Cap1.dbf')
+	tmpMesaj = '  * CAP1.DBF' + CHR(13)
+ENDIF
+IF NOT FILE(ctFolderSomaj + 'Cap2.dbf')
+	tmpMesaj = '  * CAP2.DBF' + CHR(13)
+ENDIF
+IF NOT EMPTY(tmpMesaj)
+	tmpMesaj = 'Unul sau mai multe fisiere nu exista in directorul specificat:' + ;
+		CHR(13) + CHR(13) + tmpMesaj + 'Directorul specificat nu a fost salvat !!!'
+	MESSAGEBOX(tmpMesaj, 16, 'ATENTIE !!')
+	RETURN 0
+ENDIF
+SELECT Date_Soc
+Replace impsomaj WITH ctFolderSomaj
+thisform.txtDirImport.Refresh
+
+ENDPROC
+
+=== frmExpsomaj.txtDirExp  [text]
+  props: ControlSource = "Date_Soc.ExpSomaj" | Name = "txtDirExp"
+
+=== frmExpsomaj.btnDirExp  [buton]
+  props: Caption = "..." | Name = "btnDirExp"
+PROCEDURE Click
+DODEFAULT()
+LOCAL ctFolderSomaj
+ctFolderSomaj = ALLTRIM(GETDIR('c:\declsom'))
+IF LEN(ALLTRIM(ctFolderSomaj)) = 0
+	RETURN 0
+ENDIF
+IF DIRECTORY(ctFolderSomaj) = .F.
+	MESSAGEBOX('Directorul specificat nu exista...', 16, 'ATENTIE !!!')
+	RETURN 0
+ENDIF
+ctFolderSomaj = ADDBS(ctFolderSomaj)
+SELECT Date_Soc
+Replace ExpSomaj WITH ctFolderSomaj
+thisform.txtDirExp.Refresh
+
+ENDPROC
+
+=== frmExpsomaj.Shape2  [shape]
+  props: Name = "Shape2"
+
+=== frmExpsomaj.chkNZL  [bife]
+  props: Caption = "Daca exista baza somaj si numar de zile lucrate este 0, atunci fac zile lucrate 1" | Value = 1 | Name = "chkNZL"
+
+=== frmExpsomaj.chkRecalculSomaj  [bife]
+  props: Caption = "Actualizez valoarea somajului pentru angajatii cu mai mult de o norma" | Value = 1 | Name = "chkRecalculSomaj"
+
+=== frmExpsomaj.Eticheta1  [eticheta]
+  props: Caption = "Director Export Tabele" | Name = "Eticheta1"
+
+=== frmExpsomaj.Eticheta3  [eticheta]
+  props: Caption = "Director Declaratii Somaj" | Name = "Eticheta3"

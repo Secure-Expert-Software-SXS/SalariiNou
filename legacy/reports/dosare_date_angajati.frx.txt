@@ -1,0 +1,33 @@
+### reports/dosare_date_angajati.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj5]  :: "LISTA DOSARE"
+[obj8]  :: Dosar_Data_Angajare
+[obj8]  :: v
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Nrcrt"
+[obj5]  :: "NumarDosar"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: DToC(Date()) + " / " + Left(Time(),5)
+[obj8]  :: Nr_Dosar
+[obj8]  :: Alltrim(NumPren) + " (" + Alltrim(Str(Marca)) + ")"
+[obj8]  :: Dosar_Data_Incetare
+[obj8]  :: Angajat_Data_Angajare
+[obj8]  :: Angajat_Data_Incetare
+[obj5]  :: "Nume Insotitor (Marca)"
+[obj5]  :: "Dosar Data"
+[obj5]  :: "Insotitor Data"
+[obj5]  :: "Angajare"
+[obj5]  :: "Incetare"
+[obj5]  :: "Angajare"
+[obj5]  :: "Incetare"
+[obj5]  :: "Diferente Perioada Angajare Dosare - Insotitori"
+[obj18] v :: 0
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

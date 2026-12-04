@@ -1,0 +1,70 @@
+### forms/oreconcobligatoriu_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmOreConcObligatoriu_Edit  [forma]
+  props: Caption = "Configurare concediu obligatoriu" | Name = "frmOreConcObligatoriu_Edit"
+PROCEDURE validari
+DODEFAULT()
+LOCAL lcMesajEroare
+
+lcMesajEroare = ""
+
+IF ThisForm.oPozitie.NrOre < 0
+	lcMesajEroare = lcMesajEroare + CHR(13) + "  - numar de ore incorect"
+ENDIF 
+
+IF NOT EMPTY(lcMesajEroare)
+	lcMesajEroare = "Sunt erori la introducerea datelor." + CHR(13) + lcMesajEroare
+ENDIF 
+
+RETURN lcMesajEroare
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oPozitie
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.oPozitie = poPozitie
+ThisForm.oPozitie.lSalvat = .f.
+ThisForm.Refresh()
+ENDPROC
+
+=== frmOreConcObligatoriu_Edit.Container1  [container]
+  props: Name = "Container1"
+
+=== frmOreConcObligatoriu_Edit.btnNou  [buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj
+lcMesaj = ThisForm.Validari()
+IF NOT EMPTY(lcMesaj)
+	MESSAGEBOX(lcMesaj, 16, "")
+ELSE 
+	ThisForm.oPozitie.lSalvat = .t.
+	ThisForm.btnIesire.Click()
+ENDIF 
+ENDPROC
+
+=== frmOreConcObligatoriu_Edit.btnIesire  [buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmOreConcObligatoriu_Edit.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oPozitie.Descriere" | Name = "txtDenumire"
+
+=== frmOreConcObligatoriu_Edit.Eticheta2  [eticheta]
+  props: Caption = "Descriere" | Name = "Eticheta2"
+
+=== frmOreConcObligatoriu_Edit.txtNrOre  [text]
+  props: ControlSource = "ThisForm.oPozitie.NrOre" | Name = "txtNrOre"
+
+=== frmOreConcObligatoriu_Edit.Eticheta1  [eticheta]
+  props: Caption = "Nr. ore concediu obligatoriu" | Name = "Eticheta1"

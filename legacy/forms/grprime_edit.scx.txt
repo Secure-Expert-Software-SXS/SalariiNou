@@ -1,0 +1,84 @@
+### forms/grprime_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.ret  [cursor]
+  props: Name = "ret"
+
+=== frmGrprime_edit  [forma]
+  props: Caption = "Grila prime" | Name = "frmGrprime_edit"
+PROCEDURE validari
+PARAMETERS plAfiseazaMesaj
+DODEFAULT(plAfiseazaMesaj)
+LOCAL lcMesaj, llSuccess
+
+lcMesaj = ""
+llSuccess = .t.
+IF EMPTY(ALLTRIM(ThisForm.oPozitie.Denumire))
+	lcMesaj = lcMesaj + CHR(13) + "  - denumirea trebuie introdusa."
+ENDIF 
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = "Sunt erori la introducerea datelor" + lcMesaj
+	llSuccess = .f.
+	IF plAfiseazaMesaj
+		MESSAGEBOX(lcMesaj, 48, "")
+	ENDIF 
+ENDIF 
+
+RETURN llSuccess
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.oPozitie
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+
+ThisForm.oPozitie = poPozitie
+DO CASE 
+	CASE ThisForm.oPozitie.Action = "New"
+		ThisForm.Caption = "Adaugare prima"
+	CASE ThisForm.oPozitie.Action = "Edit"
+		ThisForm.Caption = "Modificare prima"
+	OTHERWISE 
+		ThisForm.Caption = "Vizualizare prima"
+		ThisForm.cmdSave.Enabled = .f.
+ENDCASE 
+ENDPROC
+
+=== GRPRIME_EDIT.Container1  [container]
+  props: Name = "Container1"
+
+=== GRPRIME_EDIT.cmdSave  [Buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+DODEFAULT()
+IF ThisForm.Validari(.t.)
+	ThisForm.oPozitie.lSalvat = .t.
+	ThisForm.cmdCancel.Click()
+ENDIF 
+ENDPROC
+
+=== GRPRIME_EDIT.cmdCancel  [Buton]
+  props: Caption = "Renuntare" | Name = "cmdCancel"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== GRPRIME_EDIT.txtDenumire  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | Name = "txtDenumire"
+
+=== GRPRIME_EDIT.Eticheta2  [Eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"
+
+=== GRPRIME_EDIT.Eticheta1  [Eticheta]
+  props: Caption = "Suma bruta" | Name = "Eticheta1"
+
+=== GRPRIME_EDIT.txtId  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Id" | Name = "txtId"
+
+=== GRPRIME_EDIT.cboSuma_Bruta  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "DA,1,NU,2" | ControlSource = "ThisForm.oPozitie.Suma_Bruta" | Name = "cboSuma_Bruta"

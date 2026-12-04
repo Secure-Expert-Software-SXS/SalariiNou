@@ -1,0 +1,426 @@
+### forms/rap_s1_trim.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+PROCEDURE CloseTables
+USE IN SELECT('S1_Trim')
+ENDPROC
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== Dataenvironment.Cursor4  [cursor]
+  props: Name = "Cursor4"
+
+=== frmRap_s1_trim  [forma]
+  props: Caption = "Raportare lunara S1" | Name = "frmRap_s1_trim"
+PROCEDURE get_data
+DODEFAULT()
+LOCAL lnPozitie
+lnPozitie = 0
+SELECT vRaport_S1_Trim
+IF NOT (EOF() OR BOF())
+	lnPozitie = vRaport_S1_Trim.iId
+ENDIF 
+_nLuna = ThisForm.cboLuna.ListIndex 
+_nAnul = ThisForm.spAnul.Value 
+REQUERY()
+GO TOP 
+LOCATE FOR iId = lnPozitie
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+ENDPROC
+PROCEDURE pozitii_noi
+DODEFAULT()
+LOCAL llDeschis
+llDeschis = .t.
+IF NOT USED('S1_Trim')
+	USE S1_Trim IN 0 SHARED 
+	llDeschis = .f.
+ENDIF 
+lnAnul = ThisForm.spAnul.Value 
+lnLuna = ThisForm.cboLuna.ListIndex 
+SELECT S1_Trim_Config 
+GO TOP 
+SCAN 
+	SELECT vRaport_S1_Trim
+	GO TOP 
+	LOCATE FOR iId_S1t = S1_Trim_Config.iId
+	IF NOT FOUND()
+		INSERT INTO S1_Trim (Anul, Luna, iId_S1t, Posturi, Fond_Sal) ;
+			VALUES (lnAnul, lnLuna, S1_Trim_Config.iId, 0, 0)
+	ENDIF 
+	SELECT S1_Trim_Config
+ENDSCAN 
+IF llDeschis = .f.
+	USE IN SELECT('S1_Trim')
+ENDIF 
+ENDPROC
+PROCEDURE pozitii_vechi
+DODEFAULT()
+LOCAL llDeschis
+llDeschis = .t.
+IF NOT USED('S1_Trim')
+	USE S1_Trim IN 0 SHARED 
+	llDeschis = .f.
+ENDIF 
+SELECT vRaport_S1_Trim
+GO TOP 
+SCAN FOR ISNULL(Nr_Crt)
+	SELECT S1_Trim
+	DELETE FROM S1_Trim WHERE iId = vRaport_S1_Trim.iId
+	SELECT vRaport_S1_Trim
+ENDSCAN 
+IF llDeschis = .f.
+	USE IN SELECT('S1_Trim')
+ENDIF 
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.cboLuna.ListIndex = MONTH(dDataInceput)
+ThisForm.spAnul.Value = YEAR(dDataInceput)
+ThisForm.Get_Data()
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Date_Soc')
+	USE Date_Soc IN 0 SHARED 
+ENDIF 
+
+ENDPROC
+
+=== frmRap_s1_trim.btnCalcul  [buton]
+  props: Caption = "Calcul" | Name = "btnCalcul"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Click
+Local llDeschis_s1, llDeschis_fp, llDeschis_sp, lnPozitie, lnZileLuc, lcFormulaSalBaza, lnIncludNormaHranaVenitBrut1
+DoDefault()
+
+Store 0 To lnIncludNormaHranaVenitBrut1
+lnIncludNormaHranaVenitBrut1 = Get_Setare_Id(131)
+lnIncludNormaHranaVenitBrut1 = Iif(Vartype(lnIncludNormaHranaVenitBrut1) = "N" And Inlist(lnIncludNormaHranaVenitBrut1, 0, 1), lnIncludNormaHranaVenitBrut1, 0)
+lnPozitie = vRaport_S1_Trim.iId
+lnZileLuc = Round(ZileLuc1(dDataInceput)/2, 0)
+llDeschis_s1 = .T.
+llDeschis_fp = .T.
+llDeschis_sp = .T.
+Thisform.Pozitii_Vechi()
+Thisform.Pozitii_Noi()
+If Not Used('S1_Trim')
+	Use S1_Trim In 0 Shared
+	llDeschis_s1 = .F.
+Endif
+If Not Used('FisPers')
+	Use FisPers In 0 Shared
+	llDeschis_fp = .F.
+Endif
+If Not Used('State_Plata')
+	Use State_Plata In 0 Shared
+	llDeschis_sp = .F.
+Endif
+lnZileLunaL = ZileLuc1(dDataInceput)
+lcFormulaSalBaza = "NVL(sp.SalBaza + ROUND(NVL(fp.OreCO * (fp.SalBazaZL - fp.IndCond - fp.SalMerit), 0) / " + Alltrim(Str(lnZileLunaL)) + ", 0), 0)"
+Select fp.Marca, fp.FuncAng, F.Umf, fp.Id_s1t, Iif(fp.Sal_8_Ore, 1.0, 0.5) As "Norma", ;
+	fp.OreLucrate + fp.OreCO + fp.Ore_CE + fp.OreCMSoc As "OreLucrate", ;
+	&lcFormulaSalBaza As "Sal_Baza", 0000000000 As "Sporuri", ;
+	NVL(sp.ValDuble + sp.ValGarzi + sp.ValSupl, 0) As "Altele", Nvl(sp.VenBr1, 0) As "VenBr1", ;
+	NVL(sp.VenBr2 - sp.CMAsig - sp.CMDif - sp.CmAcc, 0) As "Fond_Sal", Nvl(fp.NormaHrana, 0000000000) As NormaHrana, ;
+	NVL(sp.CMSoc, 0) As "CMSoc", Nvl(sp.CMAsig + sp.CmAcc, 0) As "CMAsig", Nvl(sp.CMDif, 0) As "CMDif" ;
+	FROM FisPers fp Left Join State_Plata sp On fp.Marca = sp.Marca ;
+	LEFT Join Functii F On Alltrim(fp.FuncAng) == Alltrim(F.Denumire) ;
+	WHERE ((fp.Activ = .T.) And (Nvl(sp.VenBr2 - sp.CMAsig - sp.CmAcc, 0) # 0)) ;
+	INTO Cursor cAngajati Readwrite
+Select cAngajati
+If lnIncludNormaHranaVenitBrut1 = 1
+	Replace All VenBr1 With VenBr1 - NormaHrana, Fond_Sal With Fond_Sal - NormaHrana
+Endif
+Replace All Sporuri With Fond_Sal - Sal_Baza - Altele
+Go Top
+Thisform.Get_Data()
+Select vRaport_S1_Trim
+Go Top
+Scan
+	Select cAngajati
+	Sum Iif(OreLucrate >= lnZileLuc, ;
+		IIF(Umf = 0, Round(Norma, 2), 0.5), ;
+		IIF(Umf = 0, Round(Norma / 2, 2), Round(0.5 / 2, 2))), ;
+		Sal_Baza, Sporuri, Altele, Fond_Sal ;
+		TO lnNorma, lnSal_Baza, lnSporuri, lnAltele, lnFS For Id_s1t = vRaport_S1_Trim.iId_S1t
+	Select S1_Trim
+	Update S1_Trim Set Posturi = lnNorma, Sal_Baza = lnSal_Baza, Sporuri = lnSporuri, ;
+		Altele = lnAltele, Fond_Sal = lnFS Where iId = vRaport_S1_Trim.iId
+	Select vRaport_S1_Trim
+Endscan
+Use In Select('cAngajati')
+If llDeschis_s1 = .F.
+	Use In Select('S1_Trim')
+Endif
+If llDeschis_fp = .F.
+	Use In Select('FisPers')
+Endif
+If llDeschis_sp = .F.
+	Use In Select('State_Plata')
+Endif
+Select vRaport_S1_Trim
+Go Top
+Locate For iId = lnPozitie
+If Not Found()
+	Go Top
+Endif
+Thisform.Get_Data()
+Messagebox('Terminat.')
+Thisform.Refresh
+ENDPROC
+
+=== frmRap_s1_trim.btnListare  [buton]
+  props: Caption = "Listare" | Name = "btnListare"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+PUBLIC pcSubtitlu
+pcSubtitlu = "Luna   " + ALLTRIM(ThisForm.cboLuna.DisplayValue ) + " " + ALLTRIM(STR(ThisForm.spAnul.Value))
+SELECT vRaport_S1_Trim
+REPORT FORM Raport_S1_Trim TO PRINTER PROMPT PREVIEW 
+
+RELEASE pcSubtitlu 
+ENDPROC
+
+=== frmRap_s1_trim.btnIesire  [buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmRap_s1_trim.btnAngajati  [buton]
+  props: Caption = "Angajati" | Name = "btnAngajati"
+PROCEDURE Click
+DODEFAULT()
+DO FORM Rap_S1_Trim_Angajati WITH vRaport_S1_Trim.iId_S1t
+ENDPROC
+
+=== frmRap_s1_trim.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== frmRap_s1_trim.Tabel  [tabel]
+  props: ColumnCount = 7 | RecordSource = "vRaport_S1_Trim" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== frmRap_s1_trim.Tabel.Column1.Header1  [header]
+  props: Caption = "Nr." | Name = "Header1"
+
+=== frmRap_s1_trim.Tabel.Column1.Text1  [text]
+  props: ControlSource = "Nr_Crt" | Name = "Text1"
+
+=== frmRap_s1_trim.Tabel.Column2.Header1  [header]
+  props: Caption = "Categorii de personal" | Name = "Header1"
+
+=== frmRap_s1_trim.Tabel.Column2.Text1  [text]
+  props: ControlSource = "Denumire" | Name = "Text1"
+
+=== frmRap_s1_trim.Tabel.Column3.Header1  [header]
+  props: Caption = "Posturi " | Name = "Header1"
+
+=== frmRap_s1_trim.Tabel.Column3.Text1  [text]
+  props: ControlSource = "Posturi" | InputMask = "999,999.99" | Name = "Text1"
+
+=== frmRap_s1_trim.Tabel.Column4.Header1  [header]
+  props: Caption = "Sal. Baza" | Name = "Header1"
+
+=== frmRap_s1_trim.Tabel.Column4.Text1  [text]
+  props: ControlSource = "Fond_Sal" | InputMask = "9,999,999 Lei" | Name = "Text1"
+
+=== frmRap_s1_trim.Tabel.Column5.Header1  [header]
+  props: Caption = "Alte drepturi" | Name = "Header1"
+
+=== frmRap_s1_trim.Tabel.Column5.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRap_s1_trim.Tabel.Column6.Header1  [header]
+  props: Caption = "OD,OG,OS,SD" | Name = "Header1"
+
+=== frmRap_s1_trim.Tabel.Column6.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRap_s1_trim.Tabel.Column7.Header1  [header]
+  props: Caption = "Fond Salarii" | Name = "Header1"
+
+=== frmRap_s1_trim.Tabel.Column7.Text1  [text]
+  props: Name = "Text1"
+
+=== frmRap_s1_trim.cboLuna  [combo]
+  props: ColumnCount = 2 | RowSourceType = 1 | RowSource = "Ianuarie,01,Februarie,02,Martie,03,Aprilie,04,Mai,05,Iunie,06,Iulie,07,August,08,Septembrie,09,Octombrie,10,Noiembrie,11,Decembrie,12" | ControlSource = "" | Name = "cboLuna"
+
+=== frmRap_s1_trim.spAnul  [contoar]
+  props: Name = "spAnul"
+
+=== frmRap_s1_trim.btnAfiseaza  [buton]
+  props: Caption = "Afiseaza" | Name = "btnAfiseaza"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Get_Data()
+IF ((MONTH(dDataInceput) = ThisForm.cboLuna.ListIndex) AND (YEAR(dDataInceput) = ThisForm.spAnul.Value))
+	ThisForm.btnAngajati.Enabled = .t.
+	ThisForm.btnCalcul.Enabled = .t.
+ELSE 
+	ThisForm.btnAngajati.Enabled = .f.
+	ThisForm.btnCalcul.Enabled = .f.
+ENDIF 
+ThisForm.Refresh 
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmRap_s1_trim.Eticheta1  [eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== frmRap_s1_trim.Buton1  [buton]
+  props: Caption = "Raport nou" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+LOCAL llDeschis_s1, llDeschis_fp, llDeschis_sp, lnPozitie, lnZileLuc, lcFormulaSalBaza
+lnPozitie = vRaport_S1_Trim.iId
+
+SET DELETED ON 
+lnZileLuc = ROUND(ZileLuc1(dDataInceput)/2, 0)
+llDeschis_s1 = .t.
+llDeschis_fp = .t.
+llDeschis_sp = .t.
+USE IN SELECT("cRaport")
+CREATE CURSOR cRaport (iId I(4), Den_Afis C(200), Marca N(10), Nume C(150), FuncAng C(50), Posturi N(10,3), Sal_Baza N(10), ;
+	TV1 N(10), TV2 N(10), TV3 N(10), Spor_CM N(10), Garzi_NB N(10))
+IF NOT USED('S1_Trim')
+	USE S1_Trim IN 0 SHARED 
+	llDeschis_s1 = .f.
+ENDIF 
+IF NOT USED('FisPers')
+	USE FisPers IN 0 SHARED 
+	llDeschis_fp = .f.
+ENDIF 
+IF NOT USED('State_Plata')
+	USE State_Plata IN 0 SHARED 
+	llDeschis_sp = .f.
+ENDIF 
+IF NOT USED("SpAng")
+	USE SpAng IN 0 SHARED 
+ENDIF 
+IF NOT USED("Sporuri")
+	USE Sporuri IN 0 SHARED 
+ENDIF 
+SELECT sa.*, "000000" As "LunaS", "000000" As "LunaE", fp.Id_S1t, s.Tip ;
+	FROM SpAng sa LEFT JOIN FisPers fp ON sa.Marca = fp.Marca ;
+		LEFT JOIN Sporuri s ON sa.Id = s.Id ;
+	INTO CURSOR crsSporuri READWRITE 
+SELECT crsSporuri
+REPLACE ALL De_La_Data WITH CTOD("01.01.2009") FOR EMPTY(De_La_Data)
+REPLACE ALL Pana_La_Da WITH CTOD("31.12.2009") FOR EMPTY(Pana_La_Da)
+REPLACE ALL LunaS WITH PADL(ALLTRIM(STR(YEAR(De_La_Data))), 4, "0") + PADL(ALLTRIM(STR(MONTH(De_La_Data))), 2, "0")
+REPLACE ALL LunaE WITH PADL(ALLTRIM(STR(YEAR(Pana_La_Da))), 4, "0") + PADL(ALLTRIM(STR(MONTH(Pana_La_Da))), 2, "0")
+DELETE ALL FOR NOT BETWEEN("200904", LunaS, LunaE)
+GO TOP 
+lnZileLunaL = ZileLuc1(dDataInceput)
+lcFormulaSalBaza = "NVL(sp.SalBaza + ROUND(NVL(fp.OreCO * fp.SalBazaZL, 0) / " + ALLTRIM(STR(lnZileLunaL)) + ", 0), 0)"
+SELECT fp.Marca, ALLTRIM(fp.Nume) + " " + ALLTRIM(fp.Prenume) As "Nume", ALLTRIM(STR(fp.CNP, 13)) As "CNP", ;
+		fp.FuncAng, f.Umf, fp.Id_s1t, IIF(fp.Sal_8_Ore, 1.0, 0.5) as "Norma", ;
+		fp.OreLucrate + fp.OreCO + fp.Ore_CE + fp.OreCMSoc as "OreLucrate", ;
+		&lcFormulaSalBaza as "Sal_Baza", sp.IndCond, sp.SalMerit, sp.SpVec, ;
+		fp.SumOreSup + fp.SumaNoapte + fp.ValDuble + fp.Sp_15_Val + fp.Spor2 + fp.Premii + ;
+		fp.Diferente As "Sporuri", NVL((sp.ValGarzi_s + sp.ValGarzi_d), 0) As "Garzi", ;
+		NVL(sp.ValDuble + sp.ValGarzi + sp.ValSupl, 0) as "Altele", NVL(sp.VenBr1, 0) as "VenBr1", ;
+		NVL(sp.VenBr2 - sp.CMAsig - sp.CMDif - sp.CmAcc, 0) as "Fond_Sal", ;
+		NVL(sp.CMSoc, 0) as "CMSoc", NVL(sp.CMAsig + sp.CmAcc, 0) as "CMAsig", NVL(sp.CMDif, 0) as "CMDif" ;
+	FROM FisPers fp LEFT JOIN State_Plata sp ON fp.Marca = sp.Marca ;
+		LEFT JOIN Functii f ON ALLTRIM(fp.FuncAng) == ALLTRIM(f.Denumire) ;
+	WHERE ((fp.Activ = .t.) AND (NVL(sp.VenBr2 - sp.CMAsig - CmAcc, 0) # 0)) ;
+	INTO CURSOR cAngajati READWRITE 
+SELECT cAngajati
+GO TOP  
+SELECT cRaport 
+DELETE ALL 
+SELECT S1_Trim_Config 
+GO TOP 
+SCAN 
+	SCATTER MEMVAR 
+	SELECT cAngajati 
+	GO TOP 
+	SCAN FOR Id_S1t = m.iId
+		lnPozitie = RECNO()
+		SCATTER MEMVAR 
+		SUM IIF(OreLucrate >= lnZileLuc, ;
+				IIF(Umf = 0, ROUND(Norma, 2), 0.5), ;
+				IIF(Umf = 0, ROUND(Norma / 2, 2), ROUND(0.5 / 2, 2))), ;
+			Sal_Baza, (IndCond + SalMerit + SpVec), Garzi ;
+			TO m.Posturi, m.Sal_Baza, lnInd, lnGarzi FOR Marca = m.Marca
+			*FOR Id_S1t = m.iId
+		SELECT crsSporuri 
+		*!*		SUM Val_lc FOR ((INLIST(Id, 85)) AND (Id_S1t = m.iId)) TO lnSpor1
+		*!*		SUM Val_lc FOR ((NOT Tip = 81) AND (Id_S1t = m.iId)) TO lnSpor2
+		SUM Val_lc FOR ((INLIST(Id, 85)) AND (Marca = m.Marca)) TO lnSpor1
+		SUM Val_lc FOR ((NOT Tip = 81) AND (Marca = m.Marca)) TO lnSpor2
+		m.TV1 = m.Sal_Baza + lnInd + lnSpor1
+		m.TV2 = m.TV1 - lnSpor1 + m.Sporuri
+		m.TV3 = m.TV2 + lnGarzi
+		m.Spor_CM = lnSpor2
+		m.Garzi_NB = lnGarzi
+		SELECT cRaport 
+		APPEND BLANK 
+		GATHER MEMVAR 
+		SELECT cAngajati 
+		GO RECORD lnPozitie
+	ENDSCAN 
+	SELECT S1_Trim_Config 
+ENDSCAN 
+USE IN SELECT('cAngajati')
+IF llDeschis_S1 = .f.
+	USE IN SELECT('S1_Trim')
+ENDIF 
+IF llDeschis_fp = .f.
+	USE IN SELECT('FisPers')
+ENDIF 
+IF llDeschis_sp = .f.
+	USE IN SELECT('State_Plata')
+ENDIF 
+SELECT cRaport 
+COPY TO c:\raport_paulescu.xls TYPE XL5
+lcComanda = "! c:\Raport_Paulescu.xls"
+&lcComanda
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC

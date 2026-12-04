@@ -1,0 +1,121 @@
+Procedure SetOptiuniAplicatie_Istoric
+	Local llSuccess, lcMesajErr, llSectieOpened, lnNumarSetare, llDateSocOpened, lcCaleFolder
+
+	llSuccess = .T.
+	llSectieOpened = .T.
+	llDateSocOpened = .T.
+	lcMesajErr = ""
+	Set Procedure To Proced Additive
+	lcCaleFolder = "D:\Proiecte\Salarii_Paulescu\Istoric\022022"
+
+	lcCaleFolder = Iif(Vartype(lcCaleFolder) = "C", Alltrim(lcCaleFolder), "")
+	lcCaleFolder = Addbs(Fullpath(Addbs(Iif(Empty(lcCaleFolder), Curdir(), lcCaleFolder))))
+	lcCaleDb = lcCaleFolder + "Data\Model\"
+	If llSuccess And Not Directory(lcCaleFolder)
+		llSuccess = .F.
+		lcMesajErr = "Directorul specificat program nu poate fi accesat !!!"
+	Endif
+	If llSuccess And Not Directory(lcCaleFolder)
+		llSuccess = .F.
+		lcMesajErr = "Directorul specificat pentru baza de date nu poate fi accesat !!!"
+	Endif
+	Close Databases All
+	Close Tables All
+	If llSuccess
+		Try
+			Open Database (lcCaleDb + "Luna.dbc") Shared
+			Set Database To Luna
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea bazei de date !!!" + CHR(13) + CHR(13) + lcCaleDb + CHR(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If llSuccess And Not Used("Setari")
+		llSectieOpened = .F.
+		Try
+			Use (lcCaleDb + "Setari.dbf") In 0 Shared
+		Catch
+			llSuccess = .F.
+		Endtry
+	Endif
+	If llSuccess And Not Used("Date_Soc")
+		llDateSocOpened = .F.
+		Try
+			Use (lcCaleDb + "Date_Soc.dbf") In 0 Shared
+		Catch
+		Endtry
+	Endif
+	If llSuccess And Not Used("Setari")
+		llSuccess = .F.
+	Endif
+	If llSuccess
+		Select Setari
+		lnNumarSetare = 131
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Includ norma hrana in venit brut 1 - calcul CAS si CASS pentru ea (1 - Da, 0 - Nu)", 0, "")
+		Endif
+		lnNumarSetare = 132
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Includ norma de hrana in baza de calcul a CAS si CASS si la calcul deduceri personale (1 - Da, 0 - Nu)", 0, "")
+		Endif
+		lnNumarSetare = 133
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Includ norma de hrana in baza de calcul a CAM (1 - Da, 0 - Nu)", 0, "")
+		Endif
+		lnNumarSetare = 138
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Cale director luni istoric", 0, "\\192.168.0.250\Salarii\Istoric")
+		Endif
+		lnNumarSetare = 139
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Mod calcul fond handicap anterior 2018 - 1 - Asa cum era la momentul respectiv, 2 - Cum este acum", 1, "")
+		Endif
+		lnNumarSetare = 140
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			lcCale = ""
+			If Used("Date_Soc")
+				lcCale = Alltrim(Transform(Nvl(Date_Soc.Cale_D112, "")))
+			Endif
+			lcCale = Strtran(Upper(lcCale), "D112", "D100")
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Declaratie D100 - Cale export fisier xml", 0, lcCale)
+		Endif
+		lnNumarSetare = 141
+		Go Top
+		Locate For Id = lnNumarSetare
+		If Not Found()
+			Insert Into Setari (Id, Descriere, Val_n, Val_c) Values ;
+				(lnNumarSetare, "Declaratie D100 - Versiune fisier xml", 2, "")
+		Endif
+	Endif
+
+	If Not llSectieOpened
+		Use In Select("Setari")
+	Endif
+	If llSuccess 
+		lcMesajErr = "Configurare optiuni aplicatie finalizata cu success."
+		Messagebox(lcMesajErr, 64, _Screen.Caption)
+	ELSE 
+		IF Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 16, _Screen.Caption)
+		ENDIF 
+	Endif
+
+	Return llSuccess

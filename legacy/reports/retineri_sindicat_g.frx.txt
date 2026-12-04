@@ -1,0 +1,43 @@
+### reports/retineri_sindicat_g.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj9]  :: Gestiune
+[obj9]  :: msindicat
+[obj9]  :: denumire
+[obj9]  :: denlocm
+[obj8]  :: "Retineri "+iif(msindicat,"SINDICAT - "+denumire,"CCM")
+[obj8]  :: marca
+[obj8]  :: Alltrim(nume)+" "+alltrim(prenume)
+[obj8]  :: r_sindic
+[obj8]  :: "TOTAL "+iif(msindicat,"Retineri SINDICAT","Retineri CCM")
+[obj8]  :: r_sindic
+[obj8]  :: alltrim(lcLuna)+" "+alltrim(lcAnul)
+[obj5]  :: "Marca"
+[obj5]  :: "Nume si prenume "
+[obj5]  :: "Valoare"
+[obj8]  :: "Pagina "+alltrim(str(_pageno))+" din "+alltrim(str(_pagetotal))
+[obj8]  :: iif(msindicat,"Retineri SINDICAT","Retineri CCM")
+[obj8]  :: "TOTAL "+iif(msindicat,denumire,"Retineri CCM")
+[obj8]  :: r_sindic
+[obj8]  :: denlocm
+[obj8]  :: r_sindic
+[obj8]  :: Gestiune
+[obj8]  :: "TOTAL " + ALLTRIM(Gestiune)
+[obj8]  :: r_sindic
+[obj8]  :: "TOTAL GENERAL"
+[obj8]  :: r_sindic
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

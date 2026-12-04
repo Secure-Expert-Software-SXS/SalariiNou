@@ -1,0 +1,193 @@
+### forms/Retinere.SCX
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRetinere  [forma]
+  props: Caption = "Retinere" | Name = "frmRetinere"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+PUBLIC cRaport_DenumireSpital,cRaport_AdresaSpital
+
+cRaport_DenumireSpital = Date_soc.Nume_soc
+cRaport_AdresaSpital = Date_soc.Adresa_Soc
+
+USE IN date_soc
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE calcul
+DODEFAULT()
+thisform.text4.Value=thisform.text1.Value+thisform.text2.Value+thisform.text3.Value 
+thisform.text4.Refresh 
+
+ENDPROC
+PROCEDURE Init
+PARAMETERS x
+DODEFAULT(x)
+thisform._xform=x 
+
+ENDPROC
+
+=== frmRetinere.Chenar4  [chenar]
+  props: Name = "Chenar4"
+
+=== frmRetinere.Chenar2  [chenar]
+  props: Name = "Chenar2"
+
+=== frmRetinere.Chenar1  [chenar]
+  props: Name = "Chenar1"
+
+=== frmRetinere.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== frmRetinere.lblTitlu  [eticheta]
+  props: Caption = "Retinere" | Name = "lblTitlu"
+
+=== frmRetinere.Buton1  [buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+thisform.text4.Value=thisform.text1.Value+thisform.text2.Value+thisform.text3.Value 
+thisform._xform.salvare_retineri=1
+thisform.Release 
+ENDPROC
+
+=== frmRetinere.Buton2  [buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+
+thisform._xform.salvare_retineri=2
+ThisForm.release
+
+ENDPROC
+
+=== frmRetinere.Eticheta1  [eticheta]
+  props: Caption = "Retinere" | Name = "Eticheta1"
+
+=== frmRetinere.Combo1  [combo]
+  props: ColumnCount = 3 | RowSourceType = 3 | RowSource = 'select denumire,mod_calcul,id from retineri where iif("GARZI"$fp.tipcontractm,id<>get_setare_id(4),1=1) order by denumire into cursor _crRetineri ' | ControlSource = "retang.id" | Name = "Combo1"
+
+=== frmRetinere.Eticheta3  [eticheta]
+  props: Caption = "Comision 1" | Name = "Eticheta3"
+
+=== frmRetinere.Eticheta4  [eticheta]
+  props: Caption = "Comision 2" | Name = "Eticheta4"
+
+=== frmRetinere.Eticheta5  [eticheta]
+  props: Caption = "Valoare totala retinere" | Name = "Eticheta5"
+
+=== frmRetinere.Text1  [text]
+  props: Value = 0 | ControlSource = "retang.val1" | InputMask = "999 999.99" | Name = "Text1"
+PROCEDURE Valid
+DODEFAULT()
+thisform.calcul 
+ENDPROC
+
+=== frmRetinere.Text2  [text]
+  props: Value = 0 | ControlSource = "retang.comision1" | InputMask = "999 999.99" | Name = "Text2"
+PROCEDURE GotFocus
+DODEFAULT()
+thisform.eticheta6.Visible = .t.
+
+ENDPROC
+PROCEDURE LostFocus
+DODEFAULT()
+thisform.eticheta6.Visible = .f.
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nkeycode=-2
+	LOCAL k
+	k=0
+	k= INPUTBOX("Procent","Calcul procentual","0")
+	this.Value=ROUND(thisform.text1.Value*VAL(k)/100,0)
+	RELEASE k
+ENDIF 
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+thisform.calcul 
+ENDPROC
+
+=== frmRetinere.Text3  [text]
+  props: Value = 0 | ControlSource = "retang.comision2" | InputMask = "999 999.99" | Name = "Text3"
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+IF nkeycode=-2
+	LOCAL k
+	k=0
+	k= INPUTBOX("Procent","Calcul procentual","0")
+	this.Value=ROUND(thisform.text1.Value*VAL(k)/100,0)
+	RELEASE k
+ENDIF 
+ENDPROC
+PROCEDURE GotFocus
+DODEFAULT()
+thisform.eticheta7.Visible = .t.
+ENDPROC
+PROCEDURE LostFocus
+DODEFAULT()
+thisform.eticheta7.Visible = .f.
+ENDPROC
+PROCEDURE Valid
+DODEFAULT()
+thisform.calcul 
+ENDPROC
+
+=== frmRetinere.Text4  [text]
+  props: Value = 0 | ControlSource = "retang.valoare" | InputMask = "999 999.99" | Name = "Text4"
+
+=== frmRetinere.Eticheta6  [eticheta]
+  props: Caption = "(F3 pentru a calcula procentual)" | Name = "Eticheta6"
+
+=== frmRetinere.Eticheta7  [eticheta]
+  props: Caption = "(F3 pentru a calcula procentual)" | Name = "Eticheta7"
+
+=== frmRetinere.Chenar5  [chenar]
+  props: Name = "Chenar5"
+
+=== frmRetinere.Eticheta8  [eticheta]
+  props: Caption = "Destinatar" | Name = "Eticheta8"
+
+=== frmRetinere.Eticheta9  [eticheta]
+  props: Caption = "Destinatia" | Name = "Eticheta9"
+
+=== frmRetinere.Edit1  [edit]
+  props: ControlSource = "retang.destinatar" | Name = "Edit1"
+
+=== frmRetinere.Edit2  [edit]
+  props: ControlSource = "retang.destinatie" | Name = "Edit2"
+
+=== frmRetinere.Eticheta10  [eticheta]
+  props: Caption = "Incepand cu " | Name = "Eticheta10"
+
+=== frmRetinere.Eticheta11  [eticheta]
+  props: Caption = "pana la " | Name = "Eticheta11"
+
+=== frmRetinere.Text5  [text]
+  props: ControlSource = "retang.de_la" | Name = "Text5"
+
+=== frmRetinere.Text6  [text]
+  props: ControlSource = "retang.pana_la" | Name = "Text6"
+
+=== frmRetinere.chkMand_Posta  [bife]
+  props: Caption = "Suma trimisa prin mandat postal" | ControlSource = "RetAng.Mand_Posta" | Name = "chkMand_Posta"
+
+=== frmRetinere.Eticheta2  [eticheta]
+  props: Caption = "Valoare" | Name = "Eticheta2"

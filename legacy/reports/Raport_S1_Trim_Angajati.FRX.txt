@@ -1,0 +1,33 @@
+### reports/Raport_S1_Trim_Angajati.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=2 :: 
+[obj9]  :: Nr_Crt
+[obj5]  :: "LISTA ANGAJATI"
+[obj8]  :: ALLTRIM(Nume) + " (" + ALLTRIM(STR(Marca)) + ")"
+[obj8]  :: vNr_Crt
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Nume (Marca)"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: Dtoc(Date()) + " / " + Left(Time(),5)
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Functia"
+[obj8]  :: FuncAng
+[obj8]  :: NVL(ALLTRIM(Nr_Crt) + ".  " + ALLTRIM(Denumire), "NESPECIFICAT")
+[obj8]  :: pcSubtitlu
+[obj18] vNr_Crt :: 0
+[obj25] dataenvironment :: Top = 33
+Left = 99
+Width = 402
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

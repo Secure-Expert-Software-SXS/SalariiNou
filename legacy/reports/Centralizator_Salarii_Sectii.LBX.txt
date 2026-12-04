@@ -1,0 +1,133 @@
+### reports/Centralizator_Salarii_Sectii.LBX
+ORIENTATION=0
+PAPERSIZE=9
+COLOR=2
+
+
+
+"Centralizator Institut pentru luna  " + Lunacuv(dDataInceput) + ' ' + alltrim(Str(year(dDataInceput)))
+cRaport_DenumireSpital
+cRaport_AdresaSpital
+"Sal. baza"
+SalBaza
+"Spor vechime"
+Sp8a
+"Spor titlu"
+SpTitlu
+"Indemn. conducere"
+IndCond
+"Sal. merit"
+SalMerit
+"Spor 8a"
+SpVec
+"Spor 8b"
+Sp8b
+"Alte sporuri"
+SpAlte + ValDiverse
+"Ore Suplimentare"
+ValSupl
+"Duble"
+ValDuble
+"Garzi"
+ValGarzi
+"Spor ture"
+Val3Ture
+"Nopti"
+ValNoapte
+"Concedii odihna"
+ValCO
+"Prime"
+Prime
+"Diferente"
+Dif
+"Venit brut 1"
+VenBr1_i
+"Conc. med. unitate"
+CMSoc
+"Conc med. asigurari"
+CMAsig
+"Venit brut 2"
+VenBr2_i
+"CAS"
+CAS
+"CASS"
+CASS
+"Somaj"
+Somaj
+"Impozit"
+Impozit
+"Avansuri"
+Avans
+"Avansuri CO"
+AvansCO
+"Chirii"
+Chirii
+"Rate"
+Rate
+"Case"
+Imobil
+"CEC"
+CEC
+"Popriri"
+Popriri
+"Pensii alimentare"
+PensM + PensC
+"C.A.R."
+CAR
+"Sindicat"
+Sindicat
+"OAMR"
+OAMR
+"Cotizatie medici"
+CotMedici
+"Cotizatie dentisti"
+Dentisti
+"Cotizatie biologi"
+Bio
+"Impozit tichete masa 16%"
+ImpBonuri
+"Salariu pe card"
+SumaCard
+"Salariu casierie"
+RestPlata
+"Ajutoare deces"
+Deces
+"Somaj Unitate (1%)"
+SomajU
+"Fond Risc"
+FdRiscU
+"CASS Unitate (5,5%)"
+SanatateU
+"CAS Unitate (19,5%)"
+CAS_CN_V + CAS_CD_V + CAS_CS_V
+"Indemn+CM (0,85%)"
+Indemn_CM
+"Fond accidente (0,694%)"
+FA_V
+"Sectia:  " + ALLTRIM(Denumire) + "  (" + ALLTRIM(Cod_LocM) + ")"
+
+pcData
+
+"Brut1 + CMU"
+VenBr1_i + CMSoc
+"Alte retineri"
+AlteRet
+"FSMAPR"
+Fsmapr
+"Indemnizatie clinica"
+IndClinica
+
+
+
+
+
+
+
+
+
+Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

@@ -1,0 +1,51 @@
+### reports/tichete_masa_detaliat_sectie.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=128
+COLOR=2 :: 
+[obj9]  :: left(alltrim(denlocm),1)
+[obj9]  :: denlocm
+[obj9]  :: funcang
+[obj8]  :: "SECTIA : "+alltrim(denlocm)
+[obj8]  :: _nrcrt
+[obj8]  :: marca
+[obj8]  :: numpren
+[obj8]  :: cnp
+[obj8]  :: orelucrate
+[obj8]  :: drept
+[obj8]  :: "FUNCTIA : "+alltrim(funcang)
+[obj8]  :: bonuri_masa
+[obj5]  :: "Nrcrt"
+[obj5]  :: "Marca"
+[obj5]  :: "Nume si prenume"
+[obj5]  :: "CNP"
+[obj5]  :: "ZL"
+[obj5]  :: "BC"
+[obj5]  :: "BA"
+[obj8]  :: bonuri_masa
+[obj5]  :: "Serie de la ... pana la "
+[obj5]  :: "Semnatura"
+[obj8]  :: "TOTAL SECTIA : "+alltrim(denlocm)
+[obj8]  :: bonuri_masa
+[obj8]  :: "TOTAL litera  : "+lefT(alltrim(denlocm),1)
+[obj8]  :: "Tabel nominal cu persoanele care beneficiaza de bonuri valorice in luna luna "+alltrim(str(month(ddatainceput)))+" anul "+alltrim(str(year(ddatainceput)))
+[obj8]  :: "Pagina "+alltrim(str(_pageno))+" din " +alltrim(str (_pagetotal))
+[obj8]  :: nrbonuri_sectie
+[obj8]  :: nrbonuri_litera
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj18] _nrcrt :: 0
+[obj18] nrbonuri_sectie :: iif(bonuri_masa>0,bonuri_masa,0)
+[obj18] nrbonuri_litera :: iif(bonuri_masa>0,bonuri_masa,0)
+[obj18] nrbonuri_total :: iif(bonuri_masa>0,bonuri_masa,0)
+[obj25] dataenvironment :: Top = 0
+Left = 0
+Width = 0
+Height = 0
+DataSource = .NULL.
+Name = "Dataenvironment"

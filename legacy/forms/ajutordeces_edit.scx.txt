@@ -1,0 +1,273 @@
+### forms/ajutordeces_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== AjutorDeces_Edit  [forma]
+  props: Caption = "Editare ajutor deces" | Name = "AjutorDeces_Edit"
+PROCEDURE getnextid
+Local llSuccess, lnId, lnRecno
+llSuccess = DoDefault()
+
+lnId = 0
+If llSuccess
+	Select AjDeces
+	lnRecno = Recno()
+	Calculate Max(Id) To lnId
+	If lnRecno < Reccount()
+		Go Record lnRecno
+	Endif
+Endif
+lnId = lnId + 1
+
+Return lnId
+ENDPROC
+PROCEDURE validaredate
+Local llSuccess, lcMesajErr, lcMesaj
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Thisform.oRecord.Marca = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.cMarca, 0)))))
+Thisform.oRecord.Cnp_d = Int(Val(Alltrim(Transform(Nvl(Thisform.oRecord.cCnp_d, 0)))))
+If Nvl(Thisform.oRecord.Marca, 0) = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - angajatul caruia i se acorda ajutorul de deces trebuie specificat"
+Endif
+If Empty(Nvl(Thisform.oRecord.DataAcordare, 0))
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - data la care se acorda ajutorul de deces trebuie specificata"
+Else
+	If Not Between(Thisform.oRecord.DataAcordare, dDataInceput, dDataSfarsit)
+		lcMesaj = "Data la care se acorda ajutorul de deces nu este in lua curenta de lucru !!!" + Chr(13) + Chr(13) + ;
+			"Continuati asa ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+			llSuccess = .F.
+			lcMesajErr = lcMesajErr + Chr(13) + "  - data la care se acorda ajutorul de deces nu este in luna curenta de lucru"
+		Endif
+	Endif
+Endif
+If Thisform.oRecord.Cnp_d = 0
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - CNP-ul persoanei decedate trebuie specificat !!!"
+Else
+	lcMesaj = Check_CNP(Alltrim(Thisform.oRecord.cCnp_d), 0)
+	If Not Empty(lcMesaj)
+		llSuccess = .F.
+		lcMesajErr = lcMesajErr + Chr(13) + "  - CNP-ul persoanei decedate este eronat - " + lcMesaj
+	Endif
+Endif
+If Empty(Alltrim(Nvl(Thisform.oRecord.Den_d, "")))
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - numele si prenumele persoanei decedate trebuie specificat"
+Endif
+If Empty(Alltrim(Nvl(Thisform.oRecord.Nr_Act_d, "")))
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - seria si numarul certificatului de deces trebuie specificate"
+Endif
+If Empty(Nvl(Thisform.oRecord.Data_d, 0))
+	llSuccess = .F.
+	lcMesajErr = lcMesajErr + Chr(13) + "  - data decesului trebuie specificata"
+Else
+	If Thisform.oRecord.Data_d > Thisform.oRecord.DataAcordare
+		lcMesaj = "Data decesului este ulterioara datei la care se acorda ajutorul de deces !!!" + Chr(13) + Chr(13) + ;
+			"Continuati asa ???"
+		If Messagebox(lcMesaj, 4+32+256, _Screen.Caption) # 6
+			llSuccess = .F.
+			lcMesajErr = lcMesajErr + Chr(13) + "  - data decesului este ulterioara datei la care se acorda ajutorul de deces"
+		Endif
+	Endif
+Endif
+
+If Not llSuccess
+	Thisform.ErrMesaj = "Sunt erori la validarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Init
+Parameters parParametru
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+Thisform.ReturnValue = .f.
+If llSuccess And Vartype(parParametru) # "O"
+	llSuccess = .F.
+	lcMesajErr = "Parametru primit este incorect !!!" + Chr(13) + Chr(13) + "Contactati administratorul aplicatiei..."
+Endif
+Thisform.oParametru = parParametru
+llSuccess = llSuccess And Thisform.GetData()
+If llSuccess
+	Thisform.Refresh()
+Else
+	If Not Empty(lcMesajErr)
+		Messagebox(lcMesajErr, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE getdata
+Local llSuccess, lnId
+llSuccess = DoDefault()
+
+lnId = Thisform.oParametru.iId
+If llSuccess
+	Use In Select("crsAjDecesGetRecord")
+	Select ad.Id, ad.Marca, Str(ad.Marca) As cMArca, ad.Data As DataAcordare, ad.Valoare, ;
+			ad.Cnp_d, Alltrim(Str(ad.Cnp_d, 15)) As cCnp_d, ad.Den_d, ad.Nr_Act_d, ad.Data_d ;
+		From AjDeces ad ;
+		Where ad.Id = lnId ;
+		Order By ad.Id ;
+		Into Cursor crsAjDecesGetRecord Readwrite
+	If Not Used("crsAjDecesGetRecord")
+		llSuccess = .F.
+	Endif
+Endif
+If llSuccess
+	Select crsAjDecesGetRecord
+	If Reccount() < 1
+		Append Blank
+	Endif
+	Scatter Name Thisform.oRecord
+Endif
+Use In Select("crsAjDecesGetRecord")
+
+Return llSuccess
+ENDPROC
+PROCEDURE Load
+Local llSuccess, lcMesajErr
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If llSuccess
+	Use In Select("crsFisPers_AjDecesItem")
+	Select fp.Marca, Str(fp.Marca) As cMarca, Alltrim(fp.Nume) + " " + Alltrim(fp.Prenume) + " (" + Alltrim(Str(fp.Marca)) + ")" As Angajat ;
+		From FisPers fp ;
+		Where ((fp.Activ)) ;
+		Order By fp.Nume, fp.Prenume, fp.Marca ;
+		Into Cursor crsFisPers_AjDecesItem
+	If Not Used("crsFisPers_AjDecesItem")
+		llSuccess = .F.
+	Endif
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Messagebox(lcMesajErr, 48, _Screen.Caption)
+Endif
+
+Return llSuccess
+ENDPROC
+PROCEDURE Unload
+Local llSuccess
+llSuccess = DoDefault()
+
+Use In Select("crsFisPers_AjDecesItem")
+
+Return llSuccess
+ENDPROC
+PROCEDURE salvaredate
+Local llSuccess, lcMesajErr, loRecord
+llSuccess = DoDefault()
+
+lcMesajErr = ""
+If llSuccess
+	loRecord = ThisForm.oRecord
+	If Thisform.oParametru.Action = "New"
+		lnId = Thisform.GetNextId()
+		Insert Into AjDeces (Id, Marca, Data, Valoare, Cnp_d, Den_d, Nr_Act_d, Data_d) ;
+			Values (lnId, loRecord.Marca, loRecord.DataAcordare, loRecord.Valoare, loRecord.Cnp_d, loRecord.Den_d, loRecord.Nr_Act_d, loRecord.Data_d)
+		ThisForm.oParametru.iId = lnId
+	ENDIF 
+	If Thisform.oParametru.Action = "Edit"
+		lnId = ThisForm.oRecord.Id 
+		Update AjDeces Set Marca = loRecord.Marca, Data = loRecord.DataAcordare, Valoare = loRecord.Valoare, ;
+				Cnp_d = loRecord.Cnp_d, Den_d = loRecord.Den_d, Nr_Act_d = loRecord.Nr_Act_d, Data_d = loRecord.Data_d ;
+			Where Id = lnId
+	Endif
+Endif
+If Not llSuccess And Not Empty(lcMesajErr)
+	Thisform.ErrMesaj = "Sunt erori la salvarea datelor !!!" + Chr(13) + lcMesajErr
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces_Edit.cmdRenuntare  [buton]
+  props: Caption = "\<Renuntare" | Name = "cmdRenuntare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.Release()
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces_Edit.txtDataAcordare  [text]
+  props: ControlSource = "Thisform.oRecord.DataAcordare" | Name = "txtDataAcordare"
+
+=== AjutorDeces_Edit.txtData_d  [text]
+  props: ControlSource = "Thisform.oRecord.Data_d" | Name = "txtData_d"
+
+=== AjutorDeces_Edit.Eticheta1  [eticheta]
+  props: Caption = "Angajat" | Name = "Eticheta1"
+
+=== AjutorDeces_Edit.cmdSalvare  [buton]
+  props: Caption = "\<Salvare" | Name = "cmdSalvare"
+PROCEDURE Click
+Local llSuccess
+llSuccess = DoDefault()
+
+Thisform.ErrMesaj = ""
+llSuccess = llSuccess And ThisForm.ValidareDate()
+llSuccess = llSuccess And Thisform.SalvareDate()
+If llSuccess
+	Thisform.ReturnValue = .T.
+	Thisform.Release()
+Else
+	If Not Empty(Alltrim(Nvl(Thisform.ErrMesaj, "")))
+		Messagebox(Thisform.ErrMesaj, 48, _Screen.Caption)
+	Endif
+Endif
+
+Return llSuccess
+ENDPROC
+
+=== AjutorDeces_Edit.Eticheta2  [eticheta]
+  props: Caption = "Data acordare ajutor deces" | Name = "Eticheta2"
+
+=== AjutorDeces_Edit.Eticheta3  [eticheta]
+  props: Caption = "Valoare" | Name = "Eticheta3"
+
+=== AjutorDeces_Edit.Eticheta4  [eticheta]
+  props: Caption = "CNP persoana decedata" | Name = "Eticheta4"
+
+=== AjutorDeces_Edit.Eticheta5  [eticheta]
+  props: Caption = "Nume si prenume pers. decedata" | Name = "Eticheta5"
+
+=== AjutorDeces_Edit.Eticheta6  [eticheta]
+  props: Caption = "Serie si numar certificat deces" | Name = "Eticheta6"
+
+=== AjutorDeces_Edit.Eticheta7  [eticheta]
+  props: Caption = "Data decesului" | Name = "Eticheta7"
+
+=== AjutorDeces_Edit.txtValoare  [text]
+  props: Value = 0 | ControlSource = "Thisform.oRecord.Valoare" | InputMask = "999,999,999,999" | Name = "txtValoare"
+
+=== AjutorDeces_Edit.txtCnp_d  [text]
+  props: ControlSource = "Thisform.oRecord.cCnp_d" | Name = "txtCnp_d"
+
+=== AjutorDeces_Edit.txtDen_d  [text]
+  props: ControlSource = "Thisform.oRecord.Den_d" | Name = "txtDen_d"
+
+=== AjutorDeces_Edit.txtAct_Nr_d  [text]
+  props: ControlSource = "Thisform.oRecord.Nr_Act_d" | Name = "txtAct_Nr_d"
+
+=== AjutorDeces_Edit.cboAngajat  [combo]
+  props: RowSourceType = 6 | RowSource = "Alltrim(crsFisPers_AjDecesItem.Angajat),cMarca" | ControlSource = "Thisform.oRecord.cMarca" | Name = "cboAngajat"

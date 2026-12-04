@@ -1,0 +1,134 @@
+### forms/grimp_20090730.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.gi  [cursor]
+  props: Name = "gi"
+
+=== frmGrimp_20090730  [forma]
+  props: Caption = "Grila de impozitare" | Name = "frmGrimp_20090730"
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Chenar.BackColor=getsyscolor(5)
+
+ENDPROC
+
+=== grila_impozitare.Chenar1  [shape]
+  props: Name = "Chenar1"
+
+=== grila_impozitare.efecte1  [efecte]
+  props: Name = "efecte1"
+
+=== grila_impozitare.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== grila_impozitare.lblTitlu  [Eticheta]
+  props: Caption = "Modificare grila impozitare" | Name = "lblTitlu"
+
+=== grila_impozitare.Tabel  [Tabel]
+  props: ColumnCount = 4 | RecordSource = "gi" | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column3.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this.parent)
+ENDPROC
+PROCEDURE Column4.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this.parent)
+ENDPROC
+
+=== grila_impozitare.Tabel.Column1.Header1  [header]
+  props: Caption = "De la" | Name = "Header1"
+
+=== grila_impozitare.Tabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_impozitare.Tabel.Column2.Header1  [header]
+  props: Caption = "Pana la" | Name = "Header1"
+
+=== grila_impozitare.Tabel.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_impozitare.Tabel.Column3.Header1  [header]
+  props: Caption = "Suma fixa" | Name = "Header1"
+
+=== grila_impozitare.Tabel.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_impozitare.Tabel.Column4.Header1  [header]
+  props: Caption = "Procent" | Name = "Header1"
+
+=== grila_impozitare.Tabel.Column4.Text1  [Text]
+  props: Name = "Text1"
+
+=== grila_impozitare.lblGrilaImpozitare  [Eticheta]
+  props: Caption = "Grila de impozitare" | Name = "lblGrilaImpozitare"
+
+=== grila_impozitare.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+Append Blank
+ThisForm.Tabel.SetFocus
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== grila_impozitare.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+Delete
+ThisForm.Tabel.SetFocus
+
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== grila_impozitare.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== grila_impozitare.btnSortare  [Buton]
+  props: Name = "btnSortare"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Refresh
+ENDPROC

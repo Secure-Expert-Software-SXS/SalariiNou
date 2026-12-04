@@ -1,0 +1,117 @@
+### forms/struct_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== Dataenvironment.Cursor2  [cursor]
+  props: Name = "Cursor2"
+
+=== Dataenvironment.Cursor3  [cursor]
+  props: Name = "Cursor3"
+
+=== frmModificare_sectie  [forma]
+  props: Caption = "Modificare " | Name = "frmModificare_sectie"
+PROCEDURE validare_salvare
+LOCAL lcMesaj
+
+lcMesaj = ""
+
+IF EMPTY(ALLTRIM(ThisForm.oParametru.Text))
+	lcMesaj = lcMesaj + "   denumirea sectiei trebuie introdusa"
+ENDIF 
+
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = "Sunt erori la validarea datelor" + CHR(13) + lcMesaj
+ENDIF 
+
+RETURN lcMesaj
+ENDPROC
+PROCEDURE Init
+PARAMETERS poParametru
+DODEFAULT()
+
+IF VARTYPE(poParametru) = "O"
+	ThisForm.oParametru = poParametru
+ENDIF 
+DO CASE 
+	CASE ThisForm.oParametru.Action = "New"
+		ThisForm.Caption = "Adaugare sectie"
+	CASE ThisForm.oParametru.Action = "Edit"
+		ThisForm.Caption = "Modificare sectie"
+	OTHERWISE 
+		ThisForm.Caption = "Vizualizare sectie"
+		ThisForm.cmdSave.Enabled = .f.
+ENDCASE 
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+
+RETURN ThisForm.oParametru
+ENDPROC
+
+=== frmModificare_sectie.cmdSave  [buton]
+  props: Caption = "A\<ccepta" | Name = "cmdSave"
+PROCEDURE Click
+LOCAL lcMesaj
+DODEFAULT()
+
+lcMesaj = ThisForm.Validare_Salvare()
+IF NOT EMPTY(lcMesaj)
+	MESSAGEBOX(lcMesaj, 48, "Atentie...")
+ELSE 
+	ThisForm.oParametru.lSalvat = .t.
+	ThisForm.Release()
+ENDIF 
+ENDPROC
+
+=== frmModificare_sectie.cmdExit  [buton]
+  props: Caption = "\<Iesire" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== frmModificare_sectie.Eticheta1  [eticheta]
+  props: Caption = "Norma " | Name = "Eticheta1"
+
+=== frmModificare_sectie.cboSpor  [combo]
+  props: ColumnCount = 0 | RowSourceType = 6 | RowSource = "ALLTRIM(Sporuri.Denumire),Id" | ControlSource = "ThisForm.oParametru.Id_Spor" | Name = "cboSpor"
+
+=== frmModificare_sectie.Eticheta3  [eticheta]
+  props: Caption = "Spor" | Name = "Eticheta3"
+
+=== frmModificare_sectie.txtNorma  [text]
+  props: ControlSource = "ThisForm.oParametru.Ore_Norma" | Name = "txtNorma"
+
+=== frmModificare_sectie.Eticheta2  [eticheta]
+  props: Caption = "Posturi" | Name = "Eticheta2"
+
+=== frmModificare_sectie.txtPosturi  [text]
+  props: ControlSource = "ThisForm.oParametru.Posturi" | Name = "txtPosturi"
+
+=== frmModificare_sectie.Eticheta4  [eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta4"
+
+=== frmModificare_sectie.txtDenumire  [text]
+  props: ControlSource = "ThisForm.oParametru.Text" | Name = "txtDenumire"
+
+=== frmModificare_sectie.Eticheta5  [eticheta]
+  props: Caption = "CO Suplimentar" | Name = "Eticheta5"
+
+=== frmModificare_sectie.txtCoSuplimentar  [text]
+  props: ControlSource = "ThisForm.oParametru.Zile_Conc" | Name = "txtCoSuplimentar"
+
+=== frmModificare_sectie.cboSursaFinantare  [combo]
+  props: ColumnCount = 0 | RowSourceType = 6 | RowSource = "ALLTRIM(Surse_Finantare.Denumire),Id_Sursa" | ControlSource = "ThisForm.oParametru.Id_sursa" | Name = "cboSursaFinantare"
+
+=== frmModificare_sectie.Eticheta6  [eticheta]
+  props: Caption = "Sursa finantare" | Name = "Eticheta6"
+
+=== frmModificare_sectie.cboStatFunctii  [combo]
+  props: ColumnCount = 0 | RowSourceType = 6 | RowSource = "ALLTRIM(Struct_StatFunctii.Denumire),iId" | ControlSource = "ThisForm.oParametru.StatFuncId" | Name = "cboStatFunctii"
+
+=== frmModificare_sectie.Eticheta7  [eticheta]
+  props: Caption = "Pozitie stat functii" | Name = "Eticheta7"

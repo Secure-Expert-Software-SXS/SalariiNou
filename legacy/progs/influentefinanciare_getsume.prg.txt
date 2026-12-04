@@ -1,0 +1,336 @@
+Procedure InfluenteFinanciare_GetSume
+	Parameters parMarca, parInfluentaId, parActualizezSumeExista, parAfisezMesajEroare, parFaraAfisezWaiWindow
+	Local llSuccess, llSucceed, lcMesajErr, lcMesajErrLuna, lcCaleIst, lcFiltru, lnMarca, lnMarcaInloc, lnInfluentaId, lnNrCrt, lnNrMax, lcWaitWindow
+	Local llDeschisDbLunaIst, llDeschisFisPers, llDeschisInluente, llDeschisInfluenteSume, llDeschisSetari
+	Local lValoare, lcLuna, lcLunaAfis, lcCaleLunaIst, lcIndClin, lcZileLibCS, lcValCo, lcValSupl, lcValDuble, lcValGarzi, lcNormaHrana, lcImpBonuri, lcImpNormaHr, lcBazaCam
+	llSuccess = .T.
+
+	Store "" To lcMesajErr, lcFiltru, lcWaitWindow
+	Store 0 To lnMarca, lnMarcaInloc, lnInfluentaId
+	Store .T. To llDeschisFisPers, llDeschisInluente, llDeschisInfluenteSume, llDeschisSetari
+	lnMarca = Iif(Vartype(parMarca) = "N", parMarca, 0)
+	lnInfluentaId = Iif(Vartype(parInfluentaId) = "N", parInfluentaId, 0)
+	parActualizezSumeExista = Iif(Vartype(parActualizezSumeExista) = "N" And Inlist(parActualizezSumeExista, 0, 1), parActualizezSumeExista, 1)
+	parAfisezMesajEroare = Iif(Vartype(parAfisezMesajEroare) = "N" And Inlist(parAfisezMesajEroare, 0, 1), parAfisezMesajEroare, 1)
+	parFaraAfisezWaiWindow = Iif(Vartype(parFaraAfisezWaiWindow) = "N" And Inlist(parFaraAfisezWaiWindow, 0, 1), parFaraAfisezWaiWindow, 0)
+	lcWaitWindow = "Generare sume influente financiare angajati." + Chr(13)
+	If parFaraAfisezWaiWindow = 0
+		Wait Window Nowait lcWaitWindow + "Operatii pregatitoare..."
+	Endif
+
+	lcCaleIst = Get_Setare_Id(138)
+	lcCaleIst = Iif(Vartype(lcCaleIst) = "C", Alltrim(lcCaleIst), "")
+	lcCaleIst = Addbs(Fullpath(Iif(Empty(lcCaleIst), Addbs(Fullpath(Curdir())) + "..\Istoric", lcCaleIst)))
+	If llSuccess And Not Directory(lcCaleIst)
+		llSuccess = .F.
+		lcMesajErr = "Calea catre istoricul programului nu exista sau nu poate fi accesata (" + lcCaleIst + ") !!!"
+	Endif
+	If Empty(Alltrim(Dbc()))
+		Try
+			Set Database To Luna
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Baza de date nu este deschisa !!!"
+		Endtry
+	Endif
+	If Not Used("FisPers")
+		llDeschisFisPers = .F.
+		Try
+			Use FisPers In 0 Again Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu lista angajatilor !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If Not Used("InfluenteFinanciare")
+		llDeschisInluente = .F.
+		Try
+			Use InfluenteFinanciare In 0 Again Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu lista influentelor financiare !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If Not Used("InfluenteFinanciare_SumeAngajati")
+		llDeschisInfluenteSume = .F.
+		Try
+			Use InfluenteFinanciare_SumeAngajati In 0 Again Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu lista sumelor angajatilor aferente influentelor financiare !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If Not Used("Setari")
+		llDeschisSetari = .F.
+		Try
+			Use Setari In 0 Again Shared
+		Catch
+			llSuccess = .F.
+			lcMesajErr = "Eroare la deschiderea fisierului cu setarile unitatii !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+		Endtry
+	Endif
+	If llSuccess
+		Use In Select("crsErori")
+		Create Cursor crsErori (iId I(4) Autoinc, cLuna C(25), Mesaj C(200))
+		If Not Used("crsErori")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Use In Select("crsInfluenteFinanciare_SumeAngajati")
+		Select AntetId, Marca, SalBaza, IndClin, ZileLibCs, Sporuri, OreSuplim, OreMajor, Garzi, ConcOdihna, IndHrana, Brut1, CmUnit, CmAsig, Brut2, Cas, Cass, Somaj, Impozit, BazaCam ;
+			From InfluenteFinanciare_SumeAngajati ;
+			Where .F. ;
+			Into Cursor crsInfluenteFinanciare_SumeAngajati Readwrite
+		If Not Used("crsInfluenteFinanciare_SumeAngajati")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		lcFiltru = "Where ((fp.Activ)"
+		If lnMarca # 0
+			lcFiltru = lcFiltru + " And (fp.Marca = " + Alltrim(Str(lnMarca)) + ")"
+		Endif
+		lcFiltru = lcFiltru + ")"
+	Endif
+	If llSuccess
+		Use In Select("crsAngajati_SumeInfluente")
+		Select fp.Marca, fp.InflMarcaI As MarcaInloc, fp.Nume, fp.Prenume, fp.DenLocM As Sectie, fp.FuncAng As Functie ;
+			From FisPers fp ;
+			&lcFiltru ;
+			Order By fp.Ordine, fp.Nume, fp.Prenume, fp.Marca ;
+			Into Cursor crsAngajati_SumeInfluente
+		If Not Used("crsAngajati_SumeInfluente")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		lcFiltru = "Where ((Not ifl.iId = 0)"
+		If lnInfluentaId # 0
+			lcFiltru = lcFiltru + " And (ifl.iId = " + Alltrim(Str(lnInfluentaId)) + ")"
+		Endif
+		lcFiltru = lcFiltru + ")"
+	Endif
+	If llSuccess
+		Use In Select("crsInfluenteFinanciare")
+		Select ifl.iId, ifl.Denumire, ifl.Explicatii, ifl.Presc, ifl.nAnul, ifl.nLuna, ifl.Raportat, ifl.Ordine ;
+			From InfluenteFinanciare ifl ;
+			&lcFiltru ;
+			Order By ifl.Ordine, ifl.iId ;
+			Into Cursor crsInfluenteFinanciare
+		If Not Used("crsInfluenteFinanciare")
+			llSuccess = .F.
+		Endif
+	Endif
+	If llSuccess
+		Select crsInfluenteFinanciare
+		lnNrCrt = 0
+		Count To lnNrMax
+		Go Top
+		Scan
+			lnNrCrt = lnNrCrt + 1
+			If parFaraAfisezWaiWindow = 0
+				Wait Window Nowait lcWaitWindow + "Pas1 - Generare sume." + Chr(13) + "Procesez - " + Alltrim(Str(lnNrCrt / lnNrMax / 100)) + "%"
+			Endif
+			llSucceed = .T.
+			lcMesajErrLuna = ""
+			llDeschisDbLunaIst = .F.
+			Scatter Name loInfluenta
+			lcLuna = Padl(Alltrim(Str(loInfluenta.nLuna)), 2, "0") + Padl(Alltrim(Str(loInfluenta.nAnul)), 4, "0")
+			lcLunaAfis = Padl(Alltrim(Str(loInfluenta.nLuna)), 2, "0") + "-" + Padl(Alltrim(Str(loInfluenta.nAnul)), 4, "0")
+			lcCaleLunaIst = Addbs(Addbs(lcCaleIst) + lcLuna + "\Data\Model")
+			If llSucceed And Not Directory(lcCaleLunaIst)
+				llSucceed = .F.
+				lcMesajErrLuna = "Calea catre baza de date nu poate fi accesata (" + lcCaleLunaIst + ") !!!"
+			Endif
+			If llSucceed
+				Set Database To
+				Try
+					Open Database (lcCaleLunaIst + "Luna.dbc") Shared
+					llDeschisDbLunaIst = .T.
+				Catch
+					llSucceed = .F.
+					lcMesajErrLuna = "Eroare la deschiderea bazei de date !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+				Endtry
+			Endif
+			If llSucceed
+				Try
+					Use (lcCaleLunaIst + "FisPers.dbf") In 0 Shared Alias FisPersIst
+				Catch
+					llSucceed = .F.
+					lcMesajErrLuna = "Nu am putut deschide fisierul <FisPers.dbf> !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+				Endtry
+			Endif
+			If llSucceed
+				Try
+					Use (lcCaleLunaIst + "State_Plata.dbf") In 0 Shared Alias StatePlataIst
+				Catch
+					llSucceed = .F.
+					lcMesajErrLuna = "Nu am putut deschide fisierul <State_Plata.dbf> !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+				Endtry
+			Endif
+			If llSucceed
+				lcIndClin = "spi.IndClin As IndClin"
+				lcZileLibCS = "spi.Val_CoZlCs As ZileLibCs"
+				lcValCo = "spi.ValCo - spi.Val_CoZlCs As ConcOdihna"
+				lcValSupl = "spi.ValSupl As OreSuplim"
+				lcValDuble = "spi.ValDuble As OreMajor"
+				lcValGarzi = "spi.ValGarzi As Garzi"
+				lcNormaHrana = "spi.NormaHrana As IndHrana"
+				lcImpBonuri = "spi.ImpBonuri"
+				lcImpNormaHr = "spi.ImpNormaHr"
+				lcBazaCam = "fpi.BazaCam"
+				Try
+					lValoare = Nvl(StatePlataIst.IndClin, 0)
+				Catch
+					lcIndClin = "0 As IndClin"
+				Endtry
+				Try
+					lValoare = Nvl(StatePlataIst.Val_CoZlCs, 0)
+				Catch
+					lcZileLibCS = "0 As ZileLibCs"
+					lcValCo = "spi.ValCo As ConcOdihna"
+				Endtry
+				Try
+					lValoare = Nvl(StatePlataIst.ValSupl, 0)
+				Catch
+					lcValSupl = "0 As OreSuplim"
+				Endtry
+				Try
+					lValoare = Nvl(StatePlataIst.ValDuble, 0)
+				Catch
+					lcValDuble = "0 As ValDuble"
+				Endtry
+				Try
+					lValoare = Nvl(StatePlataIst.ValGarzi, 0)
+				Catch
+					lcValGarzi = "0 As Garzi"
+				Endtry
+				Try
+					lValoare = Nvl(StatePlataIst.NormaHrana, 0)
+				Catch
+					lcNormaHrana = "0 As IndHrana"
+				Endtry
+				Try
+					lValoare = Nvl(StatePlataIst.ImpBonuri, 0)
+				Catch
+					lcImpBonuri = "0 As ImpBonuri"
+				Endtry
+				Try
+					lValoare = Nvl(StatePlataIst.ImpNormaHr, 0)
+				Catch
+					lcImpNormaHr = "0 As ImpNormaHr"
+				Endtry
+				Try
+					lValoare = Nvl(FisPersIst.BazaCam, 0)
+				Catch
+					lcBazaCam = "0 As BazaCam"
+				Endtry
+			Endif
+			If llSucceed
+				Use In Select("crsStatePlataIst")
+				Select loInfluenta.iId As AntetId, spi.Marca, spi.Nume, spi.Prenume, spi.SalBaza, &lcIndClin, &lcZileLibCS, 0000000000 As Sporuri, ;
+					&lcValSupl, &lcValDuble, &lcValGarzi, &lcValCo, &lcNormaHrana, spi.VenBr1 As Brut1, spi.CmSoc As CmUnit, spi.CmAsig, spi.VenBr2 As Brut2, ;
+					fpi.Suma5 As Cas, fpi.Suma7 As Cass, spi.Somaj, spi.Impozit, &lcBazaCam, &lcImpBonuri, &lcImpNormaHr ;
+					From StatePlataIst spi ;
+					Left Join FisPersIst fpi On spi.Marca = fpi.Marca ;
+					Where ((fpi.Marca In (Select Marca From crsAngajati_SumeInfluente)) Or (fpi.Marca In (Select MarcaInloc From crsAngajati_SumeInfluente))) ;
+					Into Cursor crsStatePlataIst Readwrite
+				If Not Used("crsStatePlataIst")
+					llSucceed = .F.
+					lcMesajErrLuna = "Eroare la generare lista sume angajati !!!" + Chr(13) + Chr(13) + GetEroare("Mesaj")
+				Endif
+			Endif
+			If llSucceed
+				Select crsStatePlataIst
+				Update crsStatePlataIst Set Impozit = Impozit + ImpBonuri + ImpNormaHr
+				Update crsStatePlataIst Set Sporuri = Brut1 - SalBaza - IndClin - ZileLibCs - OreSuplim - OreMajor - Garzi - ConcOdihna - IndHrana
+				Go Top
+				Select crsInfluenteFinanciare_SumeAngajati
+				Append From Dbf("crsStatePlataIst")
+			Endif
+			Use In Select("crsStatePlataIst")
+			If llDeschisDbLunaIst And Not Empty(Dbc())
+				Close Databases
+			Endif
+			If Not llSucceed
+				Insert Into crsErori (cLuna, Mesaj) Values (lcLunaAfis, lcMesajErrLuna)
+			Endif
+			Select crsInfluenteFinanciare
+		Endscan
+	Endif
+	If llSuccess
+		Select crsAngajati_SumeInfluente
+		lnNrCrt = 0
+		Count To lnNrMax
+		Go Top
+		Scan
+			lnNrCrt = lnNrCrt + 1
+			If parFaraAfisezWaiWindow = 0
+				Wait Window Nowait lcWaitWindow + "Pas2 - Salvare sume in baza de date." + Chr(13) + "Procesez - " + Alltrim(Str(lnNrCrt / lnNrMax / 100)) + "%"
+			Endif
+			lnMarca = Nvl(crsAngajati_SumeInfluente.Marca, 0)
+			lnMarcaInloc = Nvl(crsAngajati_SumeInfluente.MarcaInloc, 0)
+			Select crsInfluenteFinanciare
+			Go Top
+			Scan
+				loSume = .Null.
+				lnInfluentaId = Nvl(crsInfluenteFinanciare.iId, 0)
+				Select crsInfluenteFinanciare_SumeAngajati
+				Go Top
+				Locate For AntetId = lnInfluentaId And Marca = lnMarca
+				If Not Found()
+					Locate For AntetId = lnInfluentaId And Marca = lnMarcaInloc
+				Endif
+				If Found()
+					Scatter Fields SalBaza, IndClin, ZileLibCs, Sporuri, OreSuplim, OreMajor, Garzi, ConcOdihna, IndHrana, Brut1, CmUnit, CmAsig, Brut2, Cas, Cass, Somaj, Impozit, BazaCam Name loSume
+				Endif
+				If Vartype(loSume) = "O"
+					llExistaSume = .T.
+					Select InfluenteFinanciare_SumeAngajati
+					Go Top
+					Locate For AntetId = lnInfluentaId And Marca = lnMarca
+					If Not Found()
+						llExistaSume = .F.
+					Endif
+					If ((parActualizezSumeExista = 1) Or ((parActualizezSumeExista = 0) And Not llExistaSume))
+						If Not llExistaSume
+							Insert Into InfluenteFinanciare_SumeAngajati (AntetId, Marca) Values (lnInfluentaId, lnMarca)
+						Endif
+						Gather Name loSume
+					Endif
+				Endif
+				Select crsInfluenteFinanciare
+			Endscan
+			Select crsAngajati_SumeInfluente
+		Endscan
+	Endif
+	If parFaraAfisezWaiWindow = 0
+		Wait Clear
+	Endif
+	Use In Select("crsErori")
+	Use In Select("crsInfluenteFinanciare_SumeAngajati")
+	Use In Select("crsAngajati_SumeInfluente")
+	Use In Select("crsInfluenteFinanciare")
+	Use In Select("crsStatePlataIst")
+	If Not llDeschisFisPers
+		Use In Select("FisPers")
+	Endif
+	If Not llDeschisInluente
+		Use In Select("InfluenteFinanciare")
+	Endif
+	If Not llDeschisInfluenteSume
+		Use In Select("InfluenteFinanciare_SumeAngajati")
+	Endif
+	If Not llDeschisSetari
+		Use In Select("Setari")
+	Endif
+
+	If Not llSuccess
+		oApp.MesajEroare = lcMesajErr
+		If parAfisezMesajEroare = 1
+			Messagebox(lcMesajErr, 48, _Screen.Caption)
+		Endif
+	Endif
+
+	Return llSuccess

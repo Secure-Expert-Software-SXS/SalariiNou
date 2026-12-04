@@ -1,0 +1,37 @@
+### reports/Recapitulatie_Trezorerie.FRX
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=9
+COLOR=1 :: 
+[obj8]  :: "privind plata salariilor pentru luna " + Lunacuv(dDataInceput) + ' ' + alltrim(Str(year(dDataInceput)))
+[obj8]  :: Explicatii
+[obj8]  :: NrCrt
+[obj8]  :: Valoare
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: "Denumirea institutiei"
+[obj5]  :: "Nrcrt"
+[obj5]  :: "Explicatii"
+[obj5]  :: "TOTAL"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: "Director economic,"
+[obj8]  :: "Anexa nr. 3"
+[obj8]  :: "SITUATIE RECAPITULATIVA"
+[obj8]  :: Val_c4
+[obj8]  :: Val_c3
+[obj8]  :: Val_c2
+[obj5]  :: "Contractindividualde munca"
+[obj5]  :: "Conventiecivila"
+[obj5]  :: "CMdinCAS"
+[obj5]  :: "Din fondul de salarii"
+[obj5]  :: "0"
+[obj5]  :: "1"
+[obj5]  :: "5=2+3+4"
+[obj5]  :: "2"
+[obj5]  :: "3"
+[obj5]  :: "4"
+[obj18] v :: 0
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+DataSource = .NULL.
+Name = "Dataenvironment"

@@ -1,0 +1,36 @@
+### reports/Mandat_Posta.frx
+[obj1]  :: ORIENTATION=0
+PAPERSIZE=11
+COLOR=2 :: 
+[obj8]  :: Scara
+[obj8]  :: Bloc
+[obj8]  :: Nr
+[obj8]  :: Strada
+[obj8]  :: Nr_Sigiliu
+[obj8]  :: Nr_Decizie
+[obj8]  :: Luna_Sal
+[obj8]  :: Nr_Man
+[obj8]  :: Explicatii
+[obj8]  :: Cod_Judet
+[obj8]  :: Judet
+[obj8]  :: Nume
+[obj8]  :: TotalPlata
+[obj8]  :: Retineri
+[obj8]  :: Brut2
+[obj8]  :: TotalPlata
+[obj8]  :: Nr_Decizie
+[obj8]  :: Nume
+[obj8]  :: Luna_Plata
+[obj8]  :: Judet
+[obj8]  :: Etaj
+[obj8]  :: Ap
+[obj8]  :: Explicatii
+[obj8]  :: "DGAS PC - SECTOR 4"
+[obj25] dataenvironment :: Top = 232
+Left = 127
+Width = 426
+Height = 229
+Visible = .F.
+TabStop = .F.
+DataSource = .NULL.
+Name = "Dataenvironment"

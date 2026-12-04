@@ -1,0 +1,114 @@
+### forms/setari_Edit.SCX
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmSetari_edit  [forma]
+  props: Caption = "Form1" | Name = "frmSetari_edit"
+PROCEDURE get_length
+DODEFAULT()
+LPARAMETERS cSir
+LOCAL lcSir AS STRING, liLungime AS INTEGER,liIndice AS INTEGER, ;
+liLungimePrimulSir AS INTEGER, llGasit AS Logical, j AS INTEGER 
+
+lcSir= cSir+","
+
+
+
+lcSir = ALLTRIM(LOWER(lcSir))
+liLungime = 0
+liIndice = 0
+DIMENSION __content(OCCURS(",",lcSir))
+FOR j= 1 TO LEN(ALLTRIM(lcSir))
+	IF SUBSTR(lcSir,j,1) == ","
+		llGasit = .T.
+		liIndice = liIndice + 1
+	ELSE
+		liLungime = liLungime + 1
+		llGasit = .F.
+	ENDIF
+	IF llGasit
+		IF liIndice = 1
+			__content[liIndice] = SUBSTR(lcSir,1,liLungime)
+		ELSE
+			__content[liIndice] = SUBSTR(lcSir,ATC(",",lcSir,liIndice-1)+1,liLungime)
+		ENDIF
+		liLungime = 0
+	ENDIF
+EndFor
+
+_maxwidth = 0
+For i = 1 to Alen(__content)
+	If thisform.TextHeight(__content[i])>_maxwidth
+		_maxwidth = thisform.Textwidth(__content[i])
+	EndIf 
+EndFor 
+
+Return _maxwidth+20
+
+ENDPROC
+PROCEDURE Init
+Parameters k
+DODEFAULT(k)
+
+
+If Pcount()=1
+	thisform.x = k 
+	thisform.x.save = .f.
+EndIf 
+
+
+
+
+
+If Type("thisform.x.edit")="O"
+	thisform.label1.Caption = thisform.x.edit.descriere
+	Do case 
+		Case thisform.x.edit.tip = "L"
+			ALines(_content,thisform.x.edit.content,1)
+
+			thisform.AddObject("lista","ComboBox")
+			thisform.lista.top = 36
+			thisform.lista.left = 12
+			thisform.lista.width = thisform.get_length(thisform.x.edit.content)
+			thisform.lista.rowsourcetype = 1
+			thisform.lista.rowsource = thisform.x.edit.content 
+			thisform.lista.style = 2 
+			thisform.lista.visible = .t. 
+			thisform.lista.listindex = Val(thisform.x.edit.valoare)
+		Otherwise 
+			Wait WINDOW "Tip de setare nedefinit!Contactati firma de software!"
+			thisform.Release 
+	EndCase 
+	
+EndIf 
+ENDPROC
+
+=== Form1.Command1  [Buton]
+  props: Caption = "Salvare " | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+
+If Type("thisform.x")="O"
+	thisform.x.save = .t.
+EndIf 
+thisform.Release 
+
+ENDPROC
+
+=== Form1.Command2  [Buton]
+  props: Caption = "Anulare " | Name = "Command2"
+PROCEDURE Click
+DODEFAULT()
+If Type("thisform.x")="O"
+	thisform.x.save = .f.
+EndIf 
+thisform.Release 
+
+ENDPROC
+
+=== Form1.Label1  [Eticheta]
+  props: Caption = "Label1" | Name = "Label1"
+
+=== Form1.Combo1  [Combo]
+  props: Name = "Combo1"

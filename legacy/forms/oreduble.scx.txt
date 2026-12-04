@@ -1,0 +1,169 @@
+### forms/oreduble.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmOreduble  [forma]
+  props: Caption = "Introducere ore duble" | Name = "frmOreduble"
+PROCEDURE formataretabel
+DODEFAULT()
+ThisForm.Tabel1.RecordSource = 'cSal'
+ThisForm.Tabel1.ColumnCount = 3
+ThisForm.Tabel1.Column1.ControlSource = 'De_la'
+ThisForm.Tabel1.Column2.ControlSource = 'Pana_la'
+ThisForm.Tabel1.Column3.ControlSource = 'OreDuble'
+
+ENDPROC
+PROCEDURE Init
+PARAMETERS tmpMarca
+DODEFAULT(tmpMarca)
+*tmpMarca = 130
+ThisForm.lSalvat = .f.
+SELECT fp
+SELECT * From fp WHERE Marca = tmpMarca INTO CURSOR cSalariat
+SELECT cSalariat
+THISFORM.lblNumeAngajat.CAPTION = ALLTRIM(cSalariat.Nume) + ' ' + ALLTRIM(cSalariat.prenume)
+SELECT Marca, De_la, Pana_la From SalariiTarifare ;
+	WHERE ((Marca = cSalariat.Marca) AND NOT DELETED()) ;
+	ORDER BY De_la INTO CURSOR cSala READWRITE 
+SELECT cSala
+GO top
+SCAN
+	SCATTER FIELDS De_la, Pana_la MEMVAR 
+	IF m.de_la > dDataSfarsit
+		DELETE 
+		LOOP 
+	ENDIF
+	IF m.Pana_la = {}
+		m.Pana_la = dDataSfarsit
+		GATHER FIELDS Pana_la MEMVAR 
+	ENDIF 
+	IF m.Pana_la < dDataInceput
+		DELETE 
+		LOOP
+	ENDIF 
+ENDSCAN 
+SELECT * From cSala INTO CURSOR cSal READWRITE 
+SELECT cSala
+USE
+SELECT cSal
+ALTER TABLE cSal ADD OreDuble N(10)
+IF RECCOUNT() = 0
+	APPEND BLANK 
+	Replace Marca WITH cSalariat.Marca
+ENDIF 
+SELECT cSal
+GO TOP 
+IF De_la < dDataInceput
+	Replace De_la WITH dDataInceput
+ENDIF
+GO BOTTOM 
+IF pana_la > dDataSfarsit
+	REPLACE Pana_La WITH dDataSfarsit
+ENDIF 
+SELECT * From OreSpeciale WHERE Marca = cSalariat.Marca INTO CURSOR cOreDuble
+SELECT cSal
+SCAN
+	SCATTER FIELDS Marca, De_la, Pana_la MEMVAR 
+	Select cOreDuble
+	LOCATE FOR ((De_La = m.De_la) AND (Pana_la = m.Pana_la))
+	IF FOUND()
+		SCATTER FIELDS OreDuble MEMVAR 
+	ELSE
+		SCATTER FIELDS OreDuble MEMVAR BLANK 
+	ENDIF 		
+	SELECT cSal
+	GATHER FIELDS OreDuble MEMVAR 
+	SELECT cSal
+ENDSCAN 
+SELECT cOreDuble
+USE
+SELECT cSal
+GO TOP 
+Thisform.FormatareTabel 
+*BROWSE
+ThisForm.Tabel1.Column3.SetFocus 
+ThisForm.Refresh
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+***
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+tmpNrOre = 0
+SELECT cSal
+GO top
+SCAN
+	SCATTER FIELDS OreDuble MEMVAR 
+	tmpNrOre = tmpNrOre + m.OreDuble
+ENDSCAN 
+IF USED('cSal')
+	USE IN cSal
+ENDIF 
+IF USED('cSalariat')
+	USE IN cSalariat
+ENDIF 
+RETURN ThisForm.lSalvat
+ENDPROC
+
+=== ORENOAPTE.Eticheta1  [Eticheta]
+  props: Caption = "Introduceti numarul de ore duble pentru" | Name = "Eticheta1"
+
+=== ORENOAPTE.lblNumeAngajat  [Eticheta]
+  props: Caption = "a" | Name = "lblNumeAngajat"
+
+=== ORENOAPTE.btnValidare  [Buton]
+  props: Caption = "Salvare" | Name = "btnValidare"
+PROCEDURE Click
+DODEFAULT()
+SELECT cSal
+GO TOP 
+SCAN
+	SCATTER MEMVAR
+	SELECT OreSpeciale
+	GO TOP 
+	LOCATE FOR ((Marca = m.Marca) AND (De_la = m.De_la) AND (Pana_la = m.Pana_la))
+	IF FOUND()
+		GATHER FIELDS OreDuble MEMVAR 
+	ELSE
+		APPEND BLANK 
+		GATHER FIELDS Marca, De_la, Pana_la, OreDuble MEMVAR 
+	ENDIF
+	SELECT cSal
+ENDSCAN 
+*WAIT WINDOW 'Validare Terminata' NOWAIT 
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== ORENOAPTE.btnIesire  [Buton]
+  props: Caption = "Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release()
+ENDPROC
+
+=== ORENOAPTE.Tabel1  [Tabel]
+  props: ColumnCount = 3 | RecordSource = "OreSpeciale" | Name = "Tabel1"
+
+=== ORENOAPTE.Tabel1.Column1.Header1  [header]
+  props: Caption = "De la data" | Name = "Header1"
+
+=== ORENOAPTE.Tabel1.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== ORENOAPTE.Tabel1.Column2.Header1  [header]
+  props: Caption = "Pana la data" | Name = "Header1"
+
+=== ORENOAPTE.Tabel1.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== ORENOAPTE.Tabel1.Column3.Header1  [header]
+  props: Caption = "Ore Duble" | Name = "Header1"
+
+=== ORENOAPTE.Tabel1.Column3.Text1  [Text]
+  props: ControlSource = "OreDuble" | Name = "Text1"

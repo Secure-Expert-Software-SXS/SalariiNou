@@ -1,0 +1,67 @@
+### forms/dosare_sistare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmDosare_sistare  [forma]
+  props: Caption = "Sistare Dosar" | Name = "frmDosare_sistare"
+PROCEDURE Init
+DODEFAULT()
+SELECT Motive_s
+GO TOP
+ThisForm.Data_SfPl.Value = m.Data_SfPl 
+ThisForm.Combo1.ListIndex = 1
+ThisForm.Refresh
+
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+IF NOT USED('Motive_s')
+	SELECT 0
+	USE Motive_s IN 0 SHARED
+ENDIF 
+SELECT Motive_s
+SET ORDER TO Nume_m
+
+ENDPROC
+
+=== Sistare_Dosar.cmdIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "cmdIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== Sistare_Dosar.Command1  [Buton]
+  props: Caption = "Sistare" | Name = "Command1"
+PROCEDURE Click
+DODEFAULT()
+***		Verificari
+IF ThisForm.Data_SfPl.Value < m.Data_Pl
+	txtMesaj = 'Data Suspendarii nu poate fi inaintea celei intrarii in plata (' + ;
+		DTOC(m.Data_Pl) + ') !!!' + CHR(13) + ;
+		'Verificati !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+	RETURN 0
+ENDIF 
+IF ThisForm.Data_SfPl.Value > m.Data_Exp
+	txtMesaj = 'Data Suspendarii nu poate fi ulterioara celei a expirarii dosarului (' + ;
+		DTOC(m.Data_Exp) + ') !!!' + CHR(13) + ;
+		'Verificati !!!'
+	MESSAGEBOX(txtMesaj, 16, 'ATENTIE ...')
+	RETURN 0
+ENDIF 
+m.Data_SfPl = ThisForm.DATA_SFPL.Value 
+SELECT Motive_s
+SCATTER MEMVAR 
+ThisForm.Release 
+ENDPROC
+
+=== Sistare_Dosar.Eticheta42  [Eticheta]
+  props: Caption = "Data Iesirii din Plata" | Name = "Eticheta42"
+
+=== Sistare_Dosar.Data_SfPl  [Text]
+  props: Value = {} | ControlSource = "" | InputMask = "" | Name = "Data_SfPl"
+
+=== Sistare_Dosar.Combo1  [Combo]
+  props: ColumnCount = 2 | RowSourceType = 2 | RowSource = "Motive_s.Nume_m,Id_m" | ControlSource = "" | Name = "Combo1"

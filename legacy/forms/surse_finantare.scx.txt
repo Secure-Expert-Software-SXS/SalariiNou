@@ -1,0 +1,164 @@
+### forms/surse_finantare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.FisPers  [cursor]
+  props: Name = "FisPers"
+
+=== Dataenvironment.Surse_Finantare  [cursor]
+  props: Name = "Surse_Finantare"
+
+=== frmSurse_finantare  [forma]
+  props: Caption = "Surse finantare" | Name = "frmSurse_finantare"
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.grdTabel.RecordSource = "crsSurse_Finantare"
+ThisForm.grdTabel.Column1.ControlSource = "Denumire"
+ENDPROC
+PROCEDURE get_data
+DODEFAULT()
+SELECT * FROM Surse_Finantare INTO CURSOR crsSurse_Finantare ORDER BY Denumire
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsSurse_Finantare")
+ENDPROC
+
+=== SURSE_FINANTARE.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== SURSE_FINANTARE.lblTitlu  [Eticheta]
+  props: Caption = "Surse finantare" | Name = "lblTitlu"
+
+=== SURSE_FINANTARE.grdTabel  [Tabel]
+  props: ColumnCount = 1 | Name = "grdTabel"
+
+=== SURSE_FINANTARE.grdTabel.Column1.Header1  [header]
+  props: Caption = "  Denumire" | Name = "Header1"
+
+=== SURSE_FINANTARE.grdTabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== SURSE_FINANTARE.btnAdaug  [Buton]
+  props: Name = "btnAdaug"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult, lnId
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "Id_Sursa", 0)
+AddProperty(loPozitie, "Denumire", "")
+AddProperty(loPozitie, "lSalvat", .f.)
+DO FORM Surse_Finantare_Edit WITH loPozitie TO loPozitie
+IF loPozitie.lSalvat = .t.
+	SELECT Surse_Finantare
+	INSERT INTO Surse_Finantare (Denumire) VALUES (loPozitie.Denumire)
+	lnId = NVL(Surse_Finantare.Id_Sursa, 0)
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	ThisForm.Formatare_Grid()
+	ThisForm.Refresh()
+	SELECT crsSurse_Finantare
+	LOCATE FOR Id_Sursa = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus
+ENDPROC
+
+=== SURSE_FINANTARE.btnDelete  [Buton]
+  props: Name = "btnDelete"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, lnId, lcDenumire, lnPozitie
+
+SELECT crsSurse_Finantare
+lnPozitie = RECNO()
+lnId = NVL(crsSurse_Finantare.Id_Sursa, 0)
+IF lnId = 0
+	lcMesaj = "Nu aveti ce sterge."
+	MESSAGEBOX(lcMesaj, 64, "")
+	RETURN 0
+ENDIF 
+lcDenumire = ALLTRIM(crsSurse_Finantare.Denumire)
+SELECT FisPers
+COUNT FOR ALLTRIM(Sursa_Fin) == lcDenumire TO lnGasit
+IF lnGasit > 0
+	lcMesaj = "Aveti angajati cu aceasta sursa de finantare. NU pot face stergerea."
+	MESSAGEBOX(lcMesaj, 16, "")
+	RETURN 0
+ENDIF 
+lcMesaj = 'Ati selectat pentru stergere pozitia' + CHR(13) + ;
+	lcDenumire + CHR(13) + CHR(13) + ;
+	"Confirmati ?"
+lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+IF lnRaspuns = 6
+	DELETE FROM Surse_Finantare WHERE Id_Sursa = lnId
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	ThisForm.Formatare_Grid()
+	SELECT crsSurse_Finantare
+	ThisForm.Refresh()
+	IF lnPozitie <= RECCOUNT()
+		GO RECORD lnPozitie
+	ELSE 
+		GO BOTTOM 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus
+ENDPROC
+
+=== SURSE_FINANTARE.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== SURSE_FINANTARE.btnModific  [Buton]
+  props: Name = "btnModific"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, lnId, lnPozitie
+
+SELECT crsSurse_Finantare
+lnPozitie = RECNO()
+lnId = NVL(crsSurse_Finantare.Id_Sursa, 0)
+IF lnId = 0
+	lcMesaj = "Nu aveti ce modifica."
+	MESSAGEBOX(lcMesaj, 64, "")
+	RETURN 0
+ENDIF 
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "Id_Sursa", crsSurse_Finantare.Id_Sursa)
+AddProperty(loPozitie, "Denumire", ALLTRIM(crsSurse_Finantare.Denumire))
+AddProperty(loPozitie, "Denumire_Ini", ALLTRIM(crsSurse_Finantare.Denumire))
+AddProperty(loPozitie, "lSalvat", .f.)
+DO FORM Surse_Finantare_Edit WITH loPozitie TO loPozitie
+IF loPozitie.lSalvat = .t.
+	UPDATE Surse_Finantare SET Denumire = loPozitie.Denumire WHERE Id_Sursa = lnId
+	IF NOT ALLTRIM(loPozitie.Denumire) == ALLTRIM(loPozitie.Denumire_Ini)
+		UPDATE FisPers SET Sursa_Fin = loPozitie.Denumire WHERE ALLTRIM(Sursa_Fin) == ALLTRIM(loPozitie.Denumire_Ini)
+	ENDIF 
+	ThisForm.grdTabel.RecordSource = ""
+	ThisForm.Get_Data()
+	ThisForm.Formatare_Grid()
+	SELECT crsSurse_Finantare
+	ThisForm.Refresh()
+	LOCATE FOR Id_Sursa = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.grdTabel.SetFocus
+ENDPROC

@@ -1,0 +1,235 @@
+### forms/articole_bugetare.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmArticole_bugetare  [forma]
+  props: Caption = "Configurare articole bugetare" | Name = "frmArticole_bugetare"
+PROCEDURE checkanalitice
+DODEFAULT()
+LOCAL lcTabela, lnPozitie, lnPozitieCurenta, lcArticol, lnArticol, lnInregistrari
+lcTabela = ALIAS()
+SELECT Articol
+lnPozitie = RECNO()
+GO TOP 
+SCAN 
+	lnPozitieCurenta = RECNO()
+	lcArticol = ALLTRIM(Articol.Articol) + "."
+	lnArticol = LEN(lcArticol)
+	COUNT FOR LEFT(ALLTRIM(Articol), lnArticol) == lcArticol TO lnInregistrari
+	GO RECORD lnPozitieCurenta
+	IF lnInregistrari > 0
+		REPLACE Analitice WITH .t.
+	ELSE 
+		REPLACE Analitice WITH .f.
+	ENDIF 
+ENDSCAN 
+TRY 
+	GO RECORD lnPozitie
+CATCH 
+	GO BOTTOM 
+ENDTRY 
+IF NOT EMPTY(lcTabela)
+	SELECT (lcTabela)
+ENDIF 
+ENDPROC
+PROCEDURE get_data
+DODEFAULT()
+SELECT a.iId, a.Articol, a.Denumire, a.Analitice, a.Formula, LEFT(a.Formula, 254) As "cFormula", a.TipId, ;
+	NVL(a_t.Denumire, "NESPECIFICAT") As "TipArticol", a_t.Tip ;
+	FROM Articol a LEFT JOIN Articol_Tip a_t ON a.TipId = a_t.iId ;
+	ORDER BY Articol ;
+	INTO CURSOR cArticol
+ENDPROC
+PROCEDURE formatare_grid
+DODEFAULT()
+ThisForm.Tabel.RecordSource = "cArticol"
+ThisForm.Tabel.Column1.ControlSource = "Articol"
+ThisForm.Tabel.Column2.ControlSource = "Denumire"
+ThisForm.Tabel.Column3.ControlSource = "cFormula"
+ThisForm.Tabel.Column4.ControlSource = "TipArticol"
+ENDPROC
+PROCEDURE Init
+DODEFAULT()
+Declare Integer GetSysColor In Win32api Integer
+ThisForm.Get_Data()
+ThisForm.Formatare_Grid()
+ThisForm.Refresh()
+ENDPROC
+
+=== frmArticole_Bugetare.Tabel  [Tabel]
+  props: ColumnCount = 4 | Name = "Tabel"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Column1.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+PROCEDURE Column2.MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This.Parent)
+ENDPROC
+
+=== frmArticole_Bugetare.Tabel.Column1.Header1  [header]
+  props: Caption = "Articol" | Name = "Header1"
+
+=== frmArticole_Bugetare.Tabel.Column1.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmArticole_Bugetare.Tabel.Column2.Header1  [header]
+  props: Caption = "Denumire" | Name = "Header1"
+
+=== frmArticole_Bugetare.Tabel.Column2.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmArticole_Bugetare.Tabel.Column3.Header1  [header]
+  props: Caption = "Formula" | Name = "Header1"
+
+=== frmArticole_Bugetare.Tabel.Column3.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmArticole_Bugetare.Tabel.Column4.Header1  [header]
+  props: Caption = "Tip" | Name = "Header1"
+
+=== frmArticole_Bugetare.Tabel.Column4.Text1  [Text]
+  props: Name = "Text1"
+
+=== frmArticole_Bugetare.btnNou  [Buton]
+  props: Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult, lnId
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", 0)
+AddProperty(loPozitie, "Articol", "")
+AddProperty(loPozitie, "Denumire", "")
+AddProperty(loPozitie, "Analitice", .f.)
+AddProperty(loPozitie, "Formula", "")
+AddProperty(loPozitie, "TipId", "0")
+AddProperty(loPozitie, "Optiune", "A")
+DO FORM Articole_Bugetare_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	SELECT Articol
+	loPozitie.TipId = VAL(loPozitie.TipId)
+	INSERT INTO Articol (Articol, Denumire, Analitice, Formula, TipId) ;
+		VALUES (loPozitie.Articol, loPozitie.Denumire, loPozitie.Analitice, loPozitie.Formula, loPozitie.TipId)
+	lnId = Articol.iId
+	ThisForm.CheckAnalitice()
+	ThisForm.Tabel.RecordSource = ""
+	ThisForm.Get_Data()
+	ThisForm.Formatare_Grid()
+	SELECT cArticol
+	ThisForm.Refresh()
+	LOCATE FOR iId = lnId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.Tabel.SetFocus()
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+Thisform.efecte1.highlightme(this)
+ENDPROC
+
+=== frmArticole_Bugetare.btnStergere  [Buton]
+  props: Name = "btnStergere"
+PROCEDURE Click
+DODEFAULT()
+LOCAL lcMesaj, lnRaspuns, lnId
+SELECT cArticol
+lnId = NVL(cArticol.iId, 0)
+lnRecno = RECNO()
+IF lnId = 0
+	lcMesaj = "Nu aveti ce sterge..."
+	MESSAGEBOX(lcMEsaj, 16, "")
+	RETURN 0
+ENDIF 
+lcMesaj = 'Ati selectat pentru stergere articolul bugetar ' + ALLTRIM(cArticol.Articol) + CHR(13) + ;
+	ALLTRIM(cArticol.Denumire) + CHR(13) + CHR(13) + ;
+	"Confirmati ?"
+lnRaspuns = MESSAGEBOX(lcMesaj, 4+32+256, "")
+IF lnRaspuns = 6
+	DELETE FROM Articol WHERE iId = lnId
+	ThisForm.CheckAnalitice()
+	ThisForm.Tabel.RecordSource = ""
+	ThisForm.Get_Data()
+	SELECT cArticol
+	ThisForm.Formatare_Grid()
+	ThisForm.Refresh()
+	IF lnRecno <= RECCOUNT()
+		GO RECORD lnRecno
+	ELSE 
+		GO BOTTOM 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.Tabel.SetFocus
+ENDPROC
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+
+=== frmArticole_Bugetare.btnIesire  [Buton]
+  props: Caption = "\<Iesire" | Name = "btnIesire"
+PROCEDURE MouseMove
+LPARAMETERS nButton, nShift, nXCoord, nYCoord
+DODEFAULT(nButton, nShift, nXCoord, nYCoord)
+ThisForm.Efecte1.HighLightMe(This)
+ENDPROC
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release
+ENDPROC
+
+=== frmArticole_Bugetare.Buton4  [Buton]
+  props: Name = "Buton4"
+PROCEDURE Click
+DODEFAULT()
+LOCAL loPozitie, llResult
+loPozitie = CreateObject("Empty")
+AddProperty(loPozitie, "iId", cArticol.iId)
+AddProperty(loPozitie, "Articol", cArticol.Articol)
+AddProperty(loPozitie, "Denumire", cArticol.Denumire)
+AddProperty(loPozitie, "Analitice", cArticol.Analitice)
+AddProperty(loPozitie, "Formula", cArticol.Formula)
+AddProperty(loPozitie, "TipId", ALLTRIM(STR(cArticol.TipId)))
+AddProperty(loPozitie, "Optiune", "M")
+DO FORM Articole_Bugetare_Edit WITH loPozitie TO llResult
+IF llResult = .t.
+	SELECT Articol
+	UPDATE Articol SET Articol = loPozitie.Articol, ;
+			Denumire = loPozitie.Denumire, ;
+			Analitice = loPozitie.Analitice, ;
+			Formula = loPozitie.Formula, ;
+			TipId = VAL(loPozitie.TipId) ;
+		WHERE iId = loPozitie.iId
+	ThisForm.CheckAnalitice()
+	ThisForm.Tabel.RecordSource = ""
+	ThisForm.Get_Data()
+	SELECT cArticol
+	ThisForm.Formatare_Grid()
+	ThisForm.Refresh()
+	LOCATE FOR iId = loPozitie.iId
+	IF NOT FOUND()
+		GO TOP 
+	ENDIF 
+	ThisForm.Refresh()
+ENDIF 
+ThisForm.Tabel.SetFocus()
+ENDPROC
+
+=== frmArticole_Bugetare.efecte1  [efecte]
+  props: Name = "efecte1"

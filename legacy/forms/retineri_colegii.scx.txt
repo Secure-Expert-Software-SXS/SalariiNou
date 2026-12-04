@@ -1,0 +1,143 @@
+### forms/retineri_colegii.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmRetineri_colegii  [forma]
+  props: Caption = "Retineri" | Name = "frmRetineri_colegii"
+PROCEDURE deschid_tabela
+PARAMETERS pcAlias, pcOrder, pcCursorSource
+DODEFAULT(pcAlias, pcOrder, pcCursorSource)
+
+pcAlias = ALLTRIM(pcAlias)
+pcOrder = ALLTRIM(pcOrder)
+pcCursorSource = ALLTRIM(pcCursorSource)
+
+USE (pcCursorSource) IN 0 SHARED ALIAS (pcAlias)
+SELECT(pcAlias)
+SET ORDER TO &pcOrder
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+STORE '' TO lcAlias, lcOrder, lcCursorSource
+CLOSE TABLES ALL 
+
+WAIT WINDOW 'Asteptati, va rog. Pregatesc datele ...' NOWAIT 
+
+IF NOT USED('Date_Soc')
+	USE Date_soc IN 0 SHARED
+ENDIF 
+
+lcAlias = "fp"
+lcOrder = "nume"
+lcCursorSource = "fispers"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+lcAlias = "ret"
+lcOrder = ""
+lcCursorSource = "retang"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+
+lcAlias = "setari"
+lcOrder = ""
+lcCursorSource = "setari"
+ThisForm.Deschid_Tabela(lcAlias, lcOrder, lcCursorSource)
+
+
+
+
+ENDPROC
+PROCEDURE Release
+DODEFAULT()
+USE IN fp
+USE IN ret
+USE IN setari
+
+ENDPROC
+
+=== PONTAJ.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== PONTAJ.lblTitlu  [Eticheta]
+  props: Caption = "Retineri" | Name = "lblTitlu"
+
+=== PONTAJ.Buton1  [Buton]
+  props: Caption = "A\<ccepta" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+STORE 0 TO lnLuna,lnAnul
+
+
+IF thisform.combo2.ListIndex=2
+	SELECT setari 
+	LOCATE FOR id=3
+	IF !FOUND()
+		MESSAGEBOX("Completati in setari id-ul pentru Retinere Colegiul Dentistilor",0+16+256,"Atentie")
+		APPEND BLANK 
+		replace id WITH 3 
+		replace descriere WITH "id-ul pentru Retinere Colegiul Dentistilor"
+		RETURN
+	ELSE 
+		IF EMPTY(val_n)
+				MESSAGEBOX("Completati in setari id-ul pentru Retinere Colegiul Dentistilor",0+16+256,"Atentie")
+				RETURN
+		ENDIF 
+	ENDIF 
+	lnLuna=thisform.combo1.ListIndex
+	lnAnul=thisform.contoar1.Value 
+	lcLuna=thisform.combo1.DisplayValue 
+
+	LOCAL a 
+	a="{^"+ALLTRIM(STR(lnAnul))+"-"+ALLTRIM(STR(lnLuna))+"-05}"
+	_data=&a 
+
+	SELECT b.nume,b.prenume,b.cnp,a.valoare,a.id ;
+		FROM  ret a LEFT JOIN fp b ON a.marca = b.marca ;
+		WHERE BETWEEN(_data,a.de_la,a.pana_la) AND a.id=setari.val_n AND b.activ AND b.salnetreaL>0;
+		into cursor pensie_alimentara
+
+	REPORT FORM retinere_dentisti TO PRINTER PROMPT PREVIEW 
+	RELEASE lnLuna,LnAnul,lcLuna,a,_data
+	USE IN pensie_alimentara
+ENDIF 
+ENDPROC
+
+=== PONTAJ.Buton2  [Buton]
+  props: Caption = "\<Iesire" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.release
+ENDPROC
+
+=== PONTAJ.Combo1  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Ianuarie,Februarie,Martie,Aprilie,Mai,Iunie,Iulie,August,Septembrie,Octombrie,Noiembrie,Decembrie" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+	this.ListIndex=MONTH(ddatainceput)
+
+ENDPROC
+
+=== PONTAJ.Eticheta1  [Eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== PONTAJ.Eticheta2  [Eticheta]
+  props: Caption = "Anul" | Name = "Eticheta2"
+
+=== PONTAJ.Contoar1  [Contoar]
+  props: Name = "Contoar1"
+PROCEDURE Init
+DODEFAULT()
+this.Value=this.value+YEAR(DATE())
+ENDPROC
+
+=== PONTAJ.Combo2  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 1 | RowSource = "Colegiul Medicilor,Colegiul Dentistilor" | Name = "Combo2"
+PROCEDURE Init
+DODEFAULT()
+this.ListIndex=2
+
+ENDPROC
+
+=== PONTAJ.Eticheta3  [Eticheta]
+  props: Caption = "Colegiul" | Name = "Eticheta3"

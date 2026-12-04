@@ -1,0 +1,141 @@
+# Calculul salariului lunar – specificație extrasă din programul vechi
+
+Sursa: `legacy/forms/fispers.scx.txt`, metoda `Pagini.CalculSalariu.btnCalculPag.Click` (liniile ~8479–10381),
+plus metodele ajutătoare din același fișier și din `legacy/progs/proced.prg.txt`. Numerele de linie din
+paranteze se referă la `fispers.scx.txt` dacă nu se spune altfel.
+
+Acest document descrie **ce face programul vechi**, nu neapărat ce spune legea. Unde cele două diferă, se
+notează explicit; decizia finală o ia Andrei împreună cu un specialist în salarizare.
+
+## Concepte
+
+- **Marca**: identificatorul angajatului într-un contract. O persoană (CNP) poate avea mai multe mărci
+  (cumul de funcții, gărzi pe contract separat).
+- **Sub-perioade** (`cFisPers`): luna se împarte în perioade în care salariul tarifar, funcția sau locul de muncă
+  sunt constante. Majoritatea pașilor se calculează pe fiecare sub-perioadă și apoi se însumează.
+- **ZileLunaL**: zilele lucrătoare din lună (din calendarul cu zile libere).
+- **Ore regim (OreRegLuc)**: orele normei zilnice (de obicei 8; 7 sau 6 pentru unele locuri de muncă).
+- **Parametrii lunii** (`parlun`): salariu minim (SM), salariu mediu, procente contribuții, spor de noapte etc.
+- **Setări** (`setari`, citite cu `Get_Setare_Id(n)`): vezi `04-setari.md`.
+
+## Pași, în ordinea din cod
+
+### A. Pregătire (~8542–8670)
+1. Zile lucrătoare în lună; condiții de rulare; salariu tarifar special pentru persoane cu handicap.
+2. Verificarea tipului de contract (contract de muncă, cumul funcții, timp parțial, gărzi).
+3. Verificarea și corectarea concediilor: suprapuneri între concedii, CM corecte.
+
+### B. Calculul propriu-zis
+4. **Activ sau nu** (~8675): activ dacă perioada contractului (data angajării – data încetării) atinge luna.
+5. **Zile neangajat** (~8723) = ZileLunaL − zile lucrate în sub-perioade.
+6. **Persoane în întreținere** (~8735): numărul din `dedang` cu `Pi = adevărat`.
+7. **Salariu tarifar** (~8742) = Σ (SalTarifar / ZileLunaL × ZileLuc) pe sub-perioade, rotunjit.
+8. **Ore speciale** (~8759) din `OreSpeciale`: ore la 150/200/300%, noapte, absențe, absențe nemotivate,
+   zile nelucrate, ore de penalizare, ore duble, zile de repaus. Dacă setarea 101 = 1, gărzile neefectuate
+   (setarea 100) scad din orele de penalizare.
+9. **Concedii** (~8802): ore CO, evenimente speciale (CE), zile libere copii școală (CoZLCS), CM.
+10. **Zile CM** (~8854) și **ture de 12 ore** (~8921).
+11. **Indemnizația de conducere și salariul de merit** (~8940–9094): sporuri de tip 4 (conducere) și 6 (merit)
+    din `spang`, proporțional cu zilele de valabilitate; baza pe zi = SalTarifar/ZileLunaL (sau dublu dacă nu e
+    „salariu pe 8 ore”). Nu se aplică pe contractele de tip „GARZI”.
+12. **Salariul de bază** (~9095), pe sub-perioadă:
+    - `SalBazaRlz` = tarifar/ZileLunaL × ZileLuc + IndCond + SalMerit
+    - `SalBaza` = rotunjit(tarifar propor./ZileLuc × OreLucrate) + rotunjit(IndCond/ZileLuc × OreLucrate)
+      + rotunjit(SalMerit/ZileLuc × OreLucrate)
+13. **Sporul de vechime** (~9127): procentul din `sporvec` pentru anii de vechime (dacă anii = limita
+    superioară, se ia tranșa următoare). Spor = rotunjit(SalBazaRlz/ZileLuc × OreLucrate × procent/100).
+14. **Celelalte sporuri** (~9155, `sporuriangajat_calcul` ~3167): sporuri procentuale sau valori fixe, cu
+    plafonări (spor doctorat: setările 153–155; plafonare sporuri; anulări de sporul COVID).
+15. **Spor suplimentar / tură** (~9158): `Sp_15_Proc` × bază; setarea 63 decide dacă se aplică și la CO.
+16. **Ore de noapte** (~9182) = rotunjit(bază / ZileLuc / OreRegLuc × SporNoapte% × OreNoapte).
+    Baza poate fi suprascrisă de setarea 79. Zero pe contractele „GARZI”.
+17. **Ore suplimentare** (~9214) la 150/200/300%, bază din setarea 80. **Ore duble** (~9278), procent din
+    setarea 128, bază din setarea 78.
+18. **Concediu de odihnă** (~9323) din media istoricului (`setvaloaresalariupentrucoistoric` ~3012);
+    **evenimente speciale** (~9350); **zile libere copil școală** (~9371).
+19. **Concedii medicale** (~9406): `CmSoc` (plătit de unitate) + `CmAsig` (FNUASS) + diferențe; baza de calcul
+    pe ultimele 6 luni (`bazacalculcm` ~521, `concediimedicale` ~606, cod 10 în `calcul_cm_cod_10` ~2009).
+    Neplata primei zile de CM: setările 156–159.
+20. **Alte sporuri manuale** (~9417), **prime** (~9426), **gărzi** (~9442, `garzi_normal` ~1573),
+    **CO din istoric** (~9455), **indemnizații OG 42/2023 și OUG 63/2023** (~9461, `calculsume_oug632023` ~3890),
+    **norma de hrană** (~9471, valoare din setarea 127).
+21. **Venit brut** (~9490):
+    - `VenitBrut1` = SalBaza + SumOreSup + SumaNoapte + ValDuble + SporVec + SporCFP + Sp_15_Val + Spor2
+      + Premii + Diferente + IndCO + Val_CE + Val_CoZLCS + Prime + Garzi + SumCmp1802 + IndGd_O63 + IndAs_O63
+      + IndZl_O63
+    - `VenitBrut` = VenitBrut1 + CmSoc + CmAsig + CmAcc
+22. **Ore de penalizare** (~9526), **tichete de masă** (~9596): număr = zile lucrate; valoarea unui tichet din
+    setarea 77. **Număr de clase** (~9630).
+23. **Suma neimpozabilă pentru salariul minim** (~9635): dacă salariul de încadrare = SM, se calculează
+    `DeducereSalMin` (200/300 lei, conform legii din acea perioadă); scade din baza CAS/CASS și din impozit.
+
+### C. Contribuții și impozit (~9647–10183)
+Totul rulează într-o buclă: dacă netul depășește plafonul din setarea 149, norma de hrană se anulează și
+contribuțiile se recalculează.
+
+24. **Cumul de funcții** (~9650): se adună bazele și contribuțiile deja calculate pe celelalte mărci ale
+    aceluiași CNP (`loContributiiAngajat`), ca suma pe CNP să nu aibă diferențe de rotunjire.
+25. **Șomaj** (~9703): bază = VenitBrut − Prima2 − CmAsig − CmAcc − DeducereSalMin (+ norma de hrană, după
+    setări; + Prima2 dacă setarea 67 = 1). Pensionarii nu plătesc. Procent din `parlun.SomajSal` (0% acum).
+    Dacă baza > 0 și rezultatul rotunjit e 0, se pune 1 leu.
+26. **CAS 25%** (~9725):
+    - bază salariu = VenitBrut − CmSoc − CmAsig − CmAcc − DeducereSalMin (+ norma de hrană, după setări)
+    - bază CM = max(CmSoc + CmAsig − partea de accident de muncă, 0)
+    - plafonare opțională la N salarii medii (setarea 124), pe CNP
+    - CAS pe CNP calculat pe totalul bazelor, din care se scade CAS-ul deja reținut pe celelalte mărci
+    - **CAS la nivelul salariului minim**: dacă baza totală e sub SM proporțional cu timpul lucrat
+      (ore lucrate + CO + CE + zile gardă), diferența de CAS e suportată de unitate (`CasUnit`), cu excepțiile
+      prevăzute (scutiți, `VBr_DepMin`, venit brut 0).
+27. **CASS 10%** (~9808): aceeași logică; din 2024 baza include și CM, mai puțin codurile din setarea 150;
+    opțional CASS și pe tichete de vacanță (setarea 152); plafonare la N salarii medii (setarea 125);
+    diferența până la SM suportată de unitate (`CassUnit`).
+28. **Venit net** (~9876) = VenitBrut − Șomaj − CAS − CASS.
+29. **Baza de impozitare** (~10069) = VenitNet − deducere personală − CM cod 08 (maternitate) − sindicat (dacă e
+    membru) − SMSR − FSMAPR (setările 87, 92), rotunjit; zero dacă angajatul e scutit (handicap, setarea 53,
+    sau marcat fără impozit).
+30. **Impozit 10%** (~10074–10117) = rotunjit((baza − DeducereSalMin) × cota din `grilaimp`), cu impozitul pe
+    norma de hrană separat; la cumul de funcții se calculează pe CNP și se scade impozitul deja reținut.
+31. **Impozit pe tichete de masă și pe norma de hrană** (~10118–10180), doar pentru plătitorii de impozit.
+
+### D. Rețineri și rest de plată (~10187–10301)
+32. Rețineri din `retang` pentru luna curentă: avans, avans CO, sindicat, popriri, chirii, garanții,
+    comision CEC, CAR, rate, OAMR, Colegiul Medicilor etc. Dacă brutul e format numai din prime, nu se rețin.
+    Dacă netul real ≤ 0, toate reținerile lunii se anulează.
+33. **Rest de plată** = VenitNet − Impozit − Rețineri + Spor21 (+ norma de hrană dacă nu e inclusă în brut).
+    Suma pe card = restul de plată (setarea 102).
+
+### E. Verificări finale (~10302–10381)
+34. Salariul de încadrare conform OUG 20/2016 (`verificasalincadrare_oug20_2016` ~2372).
+35. Salariu sub salariul minim (cu salariul minim pentru studii superioare și peste 1 an vechime).
+36. Ajutor de deces; burse pentru rezidenți (setările 103–105).
+37. La calculul pentru toți: listă de probleme (rest de plată negativ, spor de vechime schimbat, grade/gradații
+    eronate, salariu nediminuat conform Legii 118/2010).
+
+## Deducerea personală (din 2023) – `setdeducerepersonala_2023` (~3725)
+
+Se acordă doar pentru contractul de muncă de bază (`TipContractM = "CONTRACT DE MUNCA"` și
+`TipLocM = "PRINCIPAL"`), în funcție de venitul brut lunar și de numărul de persoane în întreținere (maxim 4).
+
+| Venit brut | 0 pers. | 1 pers. | 2 pers. | 3 pers. | 4+ pers. |
+| --- | --- | --- | --- | --- | --- |
+| 1 – SM | 20% | 25% | 30% | 35% | 45% |
+| fiecare tranșă de 50 lei peste SM | −0,5 pp | −0,5 pp | −0,5 pp | −0,5 pp | −0,5 pp |
+| SM+1951 – SM+2000 | 0% | 5% | 10% | 15% | 25% |
+| peste SM+2000 | 0 | 0 | 0 | 0 | 0 |
+
+Deducere = trunchiat(SM × procent / 100). **Greșeli în programul vechi:** tranșa SM+1251–1300 are 0,12% în loc
+de 12% la o persoană, iar tranșa SM+1751–1800 are 0,07% în loc de 7%. Peste deducerea de bază se adaugă
+deducerea suplimentară din `setdeduceresuplimentara` (~3829), încă nedocumentată aici: de citit și verificat cu legea.
+
+## Contribuțiile unității
+
+Calculate separat în `legacy/progs/proced.prg.txt`, `SumeUnitate` (~1367; varianta veche `SumeUnitate2017`
+~1705): CAM, fond handicap, CAS/CASS suportate de unitate la nivelul salariului minim etc. Trebuie documentate
+în detaliu înainte de etapa de rapoarte și note contabile.
+
+## Ce înseamnă „gata” pentru motorul de calcul
+
+Pentru fiecare angajat din `fispers.dbf` (luna septembrie 2026, copia anonimizată), noul motor produce aceleași
+valori ca programul vechi pentru: `SalBaza`, `SporVec`, `VenitBrut1`, `VenitBrut`, `Suma1` (șomaj),
+`Suma5` (CAS), `Suma7` (CASS), `VenitNet`, `BazaImp`, `Impozit`, `Retineri`, `RestPlata`. Orice diferență e
+fie corectată, fie explicată și aprobată (ex. greșelile de mai sus).

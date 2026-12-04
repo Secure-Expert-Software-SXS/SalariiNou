@@ -1,0 +1,64 @@
+### reports/Centralizator_Salarii_d_Ang.FRX
+[obj1]  :: ORIENTATION=1
+PAPERSIZE=9
+COLOR=1 :: 
+[obj8]  :: Nume
+[obj8]  :: ROUND(Ch_Total, 0)
+[obj8]  :: Nr_Crt
+[obj5]  :: "Nr.crt"
+[obj5]  :: "Nume"
+[obj5]  :: "Numar"
+[obj5]  :: "Cheltuialaangajat"
+[obj8]  :: "Pagina " + TRANS(_PAGENO) + " din " + TRANS( _PAGETOTAL)
+[obj8]  :: Dtoc(Date()) + " / " + Left(Time(),5)
+[obj8]  :: pcFiltru
+[obj8]  :: Date_Soc.Func_Semnat1
+[obj8]  :: Date_Soc.Nume_Semnat1
+[obj8]  :: Date_Soc.Func_Semnat2
+[obj8]  :: Date_Soc.Nume_Semnat2
+[obj8]  :: Date_Soc.Func_Semnat3
+[obj8]  :: Date_Soc.Nume_Semnat3
+[obj8]  :: Date_Soc.Func_Semnat4
+[obj8]  :: Date_Soc.Nume_Semnat4
+[obj8]  :: cRaport_DenumireSpital
+[obj8]  :: cRaport_AdresaSpital
+[obj5]  :: "Situatia cheltuielilor / angajati"
+[obj8]  :: "TOTAL GENERAL:"
+[obj8]  :: ROUND(Ch_Angajat, 0)
+[obj5]  :: "Cheltuialaunitate"
+[obj8]  :: ROUND(Ch_Unitate, 0)
+[obj5]  :: "Bonuri de masa"
+[obj5]  :: "Valoarebon"
+[obj5]  :: "Valoare"
+[obj8]  :: NrBonuri
+[obj8]  :: Valoare_Bon
+[obj8]  :: ROUND(Valoare_Bonuri, 0)
+[obj5]  :: "Total"
+[obj8]  :: FuncAng
+[obj5]  :: "Functie"
+[obj8]  :: ROUND(nCh_Total, 0)
+[obj8]  :: ROUND(nCh_Angajat, 0)
+[obj8]  :: ROUND(nCh_Unitate, 0)
+[obj8]  :: NrBonuri
+[obj8]  :: ROUND(nValoare_Bonuri, 0)
+[obj5]  :: "0"
+[obj5]  :: "1"
+[obj5]  :: "2"
+[obj5]  :: "3"
+[obj5]  :: "4"
+[obj5]  :: "5"
+[obj5]  :: "6"
+[obj5]  :: "7=5x6"
+[obj5]  :: "8=3+4+7"
+[obj8]  :: Valoare_Bon
+[obj18] Nr_Crt :: 0
+[obj18] nCh_Angajat :: Ch_Angajat
+[obj18] nCh_Unitate :: Ch_Unitate
+[obj18] nValoare_Bonuri :: Valoare_Bonuri
+[obj18] nCh_Total :: Ch_Total
+[obj25] dataenvironment :: Top = 33
+Left = 99
+Width = 402
+Height = 200
+DataSource = .NULL.
+Name = "Dataenvironment"

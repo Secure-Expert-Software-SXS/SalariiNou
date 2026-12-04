@@ -1,0 +1,42 @@
+### forms/profesii_edit.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmProfesii_edit  [forma]
+  props: Caption = "Configurare profesie" | Name = "frmProfesii_edit"
+PROCEDURE Unload
+DODEFAULT()
+RETURN ThisForm.lSalvat 
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPozitie
+DODEFAULT(poPozitie)
+ThisForm.lSalvat = .f.
+ThisForm.oPozitie = poPozitie
+ThisForm.Caption = "Configurare profesie (Nr. " + ALLTRIM(STR(ThisForm.oPozitie.Id)) + ")"
+ENDPROC
+
+=== frmProfesii_Edit.Container1  [container]
+  props: Name = "Container1"
+
+=== frmProfesii_Edit.btnNou  [Buton]
+  props: Caption = "Salvare" | Name = "btnNou"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.lSalvat = .t.
+ThisForm.btnIesire.Click 
+ENDPROC
+
+=== frmProfesii_Edit.btnIesire  [Buton]
+  props: Caption = "Renuntare" | Name = "btnIesire"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmProfesii_Edit.txtDenumire  [Text]
+  props: ControlSource = "ThisForm.oPozitie.Denumire" | InputMask = "" | Name = "txtDenumire"
+
+=== frmProfesii_Edit.Eticheta2  [Eticheta]
+  props: Caption = "Denumire" | Name = "Eticheta2"

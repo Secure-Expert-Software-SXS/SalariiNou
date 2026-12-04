@@ -1,0 +1,148 @@
+### forms/sel_certificat.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmSel_certificat  [forma]
+  props: Caption = "Selectie Certificat Medical" | Name = "frmSel_certificat"
+PROCEDURE selectie
+DODEFAULT()
+*!*	SELECT Marca, Nume, Prenume, ;
+*!*		ALLTRIM(Nume) + ' ' + ALLTRIM(Prenume) as 'NumPren' ;
+*!*		FROM FisPers ;
+*!*		INTO CURSOR cSelectie ;
+*!*		ORDER BY Nume, Prenume
+
+*!*	SELECT Id_Bolnav, Nume_b, Prenume_b, ;
+*!*		ALLTRIM(Nume_b) + ' ' + ALLTRIM(Prenume_b) as 'NumPren' ;
+*!*		FROM Bolnavi ;
+*!*		INTO CURSOR cSelectie ;
+*!*		ORDER BY Nume_b, Prenume_b
+
+*!*	SELECT c.Id_c, c.Nr_c, c.Id_Bolnav, c.Data_Elib, b.Nume_b, b.Prenume_b, ;
+*!*		ALLTRIM(b.Nume_b) + ' ' + ALLTRIM(b.Prenume_b) as 'NumPren_b' ;
+*!*		FROM Certificate c LEFT JOIN Bolnavi b ON c.Id_Bolnav = b.Id_Bolnav ;
+*!*		INTO CURSOR cSelectie ;
+*!*		ORDER BY c.Id_c
+
+SELECT c.Id_c, c.Nr_c, c.Id_Bolnav, c.Data_Elib, b.Nume_b, b.Prenume_b, ;
+	ALLTRIM(b.Nume_b) + ' ' + ALLTRIM(b.Prenume_b) as 'NumPren_b', ;
+	IIF(ISNULL(d.Nr_Dosar), '', d.Nr_Dosar) as 'Dosar' ;
+	FROM Certificate c LEFT JOIN Bolnavi b ON c.Id_Bolnav = b.Id_Bolnav ;
+		left JOIN Dosare d ON c.Id_c = d.Id_c ;
+	INTO CURSOR cSelectie ;
+	ORDER BY c.Nr_c
+
+ENDPROC
+PROCEDURE Activate
+DODEFAULT()
+RELEASE Sir_Caut
+PUBLIC Sir_Caut
+
+STORE '' TO Sir_Caut
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+SELECT cSelectie
+USE 
+RELEASE Sir_Caut
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+*!*	PUBLIC Sir_Caut
+
+*!*	STORE '' TO Sir_Caut
+ENDPROC
+PROCEDURE Init
+PARAMETERS pcParam
+DODEFAULT(pcParam)
+LOCAL lcEnable, lnParametri
+lcEnable = .f.
+lnParametri = 0
+lnParametri = PARAMETERS()
+IF lnParametri = 0
+	lcEnable = .t.
+ELSE 
+	lcEnable = pcParam
+ENDIF 
+IF lcEnable = .f.
+	ThisForm.cmdNomAng.Enabled = .f.
+ENDIF 
+
+
+ThisForm.Selectie 
+ThisForm.lstBolnavi.Requery 
+ThisForm.LstBolnavi.ListIndex = 1
+ThisForm.Refresh 
+ENDPROC
+
+=== CERTIFICATE.lstBolnavi  [Lista]
+  props: ColumnCount = 4 | RowSourceType = 2 | RowSource = "cSelectie.Nr_c,Data_Elib,NumPren_b,Dosar" | Name = "lstBolnavi"
+PROCEDURE DblClick
+DODEFAULT()
+ThisForm.cmdSelectie.Click 
+ENDPROC
+PROCEDURE KeyPress
+LPARAMETERS nKeyCode, nShiftAltCtrl
+DODEFAULT(nKeyCode, nShiftAltCtrl)
+LOCAL lnLung, lcFiltru
+lnLung = 0
+IF nKeyCode = 13
+	ThisForm.cmdSelectie.Click 
+	RETURN 0
+ENDIF 
+*IF BETWEEN(nKeyCode, 49, 122)
+IF nKeyCode >= 32
+	IF nKeyCode = 127
+		Sir_Caut = LEFT(Sir_Caut, LEN(Sir_Caut) - 1)
+	ELSE 
+		Sir_Caut = Sir_Caut + UPPER(CHR(nKeyCode))
+	ENDIF 
+	lnLung = LEN(Sir_Caut)
+	SELECT cSelectie
+	lcFiltru = "SET FILTER TO UPPER(LEFT(Nr_c, " + (STR(lnLung)) + ;
+		")) == '" + (Sir_Caut) + "'"
+	&lcFiltru 
+	This.Requery 
+	This.ListIndex = 1
+	ThisForm.Refresh 
+ENDIF 
+ENDPROC
+
+=== CERTIFICATE.cmdSelectie  [Buton]
+  props: Caption = "Selectie" | Name = "cmdSelectie"
+PROCEDURE Click
+DODEFAULT()
+SELECT cSelectie
+SCATTER MEMVAR 
+ThisForm.Release 
+ENDPROC
+
+=== CERTIFICATE.cmdNomAng  [Buton]
+  props: Caption = "Certificat Nou..." | Name = "cmdNomAng"
+PROCEDURE Click
+DODEFAULT()
+LOCAL New_Id, NrLista
+STORE 0 TO New_Id, NrLista
+DO FORM Certificate
+ThisForm.Selectie 
+ThisForm.lstBolnavi.Requery 
+*SET STEP ON 
+SELECT cSelectie
+SELECT MAX(Id_c) as 'Id_c' FROM cSelectie INTO CURSOR cMax_Id
+SELECT cMax_Id
+New_Id = cMax_Id.Id_c
+USE 
+SELECT cSelectie
+LOCATE FOR Id_c = New_Id
+IF NOT FOUND()
+	GO TOP 
+ENDIF 
+NrLista = RECNO()
+ThisForm.lstBolnavi.ListIndex = NrLista
+*ThisForm.cmdSelectie.Click 
+ThisForm.Refresh 
+ENDPROC
+
+=== CERTIFICATE.txtCaut  [Text]
+  props: ControlSource = "Sir_Caut" | Name = "txtCaut"

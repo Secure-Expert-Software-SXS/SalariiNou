@@ -1,0 +1,121 @@
+### forms/fp_pi.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== Dataenvironment.Cursor1  [cursor]
+  props: Name = "Cursor1"
+
+=== frmFp_pi  [forma]
+  props: Caption = "Persoane intretinere" | Name = "frmFp_pi"
+PROCEDURE verificari
+DODEFAULT()
+LOCAL lcCNP, lcMesaj, lcMesajEroare
+
+lcMesajEroare = ""
+IF EMPTY(ALLTRIM(ThisForm.oParametru.Nume))
+	lcMesajEroare = lcMesajEroare + "   - nu ati introdus numele persoanei in intretinere." + CHR(13)
+ENDIF 
+IF EMPTY(ALLTRIM(ThisForm.oParametru.Prenume))
+	lcMesajEroare = lcMesajEroare + "   - nu ati introdus prenumele persoanei in intretinere." + CHR(13)
+ENDIF 
+lcCNP = ALLTRIM(STR(ThisForm.oParametru.CNP, 13))
+lcMesaj = Check_CNP(lcCNP)
+IF NOT EMPTY(lcMesaj)
+	lcMesajEroare = lcMesajEroare + "   - " + LOWER(lcMesaj) + "." + CHR(13)
+ENDIF 
+
+RETURN lcMesajEroare
+ENDPROC
+PROCEDURE Load
+DODEFAULT()
+CREATE CURSOR crsTip_PI (Denumire C(100), Tip C(1))
+INSERT INTO crsTip_PI (Denumire, Tip) VALUES ("Copil", "C")
+INSERT INTO crsTip_PI (Denumire, Tip) VALUES ("Parinte", "P")
+INSERT INTO crsTip_PI (Denumire, Tip) VALUES ("Sot/Sotie", "S")
+INSERT INTO crsTip_PI (Denumire, Tip) VALUES ("Altul", "X")
+ENDPROC
+PROCEDURE Init
+PARAMETERS poPersoana
+DODEFAULT(poPersoana)
+
+*!*	loParameterObject = Createobject("Empty")
+*!*	AddProperty(loParameterObject, "Action", "New")
+*!*	AddProperty(loParameterObject, "Id", 0)
+*!*	AddProperty(loParameterObject, "Marca", 479)
+*!*	AddProperty(loParameterObject, "NumeAngajat", "AAAAA BBBBBB")
+*!*	AddProperty(loParameterObject, "Nume", "")
+*!*	AddProperty(loParameterObject, "CNP", 0)
+*!*	AddProperty(loParameterObject, "Pi", 1)
+*!*	AddProperty(loParameterObject, "Tip", "X")
+*!*	AddProperty(loParameterObject, "lSalvat", .f.)
+*!*	ThisForm.oParametru = loParameterObject
+
+ThisForm.oParametru = poPersoana
+ThisForm.oParametru.lSalvat = .f.
+ENDPROC
+PROCEDURE Unload
+DODEFAULT()
+USE IN SELECT("crsTip_PI")
+RETURN ThisForm.oParametru
+ENDPROC
+
+=== frmFp_pi.cmdSave  [buton]
+  props: Caption = "Salvare" | Name = "cmdSave"
+PROCEDURE Click
+DODEFAULT()
+lcMesaj = ThisForm.Verificari()
+IF NOT EMPTY(lcMesaj)
+	lcMesaj = "Sunt erori la salvarea datelor." + CHR(13) + lcMesaj + CHR(13) + CHR(13) + "Nu pot face salvarea datelor !!!"
+	MESSAGEBOX(lcMEsaj, 16, "")
+ELSE 
+	ThisForm.oParametru.lSalvat = .t.
+	ThisForm.cmdExit.Click 
+ENDIF 
+ENDPROC
+
+=== frmFp_pi.cmdExit  [buton]
+  props: Caption = "Anulare" | Name = "cmdExit"
+PROCEDURE Click
+DODEFAULT()
+ThisForm.Release 
+ENDPROC
+
+=== frmFp_pi.txtCNP  [text]
+  props: ControlSource = "ThisForm.oParametru.CNP" | InputMask = "9999999999999" | Name = "txtCNP"
+
+=== frmFp_pi.txtAngajat  [text]
+  props: ControlSource = "ThisForm.oParametru.NumeAngajat" | Name = "txtAngajat"
+
+=== frmFp_pi.txtNume  [text]
+  props: ControlSource = "ThisForm.oParametru.Nume" | Name = "txtNume"
+
+=== frmFp_pi.Eticheta3  [eticheta]
+  props: Caption = "Motivul" | Name = "Eticheta3"
+
+=== frmFp_pi.chkTip  [bife]
+  props: Caption = "Afecteaza deducerea angajatului" | ControlSource = "ThisForm.oParametru.PI" | Name = "chkTip"
+
+=== frmFp_pi.Eticheta2  [eticheta]
+  props: Caption = "Nume persoana intretinere" | Name = "Eticheta2"
+
+=== frmFp_pi.Eticheta1  [eticheta]
+  props: Caption = "Angajat" | Name = "Eticheta1"
+
+=== frmFp_pi.lblCNP  [eticheta]
+  props: Caption = "CNP persoana intretinere" | Name = "lblCNP"
+
+=== frmFp_pi.txtPrenume  [text]
+  props: ControlSource = "ThisForm.oParametru.Prenume" | Name = "txtPrenume"
+
+=== frmFp_pi.Eticheta4  [eticheta]
+  props: Caption = "Prenume persoana intretinere" | Name = "Eticheta4"
+
+=== frmFp_pi.cboTip  [combo]
+  props: RowSourceType = 6 | RowSource = "ALLTRIM(crsTip_PI.Denumire),Tip" | ControlSource = "ThisForm.oParametru.Tip" | Name = "cboTip"
+
+=== frmFp_pi.Eticheta5  [eticheta]
+  props: Caption = "Este inscris intr-o unitate de invatamant (deducere suplimentara angajat)" | Name = "Eticheta5"
+
+=== frmFp_pi.cboInscrisScoala  [cbodanu]
+  props: ControlSource = "ThisForm.oParametru.Scoala" | Name = "cboInscrisScoala"

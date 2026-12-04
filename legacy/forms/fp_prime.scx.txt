@@ -1,0 +1,68 @@
+### forms/fp_prime.scx
+
+=== Dataenvironment  [dataenvironment]
+  props: Name = "Dataenvironment"
+
+=== frmFp_prime  [forma]
+  props: Caption = "Plecari" | Name = "frmFp_prime"
+PROCEDURE Init
+DODEFAULT()
+
+SELECT spang
+
+
+SCATTER MEMO MEMVAR 
+thisform.lblTitlu.Caption="Prime acordate - "+Alltrim(fp.Nume)+' '+alltrim(fp.prenume)
+ENDPROC
+
+=== plecari.Chenar  [shape]
+  props: Name = "Chenar"
+
+=== plecari.lblTitlu  [Eticheta]
+  props: Caption = "Persoane care pleaca " | Name = "lblTitlu"
+
+=== plecari.Buton1  [Buton]
+  props: Caption = "Salvare" | Name = "Buton1"
+PROCEDURE Click
+DODEFAULT()
+RELEASE _Sporuri,m
+thisform.Release 
+ENDPROC
+
+=== plecari.Buton2  [Buton]
+  props: Caption = "Anulare" | Name = "Buton2"
+PROCEDURE Click
+DODEFAULT()
+SELECT spang
+GATHER MEMO MEMVAR 
+RELEASE sporuri,m 
+thisform.Release 
+
+ENDPROC
+
+=== plecari.Combo1  [Combo]
+  props: ColumnCount = 0 | RowSourceType = 3 | RowSource = "Select denumire,modcalcul,iif(modcalcul='Procent',str(procent,12,2)+' %',str(valoare,10)+' lei'),id from sporuri into cursor crSporuri" | ControlSource = "spang.id" | Name = "Combo1"
+PROCEDURE Init
+DODEFAULT()
+IF MONTH(DATE())=12
+	this.ListIndex=1
+	thisform.contoar1.Value = 1
+ELSE 
+	this.ListIndex=MONTH(DATE())+1
+ENDIF 
+ENDPROC
+
+=== plecari.Eticheta1  [Eticheta]
+  props: Caption = "Luna" | Name = "Eticheta1"
+
+=== plecari.txtDataLivret  [Text]
+  props: ControlSource = "fp.data_livr" | Name = "txtDataLivret"
+
+=== plecari.Text1  [Text]
+  props: ControlSource = "fp.data_livr" | Name = "Text1"
+
+=== plecari.Eticheta2  [Eticheta]
+  props: Caption = "Data de inceput" | Name = "Eticheta2"
+
+=== plecari.Eticheta3  [Eticheta]
+  props: Caption = "Data de sfarsit" | Name = "Eticheta3"
