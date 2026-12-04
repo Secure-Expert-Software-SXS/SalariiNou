@@ -15,12 +15,13 @@
 | 2026-12-04 | Etapa 2: PostgreSQL instalat direct în Windows (fără Docker) pe calculatorul de dezvoltare; conexiunea în `.env.local` (`DB_CONEXIUNE`). Propunerea de model: `08-model-date.md`. |
 | 2026-12-04 | Multi-spital: **o bază de date separată pentru fiecare spital** (varianta A din `08-model-date.md`). |
 | 2026-12-04 | Cheia de criptare a CNP-urilor: **un fișier-cheie pe serverul spitalului, în afara bazei de date** (pe calculatorul de dezvoltare: `CHEIE_CNP` în `.env.local`). O cheie per spital, copiată la instalare pe un suport separat, ținut în seif. |
+| 2026-12-04 | Găzduire: **cloud (SaaS)** ca variantă principală, cu posibilitate de instalare locală pe serverul spitalului. Cheia CNP: seif de chei în cloud, fișier-cheie la instalarea locală. |
+| 2026-12-04 | Produsul include un **modul de administrare și onboarding**: un spital nou se pune în funcțiune complet din interfață (vezi `CLAUDE.md`). |
 
 ## De decis
 
 - [x] Stack-ul final: .NET + React (confirmat 2026-12-04).
 - [ ] Diacriticele: păstrăm Ş/Ţ cu sedilă din datele vechi sau le transformăm în Ș/Ț cu virgulă la migrare (etapa 2).
-- [ ] Unde rulează: pe serverul fiecărui spital sau în cloud, ca serviciu pentru mai multe spitale.
 - [ ] Cine validează regulile de calcul (un specialist în salarizare dintr-un spital).
 - [ ] Tratarea greșelilor găsite în programul vechi (vezi `02-calcul-salariu.md`).
 
@@ -32,6 +33,7 @@
 | 2. Date | Model complet, migrare inclusiv istoric, parametri cu perioadă de valabilitate | 2–3 săptămâni |
 | 3. Interfață | Fișe personal, pontaj, concedii, gărzi, nomenclatoare, setări, utilizatori și roluri | 6–8 săptămâni |
 | 4. Ieșiri | D112, export bancă, state de plată, fluturași, apoi celelalte rapoarte și declarații | 4–6 săptămâni |
+| 4b. Administrare | Modul super-admin: adăugare spital, configurare din șablon, import FoxPro/Excel, utilizatori, verificare prima lună, export GDPR | 3–4 săptămâni |
 | 5. Paralel | 2–3 luni reale calculate în ambele programe și comparate | 2–3 luni |
 
 Estimările se revizuiesc după etapa 1.

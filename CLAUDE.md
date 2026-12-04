@@ -62,6 +62,29 @@ legacy/                 codul programului vechi, extras ca text (doar citire)
 7. **Securitate**: parole hash-uite (ASP.NET Identity), roluri, jurnal de audit pentru orice modificare de date
    salariale, CNP-uri criptate în baza de date. Firma deține certificare ISO 27001; aplicația trebuie să o respecte.
 
+## Găzduire și onboarding spitale
+
+**Decizie (2026-12-04):** varianta principală este **cloud (SaaS)**: o singură aplicație pentru toate spitalele,
+cu o bază de date separată pentru fiecare spital. Aplicația trebuie să poată fi instalată și **local, pe serverul
+unui spital**, pentru spitalele care cer ca datele să nu iasă din unitate. Același cod, aceeași configurare;
+diferă doar instalarea. Nu folosi nimic care merge doar într-una din variante.
+
+**Modulul de administrare (super-admin, folosit de Andrei)** face parte din produs. Un spital nou se pune în
+funcțiune **complet din interfață**, fără intervenție tehnică:
+
+1. Adăugare spital: nume, CUI, adresă; se creează automat baza lui de date, cu migrările aplicate, și cheia lui
+   de criptare a CNP-urilor.
+2. Configurare: structura (secții, locuri de muncă), funcții, sporuri, gărzi, rețineri, setări, parametrii lunii.
+   Pornește de la un șablon cu nomenclatoarele naționale și valorile legale curente.
+3. Import date: din programul vechi FoxPro (DBF, cu același importer ca în dezvoltare) sau din Excel, după un
+   șablon descărcabil. Importul arată ce a găsit și ce probleme are înainte să scrie ceva.
+4. Utilizatori și roluri pentru spital.
+5. Prima lună: calcul de verificare și comparare cu ce aveau înainte, cu raport de diferențe.
+6. Dezactivare / export complet al datelor unui spital (cerință GDPR la încetarea contractului).
+
+Cheia CNP: în cloud, o cheie per spital într-un seif de chei (key vault), nu în baza de date; la instalarea
+locală, fișierul-cheie pe serverul spitalului.
+
 ## Design și interfață
 
 - Pluginul Hallmark (`/hallmark:hallmark`) se folosește **doar** pentru stilul general al aplicației (culori,
@@ -134,6 +157,7 @@ Detalii în `docs/07-plan-si-decizii.md`.
 2. Modelul de date complet și migrarea.
 3. Interfața: fișe personal, pontaj, concedii, gărzi, nomenclatoare, setări.
 4. Rapoarte și declarații (D112 primul).
+4b. Modulul de administrare și onboarding spitale (vezi secțiunea de mai sus).
 5. Rulare în paralel cu programul vechi 2–3 luni.
 
 ## Comenzi utile
