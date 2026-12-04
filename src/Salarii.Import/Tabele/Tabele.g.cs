@@ -51,15 +51,15 @@ public sealed partial record Fispers
     public decimal CAS_SOC { get; init; }
     /// <summary>C150</summary>
     public string FUNCANG { get; init; } = "";
-    /// <summary>N10</summary>
+    /// <summary>N10; în codul FoxPro: <c>nrcontractm</c></summary>
     public decimal NRCONTRACT { get; init; }
-    /// <summary>D8</summary>
+    /// <summary>D8; în codul FoxPro: <c>datacontractm</c></summary>
     public DateOnly? DATACONTRA { get; init; }
-    /// <summary>C20</summary>
+    /// <summary>C20; în codul FoxPro: <c>tipcontractm</c></summary>
     public string TIPCONTRAC { get; init; } = "";
     /// <summary>L1</summary>
     public bool BM_MANUAL { get; init; }
-    /// <summary>C50</summary>
+    /// <summary>C50; în codul FoxPro: <c>reglucdescr</c></summary>
     public string REGLUCDESC { get; init; } = "";
     /// <summary>N4.1</summary>
     public decimal OREREGLUC { get; init; }
@@ -73,7 +73,7 @@ public sealed partial record Fispers
     public long IDLOCM { get; init; }
     /// <summary>C50</summary>
     public string DENLOCM { get; init; } = "";
-    /// <summary>D8</summary>
+    /// <summary>D8; în codul FoxPro: <c>dataincetare</c></summary>
     public DateOnly? DATAINCETA { get; init; }
     /// <summary>N3</summary>
     public decimal ORES100 { get; init; }
@@ -151,7 +151,7 @@ public sealed partial record Fispers
     public decimal SPVEC09 { get; init; }
     /// <summary>N10</summary>
     public decimal SPPREV09 { get; init; }
-    /// <summary>N10</summary>
+    /// <summary>N10; în codul FoxPro: <c>primastab09</c></summary>
     public decimal PRIMASTAB0 { get; init; }
     /// <summary>N10</summary>
     public decimal SPDOC09 { get; init; }
@@ -227,11 +227,11 @@ public sealed partial record Fispers
     public decimal PRIME { get; init; }
     /// <summary>N10</summary>
     public decimal SPORCFP { get; init; }
-    /// <summary>C10</summary>
+    /// <summary>C10; în codul FoxPro: <c>casaasigurari</c></summary>
     public string CASAASIGUR { get; init; } = "";
     /// <summary>L1</summary>
     public bool PENSIONAR { get; init; }
-    /// <summary>I4</summary>
+    /// <summary>I4; în codul FoxPro: <c>pers_intretinere</c></summary>
     public int PERS_INTRE { get; init; }
     /// <summary>N10</summary>
     public decimal PREMII { get; init; }
@@ -279,7 +279,7 @@ public sealed partial record Fispers
     public string TIPLOCM { get; init; } = "";
     /// <summary>L1</summary>
     public bool FUNCTIONAR { get; init; }
-    /// <summary>N18.3</summary>
+    /// <summary>N18.3; în codul FoxPro: <c>salincadrare</c></summary>
     public decimal SALINCADRA { get; init; }
     /// <summary>N3</summary>
     public decimal OREPEN { get; init; }
@@ -315,19 +315,19 @@ public sealed partial record Fispers
     public bool RECALCUL { get; init; }
     /// <summary>I4</summary>
     public int ID_STR { get; init; }
-    /// <summary>N10</summary>
+    /// <summary>N10; în codul FoxPro: <c>bonuri_masa</c></summary>
     public decimal BONURI_MAS { get; init; }
-    /// <summary>L1</summary>
+    /// <summary>L1; în codul FoxPro: <c>fara_bonuri</c></summary>
     public bool FARA_BONUR { get; init; }
-    /// <summary>L1</summary>
+    /// <summary>L1; în codul FoxPro: <c>cumul_functii</c></summary>
     public bool CUMUL_FUNC { get; init; }
-    /// <summary>N10</summary>
+    /// <summary>N10; în codul FoxPro: <c>co_rezidenti</c></summary>
     public decimal CO_REZIDEN { get; init; }
-    /// <summary>N10</summary>
+    /// <summary>N10; în codul FoxPro: <c>id_inlocuitor</c></summary>
     public long ID_INLOCUI { get; init; }
-    /// <summary>N10</summary>
+    /// <summary>N10; în codul FoxPro: <c>id_sindicat</c></summary>
     public long ID_SINDICA { get; init; }
-    /// <summary>N10</summary>
+    /// <summary>N10; în codul FoxPro: <c>drept_bonuri</c></summary>
     public decimal DREPT_BONU { get; init; }
     /// <summary>N10</summary>
     public decimal DECES { get; init; }
@@ -1004,7 +1004,7 @@ public sealed partial record Concang
     public DateOnly? PANA_LA { get; init; }
     /// <summary>N5</summary>
     public decimal NRZILELUC { get; init; }
-    /// <summary>L1</summary>
+    /// <summary>L1; în codul FoxPro: <c>anul_trecut</c></summary>
     public bool ANUL_TRECU { get; init; }
     /// <summary>N10</summary>
     public long MARCA_INL { get; init; }
@@ -1049,7 +1049,7 @@ public sealed partial record Concmang
     public decimal MEDIABRUT { get; init; }
     /// <summary>I4</summary>
     public int INRZILE { get; init; }
-    /// <summary>I4</summary>
+    /// <summary>I4; în codul FoxPro: <c>inrtotalzile</c></summary>
     public int INRTOTALZI { get; init; }
     /// <summary>I4</summary>
     public int ZILE_LC { get; init; }
@@ -1075,29 +1075,29 @@ public sealed partial record Concmang
     public string NUMAR_INI { get; init; } = "";
     /// <summary>C2</summary>
     public string COD_INDEMN { get; init; } = "";
-    /// <summary>N18</summary>
+    /// <summary>N18; în codul FoxPro: <c>baza_calcul</c></summary>
     public decimal BAZA_CALCU { get; init; }
-    /// <summary>N3</summary>
+    /// <summary>N3; în codul FoxPro: <c>zile_baza_calc</c></summary>
     public decimal ZILE_BAZA_ { get; init; }
     /// <summary>N18.4</summary>
     public decimal MED_ZI_BC { get; init; }
-    /// <summary>N18.4</summary>
+    /// <summary>N18.4; în codul FoxPro: <c>cuant_indemn</c></summary>
     public decimal CUANT_INDE { get; init; }
     /// <summary>N3</summary>
     public decimal ZI_LUCRAT { get; init; }
-    /// <summary>N3</summary>
+    /// <summary>N3; în codul FoxPro: <c>tot_zi_lucr</c></summary>
     public decimal TOT_ZI_LUC { get; init; }
-    /// <summary>N3</summary>
+    /// <summary>N3; în codul FoxPro: <c>zile_ind_ang</c></summary>
     public decimal ZILE_IND_A { get; init; }
-    /// <summary>N18</summary>
+    /// <summary>N18; în codul FoxPro: <c>suma_ind_ang</c></summary>
     public decimal SUMA_IND_A { get; init; }
-    /// <summary>N3</summary>
+    /// <summary>N3; în codul FoxPro: <c>zile_ind_bug</c></summary>
     public decimal ZILE_IND_B { get; init; }
-    /// <summary>N18</summary>
+    /// <summary>N18; în codul FoxPro: <c>suma_ind_bug</c></summary>
     public decimal SUMA_IND_B { get; init; }
-    /// <summary>N3</summary>
+    /// <summary>N3; în codul FoxPro: <c>zile_ind_fas</c></summary>
     public decimal ZILE_IND_F { get; init; }
-    /// <summary>N18</summary>
+    /// <summary>N18; în codul FoxPro: <c>suma_ind_fas</c></summary>
     public decimal SUMA_IND_F { get; init; }
     /// <summary>C10</summary>
     public string COD_DIAG { get; init; } = "";
@@ -1524,5 +1524,115 @@ public sealed partial record Inchlun
     {
         DATA = r.Data("DATA"),
         INCHISA = r.Logic("INCHISA"),
+    };
+}
+
+/// <summary>Calendarul: pentru fiecare lună, ZI1..ZI31 = ziua e lucrătoare. Fișier: <c>zile.dbf</c>.</summary>
+public sealed partial record Zile
+{
+    public const string CaleRelativa = "zile.dbf";
+
+    /// <summary>N2</summary>
+    public decimal LUNA { get; init; }
+    /// <summary>N4</summary>
+    public decimal ANUL { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI1 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI2 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI3 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI4 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI5 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI6 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI7 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI8 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI9 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI10 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI11 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI12 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI13 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI14 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI15 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI16 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI17 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI18 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI19 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI20 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI21 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI22 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI23 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI24 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI25 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI26 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI27 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI28 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI29 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI30 { get; init; }
+    /// <summary>L1</summary>
+    public bool ZI31 { get; init; }
+
+    public static Zile Din(DbfRand r) => new()
+    {
+        LUNA = r.Numar("LUNA"),
+        ANUL = r.Numar("ANUL"),
+        ZI1 = r.Logic("ZI1"),
+        ZI2 = r.Logic("ZI2"),
+        ZI3 = r.Logic("ZI3"),
+        ZI4 = r.Logic("ZI4"),
+        ZI5 = r.Logic("ZI5"),
+        ZI6 = r.Logic("ZI6"),
+        ZI7 = r.Logic("ZI7"),
+        ZI8 = r.Logic("ZI8"),
+        ZI9 = r.Logic("ZI9"),
+        ZI10 = r.Logic("ZI10"),
+        ZI11 = r.Logic("ZI11"),
+        ZI12 = r.Logic("ZI12"),
+        ZI13 = r.Logic("ZI13"),
+        ZI14 = r.Logic("ZI14"),
+        ZI15 = r.Logic("ZI15"),
+        ZI16 = r.Logic("ZI16"),
+        ZI17 = r.Logic("ZI17"),
+        ZI18 = r.Logic("ZI18"),
+        ZI19 = r.Logic("ZI19"),
+        ZI20 = r.Logic("ZI20"),
+        ZI21 = r.Logic("ZI21"),
+        ZI22 = r.Logic("ZI22"),
+        ZI23 = r.Logic("ZI23"),
+        ZI24 = r.Logic("ZI24"),
+        ZI25 = r.Logic("ZI25"),
+        ZI26 = r.Logic("ZI26"),
+        ZI27 = r.Logic("ZI27"),
+        ZI28 = r.Logic("ZI28"),
+        ZI29 = r.Logic("ZI29"),
+        ZI30 = r.Logic("ZI30"),
+        ZI31 = r.Logic("ZI31"),
     };
 }

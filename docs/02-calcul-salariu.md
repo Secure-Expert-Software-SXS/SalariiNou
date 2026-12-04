@@ -133,6 +133,39 @@ Calculate separat în `legacy/progs/proced.prg.txt`, `SumeUnitate` (~1367; varia
 ~1705): CAM, fond handicap, CAS/CASS suportate de unitate la nivelul salariului minim etc. Trebuie documentate
 în detaliu înainte de etapa de rapoarte și note contabile.
 
+## Detalii descoperite la implementare (pașii 4–13)
+
+Cod: `src/Salarii.Calcul/SalariuBaza/CalculSalariuBaza.cs`. Teste: `tests/Salarii.Teste/Calcul` și `Golden`.
+
+- **Câmpurile „Ore…” numără zile**: `OreLucrate`, `OreCO`, `OreCM`, `OreAbs` sunt zile lucrătoare.
+- **Numele coloanelor**: în cod apar numele lungi din `luna.dbc` (`DataContractM`, `DataIncetare`, `TipContractM`,
+  `Pers_Intretinere`), în fișierul DBF sunt tăiate la 10 caractere (`DATACONTRA`, `DATAINCETA`, `TIPCONTRAC`).
+- **Doar angajații activi sunt calculați** (bifa „DOAR Angajatii activi”, implicit pusă). Fișele celorlalți păstrează
+  valori vechi, deci testul golden compară doar fișele cu `ACTIV = adevărat`.
+- **Sub-perioade** (`creare_cursor`): rândurile din `SalariiTarifare` ordonate după `DE_LA`; doar primul e tăiat la
+  începutul lunii și doar ultimul la sfârșit; apoi toate sunt tăiate la data angajării / încetării.
+- **Concediile medicale** luate în calcul sunt cele cu `LUNA` = luna de calcul (filtrul din procedura `filtre`).
+  Codul de indemnizație 10 nu scade zile lucrate.
+- **Salariul tarifar de pe fișă**: calculul folosește valoarea proporțională, dar la final (~10272) fișa primește
+  salariul întreg dacă luna are o singură sub-perioadă (ultimul rând din tabel început până la sfârșitul lunii).
+- **Ciudățenii păstrate intenționat** (de discutat cu un specialist):
+  - sporul de vechime de pe fișă e cel al **ultimei** sub-perioade, nu suma pe sub-perioade;
+  - la salariul de merit procentul e cel găsit în **ultima zi lucrătoare** a sub-perioadei (0 dacă atunci nu e merit),
+    iar valorile fixe de merit se adună pe fiecare sub-perioadă;
+  - la indemnizația de conducere se adună procentul chiar și la modul „Suma fixa”;
+  - sporul de vechime: dacă anii sunt egali cu limita de sus a tranșei se ia tranșa următoare (deci practic
+    „de la ≤ ani < până la”); la limita de sus a ultimei tranșe (70 de ani) procentul devine 0.
+- **Rotunjirea**: `Rotunjire.LaLeu` rotunjește întâi la 9 zecimale, ca resturile împărțirii în `decimal` să nu mute
+  o valoare exactă de x,5 sub jumătate.
+
+### Ce verifică testul golden pe septembrie 2026
+
+Toți cei 295 de angajați activi au valori identice cu programul vechi pentru `ZileLucrat`, `SalTarifar`, `OreLucrate`,
+`IndCond`, `SalMerit`, `SalBazaRlz`, `SalBaza`, `SpvProc`, `SporVec`. Datele lunii acoperă concedii și absențe,
+contracte de gărzi, angajări și încetări în cursul lunii. **Nu** acoperă: spor de vechime nenul (grila are procente 0
+din 2017), indemnizație de conducere, merit, două salarii tarifare în aceeași lună. Acestea sunt verificate doar cu
+teste construite după codul vechi; trebuie confirmate pe lunile istorice (setarea 138).
+
 ## Ce înseamnă „gata” pentru motorul de calcul
 
 Pentru fiecare angajat din `fispers.dbf` (luna septembrie 2026, copia anonimizată), noul motor produce aceleași

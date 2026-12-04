@@ -97,6 +97,7 @@ public class ImportDateRealeTeste
     [InlineData(typeof(Setari))]
     [InlineData(typeof(Grilaimp))]
     [InlineData(typeof(Inchlun))]
+    [InlineData(typeof(Zile))]
     public void Clasele_generate_au_exact_coloanele_din_fisier(Type clasa)
     {
         var dir = CaleDate.Gaseste();

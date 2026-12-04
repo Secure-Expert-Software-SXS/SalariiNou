@@ -27,6 +27,7 @@ public sealed record DateLegacy
     public required IReadOnlyList<Setari> Setari { get; init; }
     public required IReadOnlyList<Grilaimp> Grilaimp { get; init; }
     public required IReadOnlyList<Inchlun> Inchlun { get; init; }
+    public required IReadOnlyList<Zile> Zile { get; init; }
 
     /// <summary>Setarea cu ID-ul dat (tabelul setari), sau null dacă nu există.</summary>
     public Setari? Setare(int id) => Setari.FirstOrDefault(s => s.ID == id);
@@ -63,6 +64,7 @@ public sealed record DateLegacy
             Parlun = Citeste(dataDir, Tabele.Parlun.CaleRelativa, Tabele.Parlun.Din),
             Setari = Citeste(dataDir, Tabele.Setari.CaleRelativa, Tabele.Setari.Din),
             Grilaimp = Citeste(dataDir, Tabele.Grilaimp.CaleRelativa, Tabele.Grilaimp.Din),
+            Zile = Citeste(dataDir, Tabele.Zile.CaleRelativa, Tabele.Zile.Din),
         };
     }
 

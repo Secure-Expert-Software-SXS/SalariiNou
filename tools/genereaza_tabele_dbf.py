@@ -39,7 +39,19 @@ TABELE = [
     ("Setari", "Data/Model/setari.dbf", "Setările programului (ID, valoare numerică, valoare text)."),
     ("Grilaimp", "Data/Model/grilaimp.dbf", "Grila de impozitare."),
     ("Inchlun", "Inchlun.dbf", "Lunile de lucru; ultima înregistrare e luna curentă."),
+    ("Zile", "zile.dbf", "Calendarul: pentru fiecare lună, ZI1..ZI31 = ziua e lucrătoare."),
 ]
+
+# Numele lungi din luna.dbc, folosite în codul FoxPro (în DBF sunt tăiate la 10 caractere).
+# Se pun în comentariul proprietății, ca să poți căuta în legacy/ după ele.
+NUME_LUNGI = {
+    "Fispers": ["nrcontractm", "datacontractm", "tipcontractm", "reglucdescr", "dataincetare", "primastab09",
+                "casaasigurari", "pers_intretinere", "salincadrare", "bonuri_masa", "fara_bonuri", "cumul_functii",
+                "co_rezidenti", "id_inlocuitor", "id_sindicat", "drept_bonuri"],
+    "Concang": ["anul_trecut"],
+    "Concmang": ["inrtotalzile", "baza_calcul", "zile_baza_calc", "cuant_indemn", "tot_zi_lucr", "zile_ind_ang",
+                 "suma_ind_ang", "zile_ind_bug", "suma_ind_bug", "zile_ind_fas", "suma_ind_fas"],
+}
 
 TIPURI = {
     "C": ("string", "Text", '""'),
@@ -87,6 +99,7 @@ def genereaza_clasa(clasa: str, cale: str, descriere: str, campuri) -> str:
     out.append("{")
     out.append(f'    public const string CaleRelativa = "{cale}";')
     out.append("")
+    lungi = {n[:10].upper(): n for n in NUME_LUNGI.get(clasa, [])}
     for nume, tip, lungime, zecimale in campuri:
         if tip not in TIPURI:
             sys.exit(f"{cale}: coloana {nume} are tipul {tip}, pe care importul nu îl știe.")
@@ -94,6 +107,8 @@ def genereaza_clasa(clasa: str, cale: str, descriere: str, campuri) -> str:
         if este_identificator(nume, tip, zecimale):
             tip_cs = "long"
         descr = f"{tip}{lungime}" + (f".{zecimale}" if zecimale else "")
+        if nume in lungi:
+            descr += f"; în codul FoxPro: <c>{lungi[nume]}</c>"
         init = f" = {implicit};" if implicit else ""
         out.append(f"    /// <summary>{descr}</summary>")
         out.append(f"    public {tip_cs} {nume} {{ get; init; }}{init}")
