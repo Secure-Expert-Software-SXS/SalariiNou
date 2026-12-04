@@ -129,6 +129,30 @@ Aplicarea: `ServiciuSpitale.AplicaSablonNational` (consola: `sablon --spital <co
 `POST /api/admin/spitale/{cod}/sablon`). Doar într-o bază neconfigurată: șablonul și importul nu se amestecă (și
 importul refuză o bază deja configurată). Durează aproximativ o secundă.
 
+## Setările spitalului, cu nume (făcut, decembrie 2026)
+
+Setările numerotate ale programului vechi (ex. „setarea 128”) au devenit setări cu nume clar, folosibile de un
+spital nou fără să cunoască programul vechi:
+
+- Lista: `src/Salarii.Domeniu/SetariSpital.cs` — 44 de setări, fiecare cu un cod (ex. `ValoareTichet`), denumirea
+  de pe ecran, tipul (da/nu, sumă, procent, dată, formulă, bază de calcul, tip de reținere / spor / gardă), o
+  explicație, valoarea implicită pentru un spital nou și numărul din programul vechi. `SetariSpital.Verifica` dă
+  mesajul de eroare pentru o valoare greșită (pentru ecranul de setări).
+- În bază: tabelul `setari` (cod, valabil de la / până la, valoare ca text în format fix). Calculul le citește cu
+  `SetariLuna`; o setare fără rând valabil are valoarea implicită.
+- **Import:** `SetariDinProgramulVechi` traduce setările vechi cu exact interpretarea verificată de testele golden
+  (rezultatele rămân 295 din 295, și prin PostgreSQL). Setările vechi se păstrează și neschimbate, ca referință, în
+  `setari_program_vechi`.
+- **Spital nou:** șablonul național scrie toate setările: valorile legale din secțiunea `Setari` a șablonului
+  (indemnizația de hrană 347 lei și plafonul de 6.000 lei net, neplata primei zile de concediu medical 01.02.2026 –
+  31.12.2027, plafonarea sporului de doctorat 500 lei în 24.02 – 31.12.2026, bursa rezidenților 670 lei cu plafonul
+  de 7.100 lei; toate VERIFICAT?), restul cu valoarea implicită.
+- Valori implicite alese diferit de „lipsă” din programul vechi: contribuțiile la cumul se calculează pe CNP (regula
+  5 din CLAUDE.md), suma pe card = suma de plată, bazele orelor (duble, de noapte, suplimentare) = salariul de bază
+  (programul vechi folosea câmpul fișei `SalT201803`), sindicatul 0 până îl configurează spitalul.
+- Migrarea `SetariCuNume` mută setările numerotate în `setari_program_vechi`; o bază importată înainte se reimportă
+  (`import --spital <cod> --reface`) ca să primească setările traduse.
+
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 
 Comanda: `dotnet run --project src/Salarii.Administrare -- import --spital <cod>` (într-o bază goală) sau cu `--reface`

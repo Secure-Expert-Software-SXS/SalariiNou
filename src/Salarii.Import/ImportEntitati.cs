@@ -235,11 +235,11 @@ public static partial class ImportEntitati
             GradatieId = v.GRADATIEID,
             GradId = v.GRADID,
         }).ToList();
-        var setari = PrimulPeId(d.Setari, s => s.ID).Select(s => new Setare
+        var setari = SetariDinProgramulVechi.Traduce(d, luna);
+        var setariVechi = PrimulPeId(d.Setari, s => s.ID).Select(s => new SetareProgramVechi
         {
             Numar = (int)s.ID,
             Descriere = s.DESCRIERE.Trim(),
-            ValabilDeLa = luna,
             ValoareNumerica = s.VAL_N,
             ValoareText = s.VAL_C.Trim(),
         }).ToList();
@@ -494,6 +494,7 @@ public static partial class ImportEntitati
             GrilaImpozit = grilaImpozit,
             GrilaVechime = grilaVechime,
             Setari = setari,
+            SetariProgramVechi = setariVechi,
             Calendar = calendar,
             Luni = luni,
             Persoane = persoane,

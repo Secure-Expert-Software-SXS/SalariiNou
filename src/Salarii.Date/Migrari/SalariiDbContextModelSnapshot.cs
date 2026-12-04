@@ -1599,14 +1599,10 @@ namespace Salarii.Date.Migrari
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.Property<string>("Descriere")
+                    b.Property<string>("Cod")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("descriere");
-
-                    b.Property<int>("Numar")
-                        .HasColumnType("integer")
-                        .HasColumnName("numar");
+                        .HasColumnName("cod");
 
                     b.Property<DateOnly>("ValabilDeLa")
                         .HasColumnType("date")
@@ -1615,6 +1611,37 @@ namespace Salarii.Date.Migrari
                     b.Property<DateOnly?>("ValabilPanaLa")
                         .HasColumnType("date")
                         .HasColumnName("valabil_pana_la");
+
+                    b.Property<string>("Valoare")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("valoare");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Cod", "ValabilDeLa")
+                        .IsUnique();
+
+                    b.ToTable("setari", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Domeniu.SetareProgramVechi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Descriere")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("descriere");
+
+                    b.Property<int>("Numar")
+                        .HasColumnType("integer")
+                        .HasColumnName("numar");
 
                     b.Property<decimal>("ValoareNumerica")
                         .HasPrecision(18, 4)
@@ -1628,10 +1655,10 @@ namespace Salarii.Date.Migrari
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Numar", "ValabilDeLa")
+                    b.HasIndex("Numar")
                         .IsUnique();
 
-                    b.ToTable("setari", (string)null);
+                    b.ToTable("setari_program_vechi", (string)null);
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.Sindicat", b =>

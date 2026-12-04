@@ -18,6 +18,7 @@
 | 2026-12-04 | Găzduire: **cloud (SaaS)** ca variantă principală, cu posibilitate de instalare locală pe serverul spitalului. Cheia CNP: seif de chei în cloud, fișier-cheie la instalarea locală. |
 | 2026-12-04 | Fundația multi-spital înainte de ecrane: catalogul spitalelor, conturile și rolurile, o cheie CNP pe spital printr-un furnizor configurabil (fișiere acum, seif de chei în cloud), API-ul lucrează numai cu baza spitalului din contul logat. Detalii în `08-model-date.md`. |
 | 2026-12-04 | Testul „spital gol” se face înaintea ecranelor: întâi șablonul național, apoi setările programului vechi devin parametri cu nume, API-ul de introducere a datelor, calculul și statul de plată, apoi testul. |
+| 2026-12-04 | Setările numerotate ale programului vechi devin setări cu nume, tip, explicație și valoare implicită (`SetariSpital`); importul le traduce, setările vechi rămân ca referință. Valorile legale ale setărilor stau în șablonul național. |
 | 2026-12-04 | Produsul include un **modul de administrare și onboarding**: un spital nou se pune în funcțiune complet din interfață (vezi `CLAUDE.md`). |
 
 ## De decis
@@ -27,7 +28,9 @@
 - [ ] Cine validează regulile de calcul (un specialist în salarizare dintr-un spital).
 - [ ] Tratarea greșelilor găsite în programul vechi (vezi `02-calcul-salariu.md`).
 - [ ] Valorile marcate „VERIFICAT?” în șablonul național (`08-model-date.md`, „Șablonul național”): CAM, cine
-      plătește primele zile la concediile medicale 06/51/11, baza și procentele gărzilor.
+      plătește primele zile la concediile medicale 06/51/11, baza și procentele gărzilor, setările legale
+      (indemnizația de hrană și plafonul ei, neplata primei zile de CM, plafonarea sporului de doctorat, bursa
+      rezidenților) și valorile implicite ale setărilor (`08-model-date.md`, „Setările spitalului”).
 
 ## Etape
 

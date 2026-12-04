@@ -68,6 +68,24 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
     }
 
     [Fact]
+    public void Setarile_au_nume_unice_si_valori_implicite_corecte()
+    {
+        var toate = SetariSpital.Toate;
+        Assert.Equal(toate.Count, toate.Select(d => d.Cod).Distinct().Count());
+        Assert.Equal(toate.Count, toate.Select(d => d.NumarVechi).Distinct().Count());
+        Assert.All(toate, d => Assert.Null(SetariSpital.Verifica(d.Cod, d.ValoareImplicita)));
+        Assert.All(toate, d => Assert.False(string.IsNullOrWhiteSpace(d.Denumire)));
+        // Toate constantele au definiție.
+        var constante = typeof(SetariSpital).GetFields().Where(f => f.IsLiteral).Select(f => (string)f.GetValue(null)!);
+        Assert.Equal(constante.Order(), toate.Select(d => d.Cod).Order());
+
+        Assert.NotNull(SetariSpital.Verifica(SetariSpital.CumulPeCnp, "da"));
+        Assert.NotNull(SetariSpital.Verifica(SetariSpital.ValoareTichet, "12,5"));
+        Assert.NotNull(SetariSpital.Verifica(SetariSpital.NeplataZi1DeLa, "01.02.2026"));
+        Assert.Null(SetariSpital.Verifica(SetariSpital.ValoareTichet, "12.5"));
+    }
+
+    [Fact]
     public void Un_spital_configurat_doar_din_sablon_are_parametrii_lunii()
     {
         var s = SablonNational.Incarca();
@@ -80,6 +98,11 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         Assert.Equal(10m, p.Fiscal.ProcentCass);
         Assert.Equal(0.10m, Assert.Single(p.Fiscal.GrilaImpozit).Procent);
         Assert.Equal(6, p.GrilaVechime.Count);
+        Assert.True(new ConversieMotor(date, luna, new ProtectieCnp(ProtectieCnp.DinText(ProtectieCnp.CheieNoua()))).CumulPeCnp);
+        Assert.True(p.Setari.SumaCardEgalaCuDePlata);
+        Assert.Null(p.Setari.BazaOreDuble);
+        Assert.Equal(347m, p.Setari.NormaHranaLunara);
+        Assert.Equal(new DateOnly(2026, 2, 1), p.Setari.NeplataZi1DeLa);
         // Decembrie 2026: 23 de zile între luni și vineri, minus 1, 25 decembrie (30 noiembrie e în altă lună).
         Assert.Equal(21, Enumerable.Range(0, 31).Count(i => p.Calendar.EsteZiLucratoare(luna.AddDays(i))));
     }
@@ -124,6 +147,12 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         Assert.Equal(
             Cheie(copie.TranseConcediuMedical.Where(t => coduriVechi.ContainsKey(t.TipConcediuMedicalId)), t => (coduriVechi[t.TipConcediuMedicalId], t.ZiDeLa, t.ZiPanaLa, t.TipZile, t.PlatitDe)),
             Cheie(s.TranseConcediuMedical, t => (coduriNoi[t.TipConcediuMedicalId], t.ZiDeLa, t.ZiPanaLa, t.TipZile, t.PlatitDe)));
+
+        // Setările legale din șablon = cele traduse din programul vechi.
+        foreach (var (cod, valoare) in s.Setari)
+        {
+            Assert.Equal((cod, copie.Setari.Single(x => x.Cod == cod).Valoare), (cod, valoare));
+        }
 
         // Calendarul calculat = zilele marcate de spital în programul vechi, din 2025 până la sfârșitul lunii curente.
         var lucratoareVechi = copie.Calendar.Where(z => z.Lucratoare).Select(z => z.Data).ToHashSet();

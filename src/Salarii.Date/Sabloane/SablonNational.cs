@@ -28,6 +28,8 @@ public sealed class SablonNational
     public List<OreLunareGarda> OreLunareGarda { get; init; } = [];
     public List<TipBursa> TipuriBursa { get; init; } = [];
     public List<TipPrima> TipuriPrima { get; init; } = [];
+    /// <summary>Valorile legale ale unor setări (cod → valoare); restul setărilor au valoarea implicită.</summary>
+    public Dictionary<string, string> Setari { get; init; } = [];
 
     /// <summary>Până în ce an se completează calendarul (ca în programul vechi, care avea zilele până în 2099).</summary>
     public const int UltimulAnCalendar = 2099;
@@ -59,8 +61,23 @@ public sealed class SablonNational
         {
             v.ValabilDeLa = sablon.ValabilDeLa;
         }
+        foreach (var (cod, valoare) in sablon.Setari)
+        {
+            if (!SetariSpital.Exista(cod) || SetariSpital.Verifica(cod, valoare) is { } eroare)
+            {
+                throw new InvalidOperationException($"Șablonul național are o setare greșită: {cod} = „{valoare}”.");
+            }
+        }
         return sablon;
     }
+
+    /// <summary>Toate setările spitalului: valoarea legală din șablon sau, dacă nu e, cea implicită.</summary>
+    public List<Setare> SetariSpitalNou() => SetariSpital.Toate.Select(d => new Setare
+    {
+        Cod = d.Cod,
+        ValabilDeLa = ValabilDeLa,
+        Valoare = Setari.GetValueOrDefault(d.Cod) ?? d.ValoareImplicita,
+    }).ToList();
 
     /// <summary>
     /// Calendarul: toate zilele de la începutul anului dinaintea șablonului până în <see cref="UltimulAnCalendar"/>,
@@ -94,6 +111,7 @@ public sealed class SablonNational
         date.OreLunareGarda.AddRange(OreLunareGarda);
         date.TipuriBursa.AddRange(TipuriBursa);
         date.TipuriPrima.AddRange(TipuriPrima);
+        date.Setari.AddRange(SetariSpitalNou());
         date.Calendar.AddRange(Calendar());
     }
 }

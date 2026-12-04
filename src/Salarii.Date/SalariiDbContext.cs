@@ -33,6 +33,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
     public DbSet<TransaImpozit> GrilaImpozit => Set<TransaImpozit>();
     public DbSet<TransaVechime> GrilaVechime => Set<TransaVechime>();
     public DbSet<Setare> Setari => Set<Setare>();
+    public DbSet<SetareProgramVechi> SetariProgramVechi => Set<SetareProgramVechi>();
     public DbSet<ZiCalendar> Calendar => Set<ZiCalendar>();
 
     public DbSet<Persoana> Persoane => Set<Persoana>();
@@ -123,8 +124,13 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<Setare>(e =>
         {
             e.ToTable("setari");
+            e.HasIndex(x => new { x.Cod, x.ValabilDeLa }).IsUnique();
+        });
+        m.Entity<SetareProgramVechi>(e =>
+        {
+            e.ToTable("setari_program_vechi");
             e.Property(x => x.ValoareNumerica).HasPrecision(18, 4);
-            e.HasIndex(x => new { x.Numar, x.ValabilDeLa }).IsUnique();
+            e.HasIndex(x => x.Numar).IsUnique();
         });
         m.Entity<ZiCalendar>(e =>
         {

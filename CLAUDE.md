@@ -164,7 +164,8 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
   explicabile la acești angajați.
 - Deducerea se calculează cu `Round` și imediat după cu `Int` (trunchiere); se păstrează trunchierea, dar
   trebuie confirmat cu legea.
-- Setarea 79 e evaluată ca expresie FoxPro (`&`): în noul program devine un parametru numeric, nu cod.
+- Setarea 79 e evaluată ca expresie FoxPro (`&`): în noul program e setarea `BazaOreNoapte` (numele unei mărimi a
+  fișei, nu cod).
 - La o schimbare de salariu în timpul lunii, `garzi_normal` scrie totalul gărzilor și pe prima perioadă, deci
   gărzile de după schimbare intră de două ori în venitul brut. Noul program le numără o singură dată.
 - La angajații cu concediu de odihnă, `SetValoareSalariuPentruCoIstoric` lasă în variabila `SalBazaZl` salariul de
@@ -231,4 +232,5 @@ Note tehnice:
   `ServiciiCatalog.AdaugaCatalog`; crearea/migrarea spitalelor e `ServiciuSpitale`. În API, spitalul cererii vine numai
   din contul logat (`SpitalCurent`, grupul `/api/spital`). Spitalul de dezvoltare are codul `dezvoltare` (copia
   pseudonimizată importată). Un spital nou se configurează din șablonul național
-  (`src/Salarii.Date/Sabloane/sablon-national.json`, `SablonNational`). Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
+  (`src/Salarii.Date/Sabloane/sablon-national.json`, `SablonNational`). Setările spitalului au nume
+  (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.

@@ -58,17 +58,28 @@ public class TransaVechime
 }
 
 /// <summary>
-/// O setare a spitalului (setari.dbf), cu numărul ei din programul vechi și perioadă de valabilitate. Ca în
-/// programul vechi, valoarea e numerică sau text (unele setări sunt liste sau nume de câmpuri).
+/// O setare a spitalului, după numele ei (lista completă, cu explicații: <see cref="SetariSpital"/>), cu perioadă
+/// de valabilitate. Valoarea e text în format fix: „1”/„0” pentru da/nu, numere cu punct zecimal, date
+/// „aaaa-ll-zz”, liste separate prin virgulă.
 /// </summary>
 public class Setare
 {
     public long Id { get; set; }
-    /// <summary>Numărul setării din programul vechi (ex. 91 = cumul pe CNP).</summary>
-    public int Numar { get; set; }
-    public string Descriere { get; set; } = "";
+    public string Cod { get; set; } = "";
     public DateOnly ValabilDeLa { get; set; }
     public DateOnly? ValabilPanaLa { get; set; }
+    public string Valoare { get; set; } = "";
+}
+
+/// <summary>
+/// Setările programului vechi (setari.dbf), copiate la import doar ca referință: calculul nu le folosește (le
+/// folosește pe cele din <see cref="Setare"/>). Unele vor fi utile la rapoarte și exporturi (etapa 4).
+/// </summary>
+public class SetareProgramVechi
+{
+    public long Id { get; set; }
+    public int Numar { get; set; }
+    public string Descriere { get; set; } = "";
     public decimal ValoareNumerica { get; set; }
     public string ValoareText { get; set; } = "";
 }

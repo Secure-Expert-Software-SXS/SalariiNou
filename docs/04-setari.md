@@ -4,6 +4,11 @@ Lista completă a celor 120 setări care modifică regulile de calcul și export
 
 Cum se citesc în cod: `Get_Setare_Id(<ID>)` din `legacy/progs/proced.prg.txt`.
 
+**În noul program** (decembrie 2026): setările folosite de calcul au nume, tip, explicație și valoare implicită
+(`src/Salarii.Domeniu/SetariSpital.cs`; fiecare păstrează numărul vechi, `NumarVechi`). Importul le traduce din
+numerele de mai jos (`Salarii.Import/SetariDinProgramulVechi.cs`); toate setările vechi se păstrează și ca referință,
+în tabelul `setari_program_vechi`, pentru rapoartele și exporturile din etapa 4. Detalii în `08-model-date.md`.
+
 | ID | Descriere | Valoare numerică | Valoare text |
 | --- | --- | --- | --- |
 | 1 | Id pentru pensia alimentara | 35 |  |

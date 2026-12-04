@@ -32,7 +32,7 @@ public sealed class ConversieMotor
     private readonly Dictionary<long, Sindicat> _sindicate;
     private readonly Dictionary<long, GradHandicap> _handicap;
     private readonly Dictionary<long, TipBursa> _burse;
-    private readonly Dictionary<int, Setare> _setari;
+    private readonly SetariLuna _setari;
     private readonly Dictionary<string, decimal> _parametri;
     private readonly Dictionary<long, string> _cnpContract = [];
     private readonly Dictionary<long, Persoana> _persoanaContract = [];
@@ -53,8 +53,7 @@ public sealed class ConversieMotor
         _sindicate = date.Sindicate.ToDictionary(t => t.Id);
         _handicap = date.GradeHandicap.ToDictionary(t => t.Id);
         _burse = date.TipuriBursa.ToDictionary(t => t.Id);
-        _setari = date.Setari.Where(s => ValabilLa(s.ValabilDeLa, s.ValabilPanaLa))
-            .GroupBy(s => s.Numar).ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.ValabilDeLa).First());
+        _setari = new SetariLuna(date.Setari, luna);
         _parametri = date.ParametriLegali.Where(p => ValabilLa(p.ValabilDeLa, p.ValabilPanaLa))
             .GroupBy(p => p.Cod).ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.ValabilDeLa).First().Valoare);
         foreach (var p in date.Persoane)
@@ -72,8 +71,8 @@ public sealed class ConversieMotor
 
     public C.ParametriLuna Parametri { get; }
 
-    /// <summary>Setarea 91 = 1: la cumulul de funcții contribuțiile se calculează pe CNP.</summary>
-    public bool CumulPeCnp => SetareNumar(91) == 1;
+    /// <summary>La cumulul de funcții contribuțiile se calculează pe CNP.</summary>
+    public bool CumulPeCnp => _setari.DaNu(SetariSpital.CumulPeCnp);
 
     /// <summary>Contractele active în luna de calcul (cu rând în valori_luna și bifa Activ).</summary>
     public IEnumerable<Contract> ContracteActive =>
@@ -238,17 +237,16 @@ public sealed class ConversieMotor
         return functie?.NivelStudii is 1 or 2 or 6;
     }
 
-    /// <summary>FoxPro ~9946: formula sindicatului (nomenclator pentru membri, altfel setările 51 / 52).</summary>
+    /// <summary>FoxPro ~9946: formula sindicatului (nomenclator pentru membri, altfel setările spitalului).</summary>
     private C.SindicatAngajat Sindicat(Contract c)
     {
-        string Setare(int id) => _setari.TryGetValue(id, out var s) ? s.ValoareText.Trim().ToUpperInvariant() : "0";
         if (!c.MembruSindicat)
         {
-            return new C.SindicatAngajat(false, Setare(52));
+            return new C.SindicatAngajat(false, _setari.Text(SetariSpital.FormulaSindicatNemembri).ToUpperInvariant());
         }
         return c.SindicatId is { } id && _sindicate.TryGetValue(id, out var sindicat)
             ? new C.SindicatAngajat(true, sindicat.Formula, sindicat.Plafon)
-            : new C.SindicatAngajat(true, Setare(51));
+            : new C.SindicatAngajat(true, _setari.Text(SetariSpital.FormulaSindicatMembri).ToUpperInvariant());
     }
 
     /// <summary>Certificatul atinge luna: luna de calcul între luna de început și cea de sfârșit (o dată goală e „mică”).</summary>
@@ -372,89 +370,61 @@ public sealed class ConversieMotor
             ProcentImpozitTichete = Parametru(CoduriParametri.ProcentImpozitTichete),
             GrilaImpozit = _d.GrilaImpozit.Where(g => ValabilLa(g.ValabilDeLa, g.ValabilPanaLa))
                 .Select(g => new C.TransaImpozit(g.VenitDeLa, g.VenitPanaLa, g.Procent)).ToList(),
-            NrSalariiMediiPlafonareCas = Math.Max(SetareNumar(124), 0),
-            NrSalariiMediiPlafonareCass = Math.Max(SetareNumar(125), 0),
+            NrSalariiMediiPlafonareCas = _setari.Numar(SetariSpital.NrSalariiMediiPlafonareCas),
+            NrSalariiMediiPlafonareCass = _setari.Numar(SetariSpital.NrSalariiMediiPlafonareCass),
             DeducerePersonala = _luna >= new DateOnly(2023, 1, 1) ? new C.RegulaDeducerePersonala() : null,
         },
-        Setari = new C.SetariCalcul
-        {
-            SporNoapteSiLaCO = SetareNumar(63) == 1,
-            OreSuplimentareLaSalariuBaza = SetareNumar(64) == 1,
-            BazaOreDuble = SetareExpresie(78),
-            BazaOreNoapte = SetareExpresie(79),
-            BazaOreSuplimentare = SetareExpresie(80),
-            ProcentOreDuble = Val(SetareText(128)),
-            TipSporCovidZile = (int)SetareNumar(136),
-            TipSporCovidGarzi = (int)SetareNumar(137),
-            PlafonareDoctorat = PlafonareDoctorat(),
-            NeplataZi1DeLa = DataSetare(156),
-            NeplataZi1PanaLa = DataSetare(157),
-            GarziNeplatite = ValoareSetare(100) is string ids
-                ? ids.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Select(x => (long)Val(x)).ToHashSet()
-                : [],
-            GarziNeplatiteSuntOrePenalizare = SetareNumar(101) == 1,
-            NormaHranaLunara = Val(SetareText(127)),
-            NormaHranaInVenitBrut = SetareNumar(131) == 1,
-            NormaHranaInBazaCam = SetareNumar(133) == 1,
-            Oug63OreLinieGarda = SetareNumar(144) is > 0 and var ore ? ore : 18,
-            Oug63AsistentiProportional = SetareNumar(146) == 1,
-            Oug63GarziDoarPersonalUnitate = SetareNumar(147) == 1,
-            Oug63ZileCOSuntLucrate = ValoareSetare(148) is not decimal v148 || v148 is not (0 or 1) || v148 == 1,
-            NormaHranaInContributii = SetareNumar(132) == 1,
-            Prima2InBazaSomaj = SetareNumar(67) == 1,
-            PlafonAnulareNormaHrana = ValoareSetare(149) is decimal v149 and not 0 ? v149 : 8000,
-            CassPeTichete = SetareNumar(152) == 1,
-            ValoareTichet = Val(SetareText(77)),
-            SindicatFaraPrima2 = SetareNumar(66) != 1,
-            SmsrDeductibil = SetareNumar(87) == 1,
-            IdRetinereSmsr = (long)SetareNumar(3),
-            SmsrAnuleazaSindicat = SetareNumar(86) == 1,
-            FsmaprDeductibil = SetareNumar(92) == 1,
-            IdRetinereFsmapr = (long)SetareNumar(12),
-            FsmaprAnuleazaSindicat = SetareNumar(93) == 1,
-            IdRetinereAvans = (long)SetareNumar(81),
-            SumaCardEgalaCuDePlata = SetareNumar(102) == 1,
-            AvertizareGradatieEronata = !_setari.ContainsKey(84) || SetareNumar(84) == 1,
-            ValoareBursaRezident = SetareNumar(103),
-            PlafonBursaRezident = SetareNumar(104),
-        },
+        Setari = SetariCalcul(),
     };
 
-    /// <summary>Get_Setare_Id: valoarea numerică dacă nu e 0, altfel textul; ambele goale = 0.</summary>
-    private object ValoareSetare(int numar)
+    /// <summary>Setările calculului, din setările spitalului (cu numele lor; vezi SetariSpital).</summary>
+    private C.SetariCalcul SetariCalcul()
     {
-        if (!_setari.TryGetValue(numar, out var s))
+        var s = _setari;
+        string? baza(string cod) => s.Text(cod) is { Length: > 0 } t ? t : null;
+        var doctoratDeLa = s.Data(SetariSpital.PlafonareDoctoratDeLa);
+        var doctoratPanaLa = s.Data(SetariSpital.PlafonareDoctoratPanaLa);
+        var doctorat = s.Numar(SetariSpital.PlafonareDoctoratValoare);
+        return new C.SetariCalcul
         {
-            return 0m;
-        }
-        if (s.ValoareNumerica != 0)
-        {
-            return s.ValoareNumerica;
-        }
-        return string.IsNullOrWhiteSpace(s.ValoareText) ? 0m : s.ValoareText;
-    }
-
-    private decimal SetareNumar(int numar) => ValoareSetare(numar) is decimal d ? d : 0;
-
-    private string SetareText(int numar) => ValoareSetare(numar) switch
-    {
-        decimal d => d.ToString(CultureInfo.InvariantCulture),
-        var t => ((string)t).Trim(),
-    };
-
-    private C.ExpresieBaza? SetareExpresie(int numar) =>
-        ValoareSetare(numar) is string t ? new C.ExpresieBaza(t.Trim()) : null;
-
-    private DateOnly? DataSetare(int numar) =>
-        DateOnly.TryParseExact(SetareText(numar), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
-
-    private C.PlafonareDoctorat? PlafonareDoctorat()
-    {
-        var deLa = DataSetare(153);
-        var panaLa = DataSetare(154);
-        decimal valoare = Math.Max(Val(SetareText(155)), 0);
-        return deLa is { } d && panaLa is { } p && valoare != 0 ? new C.PlafonareDoctorat(d, p, valoare) : null;
+            SporNoapteSiLaCO = s.DaNu(SetariSpital.SporNoapteSiLaCO),
+            OreSuplimentareLaSalariuBaza = s.DaNu(SetariSpital.OreSuplimentareLaSalariuBaza),
+            BazaOreDuble = baza(SetariSpital.BazaOreDuble) is { } b1 ? new C.ExpresieBaza(b1) : null,
+            BazaOreNoapte = baza(SetariSpital.BazaOreNoapte) is { } b2 ? new C.ExpresieBaza(b2) : null,
+            BazaOreSuplimentare = baza(SetariSpital.BazaOreSuplimentare) is { } b3 ? new C.ExpresieBaza(b3) : null,
+            ProcentOreDuble = s.Numar(SetariSpital.ProcentOreDuble),
+            TipSporCovidZile = (int)s.Id(SetariSpital.TipSporCovidZile),
+            TipSporCovidGarzi = (int)s.Id(SetariSpital.TipSporCovidGarzi),
+            PlafonareDoctorat = doctoratDeLa is { } d && doctoratPanaLa is { } p && doctorat != 0 ? new C.PlafonareDoctorat(d, p, doctorat) : null,
+            NeplataZi1DeLa = s.Data(SetariSpital.NeplataZi1DeLa),
+            NeplataZi1PanaLa = s.Data(SetariSpital.NeplataZi1PanaLa),
+            GarziNeplatite = s.ListaId(SetariSpital.GarziNeplatite),
+            GarziNeplatiteSuntOrePenalizare = s.DaNu(SetariSpital.GarziNeplatiteSuntOrePenalizare),
+            NormaHranaLunara = s.Numar(SetariSpital.NormaHranaLunara),
+            NormaHranaInVenitBrut = s.DaNu(SetariSpital.NormaHranaInVenitBrut),
+            NormaHranaInBazaCam = s.DaNu(SetariSpital.NormaHranaInBazaCam),
+            Oug63OreLinieGarda = s.Numar(SetariSpital.Oug63OreLinieGarda),
+            Oug63AsistentiProportional = s.DaNu(SetariSpital.Oug63AsistentiProportional),
+            Oug63GarziDoarPersonalUnitate = s.DaNu(SetariSpital.Oug63GarziDoarPersonalUnitate),
+            Oug63ZileCOSuntLucrate = s.DaNu(SetariSpital.Oug63ZileCOSuntLucrate),
+            NormaHranaInContributii = s.DaNu(SetariSpital.NormaHranaInContributii),
+            Prima2InBazaSomaj = s.DaNu(SetariSpital.Prima2InBazaSomaj),
+            PlafonAnulareNormaHrana = s.Numar(SetariSpital.PlafonAnulareNormaHrana),
+            CassPeTichete = s.DaNu(SetariSpital.CassPeTichete),
+            ValoareTichet = s.Numar(SetariSpital.ValoareTichet),
+            SindicatFaraPrima2 = !s.DaNu(SetariSpital.SindicatSiLaPrima2),
+            SmsrDeductibil = s.DaNu(SetariSpital.SmsrDeductibil),
+            IdRetinereSmsr = s.Id(SetariSpital.TipRetinereSmsr),
+            SmsrAnuleazaSindicat = s.DaNu(SetariSpital.SmsrAnuleazaSindicat),
+            FsmaprDeductibil = s.DaNu(SetariSpital.FsmaprDeductibil),
+            IdRetinereFsmapr = s.Id(SetariSpital.TipRetinereFsmapr),
+            FsmaprAnuleazaSindicat = s.DaNu(SetariSpital.FsmaprAnuleazaSindicat),
+            IdRetinereAvans = s.Id(SetariSpital.TipRetinereAvans),
+            SumaCardEgalaCuDePlata = s.DaNu(SetariSpital.SumaCardEgalaCuDePlata),
+            AvertizareGradatieEronata = s.DaNu(SetariSpital.AvertizareGradatieEronata),
+            ValoareBursaRezident = s.Numar(SetariSpital.ValoareBursaRezident),
+            PlafonBursaRezident = s.Numar(SetariSpital.PlafonBursaRezident),
+        };
     }
 
     /// <summary>Ca <c>Val()</c> din FoxPro: numărul de la începutul textului (punct zecimal), altfel 0.</summary>

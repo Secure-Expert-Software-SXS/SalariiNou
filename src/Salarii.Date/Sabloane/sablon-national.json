@@ -164,5 +164,19 @@
 
   "TipuriPrima": [
     { "Id": 1, "Denumire": "Primă (sumă brută)", "SumaBruta": true }
-  ]
+  ],
+
+  // Setările spitalului care țin de lege. Celelalte setări primesc valoarea implicită a unui spital nou
+  // (lista completă, cu explicații: src/Salarii.Domeniu/SetariSpital.cs). Valorile, ca în programul vechi. VERIFICAT?
+  "Setari": {
+    "NormaHranaLunara": "347",
+    "PlafonAnulareNormaHrana": "6000",
+    "NeplataZi1DeLa": "2026-02-01",
+    "NeplataZi1PanaLa": "2027-12-31",
+    "PlafonareDoctoratDeLa": "2026-02-24",
+    "PlafonareDoctoratPanaLa": "2026-12-31",
+    "PlafonareDoctoratValoare": "500",
+    "ValoareBursaRezident": "670",
+    "PlafonBursaRezident": "7100"
+  }
 }
