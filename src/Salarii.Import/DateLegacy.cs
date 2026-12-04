@@ -1,0 +1,90 @@
+using Salarii.Import.Dbf;
+using Salarii.Import.Tabele;
+
+namespace Salarii.Import;
+
+/// <summary>
+/// Datele programului vechi necesare calculului unei luni, citite din fișierele DBF.
+/// Structura e cea din FoxPro; transformarea în entitățile noului program se face separat.
+/// </summary>
+public sealed record DateLegacy
+{
+    /// <summary>Prima zi a lunii curente (ultima înregistrare din Inchlun, ca în init.prg).</summary>
+    public required DateOnly LunaCurenta { get; init; }
+
+    public required IReadOnlyList<Fispers> Fispers { get; init; }
+    public required IReadOnlyList<SalariiTarifare> SalariiTarifare { get; init; }
+    public required IReadOnlyList<Spang> Spang { get; init; }
+    public required IReadOnlyList<Sporuri> Sporuri { get; init; }
+    public required IReadOnlyList<Sporvec> Sporvec { get; init; }
+    public required IReadOnlyList<OreSpeciale> OreSpeciale { get; init; }
+    public required IReadOnlyList<Concang> Concang { get; init; }
+    public required IReadOnlyList<Concmang> Concmang { get; init; }
+    public required IReadOnlyList<GarziAng> GarziAng { get; init; }
+    public required IReadOnlyList<Retang> Retang { get; init; }
+    public required IReadOnlyList<Dedang> Dedang { get; init; }
+    public required IReadOnlyList<Parlun> Parlun { get; init; }
+    public required IReadOnlyList<Setari> Setari { get; init; }
+    public required IReadOnlyList<Grilaimp> Grilaimp { get; init; }
+    public required IReadOnlyList<Inchlun> Inchlun { get; init; }
+
+    /// <summary>Setarea cu ID-ul dat (tabelul setari), sau null dacă nu există.</summary>
+    public Setari? Setare(int id) => Setari.FirstOrDefault(s => s.ID == id);
+
+    /// <summary>Încarcă toate tabelele din copia de date aflată în <paramref name="dataDir"/>.</summary>
+    public static DateLegacy Incarca(string dataDir)
+    {
+        if (!Directory.Exists(dataDir))
+        {
+            throw new DirectoryNotFoundException($"Nu găsesc dosarul cu date: {dataDir}");
+        }
+
+        var inchlun = Citeste(dataDir, Tabele.Inchlun.CaleRelativa, Tabele.Inchlun.Din);
+        var ultima = inchlun.LastOrDefault()
+            ?? throw new DbfException("Inchlun.dbf nu are nicio lună: nu pot stabili luna curentă.");
+        var luna = ultima.DATA
+            ?? throw new DbfException("Ultima înregistrare din Inchlun.dbf nu are dată.");
+
+        return new DateLegacy
+        {
+            LunaCurenta = new DateOnly(luna.Year, luna.Month, 1),
+            Inchlun = inchlun,
+            Fispers = Citeste(dataDir, Tabele.Fispers.CaleRelativa, Tabele.Fispers.Din),
+            SalariiTarifare = Citeste(dataDir, Tabele.SalariiTarifare.CaleRelativa, Tabele.SalariiTarifare.Din),
+            Spang = Citeste(dataDir, Tabele.Spang.CaleRelativa, Tabele.Spang.Din),
+            Sporuri = Citeste(dataDir, Tabele.Sporuri.CaleRelativa, Tabele.Sporuri.Din),
+            Sporvec = Citeste(dataDir, Tabele.Sporvec.CaleRelativa, Tabele.Sporvec.Din),
+            OreSpeciale = Citeste(dataDir, Tabele.OreSpeciale.CaleRelativa, Tabele.OreSpeciale.Din),
+            Concang = Citeste(dataDir, Tabele.Concang.CaleRelativa, Tabele.Concang.Din),
+            Concmang = Citeste(dataDir, Tabele.Concmang.CaleRelativa, Tabele.Concmang.Din),
+            GarziAng = Citeste(dataDir, Tabele.GarziAng.CaleRelativa, Tabele.GarziAng.Din),
+            Retang = Citeste(dataDir, Tabele.Retang.CaleRelativa, Tabele.Retang.Din),
+            Dedang = Citeste(dataDir, Tabele.Dedang.CaleRelativa, Tabele.Dedang.Din),
+            Parlun = Citeste(dataDir, Tabele.Parlun.CaleRelativa, Tabele.Parlun.Din),
+            Setari = Citeste(dataDir, Tabele.Setari.CaleRelativa, Tabele.Setari.Din),
+            Grilaimp = Citeste(dataDir, Tabele.Grilaimp.CaleRelativa, Tabele.Grilaimp.Din),
+        };
+    }
+
+    private static List<T> Citeste<T>(string dataDir, string caleRelativa, Func<DbfRand, T> conversie)
+    {
+        var cale = GasesteFisier(dataDir, caleRelativa);
+        var tabel = DbfTabel.Citeste(cale);
+        return tabel.Randuri.Select(conversie).ToList();
+    }
+
+    /// <summary>Caută fișierul fără să țină cont de litere mari/mici (în FoxPro numele variază: CONCANG.DBF, spang.dbf).</summary>
+    private static string GasesteFisier(string dataDir, string caleRelativa)
+    {
+        var director = dataDir;
+        var bucati = caleRelativa.Split('/');
+        for (int i = 0; i < bucati.Length; i++)
+        {
+            bool ultima = i == bucati.Length - 1;
+            var gasit = (ultima ? Directory.EnumerateFiles(director) : Directory.EnumerateDirectories(director))
+                .FirstOrDefault(p => string.Equals(Path.GetFileName(p), bucati[i], StringComparison.OrdinalIgnoreCase));
+            director = gasit ?? throw new FileNotFoundException($"Nu găsesc {caleRelativa} în {dataDir}.");
+        }
+        return director;
+    }
+}

@@ -61,6 +61,15 @@ legacy/                 codul programului vechi, extras ca text (doar citire)
 7. **Securitate**: parole hash-uite (ASP.NET Identity), roluri, jurnal de audit pentru orice modificare de date
    salariale, CNP-uri criptate în baza de date. Firma deține certificare ISO 27001; aplicația trebuie să o respecte.
 
+## Design și interfață
+
+- Pluginul Hallmark (`/hallmark:hallmark`) se folosește **doar** pentru stilul general al aplicației (culori,
+  fonturi, spațieri, identitate vizuală) și pentru ecranele principale: login, dashboard, pagini de prezentare.
+- Tabelele, formularele, pontajul, statele de plată și celelalte ecrane de lucru zilnic folosesc componentele
+  standard shadcn/ui, aplicate consecvent. Acolo contează claritatea, densitatea informației și viteza de lucru
+  cu tastatura, nu originalitatea.
+- Nu folosi Hallmark înainte de etapa de interfață (etapa 3).
+
 ## Date
 
 - Datele reale ale spitalului NU sunt în acest proiect și nu au voie să intre aici.
@@ -122,3 +131,16 @@ Detalii în `docs/07-plan-si-decizii.md`.
 ## Comenzi utile
 
 Se completează pe măsură ce proiectul crește (build, teste, pornire locală, migrare).
+
+| Ce | Comandă (din rădăcina proiectului) |
+| --- | --- |
+| Construire | `dotnet build SalariiNou.slnx` |
+| Toate testele | `dotnet test --solution SalariiNou.slnx` (testele pe date reale se sar dacă `DATA_DIR` lipsește) |
+| Regenerare clase tabele DBF | `python tools/genereaza_tabele_dbf.py` (după ce adaugi un tabel în lista din script) |
+| Pornire API | `dotnet run --project src/Salarii.Api` (deocamdată doar `/stare`) |
+
+Note tehnice:
+- .NET 10 SDK, fixat în `global.json`; testele folosesc xUnit v3 cu Microsoft.Testing.Platform.
+- Importul DBF (`src/Salarii.Import`): cititor propriu (`Dbf/DbfTabel.cs`), clase generate în `Tabele/Tabele.g.cs`
+  (nu se editează de mână), încărcarea lunii în `DateLegacy.Incarca(dataDir)`.
+- Textul din DBF e Windows-1250: diacriticele apar cu sedilă (Ş, Ţ), nu cu virgulă (Ș, Ț).
