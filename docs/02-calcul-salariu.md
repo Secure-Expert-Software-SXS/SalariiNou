@@ -251,8 +251,9 @@ Cod: `src/Salarii.Calcul/CalculSalariu.ConcediiMedicale.cs` și `CalculSalariu.G
   - **Gărzi neplătite** (setările 100–101): tipurile din setarea 100 nu se plătesc, iar orele lor se scad din orele de
     penalizare (garda „acoperă” orele datorate).
   - **Greșeală în programul vechi**: dacă salariul se schimbă în timpul lunii, totalul gărzilor se scrie și pe prima
-    perioadă, deci gărzile de după schimbare intră **de două ori** în venitul brut. Deocamdată păstrat ca în FoxPro
-    (în septembrie 2026 nu apare); decizia de corectare e la Andrei.
+    perioadă, deci gărzile de după schimbare intră **de două ori** în venitul brut. **Corectat** în noul program
+    (decizia lui Andrei, decembrie 2026): fiecare perioadă își păstrează gărzile ei. În septembrie 2026 nu apare;
+    într-o lună în care apare, testul golden va avea o diferență explicabilă la `VenitBrut1`/`VenitBrut`.
 - **OUG 63/2023** (`calculsume_oug632023` ~3890; în FoxPro „OG 42/2023”): categoria angajatului (`TIPANG_O63`, sau
   din nomenclatorul de funcții dacă e „ConformFunctie”).
   - Medici primari/specialiști: 500 lei la o linie de gardă, 1.000 la două; rezidenți 250 / 500; biologi 500 la două.

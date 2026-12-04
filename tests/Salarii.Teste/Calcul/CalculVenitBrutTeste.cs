@@ -248,11 +248,11 @@ public class CalculVenitBrutTeste
         // 12,5 × 12 × 125% = 187,5 → 188; 25 × 12 × 125% = 375.
         Assert.Equal(188m + 375m, r.Garzi);
         Assert.Equal(new[] { 188m, 375m }, r.GarziCalculate.Select(g => g.Valoare));
-        // ATENȚIE, ca în programul vechi: totalul se scrie și pe prima sub-perioadă, deci garda din a doua
-        // perioadă intră de două ori în venitul brut (vezi docs/02-calcul-salariu.md).
-        Assert.Equal(188m + 375m, r.SubPerioade[0].Garzi);
+        // Corectat față de programul vechi (care număra de două ori garda din a doua perioadă în venitul brut):
+        // fiecare perioadă are gărzile ei, iar venitul brut le conține o singură dată.
+        Assert.Equal(188m, r.SubPerioade[0].Garzi);
         Assert.Equal(375m, r.SubPerioade[1].Garzi);
-        Assert.Equal(r.SubPerioade.Sum(p => p.SalariuBaza) + 188m + 375m + 375m, r.VenitBrut1);
+        Assert.Equal(r.SubPerioade.Sum(p => p.SalariuBaza) + 188m + 375m, r.VenitBrut1);
     }
 
     [Fact]

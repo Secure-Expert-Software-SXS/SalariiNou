@@ -51,8 +51,9 @@ public static partial class CalculSalariu
                 : calculate.Sum(g => g.Valoare);
         }
         decimal total = neplatite ? 0 : s.Perioade.Sum(p => p.Garzi);
-        // Ca în FoxPro: totalul se scrie și pe prima sub-perioadă (unde era cursorul), peste valoarea ei.
-        s.Perioade[0].Garzi = total;
+        // CORECTAT față de FoxPro: acolo totalul se scria și peste valoarea primei sub-perioade, așa că la o schimbare
+        // de salariu în lună gărzile de după schimbare intrau de două ori în venitul brut. Aici fiecare sub-perioadă
+        // își păstrează gărzile ei (decizie Andrei, decembrie 2026).
         s.Garzi = total;
         s.GarziCalculate = calculate;
     }

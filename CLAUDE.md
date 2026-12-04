@@ -115,6 +115,8 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
 - Deducerea se calculează cu `Round` și imediat după cu `Int` (trunchiere); se păstrează trunchierea, dar
   trebuie confirmat cu legea.
 - Setarea 79 e evaluată ca expresie FoxPro (`&`): în noul program devine un parametru numeric, nu cod.
+- La o schimbare de salariu în timpul lunii, `garzi_normal` scrie totalul gărzilor și pe prima perioadă, deci
+  gărzile de după schimbare intră de două ori în venitul brut. Noul program le numără o singură dată.
 - Parolele sunt doar „codate” (`Str2Pass`), nu criptate: nu se migrează, utilizatorii primesc parole noi.
 
 ## Ordinea de lucru (etape)
