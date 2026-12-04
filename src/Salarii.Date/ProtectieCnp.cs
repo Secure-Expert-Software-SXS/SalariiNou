@@ -9,8 +9,8 @@ public sealed class CheieCnpException(string mesaj, Exception? cauza = null) : E
 
 /// <summary>
 /// Criptarea CNP-urilor (AES-256-GCM) și amprenta lor (HMAC-SHA256), cu două chei obținute (HKDF) dintr-o cheie
-/// principală a spitalului. Cheia principală stă în afara bazei de date: <c>CHEIE_CNP</c> (base64) sau fișierul din
-/// <c>CHEIE_CNP_FISIER</c>. Vezi docs/08-model-date.md, „Cheia CNP”.
+/// principală a spitalului. Cheia principală stă în afara bazei de date și vine de la un <see cref="IFurnizorCheiCnp"/>
+/// (una pentru fiecare spital). Vezi docs/08-model-date.md, „Cheia CNP”.
 /// </summary>
 public sealed class ProtectieCnp
 {
@@ -30,21 +30,6 @@ public sealed class ProtectieCnp
         }
         _cheieCriptare = HKDF.DeriveKey(HashAlgorithmName.SHA256, cheiePrincipala, LungimeCheie, info: "salarii-cnp-criptare-v1"u8.ToArray());
         _cheieAmprenta = HKDF.DeriveKey(HashAlgorithmName.SHA256, cheiePrincipala, LungimeCheie, info: "salarii-cnp-amprenta-v1"u8.ToArray());
-    }
-
-    /// <summary>Cheia din configurare, sau null dacă nu e setată.</summary>
-    public static ProtectieCnp? DinConfigurare()
-    {
-        var text = ConfigurareLocala.Valoare("CHEIE_CNP");
-        if (text is null && ConfigurareLocala.Valoare("CHEIE_CNP_FISIER") is { } fisier)
-        {
-            if (!File.Exists(fisier))
-            {
-                throw new CheieCnpException("Fișierul cu cheia CNP (CHEIE_CNP_FISIER) nu există.");
-            }
-            text = File.ReadAllText(fisier).Trim();
-        }
-        return text is null ? null : new ProtectieCnp(DinText(text));
     }
 
     /// <summary>Citește cheia din textul base64 (fără să o afișeze în mesajele de eroare).</summary>

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Salarii.Import\Salarii.Import.csproj" />
+    <ProjectReference Include="..\Salarii.Catalog\Salarii.Catalog.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

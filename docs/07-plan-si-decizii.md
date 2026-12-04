@@ -14,8 +14,9 @@
 | 2026-12-04 | Interfața React (`web/`) se creează la etapa 3. |
 | 2026-12-04 | Etapa 2: PostgreSQL instalat direct în Windows (fără Docker) pe calculatorul de dezvoltare; conexiunea în `.env.local` (`DB_CONEXIUNE`). Propunerea de model: `08-model-date.md`. |
 | 2026-12-04 | Multi-spital: **o bază de date separată pentru fiecare spital** (varianta A din `08-model-date.md`). |
-| 2026-12-04 | Cheia de criptare a CNP-urilor: **un fișier-cheie pe serverul spitalului, în afara bazei de date** (pe calculatorul de dezvoltare: `CHEIE_CNP` în `.env.local`). O cheie per spital, copiată la instalare pe un suport separat, ținut în seif. |
+| 2026-12-04 | Cheia de criptare a CNP-urilor: **un fișier-cheie pe serverul spitalului, în afara bazei de date** (pe calculatorul de dezvoltare: dosarul din `CHEI_CNP_DIR`). O cheie per spital, copiată la instalare pe un suport separat, ținut în seif. |
 | 2026-12-04 | Găzduire: **cloud (SaaS)** ca variantă principală, cu posibilitate de instalare locală pe serverul spitalului. Cheia CNP: seif de chei în cloud, fișier-cheie la instalarea locală. |
+| 2026-12-04 | Fundația multi-spital înainte de ecrane: catalogul spitalelor, conturile și rolurile, o cheie CNP pe spital printr-un furnizor configurabil (fișiere acum, seif de chei în cloud), API-ul lucrează numai cu baza spitalului din contul logat. Detalii în `08-model-date.md`. |
 | 2026-12-04 | Produsul include un **modul de administrare și onboarding**: un spital nou se pune în funcțiune complet din interfață (vezi `CLAUDE.md`). |
 
 ## De decis

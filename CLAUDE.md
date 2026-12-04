@@ -169,8 +169,12 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Construire | `dotnet build SalariiNou.slnx` |
 | Toate testele | `dotnet test --solution SalariiNou.slnx` (testele pe date reale se sar dacă `DATA_DIR` lipsește) |
 | Regenerare clase tabele DBF | `python tools/genereaza_tabele_dbf.py` (după ce adaugi un tabel în lista din script) |
-| Pornire API | `dotnet run --project src/Salarii.Api` (deocamdată doar `/stare`) |
-| Import din programul vechi în PostgreSQL | `dotnet run --project src/Salarii.Migrare` (bază goală) sau `-- --reface` (o refacere completă) |
+| Pornire API | `dotnet run --project src/Salarii.Api` (logare, `/api/eu`, `/api/admin/...`, `/api/spital/rezumat`) |
+| Consola de administrare (lista comenzilor) | `dotnet run --project src/Salarii.Administrare` |
+| Spital nou (bază + cheie CNP) | `dotnet run --project src/Salarii.Administrare -- spital-nou --cod <cod> --nume "<nume>"` |
+| Cont de super-admin (parola se tastează) | `dotnet run --project src/Salarii.Administrare -- super-admin --email <email> --nume "<nume>"` |
+| Import din programul vechi în baza unui spital | `dotnet run --project src/Salarii.Administrare -- import --spital dezvoltare` (bază goală) sau cu `--reface` |
+| Migrări pentru catalog și toate spitalele | `dotnet run --project src/Salarii.Administrare -- migreaza` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:
@@ -194,5 +198,11 @@ Note tehnice:
   `db.Utilizator`. Importul: `ImportEntitati` (DBF → `DateSpital`), `DateSpital.ScrieIn/CitesteDin`, iar
   `ConversieMotor` (entități → intrările motorului). Testele `ImportEntitatiGoldenTeste` și `ImportBazaTeste` verifică
   că drumul prin entități și prin PostgreSQL dă exact aceleași intrări și rezultate ca drumul direct din DBF.
-  `db.Utilizator`. CNP-urile se criptează cu `ProtectieCnp` (cheia `CHEIE_CNP` din `.env.local`, generată cu
-  `tools/genereaza_cheie_cnp.ps1`; nu se citește, nu se afișează, nu se schimbă). Baza de dezvoltare `salarii_dev` rulează în PostgreSQL 19 (serviciu Windows `postgresql-x64-19`).
+  CNP-urile se criptează cu `ProtectieCnp`, cu cheia spitalului de la `IFurnizorCheiCnp` (fișiere în dosarul
+  `CHEI_CNP_DIR`, în afara proiectului; cheile nu se citesc, nu se afișează, nu se schimbă). PostgreSQL 19 rulează ca
+  serviciu Windows (`postgresql-x64-19`).
+- Multi-spital (`src/Salarii.Catalog`): baza `salarii_catalog` cu spitalele, conturile (ASP.NET Identity) și rolurile;
+  fiecare spital are baza `salarii_<cod>` și cheia `<cod>.cheie`. Înregistrarea comună (API + consolă) e
+  `ServiciiCatalog.AdaugaCatalog`; crearea/migrarea spitalelor e `ServiciuSpitale`. În API, spitalul cererii vine numai
+  din contul logat (`SpitalCurent`, grupul `/api/spital`). Spitalul de dezvoltare are codul `dezvoltare` (copia
+  pseudonimizată importată). Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.

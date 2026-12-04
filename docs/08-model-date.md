@@ -66,23 +66,49 @@ CASS) devin și ele rânduri în `parametri_legali`, cu perioadă.
   lunii: ele sunt în rezultat.
 - Urmează: ecranele (etapa 3) lucrează direct pe aceste tabele.
 
-## Cheia CNP (decis: fișier-cheie în afara bazei, decembrie 2026)
+## Cheia CNP (decis: o cheie pe spital, în afara bazei, decembrie 2026)
 
-- Fiecare spital are o **cheie principală** de 32 de octeți, generată aleator la instalare. Din ea se obțin (HKDF)
-  două chei: una pentru criptare (AES-256-GCM) și una pentru amprentă (HMAC-SHA256).
-- Cheia se citește din `CHEIE_CNP` (text base64; variabilă de mediu sau `.env.local`) sau din fișierul indicat de
-  `CHEIE_CNP_FISIER`. Nu stă niciodată în baza de date, în git sau în copiile de siguranță ale bazei.
-- La instalare cheia se copiază pe un suport separat (stick sau hârtie), ținut în seif. **Fără cheie, CNP-urile din
-  bază nu se mai pot citi.**
+- Fiecare spital are o **cheie principală** de 32 de octeți, generată aleator când se creează spitalul. Din ea se
+  obțin (HKDF) două chei: una pentru criptare (AES-256-GCM) și una pentru amprentă (HMAC-SHA256). Același CNP are
+  amprente diferite în spitale diferite, iar ce a criptat un spital nu se poate citi cu cheia altuia.
+- Cheile vin de la un **furnizor de chei** (`IFurnizorCheiCnp`, în `Salarii.Date/CheiCnp.cs`); restul programului
+  nu știe unde stau. Variante:
+  - **fișiere** (`CHEI_CNP_DIR`): câte un fișier `<cod spital>.cheie` într-un dosar protejat. Pentru instalarea locală
+    și pentru calculatorul de dezvoltare (dosarul `chei_cnp`, lângă proiect, nu în el);
+  - **seif de chei în cloud**: se adaugă ca a doua variantă când se alege furnizorul de cloud; nimic altceva nu se
+    schimbă.
+- O cheie nu se înlocuiește niciodată (crearea refuză un fișier existent). Nu stă niciodată în baza de date, în git
+  sau în copiile de siguranță ale bazei.
+- La crearea spitalului cheia se copiază pe un suport separat, ținut în seif. **Fără cheie, CNP-urile din baza
+  spitalului nu se mai pot citi.**
 - Formatul valorii criptate: versiune (1 octet) + nonce (12) + etichetă de autenticitate (16) + text criptat.
   Versiunea permite schimbarea cheii mai târziu, fără să se piardă datele vechi.
-- Pe calculatorul de dezvoltare, cheia se generează cu `powershell -File tools/genereaza_cheie_cnp.ps1` (o scrie în
-  `.env.local`, fără să o afișeze). Ea protejează doar copia pseudonimizată; dacă se pierde, se refac importul.
+
+## Catalogul, conturile și izolarea spitalelor (făcut, decembrie 2026)
+
+- **Catalogul** (`src/Salarii.Catalog`, baza `salarii_catalog`, setarea `CATALOG_BAZA`): lista spitalelor (cod, nume,
+  CUI, adresă, baza de date, activ), conturile utilizatorilor și rolurile, plus jurnalul lui de audit.
+- **Baza unui spital** se numește `PREFIX_BAZE_SPITALE` + cod (implicit `salarii_<cod>`), pe același server
+  PostgreSQL (`DB_CONEXIUNE`). Codul: 2–30 de caractere, litere mici, cifre și „_”.
+- **Crearea unui spital** (`ServiciuSpitale.Creeaza`): baza nouă cu migrările aplicate, rândul din catalog și cheia
+  CNP. Refuză un cod, o bază sau o cheie care există deja; dacă un pas eșuează, îi anulează pe cei de dinainte.
+- **Conturi** (ASP.NET Identity, în catalog): utilizatorul se loghează cu e-mailul; parola are cel puțin 12 caractere
+  (lungimea contează, nu combinațiile de caractere); după 5 încercări greșite contul se blochează 15 minute. Parolele
+  sunt doar hash-uite și nu apar în jurnalul de audit.
+- **Roluri**: `SuperAdmin` (Andrei: administrează spitalele, nu aparține niciunui spital și nu vede datele lor),
+  `AdministratorSpital`, `Salarizare`, `Contabilitate`, `Consultare` (toate legate de un spital).
+- **Izolarea**: spitalul unei cereri vine numai din contul logat (nu din adresă sau din datele trimise). API-ul
+  deschide doar baza și cheia acelui spital; un spital dezactivat pierde accesul imediat, și la sesiunile deschise.
+  Testele (`tests/Salarii.Teste/MultiSpital`) verifică asta pe un mediu separat, șters la final.
+- Până la modulul de administrare din interfață (etapa 4b), aceleași operații se fac din consola
+  `src/Salarii.Administrare` (vezi comenzile din `CLAUDE.md`).
 
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 
-Comanda: `dotnet run --project src/Salarii.Migrare` (într-o bază goală) sau `... -- --reface` (șterge baza și o reface).
-Citește `DATA_DIR`, `DB_CONEXIUNE`, `CHEIE_CNP`; afișează doar numărul de rânduri și observațiile.
+Comanda: `dotnet run --project src/Salarii.Administrare -- import --spital <cod>` (într-o bază goală) sau cu `--reface`
+(șterge baza spitalului și o reface; cheia rămâne). Citește `DATA_DIR`; afișează doar numărul de rânduri și
+observațiile. Pe calculatorul de dezvoltare copia pseudonimizată e importată în spitalul `dezvoltare`
+(baza `salarii_dezvoltare`).
 
 1. `ImportEntitati.Importa` (Salarii.Import) transformă DBF-urile în entități (`DateSpital`), cu CNP-urile criptate;
    `DateSpital.ScrieIn` le scrie într-o singură tranzacție (fără jurnal pe rând; un singur rând-rezumat în jurnal).

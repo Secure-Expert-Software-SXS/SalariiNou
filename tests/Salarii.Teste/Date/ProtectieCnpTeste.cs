@@ -59,10 +59,41 @@ public class ProtectieCnpTeste
     }
 
     [Fact]
-    public void Cheia_de_dezvoltare_din_configurare_merge_daca_exista()
+    public void Cheile_in_fisiere_cate_una_pe_spital_si_niciodata_inlocuite()
     {
-        var p = ProtectieCnp.DinConfigurare();
-        Assert.SkipWhen(p is null, "Cheia CNP (CHEIE_CNP) nu e configurată pe acest calculator.");
-        Assert.Equal(Cnp, p!.Decripteaza(p.Cripteaza(Cnp)));
+        var dir = Path.Combine(Path.GetTempPath(), "salarii_test_chei_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var chei = new CheiCnpInFisiere(dir);
+            Assert.False(chei.Exista("alfa"));
+            var lipsa = Assert.Throws<CheieCnpException>(() => chei.Pentru("alfa"));
+            Assert.Contains("alfa", lipsa.Message);
+
+            chei.Creeaza("alfa");
+            chei.Creeaza("beta");
+            Assert.True(chei.Exista("alfa"));
+            var criptat = chei.Pentru("alfa").Cripteaza(Cnp);
+            Assert.Equal(Cnp, chei.Pentru("alfa").Decripteaza(criptat));
+            Assert.NotEqual(chei.Pentru("alfa").Amprenta(Cnp), chei.Pentru("beta").Amprenta(Cnp));
+
+            // O cheie existentă nu se înlocuiește: datele criptate cu ea ar deveni de necitit.
+            Assert.Throws<IOException>(() => chei.Creeaza("alfa"));
+            Assert.Equal(Cnp, chei.Pentru("alfa").Decripteaza(criptat));
+            Assert.ThrowsAny<ArgumentException>(() => chei.Exista("../alt-dosar"));
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Fara_locul_cheilor_configurat_eroarea_e_clara()
+    {
+        var e = Assert.Throws<CheieCnpException>(() => FurnizorCheiCnp.DinConfigurare(_ => null));
+        Assert.Contains("CHEI_CNP_DIR", e.Message);
     }
 }
