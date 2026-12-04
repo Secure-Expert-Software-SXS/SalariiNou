@@ -9,8 +9,8 @@ namespace Salarii.Teste.Golden;
 public sealed record Diferenta(long Marca, string Camp, decimal Vechi, decimal Nou);
 
 /// <summary>Rezultatele calculului lunii: perechi (fișa veche, rezultatul nou) și mărcile care n-au putut fi calculate.</summary>
-public sealed record CalculLuna(int TotalActivi, IReadOnlyList<(Fispers Fisa, RezultatCalcul Rezultat)> Rezultate,
-    IReadOnlyList<string> Erori);
+public sealed record LunaCalculata(int TotalActivi, IReadOnlyList<(Fispers Fisa, RezultatCalcul Rezultat)> Rezultate,
+    IReadOnlyList<string> Erori, IReadOnlyList<ProblemaCalcul> Probleme);
 
 /// <summary>Datele comune testelor golden (copia pseudonimizată, încărcată o singură dată).</summary>
 public static class Golden
@@ -33,47 +33,32 @@ public static class Golden
         return d!.Value;
     }
 
-    private static readonly Lazy<CalculLuna> Calcul = new(() =>
+    private static readonly Lazy<LunaCalculata> Calcul = new(() =>
     {
         var (date, conversie) = Incarcare.Value!.Value;
         // Programul vechi calculează doar angajații activi (bifa „DOAR Angajatii activi”, implicit pusă);
         // fișele celorlalți păstrează valori vechi și nu sunt rezultate ale lunii.
-        // În ordinea mărcilor: la cumulul de funcții, contractele cu marcă mai mică ale aceleiași persoane sunt deja
-        // calculate, iar sumele lor intră în calculul pe CNP (setarea 91).
-        var activi = date.Fispers.Where(f => f.ACTIV).OrderBy(f => f.MARCA).ToList();
-        var rezultate = new List<(Fispers, RezultatCalcul)>();
-        var erori = new List<string>();
-        var peCnp = new Dictionary<decimal, SumeContributiiCnp>();
+        var activi = date.Fispers.Where(f => f.ACTIV).ToList();
         // La pseudonimizare numerele de card au fost golite. Dacă nicio fișă nu mai are card, testul presupune că toți
         // angajații au card (în programul vechi restul de plată în numerar e 0 la toți, deci totul s-a plătit pe card).
         bool faraCarduri = date.Fispers.All(f => string.IsNullOrWhiteSpace(f.NRCARD));
-        foreach (var f in activi)
+        var intrari = activi.Select(f =>
         {
-            try
-            {
-                var intrare = conversie.Intrare(f);
-                if (faraCarduri)
-                {
-                    intrare = intrare with { AreCard = true };
-                }
-                if (conversie.CumulPeCnp && peCnp.TryGetValue(f.CNP, out var anterioare))
-                {
-                    intrare = intrare with { ContributiiAlteContracte = anterioare };
-                }
-                var rezultat = CalculSalariu.Calculeaza(intrare, conversie.Parametri);
-                peCnp[f.CNP] = peCnp.TryGetValue(f.CNP, out var suma) ? suma + rezultat.PentruCumul() : rezultat.PentruCumul();
-                rezultate.Add((f, rezultat));
-            }
-            catch (Exception ex) when (ex is DateInvalideException or NotSupportedException)
-            {
-                erori.Add($"marca {f.MARCA}: {ex.Message}");
-            }
-        }
-        return new CalculLuna(activi.Count, rezultate, erori);
+            var intrare = conversie.Intrare(f);
+            return faraCarduri ? intrare with { AreCard = true } : intrare;
+        });
+        var luna = Salarii.Calcul.CalculLuna.Calculeaza(intrari, conversie.Parametri, conversie.CumulPeCnp);
+        var fise = activi.ToDictionary(f => f.MARCA);
+        var rezultate = luna.Rezultate.Select(r => (fise[r.Marca], r)).ToList();
+        var erori = luna.Probleme
+            .Where(p => p.Tip == Salarii.Calcul.CalculLuna.Tipuri.Necalculat)
+            .Select(p => $"marca {p.Marca}: {p.Mesaj}")
+            .ToList();
+        return new LunaCalculata(activi.Count, rezultate, erori, luna.Probleme);
     });
 
     /// <summary>Rezultatele noului motor pentru toți angajații activi din copie (calculate o singură dată).</summary>
-    public static CalculLuna CalculeazaLunaSauSari()
+    public static LunaCalculata CalculeazaLunaSauSari()
     {
         DateSauSari();
         return Calcul.Value;

@@ -215,6 +215,16 @@ public sealed record IntrareAngajat
     /// <summary>Sumele de pe celelalte contracte ale aceleiași persoane (null = fără cumul).</summary>
     public SumeContributiiCnp? ContributiiAlteContracte { get; init; }
 
+    // ---- Verificări la calculul pentru toți angajații (FoxPro btnCalcul.Click ~5391)
+    /// <summary>VECH_LUNI: lunile de vechime peste anii întregi (0 = angajatul a împlinit exact anii).</summary>
+    public int VechimeLuni { get; init; }
+    /// <summary>CALCSPVECH: salariul a fost deja mărit pentru noua tranșă de vechime.</summary>
+    public bool SporVechimeRecalculat { get; init; }
+    /// <summary>Funcție de conducere (Functii.Conducere = 1): se verifică gradul, nu gradația.</summary>
+    public bool FunctieConducere { get; init; }
+    public int GradId { get; init; }
+    public int GradatieId { get; init; }
+
     // ---- Plata (FoxPro ~10187–10381)
     /// <summary>Spor21: diferențe de salariu net introduse manual (se adaugă la plată).</summary>
     public decimal DiferenteNet { get; init; }

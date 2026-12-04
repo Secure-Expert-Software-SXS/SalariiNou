@@ -213,6 +213,13 @@ public sealed class ConversieCalcul
                 };
             }).ToList(),
 
+            VechimeLuni = (int)f.VECH_LUNI,
+            SporVechimeRecalculat = f.CALCSPVECH,
+            // FoxPro ~5483: Locate For Alltrim(Denumire) == Alltrim(fp.FuncAng).
+            FunctieConducere = functie?.CONDUCERE == 1,
+            GradId = f.GRADID,
+            GradatieId = f.GRADATIEID,
+
             DiferenteNet = f.SPOR21,
             ImpozitBonuriSuplimentar = f.IMPBMSUPL,
             AreCard = !string.IsNullOrWhiteSpace(f.NRCARD),
@@ -410,7 +417,12 @@ public sealed class ConversieCalcul
         {
             Luna = date.LunaCurenta,
             Calendar = new CalendarLegacy(date.Zile),
-            GrilaVechime = date.Sporvec.Select(v => new TransaVechime((int)v.DE_LA, (int)v.PANA_LA, v.PROCENT)).ToList(),
+            GrilaVechime = date.Sporvec.Select(v => new TransaVechime((int)v.DE_LA, (int)v.PANA_LA, v.PROCENT)
+            {
+                ProcentInclusInSalariu = v.PROC2009,
+                GradatieId = v.GRADATIEID,
+                GradId = v.GRADID,
+            }).ToList(),
             ProcentSporNoapte = parlun.SPORNOAPTE,
             SalariuMediu = parlun.SALMED,
             // Plafonari_Cataloage LEFT JOIN Plafonari, cu condiții pe Plafonari: practic doar legăturile valide.
@@ -484,6 +496,7 @@ public sealed class ConversieCalcul
                 FsmaprAnuleazaSindicat = SetareNumar(date, 93) == 1,
                 IdRetinereAvans = (long)SetareNumar(date, 81),
                 SumaCardEgalaCuDePlata = SetareNumar(date, 102) == 1,
+                AvertizareGradatieEronata = date.Setare(84) is null || SetareNumar(date, 84) == 1,
                 ValoareBursaRezident = SetareNumar(date, 103),
                 PlafonBursaRezident = SetareNumar(date, 104),
             },

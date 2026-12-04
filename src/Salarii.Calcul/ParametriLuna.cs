@@ -1,7 +1,14 @@
 namespace Salarii.Calcul;
 
 /// <summary>O tranșă din grila sporului de vechime (sporvec), în ordinea din tabel.</summary>
-public sealed record TransaVechime(int AniDeLa, int AniPanaLa, decimal Procent);
+public sealed record TransaVechime(int AniDeLa, int AniPanaLa, decimal Procent)
+{
+    /// <summary>PROC2009: procentul din grila 2009, inclus în salariul de bază (folosit la avertismentul de vechime).</summary>
+    public decimal ProcentInclusInSalariu { get; init; }
+    /// <summary>Gradația (funcții de execuție) și gradul (funcții de conducere) corespunzătoare tranșei.</summary>
+    public int GradatieId { get; init; }
+    public int GradId { get; init; }
+}
 
 /// <summary>Plafonarea unui spor (Plafonari + Plafonari_Cataloage): suma maximă pe perioada dată.</summary>
 public sealed record PlafonareSpor(long SporId, DateOnly? DeLa, DateOnly? PanaLa, decimal SumaBruta);
@@ -125,6 +132,8 @@ public sealed record SetariCalcul
     public long IdRetinereAvans { get; init; }
     /// <summary>Setarea 102: suma pe card se recalculează mereu (= suma de plată), nu se păstrează cea de pe fișă.</summary>
     public bool SumaCardEgalaCuDePlata { get; init; } = true;
+    /// <summary>Setarea 84: la calcul se semnalează gradul / gradația care nu corespunde vechimii.</summary>
+    public bool AvertizareGradatieEronata { get; init; } = true;
     /// <summary>Setările 103, 104: valoarea și plafonul de venit brut pentru bursa medicilor rezidenți.</summary>
     public decimal ValoareBursaRezident { get; init; }
     public decimal PlafonBursaRezident { get; init; }

@@ -374,6 +374,30 @@ ale lunii au aceeași valoare în `retang`. Singura diferență e cea explicată
 reținut, deci 35 lei mai mult de plată). În date: 238 de angajați cu rețineri, 266 cu sumă pe card, 29 cu salariu net
 ≤ 0. Nu apar (verificate doar cu teste construite): avans, avans de concediu, ajutor de deces, bursă, `Spor21`.
 
+## Calculul pentru toți angajații (`btnCalculTotal` ~5282, `btnCalcul` ~5391)
+
+Codul e în `src/Salarii.Calcul/CalculLuna.cs` (`CalculLuna.Calculeaza(angajați, parametri, cumulPeCnp)`).
+
+- Angajații se calculează în ordinea mărcilor; la cumulul de funcții (setarea 91) sumele contractelor deja
+  calculate ale aceluiași CNP intră în calculul următoarelor. Un angajat cu date greșite nu oprește calculul: apare
+  în lista de probleme („nu au putut fi calculați”).
+- Lista de probleme (în programul vechi `crsProbleme`, salvată ca fișier text) conține acum: rest de plată negativ,
+  salariu de încadrare sub salariul minim, trecerea într-o nouă tranșă de vechime (luni de vechime = 0, ani = începutul
+  unei tranșe, procentele din `sporvec.Proc2009`) și gradul / gradația care nu corespunde vechimii (setarea 84).
+- **Diferență de comportament (de confirmat)**: programul vechi, cu setarea 85, **corecta singur** gradația în fișă
+  înainte de calcul, iar cu setarea 83 mărea singur salariul tarifar la trecerea într-o nouă tranșă de vechime.
+  Noul program doar semnalează; corectarea rămâne o acțiune a utilizatorului (de făcut în interfață, etapa 3).
+- Contractele de gărzi apar în lista „sub salariul minim” (salariul lor tarifar e doar baza gărzilor); programul
+  vechi le semnala la fel.
+- **Neimplementat încă**: verificarea salariului de încadrare față de anexele OUG 20/2016 și față de maximul pe
+  funcție din unitate (`verificasalincadrare_oug20_2016` ~2372, setările 117–118), avertismentul de configurare pentru
+  setările 124/125 lipsă, ramura „salariul 13”.
+- Contribuțiile unității pe total (CAM, fond de handicap: `SumeUnitate` din `proced.prg` ~1367) se calculează pe
+  statele de plată și se folosesc doar la declarații (D112, D100) și articole bugetare: se fac în etapa 4.
+
+În septembrie 2026: 0 gradații greșite (programul vechi le corectase deja), 1 angajat cu tranșă nouă de vechime,
+14 contracte de gărzi sub salariul minim, 0 resturi de plată negative, 0 angajați necalculați.
+
 ## Ce înseamnă „gata” pentru motorul de calcul
 
 Pentru fiecare angajat din `fispers.dbf` (luna septembrie 2026, copia anonimizată), noul motor produce aceleași

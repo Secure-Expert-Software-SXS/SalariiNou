@@ -156,3 +156,5 @@ Note tehnice:
   Conversia din tabelele vechi (inclusiv setările) e în `src/Salarii.Import/ConversieCalcul.cs`. Testele golden
   (`tests/Salarii.Teste/Golden`) compară doar angajații activi. Ce s-a descoperit la fiecare pas se notează în
   `docs/02-calcul-salariu.md`.
+  Calculul pentru toți angajații (ordinea mărcilor, cumul pe CNP, lista de probleme) e în
+  `src/Salarii.Calcul/CalculLuna.cs`; testele golden îl folosesc prin `Golden.CalculeazaLunaSauSari()`.
