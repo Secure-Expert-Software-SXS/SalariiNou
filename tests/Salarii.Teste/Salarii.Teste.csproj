@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Salarii.Domeniu\Salarii.Domeniu.csproj" />
+    <ProjectReference Include="..\..\src\Salarii.Calcul\Salarii.Calcul.csproj" />
+    <ProjectReference Include="..\..\src\Salarii.Import\Salarii.Import.csproj" />
+  </ItemGroup>
+
+</Project>

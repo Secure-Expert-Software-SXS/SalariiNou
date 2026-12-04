@@ -8,10 +8,15 @@
 | 2026-12-04 | Noul program păstrează toate funcționalitățile, cu interfață modernă, pentru mai multe spitale. |
 | 2026-12-04 | Dezvoltarea se face în Claude Code, cu codul pe GitHub (repository privat). |
 | 2026-12-04 | Datele reale nu intră în proiect; se lucrează pe o copie pseudonimizată, păstrată local. |
+| 2026-12-04 | Stack confirmat de Andrei: C# / .NET 10 (motor + API), PostgreSQL (din etapa 2), React + TypeScript. |
+| 2026-12-04 | Etapa 1 lucrează fără bază de date: importul citește DBF-urile direct în memorie. Docker + PostgreSQL din etapa 2. |
+| 2026-12-04 | Cititor DBF propriu (fără bibliotecă externă), pentru control exact asupra codării și particularităților FoxPro. |
+| 2026-12-04 | Interfața React (`web/`) se creează la etapa 3. |
 
 ## De decis
 
-- [ ] Stack-ul final: .NET + React (propus) sau altă variantă.
+- [x] Stack-ul final: .NET + React (confirmat 2026-12-04).
+- [ ] Diacriticele: păstrăm Ş/Ţ cu sedilă din datele vechi sau le transformăm în Ș/Ț cu virgulă la migrare (etapa 2).
 - [ ] Unde rulează: pe serverul fiecărui spital sau în cloud, ca serviciu pentru mai multe spitale.
 - [ ] Cine validează regulile de calcul (un specialist în salarizare dintr-un spital).
 - [ ] Tratarea greșelilor găsite în programul vechi (vezi `02-calcul-salariu.md`).
