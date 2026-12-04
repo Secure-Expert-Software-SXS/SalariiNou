@@ -14,6 +14,7 @@
 | 2026-12-04 | Interfața React (`web/`) se creează la etapa 3. |
 | 2026-12-04 | Etapa 2: PostgreSQL instalat direct în Windows (fără Docker) pe calculatorul de dezvoltare; conexiunea în `.env.local` (`DB_CONEXIUNE`). Propunerea de model: `08-model-date.md`. |
 | 2026-12-04 | Multi-spital: **o bază de date separată pentru fiecare spital** (varianta A din `08-model-date.md`). |
+| 2026-12-04 | Cheia de criptare a CNP-urilor: **un fișier-cheie pe serverul spitalului, în afara bazei de date** (pe calculatorul de dezvoltare: `CHEIE_CNP` în `.env.local`). O cheie per spital, copiată la instalare pe un suport separat, ținut în seif. |
 
 ## De decis
 

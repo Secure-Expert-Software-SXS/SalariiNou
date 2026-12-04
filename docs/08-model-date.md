@@ -27,7 +27,8 @@ Parola nu intră niciodată în git și nu se scrie în chat. Baza de dezvoltare
 3. **Rezultatele unei luni închise nu se modifică**: se păstrează rezultatul complet al calculului (toate sumele,
    inclusiv detaliile pe certificat, gardă, reținere), plus versiunea motorului care l-a produs.
 4. **CNP-ul se păstrează criptat**; pentru căutare și pentru cumulul pe CNP se păstrează și o amprentă (HMAC) a lui,
-   din care CNP-ul nu se poate reconstitui. Cheile stau în afara bazei de date.
+   din care CNP-ul nu se poate reconstitui. Cheile stau în afara bazei de date (decis decembrie 2026, vezi
+   „Cheia CNP” mai jos).
 5. **Jurnal de audit** pentru orice modificare a datelor salariale: cine, când, ce tabel/rând, valoarea veche și nouă.
 6. Denumiri în română, fără diacritice în numele tabelelor și coloanelor (ex. `contracte`, `salarii_tarifare`).
 
@@ -63,8 +64,21 @@ CASS) devin și ele rânduri în `parametri_legali`, cu perioadă.
   de nomenclator folosit e blocată; ștergerea unei persoane/unui contract șterge și detaliile lui. Câmpurile calculate
   din tabelele vechi (ex. `OreSpeciale.VALORE150`, `Garzi_Ang.VALOARE`, `retang.VALOARE`) nu se copiază în datele
   lunii: ele sunt în rezultat.
-- Urmează: criptarea CNP-ului (cheile în afara bazei), importul DBF → bază, conversia entități → motor și testele golden
+- Urmează: importul DBF → bază, conversia entități → motor și testele golden
   pe datele citite din bază.
+
+## Cheia CNP (decis: fișier-cheie în afara bazei, decembrie 2026)
+
+- Fiecare spital are o **cheie principală** de 32 de octeți, generată aleator la instalare. Din ea se obțin (HKDF)
+  două chei: una pentru criptare (AES-256-GCM) și una pentru amprentă (HMAC-SHA256).
+- Cheia se citește din `CHEIE_CNP` (text base64; variabilă de mediu sau `.env.local`) sau din fișierul indicat de
+  `CHEIE_CNP_FISIER`. Nu stă niciodată în baza de date, în git sau în copiile de siguranță ale bazei.
+- La instalare cheia se copiază pe un suport separat (stick sau hârtie), ținut în seif. **Fără cheie, CNP-urile din
+  bază nu se mai pot citi.**
+- Formatul valorii criptate: versiune (1 octet) + nonce (12) + etichetă de autenticitate (16) + text criptat.
+  Versiunea permite schimbarea cheii mai târziu, fără să se piardă datele vechi.
+- Pe calculatorul de dezvoltare, cheia se generează cu `powershell -File tools/genereaza_cheie_cnp.ps1` (o scrie în
+  `.env.local`, fără să o afișeze). Ea protejează doar copia pseudonimizată; dacă se pierde, se refac importul.
 
 ## Migrarea din programul vechi
 
