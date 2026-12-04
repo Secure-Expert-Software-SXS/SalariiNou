@@ -146,6 +146,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Toate testele | `dotnet test --solution SalariiNou.slnx` (testele pe date reale se sar dacă `DATA_DIR` lipsește) |
 | Regenerare clase tabele DBF | `python tools/genereaza_tabele_dbf.py` (după ce adaugi un tabel în lista din script) |
 | Pornire API | `dotnet run --project src/Salarii.Api` (deocamdată doar `/stare`) |
+| Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:
 - .NET 10 SDK, fixat în `global.json`; testele folosesc xUnit v3 cu Microsoft.Testing.Platform.
@@ -159,3 +160,8 @@ Note tehnice:
   `docs/02-calcul-salariu.md`.
   Calculul pentru toți angajații (ordinea mărcilor, cumul pe CNP, lista de probleme) e în
   `src/Salarii.Calcul/CalculLuna.cs`; testele golden îl folosesc prin `Golden.CalculeazaLunaSauSari()`.
+- Baza de date (`src/Salarii.Date`): EF Core 10 + Npgsql, contextul `SalariiDbContext` (nume de tabele și coloane în
+  română, litere mici cu `_`), migrările în `Migrari/`. Entitățile sunt în `src/Salarii.Domeniu` (unele au același
+  nume ca tipurile motorului, ex. `TransaVechime`: în codul care le folosește pe amândouă se pune un alias).
+  Conexiunea: `DB_CONEXIUNE` din `.env.local`; parola nu se citește, nu se afișează și nu intră în git. Testele pe
+  PostgreSQL (`tests/Salarii.Teste/Date/ConexiuneBazaTeste.cs`) se sar dacă cheia lipsește.

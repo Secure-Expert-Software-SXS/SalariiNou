@@ -1,0 +1,201 @@
+namespace Salarii.Domeniu;
+
+// Nomenclatoarele spitalului. Codurile (Id) din programul vechi se păstrează la migrare, pentru că setările le
+// folosesc (ex. setarea 3 = codul reținerii SMSR, setarea 100 = codurile gărzilor neplătite).
+
+/// <summary>Un spor din nomenclator (sporuri.dbf).</summary>
+public class Spor
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public string Abreviere { get; set; } = "";
+    /// <summary>Tipul de spor din programul vechi (4 = indemnizație de conducere, 6 = salariu de merit, 12 = CFP …).</summary>
+    public int Tip { get; set; }
+    /// <summary>„Suma fixa”, „Procent Salar” …, ca în programul vechi.</summary>
+    public string ModCalcul { get; set; } = "";
+    public decimal Procent { get; set; }
+    public decimal Valoare { get; set; }
+    /// <summary>INTRASALBZ: sporul intră în salariul de bază.</summary>
+    public bool IntraInSalariulDeBaza { get; set; }
+    /// <summary>Sporuri_Config: sporul nu se acordă când angajatul are sporul Covid.</summary>
+    public bool AnulatDeSporCovid { get; set; }
+}
+
+/// <summary>O plafonare a sumei brute a unui spor pe o perioadă (Plafonari + Plafonari_Cataloage).</summary>
+public class PlafonareSpor
+{
+    public long Id { get; set; }
+    public long SporId { get; set; }
+    public DateOnly? ValabilDeLa { get; set; }
+    public DateOnly? ValabilPanaLa { get; set; }
+    public decimal SumaBruta { get; set; }
+}
+
+/// <summary>O funcție (Functii.dbf).</summary>
+public class Functie
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public bool Conducere { get; set; }
+    /// <summary>Funcție din învățământul medical universitar (UMF).</summary>
+    public bool Umf { get; set; }
+    /// <summary>Nivelul de studii (NIVSTID_M5): 1, 2, 6 = studii superioare.</summary>
+    public int NivelStudii { get; set; }
+    /// <summary>Categoria pentru OUG 63/2023 (TIPANG_O63).</summary>
+    public string TipAngajatOug63 { get; set; } = "";
+}
+
+/// <summary>Un regim de lucru (regluc.dbf).</summary>
+public class RegimLucru
+{
+    public long Id { get; set; }
+    public string Descriere { get; set; } = "";
+    public decimal OrePeZi { get; set; }
+    public bool Salariu8Ore { get; set; }
+    /// <summary>Orele pe zi ale normei întregi.</summary>
+    public decimal Norma { get; set; }
+    /// <summary>SALINTDUBL: la timp parțial, salariul de încadrare se aduce la norma întreagă.</summary>
+    public bool SalariuIntregLaTimpPartial { get; set; } = true;
+}
+
+public enum CategorieConcediu
+{
+    Altul = 0,
+    Odihna = 1,
+    Evenimente = 2,
+    FaraPlata = 3,
+    ZiLiberCopilScoala = 4,
+}
+
+/// <summary>Un tip de concediu (concedii.dbf + concedii_tip.dbf).</summary>
+public class TipConcediu
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public CategorieConcediu Categorie { get; set; }
+    /// <summary>Null = nespecificat în programul vechi.</summary>
+    public bool? Platit { get; set; }
+}
+
+/// <summary>Un tip de concediu medical (concmed.dbf).</summary>
+public class TipConcediuMedical
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public string CodIndemnizatie { get; set; } = "";
+    public bool Bass { get; set; }
+    public bool Faambp { get; set; }
+}
+
+/// <summary>Cine plătește zilele unui tip de concediu medical, pe tranșe (CONFCM.DBF).</summary>
+public class TransaConcediuMedical
+{
+    public long Id { get; set; }
+    public long TipConcediuMedicalId { get; set; }
+    public int ZiDeLa { get; set; }
+    public int ZiPanaLa { get; set; }
+    /// <summary>„Calendaristice” sau „Lucratoare”.</summary>
+    public string TipZile { get; set; } = "";
+    /// <summary>„Societate” sau „Asigurari”.</summary>
+    public string PlatitDe { get; set; } = "";
+}
+
+/// <summary>Un tip de gardă (garzi.dbf).</summary>
+public class TipGarda
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public decimal Procent { get; set; }
+    /// <summary>Câmpul folosit ca bază de calcul (ex. „SalTarifar”, „SalT201803”).</summary>
+    public string FormulaBaza { get; set; } = "";
+    /// <summary>„NrMediuOreLucratoare” sau „OreRegLuc”.</summary>
+    public string OreBaza { get; set; } = "";
+}
+
+/// <summary>Numărul mediu lunar de ore pentru un regim zilnic, la gărzi (garzi_ore.dbf).</summary>
+public class OreLunareGarda
+{
+    public long Id { get; set; }
+    public decimal OrePeZi { get; set; }
+    public decimal OreLuna { get; set; }
+}
+
+/// <summary>Un tip de reținere (retineri.dbf).</summary>
+public class TipRetinere
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public string ModCalcul { get; set; } = "";
+    /// <summary>Procentul ca fracție (0,01 = 1%).</summary>
+    public decimal Procent { get; set; }
+    public bool Avans { get; set; }
+    public bool AvansConcediu { get; set; }
+    /// <summary>CHIRII, POPRIRI, COMISION CEC, ALTE …</summary>
+    public string Tip { get; set; } = "";
+}
+
+/// <summary>Un sindicat (Sindicate.dbf).</summary>
+public class Sindicat
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public string Formula { get; set; } = "";
+    public decimal Plafon { get; set; }
+}
+
+/// <summary>Un grad de handicap și scutirile lui (handicap_grade.dbf).</summary>
+public class GradHandicap
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public bool InclusFondHandicap { get; set; }
+    public bool ScutitImpozit { get; set; }
+    public bool ScutitCas { get; set; }
+    public bool ScutitCass { get; set; }
+}
+
+/// <summary>Un tip de bursă pentru medicii rezidenți (BurseRezidenti_TipBurse.dbf).</summary>
+public class TipBursa
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public bool ValoriPrestabilite { get; set; }
+    public decimal Valoare { get; set; }
+    public decimal Plafon { get; set; }
+    public bool SeAcorda { get; set; }
+}
+
+/// <summary>Un loc de muncă (secție, compartiment): IDLOCM / DENLOCM din fișă.</summary>
+public class LocMunca
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    /// <summary>ORDLOCM: ordinea locului de muncă în state și liste.</summary>
+    public string Ordine { get; set; } = "";
+}
+
+/// <summary>O bancă (banci.dbf), pentru plata pe card.</summary>
+public class Banca
+{
+    public long Id { get; set; }
+    public string Nume { get; set; } = "";
+    public bool Card { get; set; }
+}
+
+/// <summary>O gradație (gradatii.dbf), pentru funcțiile de execuție.</summary>
+public class Gradatie
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public int Tip { get; set; }
+    public int Numar { get; set; }
+}
+
+/// <summary>Un grad (grade.DBF), pentru funcțiile de conducere.</summary>
+public class Grad
+{
+    public long Id { get; set; }
+    public string Denumire { get; set; } = "";
+    public int Tip { get; set; }
+    public int Numar { get; set; }
+}

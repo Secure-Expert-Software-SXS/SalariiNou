@@ -1,0 +1,156 @@
+namespace Salarii.Domeniu;
+
+// Persoane și contracte. O persoană (un CNP) poate avea mai multe contracte (cumul de funcții); fiecare contract are
+// o marcă, ca în programul vechi. Ce se schimbă în timp (încadrarea, salariul tarifar, sporurile) stă pe perioade.
+
+/// <summary>
+/// O persoană. CNP-ul se păstrează doar criptat; amprenta (HMAC) servește la căutare și la cumulul pe CNP, fără să
+/// permită reconstituirea lui. Cheile stau în afara bazei de date.
+/// </summary>
+public class Persoana
+{
+    public long Id { get; set; }
+    public byte[] CnpCriptat { get; set; } = [];
+    public byte[] CnpAmprenta { get; set; } = [];
+    public string Nume { get; set; } = "";
+    public string Prenume { get; set; } = "";
+    public string NumeAnterior { get; set; } = "";
+    public string Initiala { get; set; } = "";
+    public string Sex { get; set; } = "";
+
+    public string SerieActIdentitate { get; set; } = "";
+    public string ActEliberatDe { get; set; } = "";
+    public DateOnly? DataActIdentitate { get; set; }
+
+    public string Strada { get; set; } = "";
+    public string Numar { get; set; } = "";
+    public string Bloc { get; set; } = "";
+    public string Scara { get; set; } = "";
+    public string Etaj { get; set; } = "";
+    public string Apartament { get; set; } = "";
+    public string Localitate { get; set; } = "";
+    public string Judet { get; set; } = "";
+    public string OficiuPostal { get; set; } = "";
+    public string Telefon { get; set; } = "";
+
+    public bool Pensionar { get; set; }
+    public long? GradHandicapId { get; set; }
+
+    public List<PersoanaIntretinere> PersoaneIntretinere { get; set; } = [];
+    public List<Contract> Contracte { get; set; } = [];
+}
+
+/// <summary>O persoană în întreținere sau un copil (dedang.dbf), pentru deducerea personală.</summary>
+public class PersoanaIntretinere
+{
+    public long Id { get; set; }
+    public long PersoanaId { get; set; }
+    public string Nume { get; set; } = "";
+    public string Prenume { get; set; } = "";
+    public byte[] CnpCriptat { get; set; } = [];
+    /// <summary>Tipul din programul vechi (ex. copil, soț/soție).</summary>
+    public string Tip { get; set; } = "";
+    /// <summary>PI: e în întreținere (contează la deducerea personală).</summary>
+    public bool InIntretinere { get; set; }
+    /// <summary>SCOALA = 1: copil înscris la școală (deducerea pentru copii din 2023).</summary>
+    public bool LaScoala { get; set; }
+}
+
+/// <summary>Un contract de muncă (o marcă). Câmpurile de aici nu depind de lună.</summary>
+public class Contract
+{
+    public long Id { get; set; }
+    public long PersoanaId { get; set; }
+    /// <summary>Marca din programul vechi; unică în spital.</summary>
+    public long Marca { get; set; }
+    public long NrContract { get; set; }
+    /// <summary>„CONTRACT DE MUNCA”, „GARZI” …, ca în programul vechi.</summary>
+    public string TipContract { get; set; } = "";
+    /// <summary>„PRINCIPAL” sau „SECUNDAR”: deducerea personală se dă doar la locul de muncă principal.</summary>
+    public string TipLocMunca { get; set; } = "PRINCIPAL";
+    public DateOnly? DataAngajare { get; set; }
+    public DateOnly? DataIncetare { get; set; }
+    public bool Temporar { get; set; }
+    public string SursaFinantare { get; set; } = "";
+    public string CasaAsigurari { get; set; } = "";
+
+    /// <summary>Vechimea în muncă la o dată de referință (din ea se află vechimea în orice lună).</summary>
+    public DateOnly? VechimeLaData { get; set; }
+    public int VechimeAni { get; set; }
+    public int VechimeLuni { get; set; }
+    public int VechimeZile { get; set; }
+
+    public long? BancaId { get; set; }
+    public string Sucursala { get; set; } = "";
+    public string NrCard { get; set; } = "";
+
+    public bool MembruSindicat { get; set; }
+    public long? SindicatId { get; set; }
+
+    /// <summary>NCALCIMP = 1: nu se calculează impozit.</summary>
+    public bool FaraImpozit { get; set; }
+    /// <summary>VBR_DEPMIN = 1: unitatea nu suportă diferența de CAS/CASS până la salariul minim.</summary>
+    public bool VenitBrutDepasesteMinim { get; set; }
+    /// <summary>FARA_BONUR: fără normă de hrană / tichete.</summary>
+    public bool FaraBonuri { get; set; }
+
+    /// <summary>Medic rezident: tipul bursei (null = fără bursă).</summary>
+    public long? TipBursaId { get; set; }
+    public string CodRezident { get; set; } = "";
+    public string AnStudiu { get; set; } = "";
+
+    public List<IncadrareContract> Incadrari { get; set; } = [];
+    public List<SalariuTarifarContract> SalariiTarifare { get; set; } = [];
+    public List<SporAcordat> Sporuri { get; set; } = [];
+}
+
+/// <summary>Încadrarea unui contract pe o perioadă: funcția, locul de muncă, regimul de lucru, gradația.</summary>
+public class IncadrareContract
+{
+    public long Id { get; set; }
+    public long ContractId { get; set; }
+    public DateOnly ValabilDeLa { get; set; }
+    public DateOnly? ValabilPanaLa { get; set; }
+
+    public long? FunctieId { get; set; }
+    /// <summary>Denumirea funcției ca în fișa veche (FUNCANG), păstrată și când nu există în nomenclator.</summary>
+    public string DenumireFunctie { get; set; } = "";
+    public long? LocMuncaId { get; set; }
+    public long? RegimLucruId { get; set; }
+    /// <summary>Orele pe zi ale regimului de lucru (OREREGLUC).</summary>
+    public decimal OreRegimLucru { get; set; } = 8;
+    public bool Salariu8Ore { get; set; } = true;
+    public int GradId { get; set; }
+    public int GradatieId { get; set; }
+    /// <summary>Categoria OUG 63/2023 (TIPANG_O63); „ConformFunctie” = cea din nomenclatorul de funcții.</summary>
+    public string TipAngajatOug63 { get; set; } = "";
+    public string Specialitate { get; set; } = "";
+    public string Grad { get; set; } = "";
+    public bool Functionar { get; set; }
+}
+
+/// <summary>Salariul tarifar al unui contract pe o perioadă (SalariiTarifare). Ordinea contează, ca în tabelul vechi.</summary>
+public class SalariuTarifarContract
+{
+    public long Id { get; set; }
+    public long ContractId { get; set; }
+    public int Ordine { get; set; }
+    public DateOnly? ValabilDeLa { get; set; }
+    public DateOnly? ValabilPanaLa { get; set; }
+    public decimal Valoare { get; set; }
+}
+
+/// <summary>Un spor acordat unui contract pe o perioadă (spang.dbf). Ordinea contează, ca în tabelul vechi.</summary>
+public class SporAcordat
+{
+    public long Id { get; set; }
+    public long ContractId { get; set; }
+    public long SporId { get; set; }
+    public int Ordine { get; set; }
+    public DateOnly? ValabilDeLa { get; set; }
+    public DateOnly? ValabilPanaLa { get; set; }
+    /// <summary>Suma fixă acordată (spang.VALOARE).</summary>
+    public decimal Valoare { get; set; }
+    /// <summary>Orele lucrate în condițiile sporului (spang.NRORE, la sporul Covid).</summary>
+    public decimal NrOre { get; set; }
+}

@@ -1,0 +1,211 @@
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Salarii.Domeniu;
+
+namespace Salarii.Date;
+
+/// <summary>
+/// Baza de date a unui spital (o bază PostgreSQL pentru fiecare spital). Tabelele și coloanele au nume în română,
+/// fără diacritice, cu litere mici și „_” (ex. <c>salarii_tarifare.valabil_de_la</c>).
+/// </summary>
+public class SalariiDbContext(DbContextOptions<SalariiDbContext> options) : DbContext(options)
+{
+    public DbSet<Spor> Sporuri => Set<Spor>();
+    public DbSet<PlafonareSpor> PlafonariSporuri => Set<PlafonareSpor>();
+    public DbSet<Functie> Functii => Set<Functie>();
+    public DbSet<LocMunca> LocuriMunca => Set<LocMunca>();
+    public DbSet<RegimLucru> RegimuriLucru => Set<RegimLucru>();
+    public DbSet<TipConcediu> TipuriConcediu => Set<TipConcediu>();
+    public DbSet<TipConcediuMedical> TipuriConcediuMedical => Set<TipConcediuMedical>();
+    public DbSet<TransaConcediuMedical> TranseConcediuMedical => Set<TransaConcediuMedical>();
+    public DbSet<TipGarda> TipuriGarda => Set<TipGarda>();
+    public DbSet<OreLunareGarda> OreLunareGarda => Set<OreLunareGarda>();
+    public DbSet<TipRetinere> TipuriRetinere => Set<TipRetinere>();
+    public DbSet<Sindicat> Sindicate => Set<Sindicat>();
+    public DbSet<GradHandicap> GradeHandicap => Set<GradHandicap>();
+    public DbSet<TipBursa> TipuriBursa => Set<TipBursa>();
+    public DbSet<Banca> Banci => Set<Banca>();
+    public DbSet<Gradatie> Gradatii => Set<Gradatie>();
+    public DbSet<Grad> Grade => Set<Grad>();
+
+    public DbSet<ParametruLegal> ParametriLegali => Set<ParametruLegal>();
+    public DbSet<TransaImpozit> GrilaImpozit => Set<TransaImpozit>();
+    public DbSet<TransaVechime> GrilaVechime => Set<TransaVechime>();
+    public DbSet<Setare> Setari => Set<Setare>();
+    public DbSet<ZiCalendar> Calendar => Set<ZiCalendar>();
+
+    public DbSet<Persoana> Persoane => Set<Persoana>();
+    public DbSet<PersoanaIntretinere> PersoaneIntretinere => Set<PersoanaIntretinere>();
+    public DbSet<Contract> Contracte => Set<Contract>();
+    public DbSet<IncadrareContract> Incadrari => Set<IncadrareContract>();
+    public DbSet<SalariuTarifarContract> SalariiTarifare => Set<SalariuTarifarContract>();
+    public DbSet<SporAcordat> SporuriAcordate => Set<SporAcordat>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder b)
+    {
+        // Bani: numeric(18,2). Procentele, orele și parametrii se suprascriu mai jos.
+        b.Properties<decimal>().HavePrecision(18, 2);
+    }
+
+    protected override void OnModelCreating(ModelBuilder m)
+    {
+        // Codurile din programul vechi se păstrează la migrare (setările le folosesc), deci nu se generează automat.
+        Nomenclator<Spor>(m, "sporuri");
+        Nomenclator<Functie>(m, "functii");
+        Nomenclator<LocMunca>(m, "locuri_munca");
+        Nomenclator<RegimLucru>(m, "regimuri_lucru");
+        Nomenclator<TipConcediu>(m, "tipuri_concediu");
+        Nomenclator<TipConcediuMedical>(m, "tipuri_concediu_medical");
+        Nomenclator<TipGarda>(m, "tipuri_garda");
+        Nomenclator<TipRetinere>(m, "tipuri_retinere");
+        Nomenclator<Sindicat>(m, "sindicate");
+        Nomenclator<GradHandicap>(m, "grade_handicap");
+        Nomenclator<TipBursa>(m, "tipuri_bursa");
+        Nomenclator<Banca>(m, "banci");
+        Nomenclator<Gradatie>(m, "gradatii");
+        Nomenclator<Grad>(m, "grade");
+
+        m.Entity<PlafonareSpor>().ToTable("plafonari_sporuri");
+        m.Entity<PlafonareSpor>().HasOne<Spor>().WithMany().HasForeignKey(x => x.SporId);
+        m.Entity<TransaConcediuMedical>().ToTable("transe_concediu_medical");
+        m.Entity<TransaConcediuMedical>().HasOne<TipConcediuMedical>().WithMany().HasForeignKey(x => x.TipConcediuMedicalId);
+        m.Entity<OreLunareGarda>().ToTable("ore_lunare_garda");
+
+        m.Entity<Spor>().Property(x => x.Procent).HasPrecision(9, 4);
+        m.Entity<TipGarda>().Property(x => x.Procent).HasPrecision(9, 4);
+        m.Entity<TipRetinere>().Property(x => x.Procent).HasPrecision(9, 4);
+        m.Entity<RegimLucru>(e =>
+        {
+            e.Property(x => x.OrePeZi).HasPrecision(9, 2);
+            e.Property(x => x.Norma).HasPrecision(9, 2);
+        });
+        m.Entity<OreLunareGarda>(e =>
+        {
+            e.Property(x => x.OrePeZi).HasPrecision(9, 2);
+            e.Property(x => x.OreLuna).HasPrecision(9, 2);
+        });
+
+        m.Entity<ParametruLegal>(e =>
+        {
+            e.ToTable("parametri_legali");
+            e.Property(x => x.Valoare).HasPrecision(18, 4);
+            e.HasIndex(x => new { x.Cod, x.ValabilDeLa }).IsUnique();
+        });
+        m.Entity<TransaImpozit>(e =>
+        {
+            e.ToTable("grila_impozit");
+            e.Property(x => x.Procent).HasPrecision(9, 4);
+        });
+        m.Entity<TransaVechime>(e =>
+        {
+            e.ToTable("grila_vechime");
+            e.Property(x => x.Procent).HasPrecision(9, 4);
+            e.Property(x => x.ProcentInclusInSalariu).HasPrecision(9, 4);
+        });
+        m.Entity<Setare>(e =>
+        {
+            e.ToTable("setari");
+            e.Property(x => x.ValoareNumerica).HasPrecision(18, 4);
+            e.HasIndex(x => new { x.Numar, x.ValabilDeLa }).IsUnique();
+        });
+        m.Entity<ZiCalendar>(e =>
+        {
+            e.ToTable("calendar");
+            e.HasKey(x => x.Data);
+        });
+
+        m.Entity<Persoana>(e =>
+        {
+            e.ToTable("persoane");
+            e.HasIndex(x => x.CnpAmprenta).IsUnique();
+            e.HasOne<GradHandicap>().WithMany().HasForeignKey(x => x.GradHandicapId);
+            e.HasMany(x => x.PersoaneIntretinere).WithOne().HasForeignKey(x => x.PersoanaId);
+            e.HasMany(x => x.Contracte).WithOne().HasForeignKey(x => x.PersoanaId);
+        });
+        m.Entity<PersoanaIntretinere>().ToTable("persoane_intretinere");
+
+        m.Entity<Contract>(e =>
+        {
+            e.ToTable("contracte");
+            e.HasIndex(x => x.Marca).IsUnique();
+            e.HasOne<Banca>().WithMany().HasForeignKey(x => x.BancaId);
+            e.HasOne<Sindicat>().WithMany().HasForeignKey(x => x.SindicatId);
+            e.HasOne<TipBursa>().WithMany().HasForeignKey(x => x.TipBursaId);
+            e.HasMany(x => x.Incadrari).WithOne().HasForeignKey(x => x.ContractId);
+            e.HasMany(x => x.SalariiTarifare).WithOne().HasForeignKey(x => x.ContractId);
+            e.HasMany(x => x.Sporuri).WithOne().HasForeignKey(x => x.ContractId);
+        });
+        m.Entity<IncadrareContract>(e =>
+        {
+            e.ToTable("contracte_incadrari");
+            e.Property(x => x.OreRegimLucru).HasPrecision(9, 2);
+            e.HasOne<Functie>().WithMany().HasForeignKey(x => x.FunctieId);
+            e.HasOne<LocMunca>().WithMany().HasForeignKey(x => x.LocMuncaId);
+            e.HasOne<RegimLucru>().WithMany().HasForeignKey(x => x.RegimLucruId);
+        });
+        m.Entity<SalariuTarifarContract>().ToTable("salarii_tarifare");
+        m.Entity<SporAcordat>(e =>
+        {
+            e.ToTable("sporuri_acordate");
+            e.Property(x => x.NrOre).HasPrecision(9, 2);
+            e.HasOne<Spor>().WithMany().HasForeignKey(x => x.SporId);
+        });
+
+        // Ștergerea unui rând dintr-un nomenclator folosit trebuie să eșueze, nu să șteargă în cascadă date salariale.
+        foreach (var fk in m.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
+        {
+            bool copil = fk.PrincipalEntityType.ClrType == typeof(Persoana) || fk.PrincipalEntityType.ClrType == typeof(Contract);
+            fk.DeleteBehavior = copil ? DeleteBehavior.Cascade : DeleteBehavior.Restrict;
+        }
+
+        // Coloanele: din „ValabilDeLa” devine „valabil_de_la”.
+        foreach (var tip in m.Model.GetEntityTypes())
+        {
+            foreach (var p in tip.GetProperties())
+            {
+                p.SetColumnName(LitereMici(p.Name));
+            }
+        }
+    }
+
+    private static void Nomenclator<T>(ModelBuilder m, string tabel) where T : class
+    {
+        m.Entity<T>().ToTable(tabel);
+        m.Entity<T>().Property<long>("Id").ValueGeneratedNever();
+    }
+
+    /// <summary>„CnpAmprenta” → „cnp_amprenta”.</summary>
+    public static string LitereMici(string nume)
+    {
+        var sb = new StringBuilder(nume.Length + 8);
+        for (int i = 0; i < nume.Length; i++)
+        {
+            char c = nume[i];
+            if (char.IsUpper(c) && i > 0)
+            {
+                sb.Append('_');
+            }
+            sb.Append(char.ToLowerInvariant(c));
+        }
+        return sb.ToString();
+    }
+}
+
+/// <summary>Folosit de comenzile <c>dotnet ef</c> (creare migrări); conexiunea nu e necesară pentru asta.</summary>
+public class SalariiDbContextFactory : IDesignTimeDbContextFactory<SalariiDbContext>
+{
+    public SalariiDbContext CreateDbContext(string[] args) =>
+        new(new DbContextOptionsBuilder<SalariiDbContext>()
+            .UseNpgsql(ConexiuneBaza.Gaseste() ?? "Host=localhost;Database=salarii_dev")
+            .Options);
+}
+
+/// <summary>Conexiunea la baza de date: DB_CONEXIUNE din mediu sau din .env.local (care nu intră în git).</summary>
+public static class ConexiuneBaza
+{
+    public static string? Gaseste() => ConfigurareLocala.Valoare("DB_CONEXIUNE");
+
+    public static DbContextOptions<SalariiDbContext> Optiuni(string conexiune) =>
+        new DbContextOptionsBuilder<SalariiDbContext>().UseNpgsql(conexiune).Options;
+}

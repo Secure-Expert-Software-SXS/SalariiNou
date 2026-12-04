@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Salarii.Api/Salarii.Api.csproj" />
     <Project Path="src/Salarii.Calcul/Salarii.Calcul.csproj" />
+    <Project Path="src/Salarii.Date/Salarii.Date.csproj" />
     <Project Path="src/Salarii.Domeniu/Salarii.Domeniu.csproj" />
     <Project Path="src/Salarii.Import/Salarii.Import.csproj" />
   </Folder>

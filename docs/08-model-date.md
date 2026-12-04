@@ -1,4 +1,4 @@
-# Modelul de date al noului program (etapa 2) – propunere
+# Modelul de date al noului program (etapa 2)
 
 Baza de date: PostgreSQL instalat direct în Windows (decizia lui Andrei, decembrie 2026), accesat prin EF Core.
 Codul bazei de date stă într-un proiect nou, `src/Salarii.Date/` (contextul EF Core și migrările); entitățile în
@@ -45,6 +45,16 @@ Parola nu intră niciodată în git și nu se scrie în chat. Baza de dezvoltare
 
 Regulile din lege care azi sunt în cod (grila deducerii personale, suma neimpozabilă din 2024, codurile CM pentru
 CASS) devin și ele rânduri în `parametri_legali`, cu perioadă.
+
+## Stadiu
+
+- Făcut (decembrie 2026): nomenclatoarele, parametrii legali, grilele, setările, calendarul, persoanele (CNP criptat +
+  amprentă), persoanele în întreținere, contractele, încadrările pe perioade, salariile tarifare, sporurile acordate;
+  prima migrare (`Initiala`). Codurile din nomenclatoare se păstrează (nu se generează), pentru că setările le folosesc.
+  Ștergerea unui rând de nomenclator folosit e blocată; ștergerea unei persoane/unui contract șterge și detaliile lui.
+- Urmează: datele lunii (ore speciale, concedii, concedii medicale, gărzi, prime, rețineri, valori introduse manual),
+  rezultatele lunilor, jurnalul de audit, criptarea CNP-ului (cheile în afara bazei), importul DBF → bază și testele
+  golden pe datele citite din bază.
 
 ## Migrarea din programul vechi
 
