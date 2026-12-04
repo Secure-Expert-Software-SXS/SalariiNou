@@ -46,8 +46,11 @@ builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInter
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
     .AddPolicy(Politici.SuperAdmin, p => p.RequireRole(Roluri.SuperAdmin))
-    .AddPolicy(Politici.Spital, p => p.RequireRole(Roluri.DeSpital).RequireClaim(Revendicari.Spital));
+    .AddPolicy(Politici.Spital, p => p.RequireRole(Roluri.DeSpital).RequireClaim(Revendicari.Spital))
+    .AddPolicy(Politici.SpitalScriere, p => p.RequireRole(Roluri.AdministratorSpital, Roluri.Salarizare).RequireClaim(Revendicari.Spital));
 builder.Services.AddProblemDetails();
+// Alegerile din liste (felul sporului, modul de calcul...) circulă ca text („SumaFixa”), nu ca numere.
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
 var app = builder.Build();
 

@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\src\Salarii.Date\Salarii.Date.csproj" />
     <ProjectReference Include="..\..\src\Salarii.Api\Salarii.Api.csproj" />
     <ProjectReference Include="..\..\src\Salarii.Catalog\Salarii.Catalog.csproj" />
+    <ProjectReference Include="..\..\src\Salarii.Servicii\Salarii.Servicii.csproj" />
   </ItemGroup>
 
 </Project>

@@ -234,3 +234,8 @@ Note tehnice:
   pseudonimizată importată). Un spital nou se configurează din șablonul național
   (`src/Salarii.Date/Sabloane/sablon-national.json`, `SablonNational`). Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
+- Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (ex. `ServiciuNomenclatoare`),
+  folosite de API (`/api/spital/...`) și de testul „spital gol”. `Vocabular.cs` traduce denumirile din ecrane în
+  codurile vechi pe care le folosește motorul (în bază rămân codurile). Greșelile de formular: `Validare` →
+  `EroareValidare` (`Salarii.Domeniu/Erori.cs`) → 400 cu problemele pe câmpuri. Citire: politica `Spital`;
+  modificare: `SpitalScriere` (administrator spital, salarizare).

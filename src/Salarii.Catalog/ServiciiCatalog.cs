@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Salarii.Date;
+using Salarii.Domeniu;
 
 namespace Salarii.Catalog;
 
@@ -94,6 +95,3 @@ public static class ServiciiCatalog
         _ => e.Description,
     };
 }
-
-/// <summary>O cerere greșită a utilizatorului (cod existent, parolă prea scurtă etc.): mesajul se poate afișa.</summary>
-public sealed class CerereInvalidaException(string mesaj) : Exception(mesaj);

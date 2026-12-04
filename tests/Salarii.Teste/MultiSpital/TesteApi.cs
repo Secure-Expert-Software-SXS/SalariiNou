@@ -1,0 +1,69 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Salarii.Teste.MultiSpital;
+
+/// <summary>Baza testelor de API: API-ul pornit în memorie pe mediul de test, logarea și citirea răspunsurilor.</summary>
+public abstract class TesteApi(MediuMultiSpital mediu) : IDisposable
+{
+    protected MediuMultiSpital Mediu => mediu;
+
+    private WebApplicationFactory<Program>? _api;
+
+    protected WebApplicationFactory<Program> Api => _api ??= new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+    {
+        foreach (var (cheie, valoare) in mediu.Setari)
+        {
+            b.UseSetting(cheie, valoare);
+        }
+    });
+
+    /// <summary>Ca în API: alegerile din liste circulă ca text.</summary>
+    protected static readonly JsonSerializerOptions OptiuniJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    public void Dispose()
+    {
+        _api?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    protected static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    protected async Task<HttpClient> Logat(string email, string? parola = null)
+    {
+        mediu.SariDacaLipseste();
+        var client = Api.CreateClient();
+        var r = await client.PostAsJsonAsync("/api/autentificare/logare", new { email, parola = parola ?? mediu.ParolaTest }, Ct);
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
+        return client;
+    }
+
+    protected static async Task<JsonElement> Json(HttpResponseMessage r)
+    {
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        return await r.Content.ReadFromJsonAsync<JsonElement>(Ct);
+    }
+
+    /// <summary>Răspunsul unei cereri reușite (200 sau 201), citit ca <typeparamref name="T"/>.</summary>
+    protected static async Task<T> Citeste<T>(HttpResponseMessage r)
+    {
+        Assert.True(r.IsSuccessStatusCode, $"{(int)r.StatusCode}: {await r.Content.ReadAsStringAsync(Ct)}");
+        return (await r.Content.ReadFromJsonAsync<T>(OptiuniJson, Ct))!;
+    }
+
+    /// <summary>Mesajul de eroare din răspuns (câmpul „detail”).</summary>
+    protected static async Task<string> Detaliu(HttpResponseMessage r) =>
+        (await r.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("detail").GetString() ?? "";
+
+    /// <summary>Problemele pe câmpuri dintr-un răspuns 400 de validare (câmp → mesaje).</summary>
+    protected static async Task<Dictionary<string, string[]>> Probleme(HttpResponseMessage r)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var json = await r.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        return json.GetProperty("errors").Deserialize<Dictionary<string, string[]>>()!;
+    }
+}

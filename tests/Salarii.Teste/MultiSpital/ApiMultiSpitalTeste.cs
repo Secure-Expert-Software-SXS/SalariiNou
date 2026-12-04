@@ -13,43 +13,12 @@ namespace Salarii.Teste.MultiSpital;
 /// utilizator vede doar datele spitalului său.
 /// </summary>
 [Collection(ColectieMultiSpital.Nume)]
-public sealed class ApiMultiSpitalTeste(MediuMultiSpital mediu) : IDisposable
+public sealed class ApiMultiSpitalTeste(MediuMultiSpital m) : TesteApi(m)
 {
-    private WebApplicationFactory<Program>? _api;
-
-    private WebApplicationFactory<Program> Api => _api ??= new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-    {
-        foreach (var (cheie, valoare) in mediu.Setari)
-        {
-            b.UseSetting(cheie, valoare);
-        }
-    });
-
-    public void Dispose() => _api?.Dispose();
-
-    private async Task<HttpClient> Logat(string email, string? parola = null)
-    {
-        mediu.SariDacaLipseste();
-        var client = Api.CreateClient();
-        var r = await client.PostAsJsonAsync("/api/autentificare/logare", new { email, parola = parola ?? mediu.ParolaTest }, TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
-        return client;
-    }
-
-    private static async Task<JsonElement> Json(HttpResponseMessage r)
-    {
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        return await r.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
-    }
-
-    /// <summary>Mesajul de eroare din răspuns (câmpul „detail”).</summary>
-    private static async Task<string> Detaliu(HttpResponseMessage r) =>
-        (await r.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("detail").GetString() ?? "";
-
     [Fact]
     public async Task Fara_logare_nu_se_vede_nimic()
     {
-        mediu.SariDacaLipseste();
+        Mediu.SariDacaLipseste();
         var client = Api.CreateClient();
         var ct = TestContext.Current.CancellationToken;
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/stare", ct)).StatusCode);
@@ -61,7 +30,7 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital mediu) : IDisposable
     [Fact]
     public async Task Parola_gresita_e_refuzata()
     {
-        mediu.SariDacaLipseste();
+        Mediu.SariDacaLipseste();
         var client = Api.CreateClient();
         var ct = TestContext.Current.CancellationToken;
         var r = await client.PostAsJsonAsync("/api/autentificare/logare", new { email = MediuMultiSpital.UtilizatorBeta, parola = "gresita-dar-lunga" }, ct);
@@ -114,8 +83,8 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital mediu) : IDisposable
         // Spital nou din API: baza lui apare, cu cheia lui; al doilea cu același cod e refuzat cu un mesaj clar.
         var r = await admin.PostAsJsonAsync("/api/admin/spitale", new { cod = "gama", nume = "Spitalul gama", cui = "123" }, ct);
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-        Assert.True(await mediu.BazaExista(mediu.NumeBaza("gama")));
-        Assert.True(File.Exists(Path.Combine(mediu.DirChei, "gama.cheie")));
+        Assert.True(await Mediu.BazaExista(Mediu.NumeBaza("gama")));
+        Assert.True(File.Exists(Path.Combine(Mediu.DirChei, "gama.cheie")));
         r = await admin.PostAsJsonAsync("/api/admin/spitale", new { cod = "gama", nume = "Alt gama" }, ct);
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("există deja", await Detaliu(r), StringComparison.OrdinalIgnoreCase);
@@ -132,10 +101,10 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital mediu) : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("cel puțin 12 caractere", await Detaliu(r));
         r = await admin.PostAsJsonAsync("/api/admin/spitale/gama/utilizatori",
-            new { email = "contabil@gama.test.ro", numeComplet = "Contabil gama", parola = mediu.ParolaTest, rol = "SuperAdmin" }, ct);
+            new { email = "contabil@gama.test.ro", numeComplet = "Contabil gama", parola = Mediu.ParolaTest, rol = "SuperAdmin" }, ct);
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         r = await admin.PostAsJsonAsync("/api/admin/spitale/gama/utilizatori",
-            new { email = "contabil@gama.test.ro", numeComplet = "Contabil gama", parola = mediu.ParolaTest, rol = "Contabilitate" }, ct);
+            new { email = "contabil@gama.test.ro", numeComplet = "Contabil gama", parola = Mediu.ParolaTest, rol = "Contabilitate" }, ct);
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
 
         var gama = await Logat("contabil@gama.test.ro");
@@ -144,7 +113,7 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital mediu) : IDisposable
         Assert.Equal(0, rezumat.GetProperty("persoane").GetInt32());
 
         // Jurnalul catalogului arată cine a creat spitalul.
-        await using var scope = mediu.Scope();
+        await using var scope = Mediu.Scope();
         var catalog = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         Assert.Contains(catalog.Jurnal, j => j.Tabel == "spitale" && j.Utilizator == MediuMultiSpital.SuperAdmin);
     }
@@ -155,7 +124,7 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital mediu) : IDisposable
         var ct = TestContext.Current.CancellationToken;
         var admin = await Logat(MediuMultiSpital.SuperAdmin);
         var r = await admin.PostAsJsonAsync("/api/admin/spitale/beta/utilizatori",
-            new { email = "blocat@beta.test.ro", numeComplet = "Cont blocat", parola = mediu.ParolaTest, rol = "Consultare" }, ct);
+            new { email = "blocat@beta.test.ro", numeComplet = "Cont blocat", parola = Mediu.ParolaTest, rol = "Consultare" }, ct);
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
 
         var client = Api.CreateClient();
@@ -165,7 +134,7 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital mediu) : IDisposable
             Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
         }
         // Acum nici parola corectă nu mai merge, până trece timpul de blocare.
-        r = await client.PostAsJsonAsync("/api/autentificare/logare", new { email = "blocat@beta.test.ro", parola = mediu.ParolaTest }, ct);
+        r = await client.PostAsJsonAsync("/api/autentificare/logare", new { email = "blocat@beta.test.ro", parola = Mediu.ParolaTest }, ct);
         Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
         Assert.Contains("blocat temporar", await Detaliu(r));
     }
@@ -177,18 +146,18 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital mediu) : IDisposable
         var admin = await Logat(MediuMultiSpital.SuperAdmin);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/spitale", new { cod = "delta", nume = "Spitalul delta" }, ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/spitale/delta/utilizatori",
-            new { email = "salarizare@delta.test.ro", numeComplet = "Salarizare delta", parola = mediu.ParolaTest, rol = "Salarizare" }, ct)).StatusCode);
+            new { email = "salarizare@delta.test.ro", numeComplet = "Salarizare delta", parola = Mediu.ParolaTest, rol = "Salarizare" }, ct)).StatusCode);
         var delta = await Logat("salarizare@delta.test.ro");
         Assert.Equal(HttpStatusCode.OK, (await delta.GetAsync("/api/spital/rezumat", ct)).StatusCode);
 
-        await using (var scope = mediu.Scope())
+        await using (var scope = Mediu.Scope())
         {
             scope.ServiceProvider.GetRequiredService<ServiciuSpitale>().Dezactiveaza("delta");
         }
 
         // Sesiunea deschisă pierde accesul imediat, iar o logare nouă e refuzată.
         Assert.Equal(HttpStatusCode.Forbidden, (await delta.GetAsync("/api/spital/rezumat", ct)).StatusCode);
-        var r = await Api.CreateClient().PostAsJsonAsync("/api/autentificare/logare", new { email = "salarizare@delta.test.ro", parola = mediu.ParolaTest }, ct);
+        var r = await Api.CreateClient().PostAsJsonAsync("/api/autentificare/logare", new { email = "salarizare@delta.test.ro", parola = Mediu.ParolaTest }, ct);
         Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
     }
 }

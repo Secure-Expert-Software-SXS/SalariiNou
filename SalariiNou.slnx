@@ -7,6 +7,7 @@
     <Project Path="src/Salarii.Domeniu/Salarii.Domeniu.csproj" />
     <Project Path="src/Salarii.Import/Salarii.Import.csproj" />
     <Project Path="src/Salarii.Administrare/Salarii.Administrare.csproj" />
+    <Project Path="src/Salarii.Servicii/Salarii.Servicii.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Salarii.Teste/Salarii.Teste.csproj" />

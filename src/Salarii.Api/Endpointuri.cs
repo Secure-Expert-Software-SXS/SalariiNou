@@ -2,37 +2,51 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Salarii.Catalog;
+using Salarii.Domeniu;
 
 namespace Salarii.Api;
 
 public static class Politici
 {
     public const string SuperAdmin = "SuperAdmin";
+    /// <summary>Orice cont al unui spital: poate citi datele spitalului.</summary>
     public const string Spital = "Spital";
+    /// <summary>Conturile care pot modifica datele spitalului: administratorul spitalului și salarizarea.</summary>
+    public const string SpitalScriere = "SpitalScriere";
 }
 
 public sealed record CerereLogare(string Email, string Parola);
 public sealed record CerereSpitalNou(string Cod, string Nume, string? Cui, string? Adresa);
 public sealed record CerereContNou(string Email, string NumeComplet, string Parola, string Rol);
 
-public static class Endpointuri
+/// <summary>
+/// Greșelile utilizatorului devin 400 cu mesajul lor: o cerere imposibilă (cod existent, parolă scurtă...) ca mesaj
+/// simplu, iar datele unui formular greșit ca listă de probleme pe câmpuri, ca ecranul să le arate lângă câmp.
+/// </summary>
+public sealed class FiltruCerereInvalida : IEndpointFilter
 {
-    /// <summary>Greșelile utilizatorului (cod existent, parolă scurtă...) devin 400 cu mesajul lor.</summary>
-    private sealed class FiltruCerereInvalida : IEndpointFilter
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
-        public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+        try
         {
-            try
-            {
-                return await next(context);
-            }
-            catch (Exception e) when (e is CerereInvalidaException or ArgumentException)
-            {
-                return Results.Problem(e.Message, statusCode: StatusCodes.Status400BadRequest);
-            }
+            return await next(context);
+        }
+        catch (EroareValidare e)
+        {
+            return Results.ValidationProblem(
+                e.Probleme.GroupBy(p => p.Camp).ToDictionary(g => g.Key, g => g.Select(p => p.Mesaj).ToArray()),
+                detail: e.Message,
+                title: "Datele nu sunt complete sau corecte.");
+        }
+        catch (Exception e) when (e is CerereInvalidaException or ArgumentException)
+        {
+            return Results.Problem(e.Message, statusCode: StatusCodes.Status400BadRequest);
         }
     }
+}
 
+public static class Endpointuri
+{
     public static void MapAutentificare(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/autentificare");
@@ -114,7 +128,8 @@ public static class Endpointuri
 
     public static void MapSpital(this IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/spital").RequireAuthorization(Politici.Spital).AddEndpointFilter<FiltruSpital>();
+        var g = app.MapGroup("/api/spital").RequireAuthorization(Politici.Spital)
+            .AddEndpointFilter<FiltruSpital>().AddEndpointFilter<FiltruCerereInvalida>();
 
         // Primul ecran de lucru: ce spital e și câte date are. Restul ecranelor vin în etapa 3.
         g.MapGet("/rezumat", async (SpitalCurent spital) =>
@@ -129,5 +144,7 @@ public static class Endpointuri
                 lunaCurenta = luna,
             });
         });
+
+        g.MapNomenclatoare();
     }
 }

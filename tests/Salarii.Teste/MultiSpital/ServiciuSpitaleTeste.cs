@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Salarii.Catalog;
+using Salarii.Domeniu;
 using Salarii.Date;
 
 namespace Salarii.Teste.MultiSpital;

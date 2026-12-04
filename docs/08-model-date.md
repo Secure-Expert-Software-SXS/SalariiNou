@@ -153,6 +153,38 @@ spital nou fără să cunoască programul vechi:
 - Migrarea `SetariCuNume` mută setările numerotate în `setari_program_vechi`; o bază importată înainte se reimportă
   (`import --spital <cod> --reface`) ca să primească setările traduse.
 
+## API pentru introducerea datelor: nomenclatoarele (făcut, decembrie 2026)
+
+Primul pas din „API pentru introducerea datelor” (înaintea interfeței). Logica stă în proiectul nou
+`src/Salarii.Servicii` (servicii care lucrează pe baza unui spital, fără HTTP), iar API-ul doar le expune; așa
+testul „spital gol” și interfața folosesc exact același drum.
+
+- **Vocabularul ecranelor** (`Salarii.Servicii/Vocabular.cs`): denumiri clare în locul codurilor vechi, traduse în
+  ambele sensuri. În bază rămân codurile vechi (pe care le folosește motorul), deci datele importate și cele
+  introduse de mână sunt identice:
+  - felul sporului: obișnuit (tip 1, sau 50 dacă se plătește și în concediu), indemnizație de conducere (4), salariu
+    de merit (6), control financiar preventiv (12), doctorat (prescurtarea `SpDoctorat`, tip 83); sporurile Covid
+    din programul vechi apar ca „din programul vechi” și nu se mai pot crea. Un spor existent își păstrează tipul
+    (ex. 81, 85) cât timp nu i se schimbă felul sau bifa „se plătește și în concediu”;
+  - modul de calcul: sumă fixă / procent din salariu (sporuri); sumă fixă / procent din venitul brut / din salariul
+    tarifar / din salariul zilelor lucrate (rețineri). Procentul reținerii se arată în procente și se scrie ca
+    fracție (1,5% → 0,015), ca în programul vechi;
+  - categoria reținerii (poprire, chirie, comision CEC, alta), categoria OUG 63/2023 a funcției, „studii superioare”
+    (nivelurile 1, 2, 6 din M500; nivelul exact se păstrează dacă nu contrazice bifa).
+  Testul `VocabularTeste` verifică pe copie că fiecare rând importat, salvat înapoi neschimbat, rămâne identic.
+- **Ce se poate modifica:** funcții, locuri de muncă, sporuri, tipuri de reținere, sindicate, bănci, tipuri de
+  primă (`ServiciuNomenclatoare`). Listele din șablonul național (regimuri de lucru, tipuri de concediu, gărzi,
+  grade de handicap, gradații, grade) se citesc. **Nu există ștergere.** Un rând nou primește codul următor.
+- **Validare:** denumire obligatorie și unică în spital (fără a ține cont de litere mari/mici sau spații), procente
+  în limite, alegeri din listă. Toate problemele unui formular vin odată, pe câmpuri (răspuns 400 cu `errors`), ca
+  ecranul să le arate lângă câmp.
+- **Adrese:** `GET /api/spital/nomenclatoare` (toate listele odată); pentru fiecare nomenclator modificabil
+  `GET`, `POST` (adăugare) și `PUT /{id}` (modificare) la `/api/spital/nomenclatoare/{functii | locuri-munca |
+  sporuri | tipuri-retinere | sindicate | banci | tipuri-prima}`.
+- **Drepturi:** citesc toate conturile spitalului; modifică doar administratorul spitalului și salarizarea
+  (politica `SpitalScriere`). Contabilitatea și consultarea primesc 403 la modificare. Orice modificare intră în
+  jurnalul de audit, cu e-mailul contului.
+
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 
 Comanda: `dotnet run --project src/Salarii.Administrare -- import --spital <cod>` (într-o bază goală) sau cu `--reface`
