@@ -56,6 +56,9 @@ TABELE = [
     ("HandicapGrade", "Data/Model/handicap_grade.dbf", "Gradele de handicap și scutirile lor (impozit, CAS, CASS)."),
     ("Sindicate", "Data/Model/Sindicate.dbf", "Sindicatele: formula cotizației și plafonul."),
     ("Retineri", "Data/Model/retineri.DBF", "Nomenclatorul de rețineri (mod de calcul, procent, avans)."),
+    ("RegLuc", "Data/Model/regluc.dbf", "Regimurile de lucru: ore pe zi, norma, dublarea salariului la timp parțial."),
+    ("AjDeces", "Data/Model/AjDeces.dbf", "Ajutoarele de deces acordate angajaților, pe dată."),
+    ("BurseTip", "Data/Model/BurseRezidenti_TipBurse.dbf", "Tipurile de burse pentru medicii rezidenți: valoare, plafon."),
 ]
 
 # Numele lungi din luna.dbc, folosite în codul FoxPro (în DBF sunt tăiate la 10 caractere).

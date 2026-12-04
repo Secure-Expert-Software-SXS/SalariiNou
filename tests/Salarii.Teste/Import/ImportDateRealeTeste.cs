@@ -114,6 +114,9 @@ public class ImportDateRealeTeste
     [InlineData(typeof(HandicapGrade))]
     [InlineData(typeof(Sindicate))]
     [InlineData(typeof(Retineri))]
+    [InlineData(typeof(RegLuc))]
+    [InlineData(typeof(AjDeces))]
+    [InlineData(typeof(BurseTip))]
     public void Clasele_generate_au_exact_coloanele_din_fisier(Type clasa)
     {
         var dir = CaleDate.Gaseste();

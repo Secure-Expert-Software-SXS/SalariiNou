@@ -215,6 +215,26 @@ public sealed record IntrareAngajat
     /// <summary>Sumele de pe celelalte contracte ale aceleiași persoane (null = fără cumul).</summary>
     public SumeContributiiCnp? ContributiiAlteContracte { get; init; }
 
+    // ---- Plata (FoxPro ~10187–10381)
+    /// <summary>Spor21: diferențe de salariu net introduse manual (se adaugă la plată).</summary>
+    public decimal DiferenteNet { get; init; }
+    /// <summary>ImpBMSupl: impozit suplimentar pe tichete, introdus manual (intră în rețineri).</summary>
+    public decimal ImpozitBonuriSuplimentar { get; init; }
+    /// <summary>Angajatul are card de salariu (NrCard completat).</summary>
+    public bool AreCard { get; init; }
+    /// <summary>Suma pe card de pe fișă (păstrată doar dacă setarea 102 nu cere recalcularea ei).</summary>
+    public decimal SumaCard { get; init; }
+    /// <summary>Ajutoarele de deces acordate în luna de calcul (AjDeces).</summary>
+    public decimal AjutorDeces { get; init; }
+    /// <summary>Tipul bursei de medic rezident (null = fără bursă).</summary>
+    public TipBursa? Bursa { get; init; }
+    /// <summary>ValBursa_D: diferențe la bursă, introduse manual.</summary>
+    public decimal DiferenteBursa { get; init; }
+    /// <summary>Orele pe zi ale normei întregi pentru regimul de lucru (RegLuc.Norma, altfel parlun.OreLucZi sau 8).</summary>
+    public decimal OreNormaZi { get; init; } = 8;
+    /// <summary>RegLuc.SalIntDubl: la timp parțial, salariul de încadrare se aduce la norma întreagă.</summary>
+    public bool SalariuIntregLaTimpPartial { get; init; } = true;
+
     /// <summary>
     /// Câmpurile numerice ale fișei, după numele din FoxPro (ex. SALT201803). Unele setări (78, 79, 80) dau baza
     /// de calcul ca nume de câmp; vezi <see cref="ExpresieBaza"/>.

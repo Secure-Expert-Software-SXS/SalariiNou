@@ -44,6 +44,9 @@ public sealed record DateLegacy
     public required IReadOnlyList<HandicapGrade> HandicapGrade { get; init; }
     public required IReadOnlyList<Sindicate> Sindicate { get; init; }
     public required IReadOnlyList<Retineri> Retineri { get; init; }
+    public required IReadOnlyList<RegLuc> RegLuc { get; init; }
+    public required IReadOnlyList<AjDeces> AjDeces { get; init; }
+    public required IReadOnlyList<BurseTip> BurseTip { get; init; }
 
     /// <summary>Setarea cu ID-ul dat (tabelul setari), sau null dacă nu există.</summary>
     public Setari? Setare(int id) => Setari.FirstOrDefault(s => s.ID == id);
@@ -97,6 +100,9 @@ public sealed record DateLegacy
             HandicapGrade = Citeste(dataDir, Tabele.HandicapGrade.CaleRelativa, Tabele.HandicapGrade.Din),
             Sindicate = Citeste(dataDir, Tabele.Sindicate.CaleRelativa, Tabele.Sindicate.Din),
             Retineri = Citeste(dataDir, Tabele.Retineri.CaleRelativa, Tabele.Retineri.Din),
+            RegLuc = Citeste(dataDir, Tabele.RegLuc.CaleRelativa, Tabele.RegLuc.Din),
+            AjDeces = Citeste(dataDir, Tabele.AjDeces.CaleRelativa, Tabele.AjDeces.Din),
+            BurseTip = Citeste(dataDir, Tabele.BurseTip.CaleRelativa, Tabele.BurseTip.Din),
         };
     }
 

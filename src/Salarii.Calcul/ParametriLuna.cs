@@ -123,6 +123,11 @@ public sealed record SetariCalcul
     public bool FsmaprAnuleazaSindicat { get; init; }
     /// <summary>Setarea 81: ID-ul reținerii de avans (singura păstrată la cei neangajați în lună).</summary>
     public long IdRetinereAvans { get; init; }
+    /// <summary>Setarea 102: suma pe card se recalculează mereu (= suma de plată), nu se păstrează cea de pe fișă.</summary>
+    public bool SumaCardEgalaCuDePlata { get; init; } = true;
+    /// <summary>Setările 103, 104: valoarea și plafonul de venit brut pentru bursa medicilor rezidenți.</summary>
+    public decimal ValoareBursaRezident { get; init; }
+    public decimal PlafonBursaRezident { get; init; }
 }
 
 /// <summary>Ce e comun tuturor angajaților într-o lună de calcul.</summary>

@@ -58,7 +58,7 @@ VOCAB_FALS = set(NUME_FALSE) | set(PRENUME_F) | set(PRENUME_M) | {"ANONIMIZAT", 
 COMUNE = {
     "NUME": "nume", "PRENUME": "prenume", "NUME_ANT": "nume", "PRENUME2": "prenume",
     "CNP": "cnp", "SERIABI": "gol", "BIELIBERAT": "gol", "BIDATA": "gol",
-    "NRCARD": "gol", "OFPOSTAL": "gol", "STRADA": "gol", "NR": "gol", "BLOC": "gol",
+    "NRCARD": "cifre", "OFPOSTAL": "gol", "STRADA": "gol", "NR": "gol", "BLOC": "gol",
     "SCARA": "gol", "ETAJ": "gol", "AP": "gol", "LOC": "gol", "TELEFON": "gol",
     "INITIALA": "gol",
 }

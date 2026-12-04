@@ -97,7 +97,7 @@ contribuțiile se recalculează.
     norma de hrană separat; la cumul de funcții se calculează pe CNP și se scade impozitul deja reținut.
 31. **Impozit pe tichete de masă și pe norma de hrană** (~10118–10180), doar pentru plătitorii de impozit.
 
-### D. Rețineri și rest de plată (~10187–10301)
+### D. Rețineri și rest de plată (~10187–10301) – detalii în secțiunea de implementare de mai jos
 32. Rețineri din `retang` pentru luna curentă: avans, avans CO, sindicat, popriri, chirii, garanții,
     comision CEC, CAR, rate, OAMR, Colegiul Medicilor etc. Dacă brutul e format numai din prime, nu se rețin.
     Dacă netul real ≤ 0, toate reținerile lunii se anulează.
@@ -315,7 +315,7 @@ Codul e în `src/Salarii.Calcul/CalculSalariu.Contributii.cs`, parametrii în `I
     `SetValoareSalariuPentruCoIstoric` (~3012) citește istoricul ultimelor 3 luni cu `Scatter Memvar`, iar variabila
     `SalBazaZl` rămâne cu salariul de acum 3 luni. Noul program folosește salariul lunii. În septembrie 2026 apare la
     un singur angajat (contract încheiat la jumătatea lunii: programul vechi a calculat cotizația pe luna întreagă);
-    fiind nemembru, nu schimbă impozitul.
+    fiind nemembru, nu schimbă impozitul, dar cotizația intră în rețineri, deci suma de plată e mai mare cu diferența.
 - **Deducerea pentru salariul minim** (`getsumadeduceresuplimentarasalminim` ~4206): 200 lei (ian.–iun. 2024) și
   300 lei (iul.–dec. 2024), doar pentru salariul de încadrare = SM și venit brut ≤ 4.000 lei; în 2026 nu se aplică.
 - **CASS pe concedii medicale** (din 2024, `getbazacasscm` ~4087): codurile excluse/incluse sunt scrise în cod (setarea
@@ -335,6 +335,44 @@ Toți cei 295 de angajați activi au valori identice pentru `BazaSom`, `Suma1`, 
 `BazaImp`, `Impozit`, `SalNetReal`, `NrBonuri`, `ValBonuri`, `ImpBonuri`, `ImpNormaHr`, `ImpNhTot` și `R_Sindic`,
 cu o singură diferență explicată (`R_Sindic` la un angajat, vezi mai sus). Norma de hrană anulată: 24 de angajați,
 identic cu programul vechi.
+
+## Detalii descoperite la implementare (rețineri, rest de plată, final)
+
+Codul e în `src/Salarii.Calcul/CalculSalariu.Plata.cs`.
+
+- **Reținerile** se valorizează în bucla contribuțiilor (suma fixă = Val1 + comisioane, rotunjit; procentele din
+  nomenclator), apoi (~10190) se împart în avans (`Retineri.Avans`), avans de concediu (`AvansCO`) și restul.
+  `Retineri` de pe fișă = restul + avansuri + sindicat + impozit pe tichete + `ImpBMSupl` + impozit pe norma de hrană.
+- **Salariu net ≤ 0** (`SalNetReal` = venit net − impozit): sindicatul, avansurile, totalul reținerilor și valorile
+  din `retang` ale lunii devin 0.
+- **De plată** (`DePlata`) = venit net − impozit − rețineri + `Spor21` (diferențe de net), plus norma de hrană dacă
+  nu e inclusă în venitul brut (setarea 131).
+- **Suma pe card**: cu setarea 102 = 1 e mereu egală cu suma de plată (dacă angajatul are număr de card); fără setare,
+  o sumă deja scrisă pe fișă se păstrează (plată parțială pe card). `RestPlata` = de plată − suma pe card. Ramura
+  pentru „salariul 13” (`lSal13`) nu e implementată.
+- **Defalcarea reținerilor** (chirii, garanții, popriri, comision CEC, alte) e doar afișată pe fișă; tipul se compară
+  ca în FoxPro (începutul textului), iar defalcarea se face doar dacă „netul” de la ~10115 e pozitiv.
+- **Salariul de încadrare** (~10286) = salariul tarifar × norma zilnică (`RegLuc.Norma`, altfel `parlun.OreLucZi`,
+  altfel 8) / orele zilnice ale angajatului, dacă regimul are `SalIntDubl`; altfel salariul tarifar. Se calculează la
+  final, deci în aceeași lună calculul folosește valoarea salvată anterior (la deducerea pentru salariul minim).
+- **Avertisment** (~10310): salariul de încadrare (dublat la cei fără „salariu pe 8 ore”) sub salariul minim (cel
+  pentru studii superioare de la 2019, după vechime și funcție), dacă angajatul nu are toată luna fără plată. În
+  programul vechi era mesaj sau rând în lista de probleme; aici e în `Plata.Avertismente`.
+- **Ajutorul de deces** (`AjDeces`, după dată în lună) se scrie pe fișă și face fișa activă.
+- **Bursa rezidenților** (`calcul_bursa_rezident` ~2135): tipul din `BurseRezidenti_TipBurse` (doar cu `UniqueId`);
+  valoare și plafon din tip sau din setările 103/104; 0 dacă venitul brut fără gărzi depășește plafonul;
+  proporțional cu zilele lucrate. `ValBursa` = bursa calculată + diferențele `ValBursa_D`.
+- **Numerele de card** au fost golite la pseudonimizare; testul golden presupune card la toți (în programul vechi
+  restul în numerar e 0 la toți). Scriptul `tools/anonimizare.py` pune acum cifre false în loc să le golească; la
+  următoarea regenerare a copiei presupunerea nu mai e necesară.
+
+### Ce verifică testul golden (rețineri … final)
+
+Toți cei 295 de angajați activi au valori identice pentru `Avans`, `AvansCO`, `R_Sindic` (final), `Retineri`,
+`DePlata`, `SumaCard`, `RestPlata`, `SalIncadra`, `Deces`, `ValBursa_C`, `ValBursa`, iar cele 212 rânduri de rețineri
+ale lunii au aceeași valoare în `retang`. Singura diferență e cea explicată la sindicat (un angajat: 35 lei mai puțin
+reținut, deci 35 lei mai mult de plată). În date: 238 de angajați cu rețineri, 266 cu sumă pe card, 29 cu salariu net
+≤ 0. Nu apar (verificate doar cu teste construite): avans, avans de concediu, ajutor de deces, bursă, `Spor21`.
 
 ## Ce înseamnă „gata” pentru motorul de calcul
 

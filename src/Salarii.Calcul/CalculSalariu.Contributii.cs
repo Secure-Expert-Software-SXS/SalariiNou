@@ -177,6 +177,7 @@ public static partial class CalculSalariu
             decimal bazaImpozitInitiala = Math.Max(venitNet - deducere.Total - reducereMaternitate
                 - (a.Sindicat.Membru ? sindicat : 0) - smsr - fsmapr, 0);
             bazaImpozitInitiala = Rotunjire.LaLeu(bazaImpozitInitiala);
+            decimal bazaImpozitInainteDeScutire = bazaImpozitInitiala;
             if (!platitorImpozit)
             {
                 bazaImpozitInitiala = 0;
@@ -243,6 +244,7 @@ public static partial class CalculSalariu
                 RetinereSmsr = smsr,
                 RetinereFsmapr = fsmapr,
                 BazaImpozit = bazaImpozit,
+                BazaImpozitInainteDeScutire = bazaImpozitInainteDeScutire,
                 Impozit = impozit,
                 SalariuNetReal = venitNet - impozit,
                 NrBonuri = nrBonuri,

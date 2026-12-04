@@ -18,6 +18,11 @@ public sealed record ConcediuMedicalLuna(long IdCertificat, string Luna, DateOnl
 /// <summary>O reținere din retang valabilă în luna de calcul, cu datele din nomenclatorul de rețineri.</summary>
 public sealed record RetinereAngajat(long Id, decimal Val1, decimal Comision1, decimal Comision2)
 {
+    /// <summary>Din nomenclator: reținerea e avans (Avans) sau avans de concediu de odihnă (AvansCO).</summary>
+    public bool Avans { get; init; }
+    public bool AvansConcediu { get; init; }
+    /// <summary>Tipul din nomenclator (CHIRII, POPRIRI, COMISION CEC, ALTE …), pentru defalcarea reținerilor.</summary>
+    public string Tip { get; init; } = "";
     /// <summary>Modul de calcul din nomenclator (gol dacă reținerea nu e în nomenclator).</summary>
     public string ModCalcul { get; init; } = "";
     /// <summary>Procentul din nomenclator, ca fracție (0,01 = 1%).</summary>
@@ -73,6 +78,9 @@ public sealed record SumeContributiiCnp
         ImpozitNormaHrana = a.ImpozitNormaHrana + b.ImpozitNormaHrana,
     };
 }
+
+/// <summary>Tipul de bursă al unui medic rezident (BurseRezidenti_TipBurse).</summary>
+public sealed record TipBursa(bool SeAcorda, bool ValoriPrestabilite, decimal Valoare, decimal Plafon);
 
 /// <summary>O tranșă din grila de impozitare (grilaimp); procentul e fracție (0,10 = 10%).</summary>
 public sealed record TransaImpozit(decimal DeLa, decimal PanaLa, decimal Procent);

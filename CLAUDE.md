@@ -77,6 +77,8 @@ legacy/                 codul programului vechi, extras ca text (doar citire)
   Calea ei se citește din variabila `DATA_DIR` (fișier `.env.local`, ignorat de git; model în `.env.example`).
   Copia se regenerează cu `python tools/anonimizare.py <program vechi>/Salarii/Salarii <DATA_DIR>`.
 - Fișierele DBF sunt în codarea Windows-1250. Baza de date principală e `Data/Model/luna.dbc`.
+- În copia actuală numerele de card sunt goale (scriptul vechi le golea; acum pune cifre false). Testul golden
+  presupune card la toți; la următoarea regenerare a copiei presupunerea nu mai e necesară.
 - Luna curentă în copie: septembrie 2026 (`Inchlun.dbf`). `fispers.dbf` conține deja rezultatele calculului
   pentru această lună: este primul set de teste golden.
 - Pentru lunile anterioare, programul vechi păstrează copii lunare într-un director de istoric (setarea 138).
@@ -119,7 +121,7 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
   gărzile de după schimbare intră de două ori în venitul brut. Noul program le numără o singură dată.
 - La angajații cu concediu de odihnă, `SetValoareSalariuPentruCoIstoric` lasă în variabila `SalBazaZl` salariul de
   acum 3 luni, iar formula sindicatului îl folosește. Noul program folosește salariul lunii (diferență explicată în
-  testul golden, la un angajat).
+  testul golden, la un angajat; schimbă reținerile și suma de plată).
 - Parolele sunt doar „codate” (`Str2Pass`), nu criptate: nu se migrează, utilizatorii primesc parole noi.
 
 ## Ordinea de lucru (etape)

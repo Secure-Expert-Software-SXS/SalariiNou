@@ -45,7 +45,7 @@ public class ContributiiGoldenTeste(ITestOutputHelper iesire)
             var c = r.Contributii;
             Golden.Compara(d, f, "VENITNET", f.VENITNET, c.VenitNet);
             Golden.Compara(d, f, "DEDPERS", f.DEDPERS, c.DeducerePersonala);
-            if (SindicatDinIstoric(conversie, f) && f.R_SINDIC != c.Sindicat)
+            if (Golden.SindicatDinIstoric(conversie, f) && f.R_SINDIC != c.Sindicat)
             {
                 explicate.Add(new Diferenta(f.MARCA, "R_SINDIC", f.R_SINDIC, c.Sindicat));
             }
@@ -68,14 +68,4 @@ public class ContributiiGoldenTeste(ITestOutputHelper iesire)
             iesire.WriteLine($"  marca {x.Marca}: vechi {x.Vechi}, nou {x.Nou}");
         }
     }
-
-    /// <summary>
-    /// Greșeală cunoscută a programului vechi: dacă angajatul are concediu de odihnă sau evenimente speciale, la
-    /// calculul indemnizației din istoric variabila SalBazaZl rămâne cu salariul de acum 3 luni, iar formula
-    /// sindicatului care folosește SalBazaZl îl ia pe acela. Noul program folosește salariul lunii curente; diferența
-    /// apare doar dacă salariul s-a schimbat (de ex. contract încheiat în cursul lunii).
-    /// </summary>
-    private static bool SindicatDinIstoric(Salarii.Import.ConversieCalcul conversie, Salarii.Import.Tabele.Fispers f) =>
-        f.ORECO + f.ORE_CE != 0
-        && conversie.Intrare(f).Sindicat.Formula.Contains("SALBAZAZL", StringComparison.OrdinalIgnoreCase);
 }

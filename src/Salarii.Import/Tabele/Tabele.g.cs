@@ -2991,3 +2991,99 @@ public sealed partial record Retineri
         TIP = r.Text("TIP"),
     };
 }
+
+/// <summary>Regimurile de lucru: ore pe zi, norma, dublarea salariului la timp parțial. Fișier: <c>Data/Model/regluc.dbf</c>.</summary>
+public sealed partial record RegLuc
+{
+    public const string CaleRelativa = "Data/Model/regluc.dbf";
+
+    /// <summary>N10</summary>
+    public long ID { get; init; }
+    /// <summary>C50</summary>
+    public string DESCRIERE { get; init; } = "";
+    /// <summary>N4.1</summary>
+    public decimal ORE { get; init; }
+    /// <summary>L1</summary>
+    public bool SAL_8_ORE { get; init; }
+    /// <summary>N4.1</summary>
+    public decimal NORMA { get; init; }
+    /// <summary>L1</summary>
+    public bool SALINTDUBL { get; init; }
+
+    public static RegLuc Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        DESCRIERE = r.Text("DESCRIERE"),
+        ORE = r.Numar("ORE"),
+        SAL_8_ORE = r.Logic("SAL_8_ORE"),
+        NORMA = r.Numar("NORMA"),
+        SALINTDUBL = r.Logic("SALINTDUBL"),
+    };
+}
+
+/// <summary>Ajutoarele de deces acordate angajaților, pe dată. Fișier: <c>Data/Model/AjDeces.dbf</c>.</summary>
+public sealed partial record AjDeces
+{
+    public const string CaleRelativa = "Data/Model/AjDeces.dbf";
+
+    /// <summary>N10</summary>
+    public long ID { get; init; }
+    /// <summary>N10</summary>
+    public long MARCA { get; init; }
+    /// <summary>D8</summary>
+    public DateOnly? DATA { get; init; }
+    /// <summary>N10</summary>
+    public decimal VALOARE { get; init; }
+    /// <summary>N13</summary>
+    public decimal CNP_D { get; init; }
+    /// <summary>C50</summary>
+    public string DEN_D { get; init; } = "";
+    /// <summary>C50</summary>
+    public string NR_ACT_D { get; init; } = "";
+    /// <summary>D8</summary>
+    public DateOnly? DATA_D { get; init; }
+
+    public static AjDeces Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        MARCA = r.Intreg64("MARCA"),
+        DATA = r.Data("DATA"),
+        VALOARE = r.Numar("VALOARE"),
+        CNP_D = r.Numar("CNP_D"),
+        DEN_D = r.Text("DEN_D"),
+        NR_ACT_D = r.Text("NR_ACT_D"),
+        DATA_D = r.Data("DATA_D"),
+    };
+}
+
+/// <summary>Tipurile de burse pentru medicii rezidenți: valoare, plafon. Fișier: <c>Data/Model/BurseRezidenti_TipBurse.dbf</c>.</summary>
+public sealed partial record BurseTip
+{
+    public const string CaleRelativa = "Data/Model/BurseRezidenti_TipBurse.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C100</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>C50</summary>
+    public string UNIQUEID { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool VALPRESTAB { get; init; }
+    /// <summary>N13.2</summary>
+    public decimal VALBURSA { get; init; }
+    /// <summary>N13.2</summary>
+    public decimal PLAFBURSA { get; init; }
+    /// <summary>L1</summary>
+    public bool ACORDBURSA { get; init; }
+
+    public static BurseTip Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        UNIQUEID = r.Text("UNIQUEID"),
+        VALPRESTAB = r.Logic("VALPRESTAB"),
+        VALBURSA = r.Numar("VALBURSA"),
+        PLAFBURSA = r.Numar("PLAFBURSA"),
+        ACORDBURSA = r.Logic("ACORDBURSA"),
+    };
+}

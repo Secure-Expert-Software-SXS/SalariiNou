@@ -44,11 +44,18 @@ public static class Golden
         var rezultate = new List<(Fispers, RezultatCalcul)>();
         var erori = new List<string>();
         var peCnp = new Dictionary<decimal, SumeContributiiCnp>();
+        // La pseudonimizare numerele de card au fost golite. Dacă nicio fișă nu mai are card, testul presupune că toți
+        // angajații au card (în programul vechi restul de plată în numerar e 0 la toți, deci totul s-a plătit pe card).
+        bool faraCarduri = date.Fispers.All(f => string.IsNullOrWhiteSpace(f.NRCARD));
         foreach (var f in activi)
         {
             try
             {
                 var intrare = conversie.Intrare(f);
+                if (faraCarduri)
+                {
+                    intrare = intrare with { AreCard = true };
+                }
                 if (conversie.CumulPeCnp && peCnp.TryGetValue(f.CNP, out var anterioare))
                 {
                     intrare = intrare with { ContributiiAlteContracte = anterioare };
@@ -120,4 +127,14 @@ public static class Golden
             lista.Add(new Diferenta(f.MARCA, camp, vechi, nou));
         }
     }
+
+    /// <summary>
+    /// Greșeală cunoscută a programului vechi: dacă angajatul are concediu de odihnă sau evenimente speciale, la
+    /// calculul indemnizației din istoric variabila SalBazaZl rămâne cu salariul de acum 3 luni, iar formula
+    /// sindicatului care folosește SalBazaZl îl ia pe acela. Noul program folosește salariul lunii curente; diferența
+    /// apare doar dacă salariul s-a schimbat (de ex. contract încheiat în cursul lunii).
+    /// </summary>
+    public static bool SindicatDinIstoric(ConversieCalcul conversie, Fispers f) =>
+        f.ORECO + f.ORE_CE != 0
+        && conversie.Intrare(f).Sindicat.Formula.Contains("SALBAZAZL", StringComparison.OrdinalIgnoreCase);
 }

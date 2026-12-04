@@ -135,6 +135,8 @@ public sealed record RezultatContributii
     public decimal RetinereSmsr { get; init; }
     public decimal RetinereFsmapr { get; init; }
     public decimal BazaImpozit { get; init; }               // BazaImp
+    /// <summary>Baza de impozit rotunjită, înainte de a fi pusă pe 0 la cei scutiți (_baza_impozitare).</summary>
+    public decimal BazaImpozitInainteDeScutire { get; init; }
     public decimal Impozit { get; init; }
     /// <summary>Venit net − impozit (SalNetReal, cum rămâne la finalul calculului).</summary>
     public decimal SalariuNetReal { get; init; }
@@ -253,6 +255,9 @@ public sealed record RezultatCalcul
 
     public RezultatContributii Contributii { get; init; } = new();
 
+    /// <summary>Reținerile lunii, restul de plată și suma pe card.</summary>
+    public RezultatPlata Plata { get; init; } = new();
+
     /// <summary>Sumele acestui contract, de adunat la următoarele contracte ale aceleiași persoane (cumul de funcții).</summary>
     public SumeContributiiCnp PentruCumul() => new()
     {
@@ -280,4 +285,40 @@ public sealed record RezultatCalcul
     /// <summary>Pentru concediul medical cu codul 10: zilele și valoarea sporurilor întregi (parCm_Cod10).</summary>
     public decimal ZileSporuriIntregi { get; init; }
     public decimal SporuriIntregi { get; init; }
+}
+
+/// <summary>Reținerile, restul de plată și ce se mai stabilește la sfârșitul calculului (FoxPro ~10187–10381).</summary>
+public sealed record RezultatPlata
+{
+    /// <summary>Valoarea fiecărei rețineri în luna de calcul (retang.Valoare); 0 dacă salariul net e ≤ 0.</summary>
+    public IReadOnlyList<RetinereCalculata> Retineri { get; init; } = [];
+    public decimal Avans { get; init; }
+    /// <summary>Avansul de concediu de odihnă (AvansCO).</summary>
+    public decimal AvansConcediuOdihna { get; init; }
+    /// <summary>Cotizația de sindicat finală (R_Sindic): 0 dacă salariul net e ≤ 0.</summary>
+    public decimal Sindicat { get; init; }
+    /// <summary>
+    /// Totalul reținerilor (Retineri): reținerile, avansurile, sindicatul, impozitul pe tichete și pe norma de hrană.
+    /// </summary>
+    public decimal TotalRetineri { get; init; }
+    public decimal Chirii { get; init; }
+    public decimal Garantii { get; init; }
+    public decimal Popriri { get; init; }
+    public decimal ComisionCec { get; init; }
+    public decimal AlteRetineri { get; init; }
+    /// <summary>Suma de plată (DePlata) = venit net − impozit − rețineri + diferențe de net (+ norma de hrană).</summary>
+    public decimal DePlata { get; init; }
+    public decimal SumaCard { get; init; }
+    /// <summary>Restul de plată în numerar (RestPlata) = de plată − suma pe card.</summary>
+    public decimal RestPlata { get; init; }
+    /// <summary>Salariul de încadrare la norma întreagă (SalIncadrare).</summary>
+    public decimal SalariuIncadrare { get; init; }
+    /// <summary>Ajutorul de deces acordat în lună (Deces).</summary>
+    public decimal AjutorDeces { get; init; }
+    /// <summary>Bursa medicului rezident calculată pentru lună (ValBursa_C); la plată se adaugă diferențele (ValBursa_D).</summary>
+    public decimal BursaCalculata { get; init; }
+    /// <summary>Bursa de plată (ValBursa) = bursa calculată + diferențele introduse manual.</summary>
+    public decimal Bursa { get; init; }
+    /// <summary>Probleme de semnalat utilizatorului (în FoxPro: mesaj sau lista crsProbleme).</summary>
+    public IReadOnlyList<string> Avertismente { get; init; } = [];
 }

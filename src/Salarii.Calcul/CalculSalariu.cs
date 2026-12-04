@@ -31,6 +31,7 @@ public static partial class CalculSalariu
         CalculeazaConcediuMedicalCod10(s);
         CalculeazaVenitBrut(s);
         CalculeazaContributiiSiImpozit(s);
+        CalculeazaPlata(s);
         return s.Rezultat();
     }
 
@@ -581,6 +582,7 @@ public static partial class CalculSalariu
         /// <summary>Orele gărzilor plătite (OreGardaAngajat), pentru salariul minim proporțional.</summary>
         public decimal OreGarda { get; set; }
         public RezultatContributii Contributii { get; set; } = new();
+        public RezultatPlata Plata { get; set; } = new();
 
         public decimal ZileLucrate => Perioade.Sum(p => p.ZileLucrate);
         public decimal SalariuBazaRealizabil => Perioade.Sum(p => p.SalBazaRlz);
@@ -662,6 +664,7 @@ public static partial class CalculSalariu
             VenitBrut = VenitBrut,
             BazaCam = BazaCam,
             Contributii = Contributii,
+            Plata = Plata,
             ImpozitDiferenta = Intrare.ImpozitDiferenta,
         };
     }

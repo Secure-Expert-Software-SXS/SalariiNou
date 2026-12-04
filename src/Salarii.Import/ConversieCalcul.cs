@@ -112,6 +112,7 @@ public sealed class ConversieCalcul
         var luna = _date.LunaCurenta;
         var cm = _cm[f.MARCA].ToList();
         _functii.TryGetValue(f.FUNCANG.Trim(), out var functie);
+        var regim = RegimLucru(f);
         var handicap = f.HANDICAPID != 0 ? _date.HandicapGrade.FirstOrDefault(h => h.IID == f.HANDICAPID) : null;
         return new IntrareAngajat
         {
@@ -206,9 +207,47 @@ public sealed class ConversieCalcul
                 {
                     ModCalcul = nom?.MOD_CALCUL ?? "",
                     Procent = nom?.PROCENT ?? 0,
+                    Avans = nom?.AVANS == true,
+                    AvansConcediu = nom?.AVANSCO == true,
+                    Tip = nom?.TIP ?? "",
                 };
             }).ToList(),
+
+            DiferenteNet = f.SPOR21,
+            ImpozitBonuriSuplimentar = f.IMPBMSUPL,
+            AreCard = !string.IsNullOrWhiteSpace(f.NRCARD),
+            SumaCard = f.SUMACARD,
+            AjutorDeces = _date.AjDeces
+                .Where(d => d.MARCA == f.MARCA && d.DATA is { } x && x.Year == luna.Year && x.Month == luna.Month)
+                .Sum(d => d.VALOARE),
+            Bursa = Bursa(f),
+            DiferenteBursa = f.VALBURSA_D,
+            OreNormaZi = regim.OreNormaZi,
+            SalariuIntregLaTimpPartial = regim.SalariuIntreg,
         };
+    }
+
+    /// <summary>FoxPro ~10290: norma zilnică din regimul de lucru (altfel parlun.OreLucZi, altfel 8 ore).</summary>
+    private (decimal OreNormaZi, bool SalariuIntreg) RegimLucru(Fispers f)
+    {
+        decimal oreZi = _date.Parlun.LastOrDefault()?.ORELUCZI is { } o && o >= 1 && o <= 12 ? o : 8;
+        var regim = _date.RegLuc.FirstOrDefault(r => r.ID == f.IDREGLUC);
+        return regim is not null && regim.NORMA >= 0 && regim.NORMA <= 24
+            ? (regim.NORMA, regim.SALINTDUBL)
+            : (oreZi, true);
+    }
+
+    /// <summary>FoxPro <c>calcul_bursa_rezident</c>: tipul de bursă (doar dacă are UniqueId completat).</summary>
+    private TipBursa? Bursa(Fispers f)
+    {
+        if (f.TIPBURSAID == 0)
+        {
+            return null;
+        }
+        var tip = _date.BurseTip.FirstOrDefault(b => b.IID == f.TIPBURSAID);
+        return tip is null || string.IsNullOrWhiteSpace(tip.UNIQUEID)
+            ? null
+            : new TipBursa(tip.ACORDBURSA, tip.VALPRESTAB, tip.VALBURSA, tip.PLAFBURSA);
     }
 
     private static string TextCnp(decimal cnp) => cnp.ToString("0", CultureInfo.InvariantCulture);
@@ -444,6 +483,9 @@ public sealed class ConversieCalcul
                 IdRetinereFsmapr = (long)SetareNumar(date, 12),
                 FsmaprAnuleazaSindicat = SetareNumar(date, 93) == 1,
                 IdRetinereAvans = (long)SetareNumar(date, 81),
+                SumaCardEgalaCuDePlata = SetareNumar(date, 102) == 1,
+                ValoareBursaRezident = SetareNumar(date, 103),
+                PlafonBursaRezident = SetareNumar(date, 104),
             },
         };
     }
