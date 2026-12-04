@@ -1,0 +1,126 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Salarii.Date;
+using Salarii.Domeniu;
+
+namespace Salarii.Catalog;
+
+// Catalogul: o bază mică, comună, cu lista spitalelor (fiecare cu baza lui de date și cheia lui CNP), conturile
+// utilizatorilor și rolurile. La instalarea locală catalogul are un singur spital; codul e același.
+
+/// <summary>Un spital (client). Datele lui stau în baza <see cref="NumeBazaDate"/>, pe același server.</summary>
+public class Spital
+{
+    public long Id { get; set; }
+    /// <summary>Cod scurt, unic (ex. „sjupb”): dă numele bazei de date și al cheii CNP.</summary>
+    public string Cod { get; set; } = "";
+    public string Nume { get; set; } = "";
+    public string Cui { get; set; } = "";
+    public string Adresa { get; set; } = "";
+    public string NumeBazaDate { get; set; } = "";
+    public bool Activ { get; set; } = true;
+    public DateTimeOffset DataCreare { get; set; }
+    public DateTimeOffset? DataDezactivare { get; set; }
+}
+
+/// <summary>Un cont de utilizator. Contul aparține unui spital; doar super-adminul nu aparține niciunuia.</summary>
+public class Utilizator : IdentityUser
+{
+    public long? SpitalId { get; set; }
+    public string NumeComplet { get; set; } = "";
+}
+
+/// <summary>Rolurile. Super-adminul administrează spitalele; celelalte roluri lucrează în baza propriului spital.</summary>
+public static class Roluri
+{
+    public const string SuperAdmin = "SuperAdmin";
+    public const string AdministratorSpital = "AdministratorSpital";
+    public const string Salarizare = "Salarizare";
+    public const string Contabilitate = "Contabilitate";
+    public const string Consultare = "Consultare";
+
+    public static readonly string[] Toate = [SuperAdmin, AdministratorSpital, Salarizare, Contabilitate, Consultare];
+    public static readonly string[] DeSpital = [AdministratorSpital, Salarizare, Contabilitate, Consultare];
+}
+
+public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : IdentityDbContext<Utilizator>(options)
+{
+    private JurnalizareAudit? _audit;
+    private JurnalizareAudit Audit => _audit ??= new JurnalizareAudit(this);
+
+    public string UtilizatorCurent { get => Audit.Utilizator; set => Audit.Utilizator = value; }
+
+    public DbSet<Spital> Spitale => Set<Spital>();
+    public DbSet<JurnalAudit> Jurnal => Set<JurnalAudit>();
+
+    protected override void OnModelCreating(ModelBuilder m)
+    {
+        base.OnModelCreating(m);
+        m.Entity<Utilizator>().ToTable("utilizatori");
+        m.Entity<IdentityRole>().ToTable("roluri");
+        m.Entity<IdentityUserRole<string>>().ToTable("utilizatori_roluri");
+        m.Entity<IdentityUserClaim<string>>().ToTable("utilizatori_revendicari");
+        m.Entity<IdentityUserLogin<string>>().ToTable("utilizatori_autentificari_externe");
+        m.Entity<IdentityUserToken<string>>().ToTable("utilizatori_coduri");
+        m.Entity<IdentityRoleClaim<string>>().ToTable("roluri_revendicari");
+
+        m.Entity<Spital>(e =>
+        {
+            e.ToTable("spitale");
+            e.HasIndex(x => x.Cod).IsUnique();
+            e.HasIndex(x => x.NumeBazaDate).IsUnique();
+        });
+        m.Entity<Utilizator>().HasOne<Spital>().WithMany().HasForeignKey(x => x.SpitalId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<JurnalAudit>(e =>
+        {
+            e.ToTable("jurnal_audit");
+            e.Property(x => x.ValoriVechi).HasColumnType("jsonb");
+            e.Property(x => x.ValoriNoi).HasColumnType("jsonb");
+            e.HasIndex(x => x.Data);
+        });
+
+        foreach (var tip in m.Model.GetEntityTypes())
+        {
+            foreach (var p in tip.GetProperties())
+            {
+                p.SetColumnName(SalariiDbContext.LitereMici(p.Name));
+            }
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
+        Audit.Salveaza(base.SaveChanges, acceptAllChangesOnSuccess);
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
+        Audit.SalveazaAsync(base.SaveChangesAsync, acceptAllChangesOnSuccess, cancellationToken);
+}
+
+/// <summary>Folosit de comenzile <c>dotnet ef</c>; conexiunea nu e necesară pentru crearea migrărilor.</summary>
+public class CatalogDbContextFactory : IDesignTimeDbContextFactory<CatalogDbContext>
+{
+    public CatalogDbContext CreateDbContext(string[] args) =>
+        new(new DbContextOptionsBuilder<CatalogDbContext>()
+            .UseNpgsql(ConexiuneBaza.PentruBaza(ConexiuneBaza.Gaseste() ?? "Host=localhost", "salarii_catalog"))
+            .Options);
+}
+
+/// <summary>
+/// Configurarea comună: serverul PostgreSQL (DB_CONEXIUNE), numele bazei catalogului (CATALOG_BAZA, implicit
+/// „salarii_catalog”) și prefixul bazelor spitalelor (PREFIX_BAZE_SPITALE, implicit „salarii_”).
+/// </summary>
+public sealed record OptiuniSalarii(string ConexiuneServer, string BazaCatalog = "salarii_catalog", string PrefixBazeSpitale = "salarii_")
+{
+    public static OptiuniSalarii DinConfigurare(Func<string, string?> setare) => new(
+        setare("DB_CONEXIUNE") ?? throw new InvalidOperationException("Lipsește DB_CONEXIUNE (conexiunea la serverul PostgreSQL)."),
+        setare("CATALOG_BAZA") is { Length: > 0 } c ? c : "salarii_catalog",
+        setare("PREFIX_BAZE_SPITALE") is { Length: > 0 } p ? p : "salarii_");
+
+    public static OptiuniSalarii DinConfigurare() => DinConfigurare(ConfigurareLocala.Valoare);
+
+    public DbContextOptions<CatalogDbContext> OptiuniCatalog() =>
+        new DbContextOptionsBuilder<CatalogDbContext>().UseNpgsql(ConexiuneBaza.PentruBaza(ConexiuneServer, BazaCatalog)).Options;
+
+    public DbContextOptions<SalariiDbContext> OptiuniSpital(Spital s) => ConexiuneBaza.Optiuni(ConexiuneBaza.PentruBaza(ConexiuneServer, s.NumeBazaDate));
+}

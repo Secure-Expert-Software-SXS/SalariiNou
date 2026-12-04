@@ -6,6 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
 
@@ -18,6 +19,8 @@
     <ProjectReference Include="..\..\src\Salarii.Calcul\Salarii.Calcul.csproj" />
     <ProjectReference Include="..\..\src\Salarii.Import\Salarii.Import.csproj" />
     <ProjectReference Include="..\..\src\Salarii.Date\Salarii.Date.csproj" />
+    <ProjectReference Include="..\..\src\Salarii.Api\Salarii.Api.csproj" />
+    <ProjectReference Include="..\..\src\Salarii.Catalog\Salarii.Catalog.csproj" />
   </ItemGroup>
 
 </Project>

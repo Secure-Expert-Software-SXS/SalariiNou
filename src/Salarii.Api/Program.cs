@@ -1,11 +1,66 @@
-// API-ul web. În etapa 1 doar pornește și răspunde că e în viață;
-// autentificarea, rolurile, auditul și endpoint-urile vin în etapele următoare.
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration.Memory;
+using Salarii.Api;
+using Salarii.Catalog;
+using Salarii.Domeniu;
+
+// API-ul web: logarea, spitalul utilizatorului și administrarea spitalelor (super-admin).
+// Configurarea: variabile de mediu, appsettings sau .env.local (DB_CONEXIUNE, CHEI_CNP_DIR, opțional CATALOG_BAZA și
+// PREFIX_BAZE_SPITALE). Aceeași configurare în cloud și la instalarea locală.
 var builder = WebApplication.CreateBuilder(args);
+
+// .env.local are prioritatea cea mai mică: orice variabilă de mediu sau setare din appsettings o înlocuiește.
+builder.Configuration.Sources.Insert(0, new MemoryConfigurationSource
+{
+    InitialData = ConfigurareLocala.ToateDinFisierEnv(Directory.GetCurrentDirectory()),
+});
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUtilizatorAudit, UtilizatorAuditHttp>();
+builder.Services
+    .AdaugaCatalog(sp => cheie => sp.GetRequiredService<IConfiguration>()[cheie])
+    .AddSignInManager()
+    .AddClaimsPrincipalFactory<FabricaRevendicari>();
+builder.Services.AddScoped<SpitalCurent>();
+
+builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.Cookie.Name = "salarii.sesiune";
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Strict;
+    o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    o.SlidingExpiration = true;
+    // Un API nu redirecționează spre o pagină de logare: răspunde 401 (nelogat) sau 403 (fără drept).
+    o.Events = new CookieAuthenticationEvents
+    {
+        OnRedirectToLogin = c => { c.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; },
+        OnRedirectToAccessDenied = c => { c.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; },
+    };
+});
+// Parola schimbată sau contul blocat se aplică și sesiunilor deschise, în cel mult 5 minute.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
+
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy(Politici.SuperAdmin, p => p.RequireRole(Roluri.SuperAdmin))
+    .AddPolicy(Politici.Spital, p => p.RequireRole(Roluri.DeSpital).RequireClaim(Revendicari.Spital));
+builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 
-app.MapGet("/stare", () => Results.Ok(new { stare = "ok" }));
+app.MapGet("/stare", () => Results.Ok(new { stare = "ok" })).AllowAnonymous();
+app.MapAutentificare();
+app.MapAdministrare();
+app.MapSpital();
 
 app.Run();
+
+public partial class Program;

@@ -17,6 +17,31 @@ public static class ConfigurareLocala
         return DinFisierEnv(Directory.GetCurrentDirectory(), cheie);
     }
 
+    /// <summary>Toate liniile CHEIE=valoare din primul .env.local găsit (pentru configurarea aplicației web).</summary>
+    public static Dictionary<string, string?> ToateDinFisierEnv(string pornire)
+    {
+        var rezultat = new Dictionary<string, string?>(StringComparer.Ordinal);
+        for (var dir = new DirectoryInfo(pornire); dir is not null; dir = dir.Parent)
+        {
+            var env = Path.Combine(dir.FullName, ".env.local");
+            if (!File.Exists(env))
+            {
+                continue;
+            }
+            foreach (var linie in File.ReadLines(env))
+            {
+                var t = linie.Trim();
+                int egal = t.IndexOf('=');
+                if (!t.StartsWith('#') && egal > 0)
+                {
+                    rezultat[t[..egal].Trim()] = t[(egal + 1)..].Trim().Trim('"');
+                }
+            }
+            break;
+        }
+        return rezultat;
+    }
+
     /// <summary>Caută .env.local începând din <paramref name="pornire"/> și urcând spre rădăcină.</summary>
     public static string? DinFisierEnv(string pornire, string cheie)
     {

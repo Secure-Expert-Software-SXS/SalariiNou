@@ -315,10 +315,17 @@ public class SalariiDbContextFactory : IDesignTimeDbContextFactory<SalariiDbCont
             .Options);
 }
 
-/// <summary>Conexiunea la baza de date: DB_CONEXIUNE din mediu sau din .env.local (care nu intră în git).</summary>
+/// <summary>
+/// Conexiunea la serverul PostgreSQL: DB_CONEXIUNE din mediu sau din .env.local (care nu intră în git). Fiecare spital
+/// are baza lui pe același server; doar numele bazei diferă (<see cref="PentruBaza"/>).
+/// </summary>
 public static class ConexiuneBaza
 {
     public static string? Gaseste() => ConfigurareLocala.Valoare("DB_CONEXIUNE");
+
+    /// <summary>Aceeași conexiune (server, utilizator, parolă), dar cu altă bază de date.</summary>
+    public static string PentruBaza(string conexiuneServer, string numeBaza) =>
+        new Npgsql.NpgsqlConnectionStringBuilder(conexiuneServer) { Database = numeBaza }.ConnectionString;
 
     public static DbContextOptions<SalariiDbContext> Optiuni(string conexiune) =>
         new DbContextOptionsBuilder<SalariiDbContext>().UseNpgsql(conexiune).Options;
