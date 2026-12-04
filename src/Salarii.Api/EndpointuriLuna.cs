@@ -1,0 +1,42 @@
+using Salarii.Servicii;
+
+namespace Salarii.Api;
+
+public sealed record CererePornireLuna(DateOnly Luna);
+
+/// <summary>
+/// Luna de lucru și datele lunare ale angajaților, sub /api/spital. Citirea: orice cont al spitalului; scrierea:
+/// administratorul spitalului și salarizarea.
+/// </summary>
+public static class EndpointuriLuna
+{
+    public static void MapLuna(this RouteGroupBuilder spital)
+    {
+        static ServiciuLuna Serviciu(SpitalCurent s) => new(s.Baza);
+
+        spital.MapGet("/luna", (SpitalCurent s) => Results.Ok(Serviciu(s).Stare()));
+        spital.MapPost("/luna/pornire", (CererePornireLuna c, SpitalCurent s) => Results.Ok(Serviciu(s).PornestePrimaLuna(c.Luna)))
+            .RequireAuthorization(Politici.SpitalScriere);
+
+        var a = spital.MapGroup("/angajati/{marca:long}");
+        a.MapGet("/luna", (long marca, DateOnly? luna, SpitalCurent s) => Results.Ok(Serviciu(s).LunaAngajat(marca, luna)));
+
+        var w = a.MapGroup("").RequireAuthorization(Politici.SpitalScriere);
+        w.MapPut("/ore-speciale", (long marca, OreSpecialeDate d, SpitalCurent s) => Results.Ok(Serviciu(s).SalveazaOreSpeciale(marca, d)));
+        w.MapDelete("/ore-speciale/{id:long}", (long marca, long id, SpitalCurent s) => Results.Ok(Serviciu(s).StergeOreSpeciale(marca, id)));
+
+        Date<ConcediuDate>(w, "concedii", (s, m, id, d) => s.SalveazaConcediu(m, id, d), (s, m, id) => s.StergeConcediu(m, id));
+        Date<GardaDate>(w, "garzi", (s, m, id, d) => s.SalveazaGarda(m, id, d), (s, m, id) => s.StergeGarda(m, id));
+        Date<RetinereDate>(w, "retineri", (s, m, id, d) => s.SalveazaRetinere(m, id, d), (s, m, id) => s.StergeRetinere(m, id));
+        Date<PrimaDate>(w, "prime", (s, m, id, d) => s.SalveazaPrima(m, id, d), (s, m, id) => s.StergePrima(m, id));
+
+        // Răspunsul fiecărei scrieri e luna angajatului, actualizată (ecranul nu mai trebuie să o ceară separat).
+        static void Date<T>(RouteGroupBuilder w, string cale,
+            Func<ServiciuLuna, long, long?, T, LunaAngajat> salveaza, Func<ServiciuLuna, long, long, LunaAngajat> sterge)
+        {
+            w.MapPost($"/{cale}", (long marca, T d, SpitalCurent s) => Results.Ok(salveaza(Serviciu(s), marca, null, d)));
+            w.MapPut($"/{cale}/{{id:long}}", (long marca, long id, T d, SpitalCurent s) => Results.Ok(salveaza(Serviciu(s), marca, id, d)));
+            w.MapDelete($"/{cale}/{{id:long}}", (long marca, long id, SpitalCurent s) => Results.Ok(sterge(Serviciu(s), marca, id)));
+        }
+    }
+}

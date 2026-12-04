@@ -578,119 +578,19 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
         Valoare = EsteSumaFixa(spor) ? d.Valoare : 0,
     };
 
-    /// <summary>
-    /// Lunile deschise (pornite, neînchise) au un rând cu starea contractului (activ, vechimea, salariul de
-    /// încadrare). După o angajare sau o schimbare, rândul se creează sau se actualizează.
-    /// </summary>
-    private void ActualizeazaLunileDeschise(Contract c, bool vechimeNoua = false)
-    {
-        var luni = db.Luni.AsNoTracking().Where(l => !l.Inchisa).Select(l => l.Luna).ToList();
-        if (luni.Count == 0)
-        {
-            return;
-        }
-        if (c.Id != 0)
-        {
-            db.Entry(c).Collection(x => x.ValoriLuna).Query().Where(x => luni.Contains(x.Luna)).Load();
-        }
-        foreach (var luna in luni)
-        {
-            var rand = c.ValoriLuna.FirstOrDefault(x => x.Luna == luna);
-            bool activ = ActivInLuna(c, luna);
-            if (rand is null)
-            {
-                if (!activ)
-                {
-                    continue;
-                }
-                rand = new ValoriLunaContract { Luna = luna };
-                c.ValoriLuna.Add(rand);
-                vechimeNoua = true;
-            }
-            rand.Activ = activ;
-            if (vechimeNoua)
-            {
-                (rand.VechimeAni, rand.VechimeLuni) = VechimeLa(c, luna);
-            }
-            rand.SalariuIncadrare = SalariuIncadrare(c, luna);
-        }
-    }
+    // Regulile comune despre luni (luna de lucru, lunile închise, rândul lunii) sunt în LuniSpital.
+    private readonly LuniSpital _luni = new(db);
 
-    /// <summary>
-    /// Salariul tarifar adus la norma întreagă, ca la calcul (CalculSalariu.SalariuIncadrare și
-    /// ConversieMotor.RegimLucru): îl folosește facilitatea pentru salariul minim.
-    /// </summary>
-    private decimal SalariuIncadrare(Contract c, DateOnly luna)
-    {
-        var sfarsit = Sfarsit(luna);
-        var tarifar = c.SalariiTarifare.Where(s => (s.ValabilDeLa ?? DateOnly.MinValue) <= sfarsit)
-            .OrderBy(s => s.ValabilDeLa ?? DateOnly.MinValue).ThenBy(s => s.Ordine).LastOrDefault()?.Valoare ?? 0;
-        var inc = IncadrareLa(c, luna);
-        if (inc is null || inc.OreRegimLucru == 0)
-        {
-            return 0;
-        }
-        var regim = inc.RegimLucruId is { } r ? db.RegimuriLucru.AsNoTracking().SingleOrDefault(x => x.Id == r) : null;
-        decimal norma;
-        bool intreg;
-        if (regim is not null && regim.Norma >= 0 && regim.Norma <= 24)
-        {
-            (norma, intreg) = (regim.Norma, regim.SalariuIntregLaTimpPartial);
-        }
-        else
-        {
-            var o = db.ParametriLegali.AsNoTracking()
-                .Where(p => p.Cod == CoduriParametri.OreNormaZi && p.ValabilDeLa <= luna && (p.ValabilPanaLa == null || p.ValabilPanaLa >= luna))
-                .OrderByDescending(p => p.ValabilDeLa).Select(p => (decimal?)p.Valoare).FirstOrDefault();
-            (norma, intreg) = (o is >= 1 and <= 12 ? o.Value : 8, true);
-        }
-        return intreg ? Math.Round(norma / inc.OreRegimLucru * tarifar, 0, MidpointRounding.AwayFromZero) : Math.Round(tarifar, 0, MidpointRounding.AwayFromZero);
-    }
-
-    // ------------------------------------------------------------------ ajutătoare
-
-    /// <summary>
-    /// Vechimea (ani, luni) la începutul unei luni: cea scrisă în fișă la data ei, plus timpul trecut de atunci.
-    /// Calculul exact lună de lună (fără zilele de suspendare) se face la trecerea în luna următoare.
-    /// </summary>
-    public static (int Ani, int Luni) VechimeLa(Contract c, DateOnly luna)
-    {
-        int luni = c.VechimeAni * 12 + c.VechimeLuni;
-        int zile = c.VechimeZile;
-        if (c.VechimeLaData is { } de && luna > de)
-        {
-            luni += (luna.Year - de.Year) * 12 + luna.Month - de.Month;
-            zile += luna.Day - de.Day;
-            if (zile < 0)
-            {
-                luni--;
-                zile += 30;
-            }
-        }
-        luni += zile / 30;
-        return (luni / 12, luni % 12);
-    }
-
-    /// <summary>Prima zi care se mai poate modifica: după ultima lună închisă.</summary>
-    private DateOnly PrimaZiModificabila() =>
-        db.Luni.AsNoTracking().Where(l => l.Inchisa).Max(l => (DateOnly?)l.Luna)?.AddMonths(1) ?? DateOnly.MinValue;
-
-    /// <summary>Luna în care se lucrează: prima lună deschisă, altfel cea de după ultima închisă, altfel luna curentă.</summary>
-    private DateOnly LunaDeLucru() =>
-        db.Luni.AsNoTracking().Where(l => !l.Inchisa).Min(l => (DateOnly?)l.Luna)
-        ?? db.Luni.AsNoTracking().Max(l => (DateOnly?)l.Luna)?.AddMonths(1)
-        ?? PrimaZiDinLuna(DateOnly.FromDateTime(DateTime.Today));
-
-    private static DateOnly PrimaZiDinLuna(DateOnly d) => new(d.Year, d.Month, 1);
-    private static DateOnly ZiuaDinainte(DateOnly d) => d == DateOnly.MinValue ? d : d.AddDays(-1);
-    private static DateOnly Sfarsit(DateOnly luna) => luna.AddMonths(1).AddDays(-1);
+    private void ActualizeazaLunileDeschise(Contract c, bool vechimeNoua = false) => _luni.ActualizeazaContract(c, vechimeNoua);
+    public static (int Ani, int Luni) VechimeLa(Contract c, DateOnly luna) => LuniSpital.VechimeLa(c, luna);
+    private DateOnly PrimaZiModificabila() => _luni.PrimaZiModificabila();
+    private DateOnly LunaDeLucru() => _luni.LunaDeLucru();
+    private static DateOnly PrimaZiDinLuna(DateOnly d) => LuniSpital.PrimaZiDinLuna(d);
+    private static DateOnly ZiuaDinainte(DateOnly d) => LuniSpital.ZiuaDinainte(d);
+    private static DateOnly Sfarsit(DateOnly luna) => LuniSpital.Sfarsit(luna);
     private static DateOnly Max(DateOnly a, DateOnly b) => a > b ? a : b;
-
-    private static bool ActivInLuna(Contract c, DateOnly luna) =>
-        (c.DataAngajare ?? DateOnly.MinValue) <= Sfarsit(luna) && (c.DataIncetare ?? DateOnly.MaxValue) >= luna;
-
-    private static IncadrareContract? IncadrareLa(Contract c, DateOnly data) =>
-        c.Incadrari.Where(i => i.ValabilDeLa <= data).MaxBy(i => i.ValabilDeLa) ?? c.Incadrari.MinBy(i => i.ValabilDeLa);
+    private static bool ActivInLuna(Contract c, DateOnly luna) => LuniSpital.ActivInLuna(c, luna);
+    private static IncadrareContract? IncadrareLa(Contract c, DateOnly data) => LuniSpital.IncadrareLa(c, data);
 
     private static bool EsteSumaFixa(Spor s) => Vocabular.ModSpor(s.ModCalcul) == ModCalculSpor.SumaFixa;
 

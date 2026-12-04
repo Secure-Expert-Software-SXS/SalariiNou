@@ -208,6 +208,30 @@ testul „spital gol” și interfața folosesc exact același drum.
 - Vechimea pe luni se socotește deocamdată din vechimea scrisă în fișă plus timpul trecut; calculul exact lună de lună
   (fără zilele de suspendare, ca programul vechi la trecerea în luna următoare) vine cu închiderea lunii.
 
+## API pentru introducerea datelor: luna de lucru (făcut, decembrie 2026)
+
+`ServiciuLuna` (Salarii.Servicii), cu regulile comune despre luni în `LuniSpital` (folosite și la angajare):
+
+- **Pornirea primei luni** (`GET /api/spital/luna` = starea, `POST /api/spital/luna/pornire`): doar la un spital fără
+  nicio lună, dacă există parametrii legali și calendarul lunii. Fiecare contract activ primește rândul lunii
+  (activ, vechimea, salariul de încadrare; dreptul la tichete 0, ca peste tot în copie). Lunile următoare se vor
+  deschide la închiderea lunii (pas ulterior).
+- **Datele unui angajat într-o lună**: `GET /api/spital/angajati/{marca}/luna[?luna=…]`; fiecare scriere răspunde
+  cu luna actualizată.
+  - Pontajul (orele speciale: noapte, suplimentare 150/200/300%, duble, absențe, zile nelucrate, penalizări, repaus):
+    `PUT …/ore-speciale` (un rând pe lună; dacă salariul se schimbă în timpul lunii, câte un rând pe fiecare parte a
+    lunii, ca sub-perioadele calculului; aplicația spune care sunt părțile).
+  - Concediile (`…/concedii`): zilele lucrătoare se socotesc din calendar; nu se suprapun cu alt concediu sau cu un
+    concediu medical (mesaj cu marca, tipul și zilele comune); se pot planifica și în lunile următoare.
+  - Gărzile (`…/garzi`): în luna deschisă, cel mult 24 de ore pe zi.
+  - Reținerile (`…/retineri`): pe luni, de la o lună până la alta sau până se încheie; la cele în procente suma nu
+    se scrie (procentul e în nomenclator). Una făcută în luni închise se poate doar încheia.
+  - Primele (`…/prime`): în luna deschisă.
+  - `POST` adaugă, `PUT …/{id}` modifică, `DELETE …/{id}` șterge (doar în lunile deschise; ștergerea rămâne în
+    jurnalul de audit).
+- Testul `Motorul_calculeaza_angajatul_cu_datele_lunii` verifică drumul complet: angajat, concediu, gardă, primă,
+  reținere și ore de noapte introduse prin API, apoi calculate de motor.
+
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 
 Comanda: `dotnet run --project src/Salarii.Administrare -- import --spital <cod>` (într-o bază goală) sau cu `--reface`
