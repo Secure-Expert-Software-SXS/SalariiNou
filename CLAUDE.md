@@ -85,6 +85,30 @@ funcțiune **complet din interfață**, fără intervenție tehnică:
 Cheia CNP: în cloud, o cheie per spital într-un seif de chei (key vault), nu în baza de date; la instalarea
 locală, fișierul-cheie pe serverul spitalului.
 
+## Utilizatorii și simplitatea (regulă de produs)
+
+Aplicația e folosită zilnic de contabili și de personalul de la salarizare, nu de programatori. Orice ecran se
+judecă după întrebarea: „poate un contabil să facă asta singur, fără să sune pe cineva?”
+
+- Termenii lor, în română cu diacritice: marcă, stat de plată, spor de vechime, pontaj, reținere, închidere de lună.
+  Niciun termen tehnic în interfață (fără „ID”, „null”, „eroare 500”).
+- Fluxuri ghidate, pas cu pas, pentru operațiile importante: angajare, modificare de încadrare, încetare de
+  contract, introducerea lunii, calculul lunii, închiderea lunii.
+- Mesaje de eroare care spun ce e greșit, la ce angajat și cum se repară
+  (ex. „Marca 1234: concediul medical se suprapune cu concediul de odihnă pe 12–14 sept.”).
+- Validare înainte de calcul: lista de probleme se vede înainte de „Calculează luna”, nu după.
+- Nimic nu se șterge definitiv din greșeală; modificările de date salariale rămân în jurnalul de audit.
+- Datele importate și cele introduse manual sunt tratate identic: aplicația nu depinde de date venite din
+  programul vechi.
+
+## Testul „spital gol” (obligatoriu)
+
+Pe lângă testele golden pe datele vechi, există un test automat de la cap la coadă care pornește **fără niciun
+dat importat**: creează un spital nou, îl configurează din șablon, introduce angajați prin API (așa cum ar face
+interfața), calculează luna, generează statul de plată și verifică sumele cu valori calculate de mână. Testul
+rulează la fiecare build și trebuie să treacă înainte de orice livrare. Din etapa 3 se adaugă aceeași verificare
+prin interfață.
+
 ## Design și interfață
 
 - Pluginul Hallmark (`/hallmark:hallmark`) se folosește **doar** pentru stilul general al aplicației (culori,
