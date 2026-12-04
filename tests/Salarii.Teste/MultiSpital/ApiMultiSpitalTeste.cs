@@ -120,6 +120,12 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital mediu) : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("există deja", await Detaliu(r), StringComparison.OrdinalIgnoreCase);
 
+        // Configurarea din șablon: o dată da, a doua oară nu.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync("/api/admin/spitale/gama/sablon", null, ct)).StatusCode);
+        r = await admin.PostAsync("/api/admin/spitale/gama/sablon", null, ct);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("are deja configurarea", await Detaliu(r));
+
         // Cont nou în spital: parola scurtă e refuzată; cu o parolă bună contul merge și vede doar spitalul gama.
         r = await admin.PostAsJsonAsync("/api/admin/spitale/gama/utilizatori",
             new { email = "contabil@gama.test.ro", numeComplet = "Contabil gama", parola = "scurta", rol = "Contabilitate" }, ct);

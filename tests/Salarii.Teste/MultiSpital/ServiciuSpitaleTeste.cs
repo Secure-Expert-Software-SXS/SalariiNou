@@ -7,7 +7,7 @@ namespace Salarii.Teste.MultiSpital;
 
 /// <summary>Crearea spitalelor: baza proprie, cheia proprie, înscrierea în catalog și refuzurile.</summary>
 [Collection(ColectieMultiSpital.Nume)]
-public class ServiciuSpitaleTeste(MediuMultiSpital mediu)
+public class ServiciuSpitaleTeste(MediuMultiSpital mediu, ITestOutputHelper iesire)
 {
     [Fact]
     public async Task Fiecare_spital_are_baza_lui_migrata_si_cheia_lui()
@@ -78,6 +78,36 @@ public class ServiciuSpitaleTeste(MediuMultiSpital mediu)
         Assert.False(await mediu.BazaExista(mediu.NumeBaza("orfan")));
         Assert.False(scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Spitale.Any(s => s.Cod == "orfan"));
         Assert.Throws<IOException>(() => chei.Creeaza("orfan"));
+    }
+
+    [Fact]
+    public async Task Un_spital_nou_se_configureaza_din_sablon_o_singura_data()
+    {
+        mediu.SariDacaLipseste();
+        await using var scope = mediu.Scope();
+        var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+        var spital = spitale.Creeaza(new SpitalNou("din_sablon", "Spital configurat din șablon"));
+        var ceas = System.Diagnostics.Stopwatch.StartNew();
+        spitale.AplicaSablonNational(spital, "test.sablon");
+        iesire.WriteLine($"Șablonul s-a aplicat în {ceas.Elapsed.TotalSeconds:0.0} s");
+
+        DateSpital date;
+        using (var db = spitale.DeschideBaza(spital, "test"))
+        {
+            date = DateSpital.CitesteDin(db);
+            var jurnal = Assert.Single(db.Jurnal.ToList());
+            Assert.Equal("Configurare din șablonul național", jurnal.Operatie);
+            Assert.Equal("test.sablon", jurnal.Utilizator);
+        }
+        var sablon = SablonNational.Incarca();
+        Assert.Equal(sablon.ParametriLegali.Count, date.ParametriLegali.Count);
+        Assert.Equal(sablon.Calendar().Count, date.Calendar.Count);
+        var p = new ConversieMotor(date, new DateOnly(2026, 12, 1), spitale.ProtectieCnp(spital)).Parametri;
+        Assert.Equal(25m, p.Fiscal.ProcentCas);
+
+        // A doua oară e refuzat: nu se amestecă două configurări.
+        var e = Assert.Throws<CerereInvalidaException>(() => spitale.AplicaSablonNational(spital, "test.sablon"));
+        Assert.Contains("are deja configurarea", e.Message);
     }
 
     [Fact]

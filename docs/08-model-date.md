@@ -103,6 +103,32 @@ CASS) devin și ele rânduri în `parametri_legali`, cu perioadă.
 - Până la modulul de administrare din interfață (etapa 4b), aceleași operații se fac din consola
   `src/Salarii.Administrare` (vezi comenzile din `CLAUDE.md`).
 
+## Șablonul național (făcut, decembrie 2026)
+
+Un spital nou, fără date din programul vechi, pornește de la `src/Salarii.Date/Sabloane/sablon-national.json`
+(fișier text cu comentarii, inclus în program; citit de `SablonNational`). Conține doar valori legale și nomenclatoare
+naționale, nimic dintr-un spital anume:
+
+- parametrii legali (salariul minim și mediu, CAS, CASS, șomaj, CAM, impozitul pe tichete, sporul de noapte, ora
+  normei), grila de impozit, grila de vechime cu gradațiile și gradele;
+- tipurile de concediu (cu categoria folosită la calcul), concediile medicale după codul de indemnizație și cine
+  plătește fiecare zi (unitatea sau asigurările), gradele de handicap, regimurile de lucru obișnuite, tipurile de
+  gardă și orele medii lunare, bursele rezidenților, un tip de primă;
+- calendarul: weekendurile și sărbătorile legale (Codul muncii, art. 139; Paștele ortodox calculat), din anul
+  dinaintea șablonului până în 2099. Spitalul marchează apoi zilele libere în plus.
+
+Valorile sunt cele pentru septembrie 2026. Testul `SablonNationalTeste` le compară cu programul vechi: identice, iar
+calendarul calculat coincide cu zilele marcate de spital în 2025–2026. Diferențe voite: CAM 2,25% (programul vechi
+avea 0 în parametrii lunii, nefolosit) și baza gărzilor (vezi mai jos).
+
+**De verificat de un specialist** (marcate „VERIFICAT?” în fișier): procentul CAM; cine plătește primele zile la
+codurile 06, 51 și 11; baza și procentele gărzilor (programul vechi le calcula la salariul tarifar din martie 2018,
+un câmp al fișei vechi pe care un spital nou nu îl are; șablonul folosește salariul tarifar curent).
+
+Aplicarea: `ServiciuSpitale.AplicaSablonNational` (consola: `sablon --spital <cod>`; API:
+`POST /api/admin/spitale/{cod}/sablon`). Doar într-o bază neconfigurată: șablonul și importul nu se amestecă (și
+importul refuză o bază deja configurată). Durează aproximativ o secundă.
+
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 
 Comanda: `dotnet run --project src/Salarii.Administrare -- import --spital <cod>` (într-o bază goală) sau cu `--reface`

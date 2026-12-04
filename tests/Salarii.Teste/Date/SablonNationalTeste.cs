@@ -1,0 +1,149 @@
+using Salarii.Date;
+using Salarii.Domeniu;
+using Salarii.Import;
+using Salarii.Teste.Golden;
+using G = Salarii.Teste.Golden.Golden;
+
+namespace Salarii.Teste.Date;
+
+/// <summary>
+/// Șablonul național: e complet și coerent, iar valorile lui legale sunt aceleași cu ale programului vechi pentru
+/// luna din copie (cu diferențele cunoscute, explicate mai jos).
+/// </summary>
+public class SablonNationalTeste(ITestOutputHelper iesire)
+{
+    [Theory]
+    [InlineData(2018, 4, 8)]
+    [InlineData(2024, 5, 5)]
+    [InlineData(2025, 4, 20)]
+    [InlineData(2026, 4, 12)]
+    [InlineData(2027, 5, 2)]
+    public void Pastele_ortodox(int an, int luna, int zi) =>
+        Assert.Equal(new DateOnly(an, luna, zi), SarbatoriLegale.PasteOrtodox(an));
+
+    [Fact]
+    public void Sarbatorile_legale_din_2026()
+    {
+        var nelucratoare = SarbatoriLegale.Lista(2026).Order().Select(z => z.ToString("dd.MM")).ToList();
+        Assert.Equal(
+            ["01.01", "02.01", "06.01", "07.01", "24.01", "10.04", "12.04", "13.04", "01.05", "31.05", "01.06", "15.08", "30.11", "01.12", "25.12", "26.12"],
+            nelucratoare);
+    }
+
+    [Fact]
+    public void Sablonul_e_complet_si_coerent()
+    {
+        var s = SablonNational.Incarca();
+
+        // Toți parametrii legali ceruți de calcul, o singură dată.
+        var coduri = typeof(CoduriParametri).GetFields().Select(f => (string)f.GetValue(null)!).Order().ToList();
+        Assert.Equal(coduri, s.ParametriLegali.Select(p => p.Cod).Order().ToList());
+        Assert.All(s.ParametriLegali, p => Assert.Equal(s.ValabilDeLa, p.ValabilDeLa));
+
+        // Fiecare tip de concediu medical are tranșe care încep din prima zi și nu se suprapun.
+        var tipuri = s.TipuriConcediuMedical.ToDictionary(t => t.Id);
+        Assert.Equal(tipuri.Count, s.TipuriConcediuMedical.Select(t => t.CodIndemnizatie).Distinct().Count());
+        Assert.All(s.TranseConcediuMedical, t => Assert.Contains(t.TipConcediuMedicalId, tipuri.Keys));
+        foreach (var tip in tipuri.Values)
+        {
+            var transe = s.TranseConcediuMedical.Where(t => t.TipConcediuMedicalId == tip.Id).OrderBy(t => t.ZiDeLa).ToList();
+            Assert.True(transe.Count > 0 && transe[0].ZiDeLa == 0, $"Tipul {tip.CodIndemnizatie} nu are tranșă din prima zi.");
+            for (int i = 1; i < transe.Count; i++)
+            {
+                Assert.Equal(transe[i - 1].ZiPanaLa + 1, transe[i].ZiDeLa);
+            }
+        }
+
+        // Grila de vechime trimite la gradații și grade existente; categoriile de concediu sunt toate acoperite.
+        Assert.All(s.GrilaVechime, v => Assert.Contains(s.Gradatii, g => g.Id == v.GradatieId));
+        Assert.All(s.GrilaVechime, v => Assert.Contains(s.Grade, g => g.Id == v.GradId));
+        Assert.Equal(
+            Enum.GetValues<CategorieConcediu>().Where(c => c != CategorieConcediu.Altul).Order(),
+            s.TipuriConcediu.Select(t => t.Categorie).Distinct().Order());
+
+        // Calendarul are fiecare zi o singură dată, până în 2099.
+        var calendar = s.Calendar();
+        Assert.Equal(calendar.Count, calendar.Select(z => z.Data).Distinct().Count());
+        Assert.Equal(new DateOnly(SablonNational.UltimulAnCalendar, 12, 31), calendar[^1].Data);
+    }
+
+    [Fact]
+    public void Un_spital_configurat_doar_din_sablon_are_parametrii_lunii()
+    {
+        var s = SablonNational.Incarca();
+        var date = new DateSpital();
+        s.AdaugaIn(date);
+        var luna = s.ValabilDeLa.AddMonths(3);
+        var p = new ConversieMotor(date, luna, new ProtectieCnp(ProtectieCnp.DinText(ProtectieCnp.CheieNoua()))).Parametri;
+
+        Assert.Equal(25m, p.Fiscal.ProcentCas);
+        Assert.Equal(10m, p.Fiscal.ProcentCass);
+        Assert.Equal(0.10m, Assert.Single(p.Fiscal.GrilaImpozit).Procent);
+        Assert.Equal(6, p.GrilaVechime.Count);
+        // Decembrie 2026: 23 de zile între luni și vineri, minus 1, 25 decembrie (30 noiembrie e în altă lună).
+        Assert.Equal(21, Enumerable.Range(0, 31).Count(i => p.Calendar.EsteZiLucratoare(luna.AddDays(i))));
+    }
+
+    /// <summary>
+    /// Valorile legale din șablon = cele din programul vechi pentru luna curentă din copie. Diferențe cunoscute:
+    /// procentul CAM (programul vechi avea 0 în parametrii lunii, nefolosit; legea spune 2,25%).
+    /// </summary>
+    [Fact]
+    public void Valorile_legale_sunt_cele_din_programul_vechi()
+    {
+        var (legacy, _) = G.DateSauSari();
+        var copie = ImportEntitati.Importa(legacy, new ProtectieCnp(ProtectieCnp.DinText(ProtectieCnp.CheieNoua())), out _);
+        var s = SablonNational.Incarca();
+        Assert.Equal(legacy.LunaCurenta, s.ValabilDeLa);
+
+        var diferenteCunoscute = new Dictionary<string, decimal> { [CoduriParametri.ProcentCam] = 0m };
+        foreach (var p in s.ParametriLegali)
+        {
+            var vechi = copie.ParametriLegali.Single(x => x.Cod == p.Cod).Valoare;
+            Assert.True(
+                vechi == p.Valoare || diferenteCunoscute.GetValueOrDefault(p.Cod, -1) == vechi,
+                $"{p.Cod}: șablon {p.Valoare}, program vechi {vechi}");
+        }
+
+        Assert.Equal(Cheie(copie.GrilaImpozit, g => (g.VenitDeLa, g.VenitPanaLa, g.Procent)), Cheie(s.GrilaImpozit, g => (g.VenitDeLa, g.VenitPanaLa, g.Procent)));
+        Assert.Equal(
+            Cheie(copie.GrilaVechime, v => (v.Ordine, v.AniDeLa, v.AniPanaLa, v.Procent, v.ProcentInclusInSalariu, v.GradatieId, v.GradId)),
+            Cheie(s.GrilaVechime, v => (v.Ordine, v.AniDeLa, v.AniPanaLa, v.Procent, v.ProcentInclusInSalariu, v.GradatieId, v.GradId)));
+        Assert.Equal(Cheie(copie.OreLunareGarda, o => (o.OrePeZi, o.OreLuna)), Cheie(s.OreLunareGarda, o => (o.OrePeZi, o.OreLuna)));
+        Assert.Equal(
+            Cheie(copie.GradeHandicap, h => (h.Id, h.InclusFondHandicap, h.ScutitImpozit, h.ScutitCas, h.ScutitCass)),
+            Cheie(s.GradeHandicap, h => (h.Id, h.InclusFondHandicap, h.ScutitImpozit, h.ScutitCas, h.ScutitCass)));
+
+        // Concediile medicale, după codul de indemnizație (Id-urile diferă): cine plătește și tranșele.
+        var coduriVechi = copie.TipuriConcediuMedical.Where(t => t.CodIndemnizatie.Trim().Length > 0).ToDictionary(t => t.Id, t => t.CodIndemnizatie.Trim());
+        var coduriNoi = s.TipuriConcediuMedical.ToDictionary(t => t.Id, t => t.CodIndemnizatie);
+        Assert.Equal(coduriVechi.Values.Order(), coduriNoi.Values.Order());
+        Assert.Equal(
+            Cheie(copie.TipuriConcediuMedical.Where(t => coduriVechi.ContainsKey(t.Id)), t => (coduriVechi[t.Id], t.Bass, t.Faambp)),
+            Cheie(s.TipuriConcediuMedical, t => (t.CodIndemnizatie, t.Bass, t.Faambp)));
+        Assert.Equal(
+            Cheie(copie.TranseConcediuMedical.Where(t => coduriVechi.ContainsKey(t.TipConcediuMedicalId)), t => (coduriVechi[t.TipConcediuMedicalId], t.ZiDeLa, t.ZiPanaLa, t.TipZile, t.PlatitDe)),
+            Cheie(s.TranseConcediuMedical, t => (coduriNoi[t.TipConcediuMedicalId], t.ZiDeLa, t.ZiPanaLa, t.TipZile, t.PlatitDe)));
+
+        // Calendarul calculat = zilele marcate de spital în programul vechi, din 2025 până la sfârșitul lunii curente.
+        var lucratoareVechi = copie.Calendar.Where(z => z.Lucratoare).Select(z => z.Data).ToHashSet();
+        var diferente = new List<string>();
+        for (var zi = new DateOnly(2025, 1, 1); zi < legacy.LunaCurenta.AddMonths(1); zi = zi.AddDays(1))
+        {
+            if (lucratoareVechi.Contains(zi) != SarbatoriLegale.EsteZiLucratoare(zi))
+            {
+                diferente.Add($"{zi:dd.MM.yyyy} ({(lucratoareVechi.Contains(zi) ? "lucrătoare" : "liberă")} în programul vechi)");
+            }
+        }
+        iesire.WriteLine(diferente.Count == 0 ? "Calendarul e identic." : "Diferențe de calendar: " + string.Join(", ", diferente));
+        Assert.Empty(diferente);
+    }
+
+    /// <summary>Rândurile ca text, sortate; numerele fără zerourile de la final (baza scrie 3.0, șablonul 3).</summary>
+    private static List<string> Cheie<T, K>(IEnumerable<T> randuri, Func<T, K> cheie) =>
+        randuri.Select(r => FaraZerouri(cheie(r)!.ToString()!)).Order(StringComparer.Ordinal).ToList();
+
+    private static string FaraZerouri(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(
+            System.Text.RegularExpressions.Regex.Replace(text, @"(\.\d*?[1-9])0+(?!\d)", "$1"), @"(?<=\d)\.0+(?!\d)", "");
+}

@@ -196,6 +196,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Pornire API | `dotnet run --project src/Salarii.Api` (logare, `/api/eu`, `/api/admin/...`, `/api/spital/rezumat`) |
 | Consola de administrare (lista comenzilor) | `dotnet run --project src/Salarii.Administrare` |
 | Spital nou (bază + cheie CNP) | `dotnet run --project src/Salarii.Administrare -- spital-nou --cod <cod> --nume "<nume>"` |
+| Configurarea unui spital nou din șablonul național | `dotnet run --project src/Salarii.Administrare -- sablon --spital <cod>` |
 | Cont de super-admin (parola se tastează) | `dotnet run --project src/Salarii.Administrare -- super-admin --email <email> --nume "<nume>"` |
 | Import din programul vechi în baza unui spital | `dotnet run --project src/Salarii.Administrare -- import --spital dezvoltare` (bază goală) sau cu `--reface` |
 | Migrări pentru catalog și toate spitalele | `dotnet run --project src/Salarii.Administrare -- migreaza` |
@@ -229,4 +230,5 @@ Note tehnice:
   fiecare spital are baza `salarii_<cod>` și cheia `<cod>.cheie`. Înregistrarea comună (API + consolă) e
   `ServiciiCatalog.AdaugaCatalog`; crearea/migrarea spitalelor e `ServiciuSpitale`. În API, spitalul cererii vine numai
   din contul logat (`SpitalCurent`, grupul `/api/spital`). Spitalul de dezvoltare are codul `dezvoltare` (copia
-  pseudonimizată importată). Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
+  pseudonimizată importată). Un spital nou se configurează din șablonul național
+  (`src/Salarii.Date/Sabloane/sablon-national.json`, `SablonNational`). Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.

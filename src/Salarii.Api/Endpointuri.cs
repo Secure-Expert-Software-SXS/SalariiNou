@@ -95,6 +95,12 @@ public static class Endpointuri
             return Results.Created($"/api/admin/spitale/{s.Cod}", new { s.Cod, s.Nume, s.Cui, s.Adresa, s.Activ, s.DataCreare });
         });
 
+        g.MapPost("/spitale/{cod}/sablon", (string cod, ServiciuSpitale spitale, ClaimsPrincipal user) =>
+        {
+            spitale.AplicaSablonNational(spitale.Gaseste(cod), user.Identity!.Name!);
+            return Results.NoContent();
+        });
+
         g.MapPost("/spitale/{cod}/utilizatori", async (string cod, CerereContNou c, ServiciuSpitale spitale, UserManager<Utilizator> conturi) =>
         {
             if (c.Rol == Roluri.SuperAdmin)

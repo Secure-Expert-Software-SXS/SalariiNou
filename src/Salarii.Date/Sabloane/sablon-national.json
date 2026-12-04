@@ -1,0 +1,168 @@
+// Șablonul național: ce primește un spital nou înainte de orice configurare proprie.
+// Conține doar valori legale și nomenclatoare naționale (nimic dintr-un spital anume). Valorile sunt cele în vigoare
+// pentru luna septembrie 2026, luate din programul vechi și verificate cu testul SablonNationalTeste.
+// O lege nouă = un rând nou aici (cu ValabilDeLa), nu cod nou.
+// DE VERIFICAT de un specialist în salarizare: rândurile marcate cu „VERIFICAT?”.
+{
+  "ValabilDeLa": "2026-09-01",
+
+  "ParametriLegali": [
+    { "Cod": "SalariuMinim", "Valoare": 4325 },
+    { "Cod": "SalariuMinimStudiiSuperioare", "Valoare": 4325 },
+    { "Cod": "SalariuMediu", "Valoare": 9192 },
+    { "Cod": "ProcentCas", "Valoare": 25 },
+    { "Cod": "ProcentCass", "Valoare": 10 },
+    // Angajatul nu mai plătește șomaj din 2018.
+    { "Cod": "ProcentSomaj", "Valoare": 0 },
+    // Contribuția asiguratorie pentru muncă, plătită de unitate. Programul vechi avea 0 în parametrii lunii (nu o
+    // lua de acolo); valoarea legală e 2,25%. VERIFICAT?
+    { "Cod": "ProcentCam", "Valoare": 2.25 },
+    { "Cod": "ProcentImpozitTichete", "Valoare": 10 },
+    { "Cod": "ProcentSporNoapte", "Valoare": 25 },
+    { "Cod": "OreNormaZi", "Valoare": 8 }
+  ],
+
+  // Impozitul pe venit: cotă unică 10%.
+  "GrilaImpozit": [
+    { "VenitDeLa": 0, "VenitPanaLa": 999999999, "Procent": 0.10 }
+  ],
+
+  // Gradațiile (Legea 153/2017) și procentul vechi, din 2009, inclus în salariul de bază (folosit la avertismentul
+  // de vechime). Procentul sporului separat e 0: din 2018 vechimea e inclusă în salariu, prin gradație.
+  "GrilaVechime": [
+    { "Ordine": 1, "AniDeLa": 0, "AniPanaLa": 3, "Procent": 0, "ProcentInclusInSalariu": 0, "GradatieId": 1, "GradId": 1 },
+    { "Ordine": 2, "AniDeLa": 3, "AniPanaLa": 5, "Procent": 0, "ProcentInclusInSalariu": 5, "GradatieId": 2, "GradId": 1 },
+    { "Ordine": 3, "AniDeLa": 5, "AniPanaLa": 10, "Procent": 0, "ProcentInclusInSalariu": 10, "GradatieId": 3, "GradId": 2 },
+    { "Ordine": 4, "AniDeLa": 10, "AniPanaLa": 15, "Procent": 0, "ProcentInclusInSalariu": 15, "GradatieId": 4, "GradId": 2 },
+    { "Ordine": 5, "AniDeLa": 15, "AniPanaLa": 20, "Procent": 0, "ProcentInclusInSalariu": 20, "GradatieId": 5, "GradId": 2 },
+    { "Ordine": 6, "AniDeLa": 20, "AniPanaLa": 70, "Procent": 0, "ProcentInclusInSalariu": 25, "GradatieId": 6, "GradId": 2 }
+  ],
+  "Gradatii": [
+    { "Id": 0, "Denumire": "Nespecificat", "Tip": 0, "Numar": 0 },
+    { "Id": 1, "Denumire": "Bază", "Tip": 0, "Numar": 0 },
+    { "Id": 2, "Denumire": "Gradația 1", "Tip": 3, "Numar": 1 },
+    { "Id": 3, "Denumire": "Gradația 2", "Tip": 5, "Numar": 2 },
+    { "Id": 4, "Denumire": "Gradația 3", "Tip": 10, "Numar": 3 },
+    { "Id": 5, "Denumire": "Gradația 4", "Tip": 15, "Numar": 4 },
+    { "Id": 6, "Denumire": "Gradația 5", "Tip": 20, "Numar": 5 }
+  ],
+  "Grade": [
+    { "Id": 0, "Denumire": "Nespecificat", "Tip": 0, "Numar": 0 },
+    { "Id": 1, "Denumire": "Grad I", "Tip": 1, "Numar": 1 },
+    { "Id": 2, "Denumire": "Grad II", "Tip": 2, "Numar": 2 }
+  ],
+
+  // Categoria spune calculului ce fel de concediu e; Platit = false doar la concediul de odihnă neplătit.
+  "TipuriConcediu": [
+    { "Id": 1, "Denumire": "Concediu de odihnă", "Categorie": "Odihna", "Platit": true },
+    { "Id": 2, "Denumire": "Concediu de odihnă din anul precedent", "Categorie": "Odihna", "Platit": true },
+    { "Id": 3, "Denumire": "Concediu de odihnă neplătit", "Categorie": "Odihna", "Platit": false },
+    { "Id": 4, "Denumire": "Concediu pentru evenimente familiale", "Categorie": "Evenimente", "Platit": true },
+    { "Id": 5, "Denumire": "Concediu de perfecționare", "Categorie": "Evenimente", "Platit": true },
+    { "Id": 6, "Denumire": "Concediu fără plată", "Categorie": "FaraPlata", "Platit": true },
+    { "Id": 7, "Denumire": "Contract suspendat", "Categorie": "FaraPlata", "Platit": true },
+    { "Id": 8, "Denumire": "Concediu pentru creșterea copilului până la 2 ani", "Categorie": "FaraPlata", "Platit": true },
+    { "Id": 9, "Denumire": "Zile libere pentru copii (școala online)", "Categorie": "ZiLiberCopilScoala", "Platit": true }
+  ],
+
+  // Concediile medicale: Id = codul de indemnizație. Bass = plătit din bugetul asigurărilor de sănătate,
+  // Faambp = din fondul pentru accidente de muncă și boli profesionale.
+  "TipuriConcediuMedical": [
+    { "Id": 1, "CodIndemnizatie": "01", "Denumire": "01 – Boală obișnuită (75%)", "Bass": true, "Faambp": false },
+    { "Id": 2, "CodIndemnizatie": "02", "Denumire": "02 – Accident în timpul deplasării la / de la locul de muncă (100%)", "Bass": false, "Faambp": true },
+    { "Id": 3, "CodIndemnizatie": "03", "Denumire": "03 – Accident de muncă (100%)", "Bass": false, "Faambp": true },
+    { "Id": 4, "CodIndemnizatie": "04", "Denumire": "04 – Boală profesională (100%)", "Bass": false, "Faambp": true },
+    { "Id": 5, "CodIndemnizatie": "05", "Denumire": "05 – Boală infectocontagioasă din grupa A (100%)", "Bass": true, "Faambp": false },
+    { "Id": 6, "CodIndemnizatie": "06", "Denumire": "06 – Urgență medico-chirurgicală (100%)", "Bass": true, "Faambp": false },
+    { "Id": 7, "CodIndemnizatie": "07", "Denumire": "07 – Carantină (100%)", "Bass": true, "Faambp": false },
+    { "Id": 8, "CodIndemnizatie": "08", "Denumire": "08 – Sarcină și lăuzie (85%)", "Bass": true, "Faambp": false },
+    { "Id": 9, "CodIndemnizatie": "09", "Denumire": "09 – Îngrijirea copilului bolnav (85%)", "Bass": true, "Faambp": false },
+    { "Id": 10, "CodIndemnizatie": "10", "Denumire": "10 – Reducerea cu 1/4 a duratei normale de lucru (25%)", "Bass": true, "Faambp": false },
+    { "Id": 11, "CodIndemnizatie": "11", "Denumire": "11 – Trecerea temporară în altă muncă (25%)", "Bass": false, "Faambp": true },
+    { "Id": 12, "CodIndemnizatie": "12", "Denumire": "12 – Tuberculoză (100%)", "Bass": true, "Faambp": false },
+    { "Id": 13, "CodIndemnizatie": "13", "Denumire": "13 – Boală cardiovasculară (75%)", "Bass": true, "Faambp": false },
+    { "Id": 14, "CodIndemnizatie": "14", "Denumire": "14 – Neoplazii, SIDA (100%)", "Bass": true, "Faambp": false },
+    { "Id": 15, "CodIndemnizatie": "15", "Denumire": "15 – Risc maternal (75%)", "Bass": true, "Faambp": false },
+    { "Id": 51, "CodIndemnizatie": "51", "Denumire": "51 – Boală infectocontagioasă cu izolare (100%)", "Bass": true, "Faambp": false },
+    { "Id": 91, "CodIndemnizatie": "91", "Denumire": "91 – Îngrijirea copilului cu afecțiuni grave (85%)", "Bass": true, "Faambp": false }
+  ],
+
+  // Cine plătește ziua a N-a (de la 0) a concediului medical: unitatea („Societate”) sau asigurările.
+  // Ca în programul vechi; VERIFICAT? în special codurile 06, 51 și 11.
+  "TranseConcediuMedical": [
+    { "TipConcediuMedicalId": 1, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 1, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 2, "ZiDeLa": 0, "ZiPanaLa": 2, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 2, "ZiDeLa": 3, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 3, "ZiDeLa": 0, "ZiPanaLa": 2, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 3, "ZiDeLa": 3, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 4, "ZiDeLa": 0, "ZiPanaLa": 30, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 4, "ZiDeLa": 31, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 5, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 5, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 6, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 6, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 7, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Lucratoare", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 8, "ZiDeLa": 0, "ZiPanaLa": 126, "TipZile": "Lucratoare", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 9, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Lucratoare", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 10, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 11, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 12, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 12, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 13, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 13, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 14, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 14, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 15, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Lucratoare", "PlatitDe": "Asigurari" },
+    { "TipConcediuMedicalId": 51, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
+    { "TipConcediuMedicalId": 91, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" }
+  ],
+
+  "GradeHandicap": [
+    { "Id": 1, "Denumire": "Handicap ușor", "InclusFondHandicap": true, "ScutitImpozit": false, "ScutitCas": false, "ScutitCass": false },
+    { "Id": 2, "Denumire": "Handicap mediu", "InclusFondHandicap": true, "ScutitImpozit": false, "ScutitCas": false, "ScutitCass": false },
+    { "Id": 3, "Denumire": "Handicap accentuat", "InclusFondHandicap": true, "ScutitImpozit": true, "ScutitCas": true, "ScutitCass": true },
+    { "Id": 4, "Denumire": "Handicap grav", "InclusFondHandicap": true, "ScutitImpozit": true, "ScutitCas": true, "ScutitCass": true },
+    { "Id": 5, "Denumire": "Deficiență funcțională gravă", "InclusFondHandicap": true, "ScutitImpozit": true, "ScutitCas": true, "ScutitCass": true }
+  ],
+
+  // Regimurile de lucru obișnuite; spitalul le poate completa. Norma = orele zilei la normă întreagă.
+  "RegimuriLucru": [
+    { "Id": 1, "Descriere": "Normă întreagă, 8 ore", "OrePeZi": 8, "Salariu8Ore": true, "Norma": 8, "SalariuIntregLaTimpPartial": true },
+    { "Id": 2, "Descriere": "Normă întreagă, 7 ore", "OrePeZi": 7, "Salariu8Ore": true, "Norma": 7, "SalariuIntregLaTimpPartial": true },
+    { "Id": 3, "Descriere": "Normă întreagă, 6 ore", "OrePeZi": 6, "Salariu8Ore": true, "Norma": 6, "SalariuIntregLaTimpPartial": true },
+    { "Id": 4, "Descriere": "Normă întreagă, 12 ore", "OrePeZi": 12, "Salariu8Ore": true, "Norma": 12, "SalariuIntregLaTimpPartial": true },
+    { "Id": 5, "Descriere": "Jumătate de normă (4 din 8 ore)", "OrePeZi": 4, "Salariu8Ore": false, "Norma": 8, "SalariuIntregLaTimpPartial": true },
+    { "Id": 6, "Descriere": "Jumătate de normă (3,5 din 7 ore)", "OrePeZi": 3.5, "Salariu8Ore": false, "Norma": 7, "SalariuIntregLaTimpPartial": true },
+    { "Id": 7, "Descriere": "Jumătate de normă (3 din 6 ore)", "OrePeZi": 3, "Salariu8Ore": false, "Norma": 6, "SalariuIntregLaTimpPartial": true },
+    { "Id": 8, "Descriere": "Sfert de normă (2 din 8 ore)", "OrePeZi": 2, "Salariu8Ore": false, "Norma": 8, "SalariuIntregLaTimpPartial": true }
+  ],
+
+  // Gărzile. Programul vechi calcula gărzile la salariul tarifar din martie 2018 (un câmp al fișei vechi, care la
+  // un spital nou nu există); aici baza e salariul tarifar curent. VERIFICAT? baza și procentele.
+  "TipuriGarda": [
+    { "Id": 1, "Denumire": "Gardă în zi lucrătoare", "Procent": 100, "FormulaBaza": "SalTarifar", "OreBaza": "NrEfectivOreLucratoare" },
+    { "Id": 2, "Denumire": "Gardă simplă în zi lucrătoare", "Procent": 125, "FormulaBaza": "SalTarifar", "OreBaza": "NrEfectivOreLucratoare" },
+    { "Id": 3, "Denumire": "Gardă în zi nelucrătoare", "Procent": 150, "FormulaBaza": "SalTarifar", "OreBaza": "NrEfectivOreLucratoare" }
+  ],
+  // Numărul mediu lunar de ore, după orele pe zi.
+  "OreLunareGarda": [
+    { "OrePeZi": 3, "OreLuna": 63.49 },
+    { "OrePeZi": 3.5, "OreLuna": 74.08 },
+    { "OrePeZi": 4, "OreLuna": 84.67 },
+    { "OrePeZi": 6, "OreLuna": 126.99 },
+    { "OrePeZi": 7, "OreLuna": 148.16 },
+    { "OrePeZi": 8, "OreLuna": 169.33 }
+  ],
+
+  // Bursele medicilor rezidenți: valoarea și plafonul vin din setările spitalului.
+  "TipuriBursa": [
+    { "Id": 1, "Denumire": "Medici rezidenți", "Cod": "MediciRezidenti", "ValoriPrestabilite": true, "Valoare": 0, "Plafon": 0, "SeAcorda": true },
+    { "Id": 2, "Denumire": "Medici dentiști rezidenți", "Cod": "MediciDentistiRezidenti", "ValoriPrestabilite": true, "Valoare": 0, "Plafon": 0, "SeAcorda": true },
+    { "Id": 3, "Denumire": "Farmaciști rezidenți", "Cod": "FarmacistiRezidenti", "ValoriPrestabilite": true, "Valoare": 0, "Plafon": 0, "SeAcorda": true }
+  ],
+
+  "TipuriPrima": [
+    { "Id": 1, "Denumire": "Primă (sumă brută)", "SumaBruta": true }
+  ]
+}

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Salarii.Date;
+using Salarii.Domeniu;
 
 namespace Salarii.Catalog;
 
@@ -82,6 +83,41 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
             }
             db.Database.EnsureDeleted();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Configurarea inițială a unui spital nou din șablonul național (parametri legali, nomenclatoare naționale,
+    /// calendar). Doar într-o bază încă neconfigurată: nu amestecă șablonul cu date importate.
+    /// </summary>
+    public void AplicaSablonNational(Spital spital, string utilizator)
+    {
+        using var db = DeschideBaza(spital, utilizator);
+        VerificaBazaNeconfigurata(db, spital);
+        var sablon = SablonNational.Incarca();
+        var date = new DateSpital();
+        sablon.AdaugaIn(date);
+        db.AuditActiv = false;
+        date.ScrieIn(db);
+        db.AuditActiv = true;
+        db.Jurnal.Add(new JurnalAudit
+        {
+            Data = DateTimeOffset.UtcNow,
+            Utilizator = utilizator,
+            Tabel = "*",
+            Cheie = $"{sablon.ValabilDeLa:yyyy-MM-dd}",
+            Operatie = "Configurare din șablonul național",
+        });
+        db.SaveChanges();
+    }
+
+    /// <summary>Eroare clară dacă baza spitalului are deja configurare sau angajați (șablon aplicat sau import făcut).</summary>
+    public static void VerificaBazaNeconfigurata(SalariiDbContext db, Spital spital)
+    {
+        if (db.ParametriLegali.Any() || db.TipuriConcediu.Any() || db.Contracte.Any())
+        {
+            throw new CerereInvalidaException(
+                $"Spitalul „{spital.Nume}” are deja configurarea făcută (din șablon sau din import); nu o suprascriu.");
         }
     }
 

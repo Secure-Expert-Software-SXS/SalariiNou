@@ -12,6 +12,7 @@ using Salarii.Import;
 //
 //   dotnet run --project src/Salarii.Administrare -- spitale
 //   dotnet run --project src/Salarii.Administrare -- spital-nou --cod <cod> --nume "<nume>" [--cui <cui>] [--adresa "<adresa>"]
+//   dotnet run --project src/Salarii.Administrare -- sablon --spital <cod>
 //   dotnet run --project src/Salarii.Administrare -- super-admin --email <email> --nume "<nume complet>"
 //   dotnet run --project src/Salarii.Administrare -- import --spital <cod> [--reface]
 //   dotnet run --project src/Salarii.Administrare -- migreaza
@@ -27,6 +28,7 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "ajutor")
           spitale                                              lista spitalelor
           spital-nou --cod <cod> --nume "<nume>" [--cui ...] [--adresa "..."]
                                                                creează baza spitalului și cheia lui CNP
+          sablon --spital <cod>                                configurează un spital nou din șablonul național
           super-admin --email <email> --nume "<nume complet>"  creează contul de super-admin (parola se tastează)
           import --spital <cod> [--reface]                     importă datele din programul vechi (DATA_DIR)
           migreaza                                             aduce la zi catalogul și bazele tuturor spitalelor
@@ -64,6 +66,7 @@ try
             spitale.PregatesteCatalog();
             var s = spitale.Creeaza(new SpitalNou(Necesar("--cod"), Necesar("--nume"), Optiune("--cui") ?? "", Optiune("--adresa") ?? ""));
             Console.WriteLine($"Spitalul „{s.Nume}” a fost creat: codul {s.Cod}, baza de date {s.NumeBazaDate}, cheia CNP {s.Cod}.cheie.");
+            Console.WriteLine("Pasul următor: „sablon --spital <cod>” (spital nou) sau „import --spital <cod>” (date din programul vechi).");
             Console.WriteLine("Important: fă o copie a fișierului-cheie pe un suport separat, ținut în siguranță. Fără cheie, CNP-urile nu se mai pot citi.");
             return 0;
         }
@@ -81,6 +84,14 @@ try
             var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
             await conturi.CreeazaContAsync(email, Necesar("--nume"), parola, Roluri.SuperAdmin, null);
             Console.WriteLine($"Contul de super-admin {email} a fost creat.");
+            return 0;
+        }
+
+        case "sablon":
+        {
+            var s = spitale.Gaseste(Necesar("--spital"));
+            spitale.AplicaSablonNational(s, $"consola ({Environment.UserName})");
+            Console.WriteLine($"Spitalul „{s.Nume}” a fost configurat din șablonul național (parametri legali, nomenclatoare, calendar).");
             return 0;
         }
 
@@ -126,10 +137,9 @@ int Importa(Spital spital, bool reface)
         db.Database.EnsureDeleted();
     }
     db.Database.Migrate();
-    if (db.Contracte.Any())
+    if (!reface)
     {
-        Console.WriteLine("Baza spitalului are deja angajați. Ca să o refaci din fișierele vechi, rulează cu --reface.");
-        return 1;
+        ServiciuSpitale.VerificaBazaNeconfigurata(db, spital);
     }
 
     Console.WriteLine("Scriu în baza de date...");

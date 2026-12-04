@@ -17,6 +17,7 @@
 | 2026-12-04 | Cheia de criptare a CNP-urilor: **un fișier-cheie pe serverul spitalului, în afara bazei de date** (pe calculatorul de dezvoltare: dosarul din `CHEI_CNP_DIR`). O cheie per spital, copiată la instalare pe un suport separat, ținut în seif. |
 | 2026-12-04 | Găzduire: **cloud (SaaS)** ca variantă principală, cu posibilitate de instalare locală pe serverul spitalului. Cheia CNP: seif de chei în cloud, fișier-cheie la instalarea locală. |
 | 2026-12-04 | Fundația multi-spital înainte de ecrane: catalogul spitalelor, conturile și rolurile, o cheie CNP pe spital printr-un furnizor configurabil (fișiere acum, seif de chei în cloud), API-ul lucrează numai cu baza spitalului din contul logat. Detalii în `08-model-date.md`. |
+| 2026-12-04 | Testul „spital gol” se face înaintea ecranelor: întâi șablonul național, apoi setările programului vechi devin parametri cu nume, API-ul de introducere a datelor, calculul și statul de plată, apoi testul. |
 | 2026-12-04 | Produsul include un **modul de administrare și onboarding**: un spital nou se pune în funcțiune complet din interfață (vezi `CLAUDE.md`). |
 
 ## De decis
@@ -25,6 +26,8 @@
 - [ ] Diacriticele: păstrăm Ş/Ţ cu sedilă din datele vechi sau le transformăm în Ș/Ț cu virgulă la migrare (etapa 2).
 - [ ] Cine validează regulile de calcul (un specialist în salarizare dintr-un spital).
 - [ ] Tratarea greșelilor găsite în programul vechi (vezi `02-calcul-salariu.md`).
+- [ ] Valorile marcate „VERIFICAT?” în șablonul național (`08-model-date.md`, „Șablonul național”): CAM, cine
+      plătește primele zile la concediile medicale 06/51/11, baza și procentele gărzilor.
 
 ## Etape
 
