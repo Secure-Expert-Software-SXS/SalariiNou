@@ -47,7 +47,8 @@ public class CertificatMedical
     /// <summary>ID_CMA din programul vechi (pentru urmărirea migrării).</summary>
     public long? IdVechi { get; set; }
     public long ContractId { get; set; }
-    public long TipConcediuMedicalId { get; set; }
+    /// <summary>Gol = necompletat (codul 0 în programul vechi).</summary>
+    public long? TipConcediuMedicalId { get; set; }
     /// <summary>LUNA: luna în care se plătește certificatul (prima zi a lunii).</summary>
     public DateOnly? LunaPlata { get; set; }
 
@@ -146,7 +147,8 @@ public class GardaEfectuata
     public long Id { get; set; }
     public long ContractId { get; set; }
     public long TipGardaId { get; set; }
-    public DateOnly Data { get; set; }
+    /// <summary>Gol doar la unele gărzi vechi, introduse fără dată (nu intră în nicio lună).</summary>
+    public DateOnly? Data { get; set; }
     public decimal NrOre { get; set; }
     /// <summary>VAL_SUPL: sumă suplimentară introdusă manual.</summary>
     public decimal ValoareSuplimentara { get; set; }
@@ -162,7 +164,8 @@ public class PrimaAcordata
 {
     public long Id { get; set; }
     public long ContractId { get; set; }
-    public long TipPrimaId { get; set; }
+    /// <summary>Gol = necompletat (codul 0 în programul vechi).</summary>
+    public long? TipPrimaId { get; set; }
     public DateOnly? Data { get; set; }
     public decimal Valoare { get; set; }
     /// <summary>ID_CO / LUNA_RET: concediul și luna de care ține prima, când e cazul.</summary>
@@ -175,7 +178,8 @@ public class RetinereContract
 {
     public long Id { get; set; }
     public long ContractId { get; set; }
-    public long TipRetinereId { get; set; }
+    /// <summary>Gol = necompletat (codul 0 în programul vechi).</summary>
+    public long? TipRetinereId { get; set; }
     public int Ordine { get; set; }
     public DateOnly? DeLa { get; set; }
     public DateOnly? PanaLa { get; set; }

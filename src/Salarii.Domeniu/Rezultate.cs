@@ -13,6 +13,8 @@ public class RezultatLunaContract
     public DateOnly Luna { get; set; }
 
     public decimal SalariuBaza { get; set; }
+    /// <summary>Zilele lucrate (folosite la media pentru concediul de odihnă din lunile următoare).</summary>
+    public decimal ZileLucrate { get; set; }
     public decimal VenitBrut { get; set; }
     public decimal BazaCas { get; set; }
     public decimal Cas { get; set; }

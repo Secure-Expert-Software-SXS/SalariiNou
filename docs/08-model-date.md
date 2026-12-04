@@ -64,8 +64,7 @@ CASS) devin și ele rânduri în `parametri_legali`, cu perioadă.
   de nomenclator folosit e blocată; ștergerea unei persoane/unui contract șterge și detaliile lui. Câmpurile calculate
   din tabelele vechi (ex. `OreSpeciale.VALORE150`, `Garzi_Ang.VALOARE`, `retang.VALOARE`) nu se copiază în datele
   lunii: ele sunt în rezultat.
-- Urmează: importul DBF → bază, conversia entități → motor și testele golden
-  pe datele citite din bază.
+- Urmează: ecranele (etapa 3) lucrează direct pe aceste tabele.
 
 ## Cheia CNP (decis: fișier-cheie în afara bazei, decembrie 2026)
 
@@ -80,10 +79,26 @@ CASS) devin și ele rânduri în `parametri_legali`, cu perioadă.
 - Pe calculatorul de dezvoltare, cheia se generează cu `powershell -File tools/genereaza_cheie_cnp.ps1` (o scrie în
   `.env.local`, fără să o afișeze). Ea protejează doar copia pseudonimizată; dacă se pierde, se refac importul.
 
-## Migrarea din programul vechi
+## Migrarea din programul vechi (făcut, decembrie 2026)
 
-1. `Salarii.Import` citește DBF-urile (ca acum) și scrie în baza nouă, într-o singură tranzacție.
-2. **Verificarea**: testele golden rulează și pe datele citite din baza nouă (nu doar din DBF) și trebuie să dea
-   aceleași rezultate (295 din 295).
-3. Istoricul (`istoric.dbf`, 22.101 rânduri) intră ca rezultate ale lunilor închise, doar pentru citire.
-4. Migrarea se poate repeta oricând: șterge baza de dezvoltare și o refă din copia pseudonimizată.
+Comanda: `dotnet run --project src/Salarii.Migrare` (într-o bază goală) sau `... -- --reface` (șterge baza și o reface).
+Citește `DATA_DIR`, `DB_CONEXIUNE`, `CHEIE_CNP`; afișează doar numărul de rânduri și observațiile.
+
+1. `ImportEntitati.Importa` (Salarii.Import) transformă DBF-urile în entități (`DateSpital`), cu CNP-urile criptate;
+   `DateSpital.ScrieIn` le scrie într-o singură tranzacție (fără jurnal pe rând; un singur rând-rezumat în jurnal).
+2. `ConversieMotor` (Salarii.Date) transformă entitățile în intrările motorului, cu aceleași selecții ca programul vechi.
+3. **Verificare** (teste golden):
+   - intrările motorului prin entități sunt identice cu cele citite direct din DBF, la fiecare angajat activ;
+   - rezultatele sunt identice: 295 din 295, atât din memorie, cât și după scriere în PostgreSQL și citire înapoi
+     (testul folosește o bază separată, `<baza>_test_import`, refăcută la fiecare rulare).
+4. Reguli de import:
+   - o persoană pentru fiecare CNP; contractele (mărcile) ei, cu încadrarea curentă „de oricând” (programul vechi nu
+     păstrează istoricul încadrării); persoanele în întreținere se leagă de persoana mărcii;
+   - rândurile mărcilor care nu mai au fișă (35 în copie) nu se importă;
+   - codul 0 (necompletat) la tipul de reținere, de primă sau de concediu medical devine „gol”; un cod nenul absent
+     din nomenclator primește un rând „(cod N, lipsă în programul vechi)”;
+   - valorile de referință (`valori_referinta`) sunt doar câmpurile fișei folosite în formule și setări (ex. SALT201803);
+   - `istoric.dbf` devine `rezultate_luna` (luni închise): sumele principale ca coloane, restul sumelor nenule ca JSON,
+     fără datele personale din istoric;
+   - parametrii legali, grilele și setările primesc valabilitate de la luna curentă a copiei (istoricul lor nu e în copie).
+5. Lunile anterioare (directorul de istoric, setarea 138) se vor importa când va fi disponibil.

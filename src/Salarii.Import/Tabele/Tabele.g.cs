@@ -3087,3 +3087,113 @@ public sealed partial record BurseTip
         ACORDBURSA = r.Logic("ACORDBURSA"),
     };
 }
+
+/// <summary>Nomenclatorul tipurilor de prime. Fișier: <c>Data/Model/prime.dbf</c>.</summary>
+public sealed partial record Prime
+{
+    public const string CaleRelativa = "Data/Model/prime.dbf";
+
+    /// <summary>N10</summary>
+    public long ID { get; init; }
+    /// <summary>C40</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool SUMA_BRUTA { get; init; }
+    /// <summary>I4</summary>
+    public int TIPVID_M5 { get; init; }
+    /// <summary>C100</summary>
+    public string EXPALT_M5 { get; init; } = "";
+    /// <summary>C100</summary>
+    public string BAZALG_M5 { get; init; } = "";
+    /// <summary>I4</summary>
+    public int NRCLSP_M5 { get; init; }
+
+    public static Prime Din(DbfRand r) => new()
+    {
+        ID = r.Intreg64("ID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        SUMA_BRUTA = r.Logic("SUMA_BRUTA"),
+        TIPVID_M5 = r.Intreg("TIPVID_M5"),
+        EXPALT_M5 = r.Text("EXPALT_M5"),
+        BAZALG_M5 = r.Text("BAZALG_M5"),
+        NRCLSP_M5 = r.Intreg("NRCLSP_M5"),
+    };
+}
+
+/// <summary>Băncile pentru plata pe card. Fișier: <c>Data/Model/banci.dbf</c>.</summary>
+public sealed partial record Banci
+{
+    public const string CaleRelativa = "Data/Model/banci.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C50</summary>
+    public string NUME { get; init; } = "";
+    /// <summary>C250</summary>
+    public string CALE_EXP { get; init; } = "";
+    /// <summary>C50</summary>
+    public string NUME_EXP { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool CARD { get; init; }
+    /// <summary>C50</summary>
+    public string FIS_BANCA { get; init; } = "";
+    /// <summary>C100</summary>
+    public string FIS_BANCA_ { get; init; } = "";
+
+    public static Banci Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        NUME = r.Text("NUME"),
+        CALE_EXP = r.Text("CALE_EXP"),
+        NUME_EXP = r.Text("NUME_EXP"),
+        CARD = r.Logic("CARD"),
+        FIS_BANCA = r.Text("FIS_BANCA"),
+        FIS_BANCA_ = r.Text("FIS_BANCA_"),
+    };
+}
+
+/// <summary>Gradațiile (funcții de execuție). Fișier: <c>Data/Model/gradatii.dbf</c>.</summary>
+public sealed partial record Gradatii
+{
+    public const string CaleRelativa = "Data/Model/gradatii.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C50</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>I4</summary>
+    public int TIP { get; init; }
+    /// <summary>I4</summary>
+    public int NGRADATIE { get; init; }
+
+    public static Gradatii Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        TIP = r.Intreg("TIP"),
+        NGRADATIE = r.Intreg("NGRADATIE"),
+    };
+}
+
+/// <summary>Gradele (funcții de conducere). Fișier: <c>Data/Model/grade.DBF</c>.</summary>
+public sealed partial record Grade
+{
+    public const string CaleRelativa = "Data/Model/grade.DBF";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C50</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>I4</summary>
+    public int TIP { get; init; }
+    /// <summary>I4</summary>
+    public int NGRAD { get; init; }
+
+    public static Grade Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        TIP = r.Intreg("TIP"),
+        NGRAD = r.Intreg("NGRAD"),
+    };
+}

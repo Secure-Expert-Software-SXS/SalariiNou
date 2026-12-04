@@ -159,6 +159,8 @@ public class TipBursa
 {
     public long Id { get; set; }
     public string Denumire { get; set; } = "";
+    /// <summary>UNIQUEID: codul tipului de bursă; fără cod, bursa nu se calculează (ca în programul vechi).</summary>
+    public string Cod { get; set; } = "";
     public bool ValoriPrestabilite { get; set; }
     public decimal Valoare { get; set; }
     public decimal Plafon { get; set; }

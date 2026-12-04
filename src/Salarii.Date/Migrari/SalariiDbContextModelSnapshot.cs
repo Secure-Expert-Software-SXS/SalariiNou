@@ -291,7 +291,7 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("suma_faambp");
 
-                    b.Property<long>("TipConcediuMedicalId")
+                    b.Property<long?>("TipConcediuMedicalId")
                         .HasColumnType("bigint")
                         .HasColumnName("tip_concediu_medical_id");
 
@@ -434,6 +434,11 @@ namespace Salarii.Date.Migrari
                     b.Property<DateOnly?>("DataIncetare")
                         .HasColumnType("date")
                         .HasColumnName("data_incetare");
+
+                    b.Property<string>("DenumireBanca")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("denumire_banca");
 
                     b.Property<bool>("FaraBonuri")
                         .HasColumnType("boolean")
@@ -578,7 +583,7 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("bigint")
                         .HasColumnName("contract_id");
 
-                    b.Property<DateOnly>("Data")
+                    b.Property<DateOnly?>("Data")
                         .HasColumnType("date")
                         .HasColumnName("data");
 
@@ -1262,7 +1267,7 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("text")
                         .HasColumnName("luna_retinere");
 
-                    b.Property<long>("TipPrimaId")
+                    b.Property<long?>("TipPrimaId")
                         .HasColumnType("bigint")
                         .HasColumnName("tip_prima_id");
 
@@ -1411,7 +1416,7 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("date")
                         .HasColumnName("pana_la");
 
-                    b.Property<long>("TipRetinereId")
+                    b.Property<long?>("TipRetinereId")
                         .HasColumnType("bigint")
                         .HasColumnName("tip_retinere_id");
 
@@ -1534,6 +1539,11 @@ namespace Salarii.Date.Migrari
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("versiune_motor");
+
+                    b.Property<decimal>("ZileLucrate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("zile_lucrate");
 
                     b.HasKey("Id");
 
@@ -1751,6 +1761,11 @@ namespace Salarii.Date.Migrari
                     b.Property<long>("Id")
                         .HasColumnType("bigint")
                         .HasColumnName("id");
+
+                    b.Property<string>("Cod")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cod");
 
                     b.Property<string>("Denumire")
                         .IsRequired()
@@ -2243,7 +2258,7 @@ namespace Salarii.Date.Migrari
             modelBuilder.Entity("Salarii.Domeniu.AjutorDeces", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("AjutoareDeces")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2252,7 +2267,7 @@ namespace Salarii.Date.Migrari
             modelBuilder.Entity("Salarii.Domeniu.CertificatMedical", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("CertificateMedicale")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2260,14 +2275,13 @@ namespace Salarii.Date.Migrari
                     b.HasOne("Salarii.Domeniu.TipConcediuMedical", null)
                         .WithMany()
                         .HasForeignKey("TipConcediuMedicalId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.ConcediuContract", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("Concedii")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2306,7 +2320,7 @@ namespace Salarii.Date.Migrari
             modelBuilder.Entity("Salarii.Domeniu.GardaEfectuata", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("Garzi")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2345,7 +2359,7 @@ namespace Salarii.Date.Migrari
             modelBuilder.Entity("Salarii.Domeniu.OreSpecialeContract", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("OreSpeciale")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2380,7 +2394,7 @@ namespace Salarii.Date.Migrari
             modelBuilder.Entity("Salarii.Domeniu.PrimaAcordata", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("Prime")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2388,14 +2402,13 @@ namespace Salarii.Date.Migrari
                     b.HasOne("Salarii.Domeniu.TipPrima", null)
                         .WithMany()
                         .HasForeignKey("TipPrimaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.RetinereContract", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("Retineri")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2403,14 +2416,13 @@ namespace Salarii.Date.Migrari
                     b.HasOne("Salarii.Domeniu.TipRetinere", null)
                         .WithMany()
                         .HasForeignKey("TipRetinereId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.RezultatLunaContract", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("Rezultate")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2452,7 +2464,7 @@ namespace Salarii.Date.Migrari
             modelBuilder.Entity("Salarii.Domeniu.ValoareReferinta", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("ValoriReferinta")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2461,7 +2473,7 @@ namespace Salarii.Date.Migrari
             modelBuilder.Entity("Salarii.Domeniu.ValoriLunaContract", b =>
                 {
                     b.HasOne("Salarii.Domeniu.Contract", null)
-                        .WithMany()
+                        .WithMany("ValoriLuna")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2469,11 +2481,31 @@ namespace Salarii.Date.Migrari
 
             modelBuilder.Entity("Salarii.Domeniu.Contract", b =>
                 {
+                    b.Navigation("AjutoareDeces");
+
+                    b.Navigation("CertificateMedicale");
+
+                    b.Navigation("Concedii");
+
+                    b.Navigation("Garzi");
+
                     b.Navigation("Incadrari");
+
+                    b.Navigation("OreSpeciale");
+
+                    b.Navigation("Prime");
+
+                    b.Navigation("Retineri");
+
+                    b.Navigation("Rezultate");
 
                     b.Navigation("SalariiTarifare");
 
                     b.Navigation("Sporuri");
+
+                    b.Navigation("ValoriLuna");
+
+                    b.Navigation("ValoriReferinta");
                 });
 
             modelBuilder.Entity("Salarii.Domeniu.Persoana", b =>

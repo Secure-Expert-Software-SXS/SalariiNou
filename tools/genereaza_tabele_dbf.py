@@ -59,6 +59,10 @@ TABELE = [
     ("RegLuc", "Data/Model/regluc.dbf", "Regimurile de lucru: ore pe zi, norma, dublarea salariului la timp parțial."),
     ("AjDeces", "Data/Model/AjDeces.dbf", "Ajutoarele de deces acordate angajaților, pe dată."),
     ("BurseTip", "Data/Model/BurseRezidenti_TipBurse.dbf", "Tipurile de burse pentru medicii rezidenți: valoare, plafon."),
+    ("Prime", "Data/Model/prime.dbf", "Nomenclatorul tipurilor de prime."),
+    ("Banci", "Data/Model/banci.dbf", "Băncile pentru plata pe card."),
+    ("Gradatii", "Data/Model/gradatii.dbf", "Gradațiile (funcții de execuție)."),
+    ("Grade", "Data/Model/grade.DBF", "Gradele (funcții de conducere)."),
 ]
 
 # Numele lungi din luna.dbc, folosite în codul FoxPro (în DBF sunt tăiate la 10 caractere).

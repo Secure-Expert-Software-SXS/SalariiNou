@@ -146,6 +146,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Toate testele | `dotnet test --solution SalariiNou.slnx` (testele pe date reale se sar dacă `DATA_DIR` lipsește) |
 | Regenerare clase tabele DBF | `python tools/genereaza_tabele_dbf.py` (după ce adaugi un tabel în lista din script) |
 | Pornire API | `dotnet run --project src/Salarii.Api` (deocamdată doar `/stare`) |
+| Import din programul vechi în PostgreSQL | `dotnet run --project src/Salarii.Migrare` (bază goală) sau `-- --reface` (o refacere completă) |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:
@@ -166,5 +167,8 @@ Note tehnice:
   Conexiunea: `DB_CONEXIUNE` din `.env.local`; parola nu se citește, nu se afișează și nu intră în git. Testele pe
   PostgreSQL (`tests/Salarii.Teste/Date/ConexiuneBazaTeste.cs`) se sar dacă cheia lipsește.
   Jurnalul de audit se scrie automat la `SaveChanges` (`SalariiDbContext.Audit.cs`); utilizatorul se pune în
+  `db.Utilizator`. Importul: `ImportEntitati` (DBF → `DateSpital`), `DateSpital.ScrieIn/CitesteDin`, iar
+  `ConversieMotor` (entități → intrările motorului). Testele `ImportEntitatiGoldenTeste` și `ImportBazaTeste` verifică
+  că drumul prin entități și prin PostgreSQL dă exact aceleași intrări și rezultate ca drumul direct din DBF.
   `db.Utilizator`. CNP-urile se criptează cu `ProtectieCnp` (cheia `CHEIE_CNP` din `.env.local`, generată cu
   `tools/genereaza_cheie_cnp.ps1`; nu se citește, nu se afișează, nu se schimbă). Baza de dezvoltare `salarii_dev` rulează în PostgreSQL 19 (serviciu Windows `postgresql-x64-19`).

@@ -47,6 +47,10 @@ public sealed record DateLegacy
     public required IReadOnlyList<RegLuc> RegLuc { get; init; }
     public required IReadOnlyList<AjDeces> AjDeces { get; init; }
     public required IReadOnlyList<BurseTip> BurseTip { get; init; }
+    public required IReadOnlyList<Prime> Prime { get; init; }
+    public required IReadOnlyList<Banci> Banci { get; init; }
+    public required IReadOnlyList<Gradatii> Gradatii { get; init; }
+    public required IReadOnlyList<Grade> Grade { get; init; }
 
     /// <summary>Setarea cu ID-ul dat (tabelul setari), sau null dacă nu există.</summary>
     public Setari? Setare(int id) => Setari.FirstOrDefault(s => s.ID == id);
@@ -103,6 +107,10 @@ public sealed record DateLegacy
             RegLuc = Citeste(dataDir, Tabele.RegLuc.CaleRelativa, Tabele.RegLuc.Din),
             AjDeces = Citeste(dataDir, Tabele.AjDeces.CaleRelativa, Tabele.AjDeces.Din),
             BurseTip = Citeste(dataDir, Tabele.BurseTip.CaleRelativa, Tabele.BurseTip.Din),
+            Prime = Citeste(dataDir, Tabele.Prime.CaleRelativa, Tabele.Prime.Din),
+            Banci = Citeste(dataDir, Tabele.Banci.CaleRelativa, Tabele.Banci.Din),
+            Gradatii = Citeste(dataDir, Tabele.Gradatii.CaleRelativa, Tabele.Gradatii.Din),
+            Grade = Citeste(dataDir, Tabele.Grade.CaleRelativa, Tabele.Grade.Din),
         };
     }
 

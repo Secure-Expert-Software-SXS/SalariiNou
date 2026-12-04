@@ -172,7 +172,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<ValoareReferinta>(e =>
         {
             e.ToTable("valori_referinta");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.ValoriReferinta).HasForeignKey(x => x.ContractId);
             e.HasIndex(x => new { x.ContractId, x.Cod }).IsUnique();
         });
 
@@ -185,13 +185,13 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<ConcediuContract>(e =>
         {
             e.ToTable("concedii");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.Concedii).HasForeignKey(x => x.ContractId);
             e.HasOne<TipConcediu>().WithMany().HasForeignKey(x => x.TipConcediuId);
         });
         m.Entity<CertificatMedical>(e =>
         {
             e.ToTable("certificate_medicale");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.CertificateMedicale).HasForeignKey(x => x.ContractId);
             e.HasOne<TipConcediuMedical>().WithMany().HasForeignKey(x => x.TipConcediuMedicalId);
             e.Property(x => x.MedieZilnicaBaza).HasPrecision(18, 4);
             e.Property(x => x.IndemnizatieZilnica).HasPrecision(18, 4);
@@ -200,12 +200,12 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<OreSpecialeContract>(e =>
         {
             e.ToTable("ore_speciale");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.OreSpeciale).HasForeignKey(x => x.ContractId);
         });
         m.Entity<GardaEfectuata>(e =>
         {
             e.ToTable("garzi");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.Garzi).HasForeignKey(x => x.ContractId);
             e.HasOne<TipGarda>().WithMany().HasForeignKey(x => x.TipGardaId);
             e.Property(x => x.NrOre).HasPrecision(9, 2);
             e.HasIndex(x => new { x.ContractId, x.Data });
@@ -213,24 +213,24 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<PrimaAcordata>(e =>
         {
             e.ToTable("prime");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.Prime).HasForeignKey(x => x.ContractId);
             e.HasOne<TipPrima>().WithMany().HasForeignKey(x => x.TipPrimaId);
         });
         m.Entity<RetinereContract>(e =>
         {
             e.ToTable("retineri_contract");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.Retineri).HasForeignKey(x => x.ContractId);
             e.HasOne<TipRetinere>().WithMany().HasForeignKey(x => x.TipRetinereId);
         });
         m.Entity<AjutorDeces>(e =>
         {
             e.ToTable("ajutoare_deces");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.AjutoareDeces).HasForeignKey(x => x.ContractId);
         });
         m.Entity<ValoriLunaContract>(e =>
         {
             e.ToTable("valori_luna");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.ValoriLuna).HasForeignKey(x => x.ContractId);
             e.HasIndex(x => new { x.ContractId, x.Luna }).IsUnique();
             e.Property(x => x.ProcentSporSuplimentar).HasPrecision(9, 4);
             e.Property(x => x.NrBonuriManual).HasPrecision(9, 2);
@@ -241,7 +241,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<RezultatLunaContract>(e =>
         {
             e.ToTable("rezultate_luna");
-            e.HasOne<Contract>().WithMany().HasForeignKey(x => x.ContractId);
+            e.HasOne<Contract>().WithMany(c => c.Rezultate).HasForeignKey(x => x.ContractId);
             e.HasIndex(x => new { x.ContractId, x.Luna }).IsUnique();
             e.Property(x => x.RezultatComplet).HasColumnType("jsonb");
         });

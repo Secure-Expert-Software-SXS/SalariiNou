@@ -81,6 +81,8 @@ public class Contract
     public int VechimeZile { get; set; }
 
     public long? BancaId { get; set; }
+    /// <summary>Banca așa cum e scrisă în fișa veche (BANCA), păstrată și când nu se găsește în nomenclator.</summary>
+    public string DenumireBanca { get; set; } = "";
     public string Sucursala { get; set; } = "";
     public string NrCard { get; set; } = "";
 
@@ -102,6 +104,17 @@ public class Contract
     public List<IncadrareContract> Incadrari { get; set; } = [];
     public List<SalariuTarifarContract> SalariiTarifare { get; set; } = [];
     public List<SporAcordat> Sporuri { get; set; } = [];
+    public List<ValoareReferinta> ValoriReferinta { get; set; } = [];
+
+    public List<ConcediuContract> Concedii { get; set; } = [];
+    public List<CertificatMedical> CertificateMedicale { get; set; } = [];
+    public List<OreSpecialeContract> OreSpeciale { get; set; } = [];
+    public List<GardaEfectuata> Garzi { get; set; } = [];
+    public List<PrimaAcordata> Prime { get; set; } = [];
+    public List<RetinereContract> Retineri { get; set; } = [];
+    public List<AjutorDeces> AjutoareDeces { get; set; } = [];
+    public List<ValoriLunaContract> ValoriLuna { get; set; } = [];
+    public List<RezultatLunaContract> Rezultate { get; set; } = [];
 }
 
 /// <summary>Încadrarea unui contract pe o perioadă: funcția, locul de muncă, regimul de lucru, gradația.</summary>
