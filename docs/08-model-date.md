@@ -1,0 +1,55 @@
+# Modelul de date al noului program (etapa 2) – propunere
+
+Baza de date: PostgreSQL instalat direct în Windows (decizia lui Andrei, decembrie 2026), accesat prin EF Core.
+Codul bazei de date stă într-un proiect nou, `src/Salarii.Date/` (contextul EF Core și migrările); entitățile în
+`src/Salarii.Domeniu/`. Motorul de calcul (`Salarii.Calcul`) rămâne fără acces la baza de date: primește
+`IntrareAngajat` + `ParametriLuna`, ca acum.
+
+## Conectare (doar pe calculatorul de dezvoltare)
+
+Șirul de conectare se citește din `DB_CONEXIUNE` (variabilă de mediu sau linie în `.env.local`, ignorat de git).
+Parola nu intră niciodată în git și nu se scrie în chat. Baza de dezvoltare: `salarii_dev`.
+
+## Separarea spitalelor (de decis)
+
+- **A. O bază de date separată pentru fiecare spital (recomandat).** Datele unui spital nu pot ajunge din greșeală la
+  altul; copia de siguranță și restaurarea se fac pe spital; se instalează la fel pe serverul spitalului sau în cloud
+  (acolo, o mică bază „catalog” spune ce bază are fiecare spital). Actualizarea structurii se aplică pe fiecare bază.
+- **B. O singură bază, cu codul spitalului în fiecare tabel.** Mai simplu de administrat în cloud, dar orice filtru
+  uitat poate amesteca datele; separarea depinde de disciplina codului.
+
+## Principii
+
+1. **Bani = `numeric(18,2)`** în baza de date (`decimal` în C#); zilele și orele `numeric(9,2)`.
+2. **Tot ce se schimbă în timp are perioadă de valabilitate** (`ValabilDeLa`, `ValabilPanaLa`, gol = fără sfârșit):
+   salariul tarifar, sporurile acordate, funcția, locul de muncă, regimul de lucru, gradația, reținerile, parametrii
+   legali și **setările** spitalului. Astfel recalcularea unei luni vechi folosește exact ce era valabil atunci.
+3. **Rezultatele unei luni închise nu se modifică**: se păstrează rezultatul complet al calculului (toate sumele,
+   inclusiv detaliile pe certificat, gardă, reținere), plus versiunea motorului care l-a produs.
+4. **CNP-ul se păstrează criptat**; pentru căutare și pentru cumulul pe CNP se păstrează și o amprentă (HMAC) a lui,
+   din care CNP-ul nu se poate reconstitui. Cheile stau în afara bazei de date.
+5. **Jurnal de audit** pentru orice modificare a datelor salariale: cine, când, ce tabel/rând, valoarea veche și nouă.
+6. Denumiri în română, fără diacritice în numele tabelelor și coloanelor (ex. `contracte`, `salarii_tarifare`).
+
+## Entități (prima versiune)
+
+| Grup | Tabele | Din programul vechi |
+| --- | --- | --- |
+| Persoane | `persoane` (CNP criptat + amprentă, nume, prenume, date personale), `persoane_intretinere` | `fispers` (partea de persoană), `dedang` |
+| Contracte | `contracte` (marcă, tip, loc de muncă principal/secundar, date angajare/încetare, card), `contracte_incadrari` (funcție, loc de muncă, regim de lucru, gradație/grad, vechime – pe perioade), `salarii_tarifare`, `sporuri_acordate` | `fispers`, `SalariiTarifare`, `spang` |
+| Lună de lucru | `luni` (an, lună, deschisă/închisă), `ore_speciale`, `concedii`, `concedii_medicale`, `garzi`, `prime`, `retineri_angajat` (+ valoarea pe lună), `valori_luna` (sume introduse manual pe lună: premii, diferențe, Prima2, Spor21, norma de hrană manuală …) | `OreSpeciale`, `CONCANG`, `CONCMANG`, `Garzi_Ang`, `primeang`, `retang`, câmpurile manuale din `fispers` |
+| Rezultate | `rezultate_luna` (o linie pe contract și lună: sumele principale ca coloane + rezultatul complet ca JSON), `probleme_luna` | `fispers` (partea calculată), `istoric`, `retang.VALOARE`, `concmang` (sume) |
+| Nomenclatoare | `sporuri`, `functii`, `locuri_munca`, `regimuri_lucru`, `tipuri_concediu`, `tipuri_concediu_medical` (+ tranșe), `tipuri_garda` (+ ore lunare), `tipuri_retinere`, `sindicate`, `grade`, `gradatii`, `grade_handicap`, `tipuri_bursa`, `banci` | tabelele cu același rol |
+| Parametri | `parametri_legali` (cod + perioadă + valoare: salariu minim, salariu mediu, procente CAS/CASS/șomaj/CAM, impozit pe tichete …), `grila_impozit`, `grila_vechime`, `setari` (id + perioadă + valoare), `calendar` (zilele lucrătoare) | `parlun`, `ParametriLunari`, `grilaimp`, `sporvec`, `setari`, `zile` |
+| Securitate | utilizatori și roluri (ASP.NET Identity), `jurnal_audit` | `utilizatori` (parolele nu se migrează) |
+
+Regulile din lege care azi sunt în cod (grila deducerii personale, suma neimpozabilă din 2024, codurile CM pentru
+CASS) devin și ele rânduri în `parametri_legali`, cu perioadă.
+
+## Migrarea din programul vechi
+
+1. `Salarii.Import` citește DBF-urile (ca acum) și scrie în baza nouă, într-o singură tranzacție.
+2. **Verificarea**: testele golden rulează și pe datele citite din baza nouă (nu doar din DBF) și trebuie să dea
+   aceleași rezultate (295 din 295).
+3. Istoricul (`istoric.dbf`, 22.101 rânduri) intră ca rezultate ale lunilor închise, doar pentru citire.
+4. Migrarea se poate repeta oricând: șterge baza de dezvoltare și o refă din copia pseudonimizată.
