@@ -44,7 +44,7 @@ export default function App() {
   return (
     <QueryClientProvider client={clientDate}>
       <RouterProvider router={rute} />
-      <Toaster />
+      <Toaster theme="light" position="bottom-right" />
     </QueryClientProvider>
   )
 }

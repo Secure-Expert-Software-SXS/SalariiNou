@@ -71,6 +71,11 @@ def main():
                             ("Economist", True)]}
     locuri = {d: api.cerere("POST", f"{n}/locuri-munca", {"denumire": d})["id"]
               for d in ["Secția Medicină internă", "Secția Chirurgie", "Contabilitate"]}
+    for spor in [{"denumire": "Spor pentru condiții periculoase", "denumireScurta": "Spor cond.", "fel": "Obisnuit",
+                  "modCalcul": "ProcentDinSalariu", "procent": 15},
+                 {"denumire": "Indemnizație de conducere", "denumireScurta": "Ind. cond.", "fel": "Obisnuit",
+                  "modCalcul": "SumaFixa", "valoareImplicita": 800}]:
+        api.cerere("POST", f"{n}/sporuri", spor)
 
     api.cerere("POST", "/api/spital/luna/pornire", {"luna": "2026-09-01"})
 

@@ -161,7 +161,33 @@ interface Element {
   denumire: string
 }
 
+export interface Functie {
+  id: number
+  denumire: string
+  categorieOug63: CategorieOug63
+}
+
+export interface Banca {
+  id: number
+  nume: string
+  card: boolean
+}
+
+export type FelSpor = 'Obisnuit' | 'IndemnizatieConducere' | 'SalariuMerit' | 'ControlFinanciarPreventiv' | 'Doctorat' | 'DinProgramulVechi'
+
+export interface Spor {
+  id: number
+  denumire: string
+  fel: FelSpor
+  modCalcul: 'SumaFixa' | 'ProcentDinSalariu' | 'DinProgramulVechi'
+  procent: number
+  valoareImplicita: number
+}
+
 export interface Nomenclatoare {
+  functii: Functie[]
+  banci: Banca[]
+  sporuri: Spor[]
   locuriMunca: Element[]
   regimuriLucru: Element[]
   sindicate: Element[]
@@ -190,6 +216,22 @@ export function useNomenclatoare() {
     queryFn: () => api.get<Nomenclatoare>('/api/spital/nomenclatoare'),
     staleTime: 5 * 60_000,
   })
+}
+
+export interface StareLuni {
+  lunaDeLucru: string
+  pornita: boolean
+  ultimaLunaInchisa: string | null
+}
+
+/** Luna de lucru a spitalului (prima zi a ei), de la care se pot face modificări. */
+export function useLuna() {
+  return useQuery({ queryKey: ['luna'], queryFn: () => api.get<StareLuni>('/api/spital/luna') })
+}
+
+/** Ce se reîncarcă după o modificare a unui angajat. */
+export function cheiAngajat(marca: number): unknown[][] {
+  return [['angajat', marca], ['angajati'], ['stat-de-plata'], ['inchidere'], ['rezumat']]
 }
 
 /** Denumirea unui element din nomenclator, după id (gol dacă lipsește). */

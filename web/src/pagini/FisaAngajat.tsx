@@ -1,5 +1,5 @@
-import { ArrowLeft } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ArrowLeft, Pencil } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -14,10 +14,18 @@ import {
   numeFelContract,
   numeRuda,
   useFisa,
+  useLuna,
   useNomenclatoare,
 } from '@/lib/angajati'
 import { EroareApi } from '@/lib/api'
 import { formatData, formatLei } from '@/lib/format'
+import { poateScrie, useEu } from '@/lib/sesiune'
+import { CorectareVechime } from './fisa/CorectareVechime'
+import { EditareContract } from './fisa/EditareContract'
+import { EditarePersonale } from './fisa/EditarePersonale'
+import { Incetare } from './fisa/Incetare'
+import { SchimbareIncadrare } from './fisa/SchimbareIncadrare'
+import { SporuriFisa } from './fisa/SporuriFisa'
 
 const sectiuni = [
   { cheie: 'personale', text: 'Date personale' },
@@ -27,6 +35,9 @@ const sectiuni = [
   { cheie: 'vechime', text: 'Vechime' },
 ] as const
 
+/** Ce formular e deschis în fișă (unul singur odată). */
+type Editare = 'personale' | 'contract' | 'incadrare' | 'vechime' | 'incetare' | null
+
 /** Fișa unui angajat (un contract, după marcă): datele, pe secțiuni; secțiunea deschisă stă în adresă. */
 export function FisaAngajat() {
   const marca = Number(useParams().marca)
@@ -34,6 +45,18 @@ export function FisaAngajat() {
   const sectiune = parametri.get('sectiune') ?? 'personale'
   const fisa = useFisa(marca)
   const nom = useNomenclatoare()
+  const luna = useLuna()
+  const scrie = poateScrie(useEu().data)
+  const [editare, setEditare] = useState<Editare>(null)
+  const gata = () => setEditare(null)
+  // Butonul care deschide un formular; nu apare cât timp alt formular e deschis.
+  const modifica = (ce: Exclude<Editare, null>, text = 'Modifică') =>
+    scrie && editare === null ? (
+      <Button variant="outline" size="sm" onClick={() => setEditare(ce)}>
+        <Pencil />
+        {text}
+      </Button>
+    ) : null
 
   if (fisa.isError) {
     // Marca greșită: API-ul răspunde cu cererea invalidă (400) sau „nu există” (404).
@@ -64,27 +87,40 @@ export function FisaAngajat() {
   const plecat = f.contract.dataIncetare !== null
   return (
     <Pagina>
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl">
-            {p.nume} {p.prenume}
-          </h1>
-          {plecat ? (
-            <Badge variant="secondary">Plecat la {formatData(f.contract.dataIncetare)}</Badge>
-          ) : (
-            <Badge>Activ</Badge>
-          )}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl">
+              {p.nume} {p.prenume}
+            </h1>
+            {plecat ? (
+              <Badge variant="secondary">Plecat la {formatData(f.contract.dataIncetare)}</Badge>
+            ) : (
+              <Badge>Activ</Badge>
+            )}
+          </div>
+          <p className="text-muted-foreground">
+            <span className="cifre">Marca {f.marca}</span>
+            {curenta && `, ${curenta.functie}`}
+            {curenta?.locMuncaId && `, ${denumire(nom.data?.locuriMunca, curenta.locMuncaId)}`}
+          </p>
         </div>
-        <p className="text-muted-foreground">
-          <span className="cifre">Marca {f.marca}</span>
-          {curenta && `, ${curenta.functie}`}
-          {curenta?.locMuncaId && `, ${denumire(nom.data?.locuriMunca, curenta.locMuncaId)}`}
-        </p>
+        {scrie && editare === null && (
+          <Button variant="outline" className="h-9" onClick={() => setEditare('incetare')}>
+            {plecat ? 'Modifică plecarea' : 'Încetează contractul'}
+          </Button>
+        )}
       </header>
+
+      {editare === 'incetare' && <Incetare f={f} gata={gata} />}
 
       <Tabs
         value={sectiune}
-        onValueChange={(v) => setParametri({ sectiune: String(v) }, { replace: true })}
+        onValueChange={(v) => {
+          // Formularul nesalvat al altei secțiuni se închide la schimbarea secțiunii.
+          if (editare !== 'incetare') setEditare(null)
+          setParametri({ sectiune: String(v) }, { replace: true })
+        }}
         className="gap-4"
       >
         <TabsList>
@@ -95,38 +131,61 @@ export function FisaAngajat() {
           ))}
         </TabsList>
         <TabsContent value="personale">
-          <DatePersonale f={f} nom={nom.data} />
+          {editare === 'personale' ? (
+            <Panou titlu="Modificarea datelor personale">
+              <EditarePersonale p={p} nom={nom.data} gata={gata} />
+            </Panou>
+          ) : (
+            <DatePersonale f={f} nom={nom.data} actiune={modifica('personale')} />
+          )}
         </TabsContent>
         <TabsContent value="contract">
-          <DateContract f={f} nom={nom.data} />
+          {editare === 'contract' ? (
+            <Panou titlu="Modificarea contractului">
+              <EditareContract marca={f.marca} c={f.contract} nom={nom.data} gata={gata} />
+            </Panou>
+          ) : (
+            <DateContract f={f} nom={nom.data} actiune={modifica('contract')} />
+          )}
         </TabsContent>
         <TabsContent value="incadrare">
-          <Incadrare f={f} nom={nom.data} />
+          {editare === 'incadrare' && (
+            <Panou titlu="Schimbarea încadrării sau a salariului">
+              <SchimbareIncadrare f={f} nom={nom.data} lunaDeLucru={luna.data?.lunaDeLucru} gata={gata} />
+            </Panou>
+          )}
+          <Incadrare f={f} nom={nom.data} actiune={modifica('incadrare', 'Schimbă încadrarea sau salariul')} />
         </TabsContent>
         <TabsContent value="sporuri">
-          <Sporuri f={f} />
+          <SporuriFisa f={f} nom={nom.data} poateModifica={scrie && editare === null} />
         </TabsContent>
         <TabsContent value="vechime">
-          <Panou>
-            <Campuri>
-              <Camp eticheta="Vechime în muncă">
-                <span className="cifre">
-                  {f.vechime.ani} ani, {f.vechime.luni} luni, {f.vechime.zile} zile
-                </span>
-              </Camp>
-              <Camp eticheta="La data">{formatData(f.vechime.laData)}</Camp>
-            </Campuri>
-            <p className="mt-4 max-w-prose text-sm text-muted-foreground">
-              Vechimea crește singură la închiderea fiecărei luni, cu zilele lucrate în acea lună.
-            </p>
-          </Panou>
+          {editare === 'vechime' ? (
+            <Panou titlu="Corectarea vechimii">
+              <CorectareVechime marca={f.marca} v={f.vechime} gata={gata} />
+            </Panou>
+          ) : (
+            <Panou actiune={modifica('vechime', 'Corectează')}>
+              <Campuri>
+                <Camp eticheta="Vechime în muncă">
+                  <span className="cifre">
+                    {f.vechime.ani} ani, {f.vechime.luni} luni, {f.vechime.zile} zile
+                  </span>
+                </Camp>
+                <Camp eticheta="La data">{formatData(f.vechime.laData)}</Camp>
+              </Campuri>
+              <p className="mt-4 max-w-prose text-sm text-muted-foreground">
+                Vechimea crește singură la închiderea fiecărei luni, cu zilele lucrate în acea lună.
+              </p>
+            </Panou>
+          )}
         </TabsContent>
       </Tabs>
     </Pagina>
   )
 }
 
-function DatePersonale({ f, nom }: { f: Fisa; nom?: Nomenclatoare }) {
+function DatePersonale({ f, nom, actiune }: { f: Fisa; nom?: Nomenclatoare; actiune?: ReactNode }) {
   const p = f.persoana
   const adresa = [
     p.strada && `str. ${p.strada}`,
@@ -145,7 +204,7 @@ function DatePersonale({ f, nom }: { f: Fisa; nom?: Nomenclatoare }) {
     .join(', ')
   return (
     <div className="space-y-4">
-      <Panou>
+      <Panou actiune={actiune}>
         <Campuri>
           <Camp eticheta="CNP"><span className="cifre">{p.cnp}</span></Camp>
           <Camp eticheta="Data nașterii">{formatData(p.dataNasterii)}</Camp>
@@ -192,11 +251,11 @@ function DatePersonale({ f, nom }: { f: Fisa; nom?: Nomenclatoare }) {
   )
 }
 
-function DateContract({ f, nom }: { f: Fisa; nom?: Nomenclatoare }) {
+function DateContract({ f, nom, actiune }: { f: Fisa; nom?: Nomenclatoare; actiune?: ReactNode }) {
   const c = f.contract
   return (
     <div className="space-y-4">
-      <Panou>
+      <Panou actiune={actiune}>
         <Campuri>
           <Camp eticheta="Număr contract"><span className="cifre">{c.nrContract || ''}</span></Camp>
           <Camp eticheta="Fel">{numeFelContract[c.fel]}</Camp>
@@ -231,10 +290,10 @@ function DateContract({ f, nom }: { f: Fisa; nom?: Nomenclatoare }) {
   )
 }
 
-function Incadrare({ f, nom }: { f: Fisa; nom?: Nomenclatoare }) {
+function Incadrare({ f, nom, actiune }: { f: Fisa; nom?: Nomenclatoare; actiune?: ReactNode }) {
   return (
     <div className="space-y-4">
-      <Panou titlu="Încadrări">
+      <Panou titlu="Încadrări" actiune={actiune}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -291,37 +350,6 @@ function Incadrare({ f, nom }: { f: Fisa; nom?: Nomenclatoare }) {
   )
 }
 
-function Sporuri({ f }: { f: Fisa }) {
-  return (
-    <Panou>
-      {f.sporuri.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Angajatul nu are sporuri acordate.</p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Sporul</TableHead>
-              <TableHead className="text-right">Suma</TableHead>
-              <TableHead>De la</TableHead>
-              <TableHead>Până la</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {f.sporuri.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell>{s.spor}</TableCell>
-                <TableCell className="cifre text-right">{s.valoare ? `${formatLei(s.valoare)} lei` : 'după procent'}</TableCell>
-                <TableCell className="cifre">{formatData(s.deLa) || 'de la angajare'}</TableCell>
-                <TableCell className="cifre">{formatData(s.panaLa) || 'fără sfârșit'}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </Panou>
-  )
-}
-
 function Pagina({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -334,10 +362,15 @@ function Pagina({ children }: { children: ReactNode }) {
   )
 }
 
-function Panou({ titlu, children }: { titlu?: string; children: ReactNode }) {
+function Panou({ titlu, actiune, children }: { titlu?: string; actiune?: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-lg border bg-card p-5">
-      {titlu && <h2 className="mb-3 text-base">{titlu}</h2>}
+      {(titlu || actiune) && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          {titlu && <h2 className="text-base">{titlu}</h2>}
+          {actiune && <div className="ml-auto">{actiune}</div>}
+        </div>
+      )}
       {children}
     </section>
   )
