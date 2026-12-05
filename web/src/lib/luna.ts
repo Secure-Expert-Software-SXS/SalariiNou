@@ -164,7 +164,7 @@ export function useLunaAngajat(marca: number | null) {
 
 /** Ce se reîncarcă după o modificare în luna unui angajat (calculul vechi nu mai e la zi). */
 export function cheiLuna(marca: number): unknown[][] {
-  return [['luna-angajat', marca], ['stat-de-plata'], ['inchidere']]
+  return [['luna-angajat', marca], ['stat-de-plata'], ['inchidere'], ['verificare-luna']]
 }
 
 export const numeModCalculRetinere: Record<ModCalculRetinere, string> = {

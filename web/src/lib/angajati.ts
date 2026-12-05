@@ -268,7 +268,7 @@ export function useLuna() {
 
 /** Ce se reîncarcă după o modificare a unui angajat. */
 export function cheiAngajat(marca: number): unknown[][] {
-  return [['angajat', marca], ['angajati'], ['stat-de-plata'], ['inchidere'], ['rezumat']]
+  return [['angajat', marca], ['angajati'], ['stat-de-plata'], ['inchidere'], ['verificare-luna'], ['rezumat']]
 }
 
 /** Denumirea unui element din nomenclator, după id (gol dacă lipsește). */

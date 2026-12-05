@@ -6,6 +6,7 @@ import { EroareApi } from '@/lib/api'
 import { Angajati } from '@/pagini/Angajati'
 import { FisaAngajat } from '@/pagini/FisaAngajat'
 import { Angajare } from '@/pagini/Angajare'
+import { Calcul } from '@/pagini/Calcul'
 import { InLucru } from '@/pagini/InLucru'
 import { Logare } from '@/pagini/Logare'
 import { Luna } from '@/pagini/Luna'
@@ -33,7 +34,7 @@ const rute = createBrowserRouter([
       { path: 'angajati/nou', element: <Angajare /> },
       { path: 'angajati/:marca', element: <FisaAngajat /> },
       { path: 'luna', element: <Luna /> },
-      { path: 'calcul', element: <InLucru titlu="Calculul lunii" /> },
+      { path: 'calcul', element: <Calcul /> },
       { path: 'stat-de-plata', element: <InLucru titlu="Stat de plată" /> },
       { path: 'inchidere', element: <InLucru titlu="Închiderea lunii" /> },
       { path: 'administrare', element: <InLucru titlu="Spitale" /> },

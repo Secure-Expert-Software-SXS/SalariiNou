@@ -22,6 +22,13 @@ export function formatData(data: string | null | undefined): string {
   return `${zi}.${luna}.${an}`
 }
 
+const dataOra = new Intl.DateTimeFormat('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+/** Momentul unui calcul: „05.12.2026, 15:20”. */
+export function formatDataOra(moment: string): string {
+  return dataOra.format(new Date(moment))
+}
+
 /** Compară fără diacritice și fără majuscule (pentru căutare). */
 export function normalizeaza(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()

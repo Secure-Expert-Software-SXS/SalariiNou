@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { api, EroareApi } from '@/lib/api'
-import { formatLei, numeLuna } from '@/lib/format'
+import { type StatDePlata, type VerificareInchidere, schimbatDupaCalcul, useStatDePlata, useVerificareInchidere } from '@/lib/calcul'
+import { formatDataOra, formatLei, numeLuna } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 interface Rezumat {
@@ -18,24 +19,6 @@ interface StareLuni {
   ultimaLunaInchisa: string | null
 }
 
-interface TotalStat {
-  venitBrut: number
-  dePlata: number
-}
-
-interface StatDePlata {
-  dataCalcul: string | null
-  grupe: { randuri: unknown[] }[]
-  total: TotalStat
-  probleme: unknown[]
-}
-
-interface VerificareInchidere {
-  probleme: string[]
-  opriri: string[]
-  sePoateInchide: boolean
-}
-
 type StarePas = 'gata' | 'acum' | 'urmeaza'
 
 interface Pas {
@@ -46,12 +29,10 @@ interface Pas {
   actiune: string
 }
 
-const dataOra = new Intl.DateTimeFormat('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-
 /** Cei patru pași ai lunii de lucru, cu starea fiecăruia, din calcul și din verificarea de închidere. */
 function pasii(stat: StatDePlata, inchidere: VerificareInchidere | undefined): Pas[] {
   const calculata = stat.dataCalcul !== null
-  const deRecalculat = !!inchidere?.probleme.some((p) => p.startsWith('Datele s-au schimbat'))
+  const deRecalculat = !!schimbatDupaCalcul(inchidere)
   const angajati = stat.grupe.reduce((n, g) => n + g.randuri.length, 0)
   const deRezolvat = (inchidere?.probleme.length ?? 0) + (inchidere?.opriri.length ?? 0)
   return [
@@ -69,7 +50,7 @@ function pasii(stat: StatDePlata, inchidere: VerificareInchidere | undefined): P
         ? 'Luna nu a fost calculată încă.'
         : deRecalculat
           ? 'Datele s-au schimbat după calcul: calculați din nou.'
-          : `Calculată pe ${dataOra.format(new Date(stat.dataCalcul!))}.`,
+          : `Calculată pe ${formatDataOra(stat.dataCalcul!)}.`,
       la: '/calcul',
       actiune: calculata ? 'Calculează din nou' : 'Calculează luna',
     },
@@ -103,16 +84,8 @@ export function Start() {
   const rezumat = useQuery({ queryKey: ['rezumat'], queryFn: () => api.get<Rezumat>('/api/spital/rezumat') })
   const luna = useQuery({ queryKey: ['luna'], queryFn: () => api.get<StareLuni>('/api/spital/luna') })
   const pornita = luna.data?.pornita === true
-  const stat = useQuery({
-    queryKey: ['stat-de-plata', luna.data?.lunaDeLucru],
-    queryFn: () => api.get<StatDePlata>('/api/spital/luna/stat-de-plata'),
-    enabled: pornita,
-  })
-  const inchidere = useQuery({
-    queryKey: ['inchidere'],
-    queryFn: () => api.get<VerificareInchidere>('/api/spital/luna/inchidere'),
-    enabled: pornita,
-  })
+  const stat = useStatDePlata(pornita ? luna.data?.lunaDeLucru : undefined)
+  const inchidere = useVerificareInchidere(pornita)
 
   const eroare = [rezumat, luna, stat].find((q) => q.isError)?.error
   if (eroare) {

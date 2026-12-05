@@ -256,7 +256,8 @@ Note tehnice:
   (pontaj, concedii, concedii medicale, gărzi, prime, rețineri) e în `pagini/Luna.tsx` și `pagini/luna/`; listele lunii
   folosesc `ListaLunii` (`pagini/luna/comun.tsx`), iar câmpurile cu numere regula `esteNumar` (`numar` citește „36.000”
   ca 36 de mii). Certificatul medical arată calculul indemnizației pe loc (`…/concedii-medicale/calcul`, care nu cere
-  seria, numărul și datele ce nu schimbă sumele). Spitalul local
+  seria, numărul și datele ce nu schimbă sumele). Calculul lunii: `pagini/Calcul.tsx`, cu tipurile și cererile
+  în `lib/calcul.ts` (folosite și de pagina de start). Spitalul local
   `demo` (din șablon, fără date) are un cont de test; datele lui sunt în `web/.cont-demo.local` (ignorat de git).
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
