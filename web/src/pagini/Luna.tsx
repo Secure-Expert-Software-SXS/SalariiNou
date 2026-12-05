@@ -15,6 +15,7 @@ import { useLunaAngajat } from '@/lib/luna'
 import { poateScrie, useEu } from '@/lib/sesiune'
 import { cn } from '@/lib/utils'
 import { Concedii } from './luna/Concedii'
+import { ConcediiMedicale } from './luna/ConcediiMedicale'
 import { Garzi } from './luna/Garzi'
 import { Pontaj } from './luna/Pontaj'
 import { Prime } from './luna/Prime'
@@ -108,6 +109,7 @@ function Pornire({ stare, scrie }: { stare: StareLuni; scrie: boolean }) {
 const sectiuni = [
   { cheie: 'pontaj', text: 'Pontaj' },
   { cheie: 'concedii', text: 'Concedii' },
+  { cheie: 'medicale', text: 'Concedii medicale' },
   { cheie: 'garzi', text: 'Gărzi' },
   { cheie: 'prime', text: 'Prime' },
   { cheie: 'retineri', text: 'Rețineri' },
@@ -263,6 +265,7 @@ function LunaAngajatului({
   const etichete: Record<string, string> = {
     pontaj: 'Pontaj',
     concedii: `Concedii${numar(l.concedii.length)}`,
+    medicale: `Concedii medicale${numar(l.concediiMedicale.length)}`,
     garzi: `Gărzi${numar(l.garzi.length)}`,
     prime: `Prime${numar(l.prime.length)}`,
     retineri: `Rețineri${numar(l.retineri.length)}`,
@@ -289,6 +292,7 @@ function LunaAngajatului({
         <Panou>
           <TabsContent value="pontaj"><Pontaj l={l} poateModifica={poateModifica} /></TabsContent>
           <TabsContent value="concedii"><Concedii l={l} nom={nom} poateModifica={poateModifica} /></TabsContent>
+          <TabsContent value="medicale"><ConcediiMedicale l={l} nom={nom} poateModifica={poateModifica} /></TabsContent>
           <TabsContent value="garzi"><Garzi l={l} nom={nom} poateModifica={poateModifica} /></TabsContent>
           <TabsContent value="prime"><Prime l={l} nom={nom} poateModifica={poateModifica} /></TabsContent>
           <TabsContent value="retineri"><Retineri l={l} nom={nom} poateModifica={poateModifica} /></TabsContent>

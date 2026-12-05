@@ -39,6 +39,73 @@ export interface Concediu {
   modificabil: boolean
 }
 
+export type MotivPlataPrimaZi = 'NuEsteCazul' | 'ConcediuExclus' | 'Spitalizare' | 'ProgramNationalSanatate'
+export type LocPrescriere = 'Nespecificat' | 'MedicFamilie' | 'Spital' | 'Ambulatoriu' | 'CasaDeAsigurari'
+
+/** Un certificat medical; zilele și sumele pe plătitori se scriu la calculul lunii (0 până atunci). */
+export interface ConcediuMedical {
+  id: number
+  tipConcediuMedicalId: number | null
+  tip: string
+  codIndemnizatie: string
+  seria: string
+  numar: string
+  dataCertificat: string | null
+  deLa: string | null
+  panaLa: string | null
+  continuare: boolean
+  seriaInitial: string
+  numarInitial: string
+  zileAnterioare: number
+  zileCalendaristice: number
+  zileLucratoare: number
+  bazaCalcul: number
+  zileBazaCalcul: number
+  medieZilnica: number
+  procent: number
+  indemnizatieZilnica: number
+  codDiagnostic: string
+  codUrgenta: string
+  codBoalaContagioasa: string
+  cnpCopil: string
+  motivPlataPrimaZi: MotivPlataPrimaZi
+  locPrescriere: LocPrescriere
+  ambulatoriu: boolean
+  spitalizare: boolean
+  sectieSpital: string
+  programNationalSanatate: boolean
+  nrAvizMedicExpert: string
+  numeMedic: string
+  itmDsp: boolean
+  urgenta: boolean
+  zileUnitate: number
+  sumaUnitate: number
+  zileBuget: number
+  sumaBuget: number
+  zileFaambp: number
+  sumaFaambp: number
+  modificabil: boolean
+}
+
+/** Ce rezultă din certificat înainte de salvare (baza, procentul, indemnizația pe zi). */
+export interface CalculConcediuMedical {
+  continuare: boolean
+  seriaInitial: string
+  numarInitial: string
+  zileAnterioare: number
+  zileCalendaristice: number
+  zileLucratoare: number
+  bazaCalcul: number
+  zileBazaCalcul: number
+  bazaDinIstoric: boolean
+  luniIstoric: number
+  luniCerute: number
+  medieZilnica: number
+  procent: number
+  indemnizatieZilnica: number
+  observatii: string[]
+}
+
 export interface Garda {
   id: number
   tipGardaId: number
@@ -81,7 +148,7 @@ export interface LunaAngajat {
   perioadePontaj: Perioada[]
   oreSpeciale: OreSpeciale[]
   concedii: Concediu[]
-  concediiMedicale: unknown[]
+  concediiMedicale: ConcediuMedical[]
   garzi: Garda[]
   retineri: Retinere[]
   prime: Prima[]

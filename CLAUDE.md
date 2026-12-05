@@ -253,8 +253,10 @@ Note tehnice:
   (date personale, contract, încadrare, vechime) sunt o singură dată în `pagini/fisa/campuri.tsx` (valorile și conversia
   spre server în `lib/valoriAngajat.ts`), folosite și de angajarea pas cu pas (`pagini/Angajare.tsx`), și de modificările
   din fișă; trimiterea și greșelile serverului puse lângă câmp: `lib/formular.ts` (`useTrimitere`). Luna de lucru
-  (pontaj, concedii, gărzi, prime, rețineri) e în `pagini/Luna.tsx` și `pagini/luna/`; listele lunii folosesc
-  `ListaLunii` (`pagini/luna/comun.tsx`), iar câmpurile cu numere regula `esteNumar`. Spitalul local
+  (pontaj, concedii, concedii medicale, gărzi, prime, rețineri) e în `pagini/Luna.tsx` și `pagini/luna/`; listele lunii
+  folosesc `ListaLunii` (`pagini/luna/comun.tsx`), iar câmpurile cu numere regula `esteNumar` (`numar` citește „36.000”
+  ca 36 de mii). Certificatul medical arată calculul indemnizației pe loc (`…/concedii-medicale/calcul`, care nu cere
+  seria, numărul și datele ce nu schimbă sumele). Spitalul local
   `demo` (din șablon, fără date) are un cont de test; datele lui sunt în `web/.cont-demo.local` (ignorat de git).
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în

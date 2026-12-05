@@ -38,6 +38,9 @@ public sealed record TipPrimaDate(string Denumire, bool SumaBruta = true);
 /// <summary>Un rând dintr-un nomenclator doar de citit (din șablonul național): id și denumire.</summary>
 public sealed record ElementDto(long Id, string Denumire);
 
+/// <param name="Categorie">Felul concediului: spune ce mai cere certificatul (CNP-ul copilului, codul de urgență ...).</param>
+public sealed record TipConcediuMedicalDto(long Id, string Denumire, string Categorie);
+
 public sealed class ServiciuNomenclatoare(SalariiDbContext db)
 {
     // ------------------------------------------------------------------ citire
@@ -68,7 +71,8 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
 
     public List<ElementDto> RegimuriLucru() => db.RegimuriLucru.AsNoTracking().OrderBy(r => r.Id).Select(r => new ElementDto(r.Id, r.Descriere)).ToList();
     public List<ElementDto> TipuriConcediu() => db.TipuriConcediu.AsNoTracking().OrderBy(r => r.Id).Select(r => new ElementDto(r.Id, r.Denumire)).ToList();
-    public List<ElementDto> TipuriConcediuMedical() => db.TipuriConcediuMedical.AsNoTracking().Where(r => r.Activ).OrderBy(r => r.CodIndemnizatie).Select(r => new ElementDto(r.Id, r.Denumire)).ToList();
+    public List<TipConcediuMedicalDto> TipuriConcediuMedical() => db.TipuriConcediuMedical.AsNoTracking().Where(r => r.Activ).OrderBy(r => r.CodIndemnizatie)
+        .Select(r => new TipConcediuMedicalDto(r.Id, r.Denumire, r.Categorie)).ToList();
     public List<ElementDto> TipuriGarda() => db.TipuriGarda.AsNoTracking().OrderBy(r => r.Id).Select(r => new ElementDto(r.Id, r.Denumire)).ToList();
     public List<ElementDto> GradeHandicap() => db.GradeHandicap.AsNoTracking().OrderBy(r => r.Id).Select(r => new ElementDto(r.Id, r.Denumire)).ToList();
     public List<ElementDto> Gradatii() => db.Gradatii.AsNoTracking().OrderBy(r => r.Id).Select(r => new ElementDto(r.Id, r.Denumire)).ToList();

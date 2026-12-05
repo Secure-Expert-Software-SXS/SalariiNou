@@ -13,11 +13,15 @@ namespace Salarii.Servicii;
 /// </summary>
 public sealed partial class ServiciuLuna
 {
-    /// <summary>Ce ar rezulta din certificat (baza, procentul, indemnizația pe zi), fără să se salveze nimic.</summary>
+    /// <summary>
+    /// Ce ar rezulta din certificat (baza, procentul, indemnizația pe zi), fără să se salveze nimic. Seria, numărul și
+    /// datele cerute de felul concediului (CNP-ul copilului, codurile) nu schimbă sumele, deci nu se cer aici: ecranul
+    /// arată calculul cât timp se completează certificatul.
+    /// </summary>
     public CalculConcediuMedical CalculeazaConcediuMedical(long marca, long? id, ConcediuMedicalDate d)
     {
         var c = Contract(marca);
-        return Pregateste(c, id is { } x ? Gaseste(c.CertificateMedicale, m => m.Id == x, "Certificatul") : null, d).Calcul;
+        return Pregateste(c, id is { } x ? Gaseste(c.CertificateMedicale, m => m.Id == x, "Certificatul") : null, d, doarCalcul: true).Calcul;
     }
 
     public LunaAngajat SalveazaConcediuMedical(long marca, long? id, ConcediuMedicalDate d)
@@ -103,7 +107,7 @@ public sealed partial class ServiciuLuna
 
     private sealed record PregatireConcediuMedical(TipConcediuMedical Tip, string Seria, string Numar, CalculConcediuMedical Calcul);
 
-    private PregatireConcediuMedical Pregateste(Contract c, CertificatMedical? existent, ConcediuMedicalDate d)
+    private PregatireConcediuMedical Pregateste(Contract c, CertificatMedical? existent, ConcediuMedicalDate d, bool doarCalcul = false)
     {
         var v = new Validare();
         if (existent is not null)
@@ -119,14 +123,17 @@ public sealed partial class ServiciuLuna
         v.Verifica(tip is not null && (tip.Activ || existent?.TipConcediuMedicalId == tip.Id), "tipConcediuMedicalId",
             "Alegeți tipul concediului medical din listă.");
         string seria = Text(d.Seria).ToUpperInvariant(), numar = Text(d.Numar);
-        v.Verifica(seria.Length is > 0 and <= 7, "seria", "Scrieți seria certificatului (cel mult 7 caractere).");
-        v.Verifica(numar.Length is > 0 and <= 10 && numar.All(char.IsAsciiDigit), "numar", "Scrieți numărul certificatului (cel mult 10 cifre).");
-        if (seria.Length > 0 && numar.Length > 0)
+        if (!doarCalcul)
         {
-            var dublura = db.CertificateMedicale.AsNoTracking()
-                .Where(m => m.Id != (existent == null ? 0 : existent.Id) && m.Seria == seria && m.Numar == numar)
-                .Select(m => db.Contracte.Where(x => x.Id == m.ContractId).Select(x => x.Marca).FirstOrDefault()).FirstOrDefault();
-            v.Verifica(dublura == 0, "numar", $"Certificatul seria {seria} nr. {numar} e deja introdus (marca {dublura}).");
+            v.Verifica(seria.Length is > 0 and <= 7, "seria", "Scrieți seria certificatului (cel mult 7 caractere).");
+            v.Verifica(numar.Length is > 0 and <= 10 && numar.All(char.IsAsciiDigit), "numar", "Scrieți numărul certificatului (cel mult 10 cifre).");
+            if (seria.Length > 0 && numar.Length > 0)
+            {
+                var dublura = db.CertificateMedicale.AsNoTracking()
+                    .Where(m => m.Id != (existent == null ? 0 : existent.Id) && m.Seria == seria && m.Numar == numar)
+                    .Select(m => db.Contracte.Where(x => x.Id == m.ContractId).Select(x => x.Marca).FirstOrDefault()).FirstOrDefault();
+                v.Verifica(dublura == 0, "numar", $"Certificatul seria {seria} nr. {numar} e deja introdus (marca {dublura}).");
+            }
         }
 
         bool perioada = d.DeLa != default && d.PanaLa != default;
@@ -142,7 +149,8 @@ public sealed partial class ServiciuLuna
             VerificaSuprapuneri(v, c, d.DeLa, d.PanaLa, null, existent?.Id, "concediul medical");
         }
 
-        if (tip is not null)
+        // Datele cerute de felul concediului nu schimbă sumele: la calculul de dinainte nu se cer.
+        if (tip is not null && !doarCalcul)
         {
             string categorie = tip.Categorie;
             if (categorie.Contains("CopilBolnav", StringComparison.Ordinal))
@@ -155,7 +163,7 @@ public sealed partial class ServiciuLuna
             v.Verifica(!categorie.Contains("BoalaInfectoContagioasa", StringComparison.Ordinal) || Text(d.CodBoalaContagioasa).Length > 0,
                 "codBoalaContagioasa", "Scrieți codul bolii infectocontagioase din grupa A.");
         }
-        v.Verifica(string.IsNullOrWhiteSpace(d.CnpCopil) || Cnp.Verifica(d.CnpCopil) is null, "cnpCopil",
+        v.Verifica(doarCalcul || string.IsNullOrWhiteSpace(d.CnpCopil) || Cnp.Verifica(d.CnpCopil) is null, "cnpCopil",
             $"CNP-ul copilului: {Cnp.Verifica(d.CnpCopil)}");
         v.Verifica(!(d.Ambulatoriu && d.Spitalizare), "spitalizare", "Certificatul nu poate fi și din ambulatoriu, și din spitalizare.");
         v.AruncaDacaAreProbleme();

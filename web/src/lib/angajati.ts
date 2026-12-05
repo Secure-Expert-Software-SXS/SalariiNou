@@ -201,6 +201,13 @@ export interface TipRetinere {
   esteAvansConcediu: boolean
 }
 
+/** Categoria spune ce mai cere certificatul („IngrijireCopilBolnav” → CNP-ul copilului, „…_Urgenta” → codul de urgență). */
+export interface TipConcediuMedical {
+  id: number
+  denumire: string
+  categorie: string
+}
+
 export interface TipPrima {
   id: number
   denumire: string
@@ -218,7 +225,7 @@ export interface Nomenclatoare {
   gradatii: Element[]
   grade: Element[]
   tipuriConcediu: Element[]
-  tipuriConcediuMedical: Element[]
+  tipuriConcediuMedical: TipConcediuMedical[]
   tipuriGarda: Element[]
   tipuriPrima: TipPrima[]
   tipuriRetinere: TipRetinere[]

@@ -163,6 +163,11 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
             Certificat(BoalaObisnuita, new(2026, 9, 21), new(2026, 9, 25), "3002", baza: null, zile: null), OptiuniJson, Ct));
         Assert.Equal((2, 12000m, 42), (p.LuniIstoric, p.BazaCalcul, p.ZileBazaCalcul));
         Assert.Contains("din 2 luni (din 6)", Assert.Single(p.Observatii));
+
+        // Calculul de dinainte nu cere seria, numărul și CNP-ul copilului (ecranul îl arată cât timp se completează certificatul).
+        p = await Citeste<CalculConcediuMedical>(await c.PostAsJsonAsync($"/api/spital/angajati/{nou}/concedii-medicale/calcul",
+            new ConcediuMedicalDate { TipConcediuMedicalId = CopilBolnav, DeLa = new(2026, 9, 21), PanaLa = new(2026, 9, 25) }, OptiuniJson, Ct));
+        Assert.Equal(12000m, p.BazaCalcul);
     }
 
     [Fact]
