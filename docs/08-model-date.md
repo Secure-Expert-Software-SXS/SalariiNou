@@ -257,6 +257,40 @@ testul „spital gol” și interfața folosesc exact același drum.
   - Problemele lunii apar odată cu statul.
 - Deocamdată statul e o listă de date (pentru ecran). PDF-ul și Excelul vin în etapa 4.
 
+## Închiderea lunii (făcut, decembrie 2026)
+
+`ServiciuInchidere` (Salarii.Servicii), sub `/api/spital/luna/inchidere`; în programul vechi „Inițializare program”
+(`perlucr.scx`), rulat la trecerea în luna următoare.
+
+- **Ce se vede înainte** (`GET`, oricine din spital): luna de închis (prima lună deschisă), luna următoare, câți
+  angajați are și două liste:
+  - *probleme*: luna nu a fost calculată; datele s-au schimbat după ultimul calcul (orice rând nou în jurnalul de audit
+    după rândul calculului, cu numărul de modificări, ora și cine a făcut ultima); angajații necalculați la ultimul
+    calcul. Avertismentele (ex. plata în numerar) nu opresc închiderea.
+  - *opriri*: lipsesc parametrii legali ai lunii următoare. Acestea opresc închiderea în orice caz.
+- **Închiderea** (`POST`, administrator spital și salarizare; corp opțional `{ "confirmCuProbleme": true }`):
+  - cu probleme, luna nu se închide. Excepție: spitalul are voie din administrare
+    (`PUT /api/admin/spitale/{cod}/setari`, `{ "inchidereLunaCuProbleme": true }`, coloana
+    `spitale.inchidere_luna_cu_probleme` din catalog) **și** utilizatorul confirmă. Problemele confirmate rămân în jurnal;
+  - vechimea fiecărui contract activ în lună crește (`Salarii.Calcul/VechimeLunara.cs`, ca procedura `vechime`):
+    fiecare zi calendaristică a lunii, mai puțin zilele din concediile care nu intră în vechime (coloana nouă
+    `tipuri_concediu.intra_in_vechime`: în șablon nu intră concediul fără plată și contractul suspendat; la import, bifa
+    SCADE_VECH), zilele dinaintea angajării și cele de după încetare; orele de gardă se adună (coloana nouă
+    `contracte.vechime_ore`) și fac zile la orele regimului de lucru. Vechimea rezultată se scrie în fișă, la data
+    începutului lunii următoare;
+  - luna se marchează închisă (cu data închiderii), luna următoare se deschide cu rândul fiecărui contract activ,
+    iar calendarul ei se completează din lege dacă lipsește (ex. la un spital importat);
+  - totul într-o tranzacție, cu un singur rând în jurnalul de audit.
+- Nu se mai șterge și nu se mai copiază nimic, ca în programul vechi: datele au perioade, iar rezultatele fiecărei
+  luni rămân în `rezultate_luna` (acesta e istoricul).
+- O lună închisă nu se mai modifică, nu se mai calculează și nu se redeschide; statul ei rămâne de citit.
+- **Verificat pe copia programului vechi** (`VechimeGoldenTeste`): vechimea după închiderea lui august 2026 este
+  identică cu cea din fișele lui septembrie la toate cele 1123 de fișe comparabile (inclusiv 24 cu gărzi). O fișă
+  are vechimea corectată de mână în septembrie și nu se compară.
+- Diferență mică față de programul vechi: acolo, la trecerea lunilor în ani se aduna mereu 1 an (contează doar la peste
+  23 de luni adunate deodată, deci practic niciodată).
+- Bazele importate înainte au `vechime_ore` 0 (orele de gardă rămase se pierd până la un import nou cu `--reface`).
+
 ## API pentru concediile medicale (făcut, decembrie 2026)
 
 `ServiciuLuna` (partea `ServiciuLuna.ConcediiMedicale.cs`), ca fereastra `fp_cm` din programul vechi; calculul în
@@ -324,10 +358,12 @@ testul „spital gol” și interfața folosesc exact același drum.
 4. Verificarea dinainte arată doar plata în numerar a lui B; calculul și statul de plată dau exact sumele socotite
    de mână (socoteala e scrisă în comentarii, pas cu pas: venit brut, CAS, CASS, deducere, impozit, rețineri,
    de plată).
+5. Închide septembrie (vechimea crește cu o lună; gărzile lui C mai adaugă 2 zile), calculează octombrie fără date
+   noi și verifică din nou sumele socotite de mână (sporul, sindicatul și rata CAR continuă; prima nu).
 
 Toate sumele au ieșit la prima rulare exact cum au fost socotite de mână. Testul nu acoperă încă: orele suplimentare
 și de noapte, concediul de odihnă calculat din media ultimelor 3 luni (cere luni închise), cumulul de funcții pe
-același CNP, angajarea sau încetarea în timpul lunii și închiderea lunii (care nu există încă).
+același CNP, angajarea sau încetarea în timpul lunii.
 
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 

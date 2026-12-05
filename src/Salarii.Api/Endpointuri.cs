@@ -17,6 +17,8 @@ public static class Politici
 
 public sealed record CerereLogare(string Email, string Parola);
 public sealed record CerereSpitalNou(string Cod, string Nume, string? Cui, string? Adresa);
+/// <param name="InchidereLunaCuProbleme">Spitalul poate închide luna și cu probleme, după o confirmare.</param>
+public sealed record CerereSetariSpital(bool InchidereLunaCuProbleme);
 public sealed record CerereContNou(string Email, string NumeComplet, string Parola, string Rol);
 
 /// <summary>
@@ -101,8 +103,18 @@ public static class Endpointuri
 
         g.MapGet("/spitale", async (CatalogDbContext catalog) =>
             Results.Ok(await catalog.Spitale.AsNoTracking().OrderBy(s => s.Cod)
-                .Select(s => new { s.Cod, s.Nume, s.Cui, s.Adresa, s.Activ, s.DataCreare })
+                .Select(s => new { s.Cod, s.Nume, s.Cui, s.Adresa, s.Activ, s.DataCreare, s.InchidereLunaCuProbleme })
                 .ToListAsync()));
+
+        // Ce are voie spitalul, hotărât de super-admin (deocamdată: închiderea lunii cu probleme).
+        g.MapPut("/spitale/{cod}/setari", async (string cod, CerereSetariSpital c, CatalogDbContext catalog) =>
+        {
+            var s = await catalog.Spitale.SingleOrDefaultAsync(x => x.Cod == cod)
+                ?? throw new CerereInvalidaException($"Spitalul „{cod}” nu există.");
+            s.InchidereLunaCuProbleme = c.InchidereLunaCuProbleme;
+            await catalog.SaveChangesAsync();
+            return Results.Ok(new { s.Cod, s.InchidereLunaCuProbleme });
+        });
 
         g.MapPost("/spitale", (CerereSpitalNou c, ServiciuSpitale spitale) =>
         {

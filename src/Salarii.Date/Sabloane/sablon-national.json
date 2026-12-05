@@ -53,14 +53,15 @@
   ],
 
   // Categoria spune calculului ce fel de concediu e; Platit = false doar la concediul de odihnă neplătit.
+  // IntraInVechime: zilele se socotesc la vechimea în muncă (implicit da).
   "TipuriConcediu": [
     { "Id": 1, "Denumire": "Concediu de odihnă", "Categorie": "Odihna", "Platit": true },
     { "Id": 2, "Denumire": "Concediu de odihnă din anul precedent", "Categorie": "Odihna", "Platit": true },
     { "Id": 3, "Denumire": "Concediu de odihnă neplătit", "Categorie": "Odihna", "Platit": false },
     { "Id": 4, "Denumire": "Concediu pentru evenimente familiale", "Categorie": "Evenimente", "Platit": true },
     { "Id": 5, "Denumire": "Concediu de perfecționare", "Categorie": "Evenimente", "Platit": true },
-    { "Id": 6, "Denumire": "Concediu fără plată", "Categorie": "FaraPlata", "Platit": true },
-    { "Id": 7, "Denumire": "Contract suspendat", "Categorie": "FaraPlata", "Platit": true },
+    { "Id": 6, "Denumire": "Concediu fără plată", "Categorie": "FaraPlata", "Platit": true, "IntraInVechime": false },
+    { "Id": 7, "Denumire": "Contract suspendat", "Categorie": "FaraPlata", "Platit": true, "IntraInVechime": false },
     { "Id": 8, "Denumire": "Concediu pentru creșterea copilului până la 2 ani", "Categorie": "FaraPlata", "Platit": true },
     { "Id": 9, "Denumire": "Zile libere pentru copii (școala online)", "Categorie": "ZiLiberCopilScoala", "Platit": true }
   ],

@@ -213,5 +213,7 @@ public sealed class ApiCalculTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal(HttpStatusCode.OK, (await consultare.GetAsync("/api/spital/luna/verificare", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await consultare.GetAsync("/api/spital/luna/stat-de-plata", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await consultare.PostAsync("/api/spital/luna/calcul", null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await consultare.GetAsync("/api/spital/luna/inchidere", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await consultare.PostAsync("/api/spital/luna/inchidere", null, Ct)).StatusCode);
     }
 }

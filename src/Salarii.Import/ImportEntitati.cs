@@ -110,6 +110,7 @@ public static partial class ImportEntitati
             Denumire = c.DENUMIRE.Trim(),
             Categorie = categorii.GetValueOrDefault(c.TIP, CategorieConcediu.Altul),
             Platit = c.PLATIT,
+            IntraInVechime = c.SCADE_VECH,
         }).ToList();
 
         var tipuriCm = PrimulPeId(d.ConcMed, c => c.ID).Select(c => new TipConcediuMedical
@@ -526,6 +527,7 @@ public static partial class ImportEntitati
             VechimeAni = (int)f.VECH_ANI,
             VechimeLuni = (int)f.VECH_LUNI,
             VechimeZile = (int)f.VECH_ZILE,
+            VechimeOre = f.VECH_ORE,
             BancaId = banci.FirstOrDefault(b => b.Nume == banca && banca != "")?.Id,
             DenumireBanca = banca,
             Sucursala = f.SUC.Trim(),

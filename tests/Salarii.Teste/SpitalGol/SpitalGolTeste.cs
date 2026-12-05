@@ -10,7 +10,8 @@ namespace Salarii.Teste.SpitalGol;
 /// Testul „spital gol” (vezi CLAUDE.md): de la un spital nou, fără niciun dat importat, până la statul de plată,
 /// numai prin API, așa cum ar lucra interfața. Super-adminul creează spitalul, îl configurează din șablonul național
 /// și îi face un cont de salarizare; salarizarea completează nomenclatoarele, angajează 4 oameni, introduce luna
-/// septembrie 2026, vede problemele înainte de calcul, calculează luna și citește statul de plată.
+/// septembrie 2026, vede problemele înainte de calcul, calculează luna și citește statul de plată, apoi închide
+/// septembrie și calculează octombrie.
 /// Sumele așteptate sunt socotite de mână, cu regulile scrise în comentarii; CNP-urile și cardurile sunt inventate.
 ///
 /// Septembrie 2026: 22 de zile lucrătoare (1.09 e marți; sâmbetele și duminicile 5–6, 12–13, 19–20, 26–27).
@@ -25,6 +26,7 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
     private const string Salarizare = "salarizare@spitalgol.test.ro";
     private const string Card = "4000123412349999";
     private static readonly DateOnly Septembrie = new(2026, 9, 1);
+    private static readonly DateOnly Octombrie = new(2026, 10, 1);
 
     [Fact]
     public async Task De_la_spital_nou_la_statul_de_plata()
@@ -166,6 +168,47 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal((stat.Total.VenitBrut, stat.Total.DePlata), (calcul.TotalVenitBrut, calcul.TotalDePlata));
         Assert.Equal((stat.Total.VenitBrut, stat.Total.Impozit, stat.Total.DePlata), (grupa.Total.VenitBrut, grupa.Total.Impozit, grupa.Total.DePlata));
         Assert.Contains(stat.Probleme, p => p.Marca == b && p.Tip == ServiciuCalcul.TipFaraCont);
+
+        // ---- 9. Închiderea lui septembrie. Plata în numerar a lui B nu oprește închiderea.
+        var inchidere = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
+        Assert.True(inchidere.SePoateInchide);
+        var inchisa = await Citeste<InchidereLunaDto>(await c.PostAsync("/api/spital/luna/inchidere", null, Ct));
+        Assert.Equal((Septembrie, Octombrie, 4), (inchisa.LunaInchisa, inchisa.LunaNoua, inchisa.Contracte));
+
+        // Vechimea: toți aveau 4 ani la 1.09; septembrie are 30 de zile, toate socotite (concediul de odihnă și cel
+        // medical intră în vechime) → 4 ani și o lună. C mai are 16 ore de gardă, la 8 ore pe zi = 2 zile.
+        async Task<VechimeDate> Vechime(long marca) => (await Citeste<FisaAngajat>(await c.GetAsync($"{L(marca)}", Ct))).Vechime;
+        Assert.Equal(new VechimeDate(4, 1, 0, Octombrie), await Vechime(a));
+        Assert.Equal(new VechimeDate(4, 1, 2, Octombrie), await Vechime(cc));
+        Assert.Equal(new VechimeDate(4, 1, 0, Octombrie), await Vechime(d));
+
+        // ---- 10. Octombrie (22 de zile lucrătoare, toate lucrate): fără date noi. Prima lui A a fost doar în
+        // septembrie; sporul, sindicatul și rata CAR ale lui C continuă; D nu mai are concediu medical.
+        var calculOct = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        Assert.Equal((Octombrie, 4, 0), (calculOct.Luna, calculOct.Calculati, calculOct.Necalculati));
+        var oct = (await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct))).Grupe.Single().Randuri.ToDictionary(x => x.Marca);
+
+        // A. 6000 + 347 = 6347. CAS 1586,75 → 1587; CASS 634,7 → 635; net 6347 − 1587 − 635 = 4125; deducere 0
+        //    (peste 6325). Impozit 10% × 4125 = 412,5 → 413, minus 35 = 378. De plată 4125 − 378 − 35 = 3712.
+        Verifica(oct[a], salariuBaza: 6000, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 6347,
+            cas: 1587, cass: 635, deducere: 0, impozit: 378, retineri: 35, dePlata: 3712, card: 3712);
+        // B. La fel ca în septembrie.
+        Verifica(oct[b], salariuBaza: 4325, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 4672,
+            cas: 1168, cass: 467, deducere: 1029, impozit: 166, retineri: 35, dePlata: 2836, card: 0);
+        // C. 5280 + spor 36 × 22 = 792 + 347 = 6419. CAS 1604,75 → 1605; CASS 641,9 → 642; net 6419 − 1605 − 642
+        //    = 4172; deducere 0. Impozit 10% × (4172 − sindicat 53) = 411,9 → 412, minus 35 = 377.
+        //    Rețineri 53 + 200 + 35 = 288. De plată 4172 − 377 − 288 = 3507.
+        Verifica(oct[cc], salariuBaza: 5280, sporuri: 792, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 6419,
+            cas: 1605, cass: 642, deducere: 0, impozit: 377, retineri: 288, dePlata: 3507, card: 3507);
+        // D. 4800 + 347 = 5147. CAS 1286,75 → 1287; CASS 514,7 → 515; net 5147 − 1287 − 515 = 3345. Deducere:
+        //    5147 e în tranșa a 17-a (5126–5175) → 20 − 8,5 = 11,5% × 4325 = 497,375 → 497. Impozit 10% ×
+        //    (3345 − 497) = 284,8 → 285, minus 35 = 250. De plată 3345 − 250 − 35 = 3060.
+        Verifica(oct[d], salariuBaza: 4800, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 5147,
+            cas: 1287, cass: 515, deducere: 497, impozit: 250, retineri: 35, dePlata: 3060, card: 3060);
+
+        // Septembrie a rămas cum era.
+        var sep = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata?luna=2026-09-01", Ct));
+        Assert.Equal((6847m + 4672 + 6744 + 4480, 4005m + 2836 + 3698 + 2699), (sep.Total.VenitBrut, sep.Total.DePlata));
     }
 
     private static void Verifica(RandStat r, decimal salariuBaza, decimal sporuri, decimal garzi, decimal concediu, decimal cm,

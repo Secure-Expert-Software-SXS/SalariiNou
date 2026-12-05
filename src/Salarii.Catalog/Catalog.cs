@@ -23,6 +23,11 @@ public class Spital
     public bool Activ { get; set; } = true;
     public DateTimeOffset DataCreare { get; set; }
     public DateTimeOffset? DataDezactivare { get; set; }
+    /// <summary>
+    /// Spitalul poate închide luna și cu probleme (angajați necalculați, date schimbate după calcul), după o
+    /// confirmare. Implicit nu: luna se blochează. Se schimbă doar din administrare (super-admin).
+    /// </summary>
+    public bool InchidereLunaCuProbleme { get; set; }
 }
 
 /// <summary>Un cont de utilizator. Contul aparține unui spital; doar super-adminul nu aparține niciunuia.</summary>

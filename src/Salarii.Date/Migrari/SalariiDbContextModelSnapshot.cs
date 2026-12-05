@@ -513,6 +513,11 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("integer")
                         .HasColumnName("vechime_luni");
 
+                    b.Property<decimal>("VechimeOre")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("vechime_ore");
+
                     b.Property<int>("VechimeZile")
                         .HasColumnType("integer")
                         .HasColumnName("vechime_zile");
@@ -1891,6 +1896,10 @@ namespace Salarii.Date.Migrari
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("denumire");
+
+                    b.Property<bool>("IntraInVechime")
+                        .HasColumnType("boolean")
+                        .HasColumnName("intra_in_vechime");
 
                     b.Property<bool?>("Platit")
                         .HasColumnType("boolean")

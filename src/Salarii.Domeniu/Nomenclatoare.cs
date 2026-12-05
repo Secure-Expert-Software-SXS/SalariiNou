@@ -75,6 +75,11 @@ public class TipConcediu
     public CategorieConcediu Categorie { get; set; }
     /// <summary>Null = nespecificat în programul vechi.</summary>
     public bool? Platit { get; set; }
+    /// <summary>
+    /// Zilele concediului se socotesc la vechimea în muncă (în programul vechi bifa SCADE_VECH, cu sensul invers
+    /// numelui). Nu intră: concediul fără plată și contractul suspendat.
+    /// </summary>
+    public bool IntraInVechime { get; set; } = true;
 }
 
 /// <summary>Un tip de concediu medical (concmed.dbf).</summary>

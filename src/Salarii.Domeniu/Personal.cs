@@ -79,6 +79,8 @@ public class Contract
     public int VechimeAni { get; set; }
     public int VechimeLuni { get; set; }
     public int VechimeZile { get; set; }
+    /// <summary>Orele de gardă care nu fac încă o zi întreagă de vechime (VECH_ORE).</summary>
+    public decimal VechimeOre { get; set; }
 
     public long? BancaId { get; set; }
     /// <summary>Banca așa cum e scrisă în fișa veche (BANCA), păstrată și când nu se găsește în nomenclator.</summary>

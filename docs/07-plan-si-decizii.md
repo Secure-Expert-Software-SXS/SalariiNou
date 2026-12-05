@@ -20,12 +20,17 @@
 | 2026-12-04 | Testul „spital gol” se face înaintea ecranelor: întâi șablonul național, apoi setările programului vechi devin parametri cu nume, API-ul de introducere a datelor, calculul și statul de plată, apoi testul. |
 | 2026-12-04 | Setările numerotate ale programului vechi devin setări cu nume, tip, explicație și valoare implicită (`SetariSpital`); importul le traduce, setările vechi rămân ca referință. Valorile legale ale setărilor stau în șablonul național. |
 | 2026-12-04 | Produsul include un **modul de administrare și onboarding**: un spital nou se pune în funcțiune complet din interfață (vezi `CLAUDE.md`). |
+| 2026-12-05 | Închiderea lunii: luna **se blochează** cât are probleme (necalculată, date schimbate după calcul, angajați necalculați). Super-adminul poate da voie unui spital să închidă și cu probleme, după o confirmare (setarea spitalului din administrare). Varianta finală se confirmă după discuția cu tatăl lui Andrei. |
+| 2026-12-05 | O lună închisă **nu se redeschide** (ca în programul vechi); greșelile se corectează în luna următoare. |
+| 2026-12-05 | Luna o închid administratorul spitalului și salarizarea (aceiași care o calculează). |
 
 ## De decis
 
 - [x] Stack-ul final: .NET + React (confirmat 2026-12-04).
 - [ ] Diacriticele: păstrăm Ş/Ţ cu sedilă din datele vechi sau le transformăm în Ș/Ț cu virgulă la migrare (etapa 2).
 - [ ] Cine validează regulile de calcul (un specialist în salarizare dintr-un spital).
+- [ ] Închiderea lunii cu probleme: rămâne blocată implicit, cu voie din super-admin, sau se lasă mereu cu
+      avertisment (Andrei confirmă după discuția cu tatăl lui).
 - [ ] Tratarea greșelilor găsite în programul vechi (vezi `02-calcul-salariu.md`).
 - [ ] Valorile marcate „VERIFICAT?” în șablonul național (`08-model-date.md`, „Șablonul național”): CAM, cine
       plătește primele zile la concediile medicale 06/51/11, baza și procentele gărzilor, setările legale
