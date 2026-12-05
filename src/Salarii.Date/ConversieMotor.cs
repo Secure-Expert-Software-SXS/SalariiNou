@@ -372,7 +372,8 @@ public sealed class ConversieMotor
                 .Select(g => new C.TransaImpozit(g.VenitDeLa, g.VenitPanaLa, g.Procent)).ToList(),
             NrSalariiMediiPlafonareCas = _setari.Numar(SetariSpital.NrSalariiMediiPlafonareCas),
             NrSalariiMediiPlafonareCass = _setari.Numar(SetariSpital.NrSalariiMediiPlafonareCass),
-            DeducerePersonala = _luna >= new DateOnly(2023, 1, 1) ? new C.RegulaDeducerePersonala() : null,
+            DeducerePersonala = DeducereDinParametri.Regula(_parametri, _luna),
+            DeduceriSalariuMinim = DeducereDinParametri.SalariuMinim(_parametri, _luna),
         },
         Setari = SetariCalcul(),
     };

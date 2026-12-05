@@ -35,10 +35,19 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
     {
         var s = SablonNational.Incarca();
 
-        // Toți parametrii legali ceruți de calcul, o singură dată.
+        // Toți parametrii legali ceruți de calcul. Un cod poate avea mai multe perioade (ex. suma neimpozabilă din 2024),
+        // dar perioadele lui nu se suprapun; cei fără dată proprie încep la data șablonului.
         var coduri = typeof(CoduriParametri).GetFields().Select(f => (string)f.GetValue(null)!).Order().ToList();
-        Assert.Equal(coduri, s.ParametriLegali.Select(p => p.Cod).Order().ToList());
-        Assert.All(s.ParametriLegali, p => Assert.Equal(s.ValabilDeLa, p.ValabilDeLa));
+        Assert.Equal(coduri, s.ParametriLegali.Select(p => p.Cod).Distinct().Order().ToList());
+        foreach (var g in s.ParametriLegali.GroupBy(p => p.Cod))
+        {
+            var perioade = g.OrderBy(p => p.ValabilDeLa).ToList();
+            for (int i = 1; i < perioade.Count; i++)
+            {
+                Assert.True(perioade[i - 1].ValabilPanaLa is { } pana && pana < perioade[i].ValabilDeLa, $"{g.Key}: perioade suprapuse");
+            }
+        }
+        Assert.All(s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDeducere(p)), p => Assert.Equal(s.ValabilDeLa, p.ValabilDeLa));
 
         // Fiecare tip de concediu medical are tranșe care încep din prima zi și nu se suprapun.
         var tipuri = s.TipuriConcediuMedical.ToDictionary(t => t.Id);
@@ -120,12 +129,16 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         Assert.Equal(legacy.LunaCurenta, s.ValabilDeLa);
 
         var diferenteCunoscute = new Dictionary<string, decimal> { [CoduriParametri.ProcentCam] = 0m };
-        foreach (var p in s.ParametriLegali)
+        // Deducerea și suma neimpozabilă nu sunt în tabelele vechi (programul vechi le avea în cod): importul le ia tot din
+        // șablon, iar calculul lor e verificat de testele golden.
+        var vechi = DeducereDinParametri.ValabiliLa(copie.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDeducere(p)), s.ValabilDeLa);
+        var nou = DeducereDinParametri.ValabiliLa(s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDeducere(p)), s.ValabilDeLa);
+        Assert.Equal(nou.Keys.Order(), vechi.Keys.Order());
+        foreach (var (cod, valoare) in nou)
         {
-            var vechi = copie.ParametriLegali.Single(x => x.Cod == p.Cod).Valoare;
             Assert.True(
-                vechi == p.Valoare || diferenteCunoscute.GetValueOrDefault(p.Cod, -1) == vechi,
-                $"{p.Cod}: șablon {p.Valoare}, program vechi {vechi}");
+                vechi[cod] == valoare || diferenteCunoscute.GetValueOrDefault(cod, -1) == vechi[cod],
+                $"{cod}: șablon {valoare}, program vechi {vechi[cod]}");
         }
 
         Assert.Equal(Cheie(copie.GrilaImpozit, g => (g.VenitDeLa, g.VenitPanaLa, g.Procent)), Cheie(s.GrilaImpozit, g => (g.VenitDeLa, g.VenitPanaLa, g.Procent)));

@@ -36,7 +36,7 @@ public class CalculSalariuBazaTeste
     };
 
     private static RezultatCalcul Calculeaza(IntrareAngajat a) =>
-        CalculSalariu.Calculeaza(a, new ParametriLuna { Luna = Septembrie, Calendar = Calendar, GrilaVechime = Grila });
+        CalculSalariu.Calculeaza(a, new ParametriLuna { Luna = Septembrie, Calendar = Calendar, GrilaVechime = Grila, Fiscal = new ParametriFiscali { DeducerePersonala = LegeTest.Deducere } });
 
     [Theory]
     [InlineData("2.5", "3")]

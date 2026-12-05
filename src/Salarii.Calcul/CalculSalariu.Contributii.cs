@@ -385,7 +385,8 @@ public static partial class CalculSalariu
         var a = s.Intrare;
         var fisc = s.Parametri.Fiscal;
         var regula = fisc.DeducerePersonala
-            ?? throw new NotSupportedException("Deducerea personală dinainte de 2023 nu e încă implementată în noul program.");
+            ?? throw new NotSupportedException(
+                $"Lipsesc parametrii legali ai deducerii personale pentru {s.Parametri.Luna:MM.yyyy} (deducerea dinainte de 2023 nu e implementată).");
         if (!contractBaza)
         {
             return new Deducere(0, 0, 0);

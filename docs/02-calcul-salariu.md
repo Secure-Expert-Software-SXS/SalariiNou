@@ -123,7 +123,8 @@ Se acordă doar pentru contractul de muncă de bază (`TipContractM = "CONTRACT 
 | SM+1951 – SM+2000 | 0% | 5% | 10% | 15% | 25% |
 | peste SM+2000 | 0 | 0 | 0 | 0 | 0 |
 
-Deducere = trunchiat(SM × procent / 100). **Greșeli în programul vechi:** tranșa SM+1251–1300 are 0,12% în loc
+Deducere = trunchiat(SM × procent / 100). În noul program procentele, pasul de 50 lei, scăderea de 0,5 pp, plafonul
+de 2.000 lei, deducerea pentru tineri și pentru copii sunt parametri legali cu perioadă (`Deducere…`), nu cod. **Greșeli în programul vechi:** tranșa SM+1251–1300 are 0,12% în loc
 de 12% la o persoană, iar tranșa SM+1751–1800 are 0,07% în loc de 7%. Noul program folosește valorile din lege
 (procentul se calculează din formulă, nu dintr-un tabel scris de mână). Peste deducerea de bază se adaugă deducerea
 suplimentară (`setdeduceresuplimentara` ~3829): 15% din SM (trunchiat) pentru tinerii sub 26 de ani cu venit brut până
@@ -320,6 +321,7 @@ Codul e în `src/Salarii.Calcul/CalculSalariu.Contributii.cs`, parametrii în `I
     fiind nemembru, nu schimbă impozitul, dar cotizația intră în rețineri, deci suma de plată e mai mare cu diferența.
 - **Deducerea pentru salariul minim** (`getsumadeduceresuplimentarasalminim` ~4206): 200 lei (ian.–iun. 2024) și
   300 lei (iul.–dec. 2024), doar pentru salariul de încadrare = SM și venit brut ≤ 4.000 lei; în 2026 nu se aplică.
+  În noul program: parametrii `SumaNeimpozabila…`, cu perioadă (pentru 2025 trebuie verificat cu legea și adăugat).
 - **CASS pe concedii medicale** (din 2024, `getbazacasscm` ~4087): codurile excluse/incluse sunt scrise în cod (setarea
   150 nu e folosită); s-au păstrat așa, ca parametri.
 - **Impozitul** se ia din `grilaimp` (o singură tranșă de 10%); cu norma de hrană în brut, impozitul pe normă se

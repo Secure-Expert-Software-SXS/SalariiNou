@@ -34,6 +34,7 @@ public class CalculContributiiTeste
         ProcentCas = 25,
         ProcentCass = 10,
         GrilaImpozit = [new TransaImpozit(0, 999_999_999, 0.10m)],
+        DeducerePersonala = LegeTest.Deducere,
     };
 
     private static ParametriLuna Parametri(SetariCalcul? setari = null, ParametriFiscali? fiscal = null,
@@ -232,8 +233,9 @@ public class CalculContributiiTeste
     [Fact]
     public void In_2024_salariul_minim_are_200_lei_scutiti_de_contributii_si_impozit()
     {
-        var fiscal = Fiscal() with { SalariuMinim = 3700, SalariuMinimStudiiSuperioare = 3700 };
-        var c = Calculeaza(Angajat(3700), Parametri(fiscal: fiscal, luna: new DateOnly(2024, 3, 1)));
+        var martie2024 = new DateOnly(2024, 3, 1);
+        var fiscal = Fiscal() with { SalariuMinim = 3700, SalariuMinimStudiiSuperioare = 3700, DeduceriSalariuMinim = LegeTest.SumaNeimpozabila(martie2024) };
+        var c = Calculeaza(Angajat(3700), Parametri(fiscal: fiscal, luna: martie2024));
 
         Assert.Equal(200m, c.DeducereSalariuMinim);
         Assert.Equal(3500m, c.BazaCas);
@@ -244,6 +246,7 @@ public class CalculContributiiTeste
     [Fact]
     public void In_2026_nu_mai_exista_suma_neimpozabila()
     {
+        Assert.Empty(LegeTest.SumaNeimpozabila(Septembrie));
         var c = Calculeaza(Angajat(4000));
 
         Assert.Equal(0m, c.DeducereSalariuMinim);

@@ -237,7 +237,9 @@ Note tehnice:
   `ServiciiCatalog.AdaugaCatalog`; crearea/migrarea spitalelor e `ServiciuSpitale`. În API, spitalul cererii vine numai
   din contul logat (`SpitalCurent`, grupul `/api/spital`). Spitalul de dezvoltare are codul `dezvoltare` (copia
   pseudonimizată importată). Un spital nou se configurează din șablonul național
-  (`src/Salarii.Date/Sabloane/sablon-national.json`, `SablonNational`). Setările spitalului au nume
+  (`src/Salarii.Date/Sabloane/sablon-national.json`, `SablonNational`). Grila deducerii personale și suma neimpozabilă
+  pentru salariul minim sunt parametri legali cu perioadă (`DeducereDinParametri`), nu cod; testele motorului le iau
+  din șablon (`LegeTest`). Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în

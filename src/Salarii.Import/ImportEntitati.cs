@@ -28,6 +28,10 @@ public static partial class ImportEntitati
 {
     private const string Lipsa = "(cod {0}, lipsă în programul vechi)";
 
+    /// <summary>Parametrii deducerii personale și ai sumei neimpozabile (luați din șablonul național).</summary>
+    public static bool EsteParametruDeducere(ParametruLegal p) =>
+        p.Cod.StartsWith("Deducere", StringComparison.Ordinal) || p.Cod.StartsWith("SumaNeimpozabila", StringComparison.Ordinal);
+
     public static DateSpital Importa(DateLegacy d, ProtectieCnp protectie, out RaportImport raport)
     {
         var r = new RaportImport();
@@ -208,6 +212,9 @@ public static partial class ImportEntitati
         var parametri = new List<ParametruLegal>();
         void Parametru(string cod, decimal valoare) =>
             parametri.Add(new ParametruLegal { Cod = cod, ValabilDeLa = luna, Valoare = valoare });
+        // Deducerea personală și suma neimpozabilă nu sunt în tabelele programului vechi (erau scrise în cod): rândurile
+        // lor, cu perioadele legii, vin din șablonul național.
+        parametri.AddRange(SablonNational.Incarca().ParametriLegali.Where(EsteParametruDeducere));
         Parametru(CoduriParametri.SalariuMinim, parlun.SALMIN);
         Parametru(CoduriParametri.SalariuMediu, parlun.SALMED);
         Parametru(CoduriParametri.ProcentSomaj, parlun.SOMAJSAL);

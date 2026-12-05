@@ -51,8 +51,9 @@ public sealed class SablonNational
             ?? throw new InvalidOperationException("Șablonul național lipsește din program.");
         var sablon = JsonSerializer.Deserialize<SablonNational>(s, Optiuni)
             ?? throw new InvalidOperationException("Șablonul național e gol.");
-        foreach (var p in sablon.ParametriLegali)
+        foreach (var p in sablon.ParametriLegali.Where(p => p.ValabilDeLa == default))
         {
+            // Rândurile fără dată proprie sunt valorile lunii șablonului.
             p.ValabilDeLa = sablon.ValabilDeLa;
         }
         foreach (var g in sablon.GrilaImpozit)

@@ -44,8 +44,12 @@ Parola nu intră niciodată în git și nu se scrie în chat. Baza de dezvoltare
 | Parametri | `parametri_legali` (cod + perioadă + valoare: salariu minim, salariu mediu, procente CAS/CASS/șomaj/CAM, impozit pe tichete …), `grila_impozit`, `grila_vechime`, `setari` (id + perioadă + valoare), `calendar` (zilele lucrătoare) | `parlun`, `ParametriLunari`, `grilaimp`, `sporvec`, `setari`, `zile` |
 | Securitate | utilizatori și roluri (ASP.NET Identity), `jurnal_audit` | `utilizatori` (parolele nu se migrează) |
 
-Regulile din lege care azi sunt în cod (grila deducerii personale, suma neimpozabilă din 2024, codurile CM pentru
-CASS) devin și ele rânduri în `parametri_legali`, cu perioadă.
+Grila deducerii personale și suma neimpozabilă pentru salariul minim sunt rânduri în `parametri_legali`, cu perioadă
+(codurile `Deducere…` și `SumaNeimpozabila…` din `CoduriParametri`; citite de `DeducereDinParametri`). O lege nouă
+înseamnă un rând nou, valabil de la o dată: lunile de dinainte se calculează mai departe cu valorile vechi (testul
+`ApiInchidereTeste.O_lege_noua_a_deducerii_inseamna_doar_un_rand_nou_de_parametri`). Un spital nou le primește din
+șablonul național; bazele existente le-au primit prin migrarea `DeducereInParametri`; importul din programul vechi le
+ia tot din șablon (programul vechi le avea în cod). Rămân încă în cod codurile CM pentru CASS.
 
 ## Stadiu
 

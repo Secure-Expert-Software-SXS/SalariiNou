@@ -17,6 +17,33 @@ public static class CoduriParametri
     public const string ProcentCam = "ProcentCam";
     /// <summary>parlun.ORELUCZI: orele pe zi ale normei întregi, când regimul de lucru nu o spune.</summary>
     public const string OreNormaZi = "OreNormaZi";
+
+    // Deducerea personală (Codul fiscal, forma din 2023): procente din salariul minim, pentru venitul brut până la
+    // salariul minim, după numărul persoanelor în întreținere.
+    public const string DeducereProcent0Persoane = "DeducereProcent0Persoane";
+    public const string DeducereProcent1Persoana = "DeducereProcent1Persoana";
+    public const string DeducereProcent2Persoane = "DeducereProcent2Persoane";
+    public const string DeducereProcent3Persoane = "DeducereProcent3Persoane";
+    /// <summary>4 sau mai multe persoane în întreținere.</summary>
+    public const string DeducereProcent4Persoane = "DeducereProcent4Persoane";
+    /// <summary>Lățimea unei tranșe de venit peste salariul minim (lei).</summary>
+    public const string DeducerePasVenit = "DeducerePasVenit";
+    /// <summary>Cu câte puncte procentuale scade deducerea la fiecare tranșă.</summary>
+    public const string DeducereScaderePeTransa = "DeducereScaderePeTransa";
+    /// <summary>Peste salariul minim + această sumă nu se mai acordă deducere de bază.</summary>
+    public const string DeducereVenitMaximPesteSalariuMinim = "DeducereVenitMaximPesteSalariuMinim";
+    /// <summary>Deducerea suplimentară pentru tineri: procent din salariul minim, sub vârsta dată.</summary>
+    public const string DeducereProcentTanar = "DeducereProcentTanar";
+    public const string DeducereVarstaTanar = "DeducereVarstaTanar";
+    /// <summary>Deducerea suplimentară pentru fiecare copil înscris la școală, sub vârsta dată (lei).</summary>
+    public const string DeducereCopilScoala = "DeducereCopilScoala";
+    public const string DeducereVarstaCopil = "DeducereVarstaCopil";
+
+    // Suma neimpozabilă pentru salariul minim (2024): suma, plafonul venitului brut și dacă venitul se compară fără
+    // norma de hrană (1 = da).
+    public const string SumaNeimpozabilaSalariuMinim = "SumaNeimpozabilaSalariuMinim";
+    public const string SumaNeimpozabilaPlafonVenit = "SumaNeimpozabilaPlafonVenit";
+    public const string SumaNeimpozabilaFaraNormaHrana = "SumaNeimpozabilaFaraNormaHrana";
 }
 
 /// <summary>Un parametru legal numeric cu perioadă de valabilitate (salariu minim, procente de contribuții …).</summary>

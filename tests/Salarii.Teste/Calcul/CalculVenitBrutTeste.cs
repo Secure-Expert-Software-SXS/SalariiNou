@@ -35,6 +35,7 @@ public class CalculVenitBrutTeste
     {
         Luna = Septembrie,
         Calendar = new CalendarLuniVineri(),
+        Fiscal = new ParametriFiscali { DeducerePersonala = LegeTest.Deducere },
         ProcentSporNoapte = 25,
         Setari = setari ?? new SetariCalcul { TipSporCovidZile = 26, TipSporCovidGarzi = 27 },
         ConfigurareConcediiMedicale =

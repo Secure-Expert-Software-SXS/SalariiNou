@@ -19,7 +19,34 @@
     { "Cod": "ProcentCam", "Valoare": 2.25 },
     { "Cod": "ProcentImpozitTichete", "Valoare": 10 },
     { "Cod": "ProcentSporNoapte", "Valoare": 25 },
-    { "Cod": "OreNormaZi", "Valoare": 8 }
+    { "Cod": "OreNormaZi", "Valoare": 8 },
+
+    // Deducerea personală (Codul fiscal, art. 77, forma în vigoare din 1 ianuarie 2023). Procentele se aplică la
+    // salariul minim, pentru venitul brut până la salariul minim, cu 0, 1, 2, 3 și 4 sau mai multe persoane în
+    // întreținere; la fiecare 50 de lei peste salariul minim procentul scade cu 0,5 puncte, până la salariul minim
+    // + 2000 lei. Suplimentar: 15% din salariul minim pentru tinerii sub 26 de ani și 100 de lei pentru fiecare copil
+    // sub 18 ani înscris la școală. Rândurile au data lor de început (nu cea a șablonului).
+    { "Cod": "DeducereProcent0Persoane", "Valoare": 20, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereProcent1Persoana", "Valoare": 25, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereProcent2Persoane", "Valoare": 30, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereProcent3Persoane", "Valoare": 35, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereProcent4Persoane", "Valoare": 45, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducerePasVenit", "Valoare": 50, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereScaderePeTransa", "Valoare": 0.5, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereVenitMaximPesteSalariuMinim", "Valoare": 2000, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereProcentTanar", "Valoare": 15, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereVarstaTanar", "Valoare": 26, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereCopilScoala", "Valoare": 100, "ValabilDeLa": "2023-01-01" },
+    { "Cod": "DeducereVarstaCopil", "Valoare": 18, "ValabilDeLa": "2023-01-01" },
+
+    // Suma neimpozabilă pentru salariații cu salariul minim, așa cum era în programul vechi (doar 2024): 200 de lei,
+    // din iulie 300 de lei (atunci venitul se compară fără norma de hrană), pentru venit brut până la 4000 de lei.
+    // VERIFICAT? 2025 și 2026 (programul vechi nu avea nicio perioadă după 2024).
+    { "Cod": "SumaNeimpozabilaSalariuMinim", "Valoare": 200, "ValabilDeLa": "2024-01-01", "ValabilPanaLa": "2024-06-30" },
+    { "Cod": "SumaNeimpozabilaPlafonVenit", "Valoare": 4000, "ValabilDeLa": "2024-01-01", "ValabilPanaLa": "2024-06-30" },
+    { "Cod": "SumaNeimpozabilaSalariuMinim", "Valoare": 300, "ValabilDeLa": "2024-07-01", "ValabilPanaLa": "2024-12-31" },
+    { "Cod": "SumaNeimpozabilaPlafonVenit", "Valoare": 4000, "ValabilDeLa": "2024-07-01", "ValabilPanaLa": "2024-12-31" },
+    { "Cod": "SumaNeimpozabilaFaraNormaHrana", "Valoare": 1, "ValabilDeLa": "2024-07-01", "ValabilPanaLa": "2024-12-31" }
   ],
 
   // Impozitul pe venit: cotă unică 10%.

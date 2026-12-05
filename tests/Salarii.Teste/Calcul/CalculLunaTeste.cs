@@ -34,6 +34,7 @@ public class CalculLunaTeste
             ProcentCas = 25,
             ProcentCass = 10,
             GrilaImpozit = [new TransaImpozit(0, 999_999_999, 0.10m)],
+            DeducerePersonala = LegeTest.Deducere,
         },
     };
 

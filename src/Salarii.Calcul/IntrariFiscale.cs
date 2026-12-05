@@ -86,38 +86,33 @@ public sealed record TipBursa(bool SeAcorda, bool ValoriPrestabilite, decimal Va
 public sealed record TransaImpozit(decimal DeLa, decimal PanaLa, decimal Procent);
 
 /// <summary>
-/// Deducerea personală din Codul fiscal, în vigoare de la 1 ianuarie 2023: procent din salariul minim, după venitul
-/// brut și numărul persoanelor în întreținere; procentul scade cu 0,5 puncte la fiecare 50 de lei peste salariul
-/// minim, până la salariul minim + 2.000 lei. Plus deducerile suplimentare: tineri sub 26 de ani și copii la școală.
+/// Deducerea personală din Codul fiscal (forma din 1 ianuarie 2023): procent din salariul minim, după venitul brut și
+/// numărul persoanelor în întreținere; procentul scade cu <see cref="ScaderePeTransa"/> puncte la fiecare
+/// <see cref="PasVenit"/> lei peste salariul minim, până la salariul minim + <see cref="VenitMaximPesteSalariuMinim"/>.
+/// Plus deducerile suplimentare: tineri și copii la școală. Valorile sunt parametri legali ai lunii (în date, cu
+/// perioadă de valabilitate), nu se scriu în cod.
 /// </summary>
 public sealed record RegulaDeducerePersonala
 {
     /// <summary>Procentul pentru venit până la salariul minim, cu 0, 1, 2, 3, 4 sau mai multe persoane în întreținere.</summary>
-    public IReadOnlyList<decimal> ProcenteLaSalariuMinim { get; init; } = [20m, 25m, 30m, 35m, 45m];
-    public decimal PasVenit { get; init; } = 50;
-    public decimal ScaderePeTransa { get; init; } = 0.5m;
-    public decimal VenitMaximPesteSalariuMinim { get; init; } = 2000;
-    public decimal ProcentTanar { get; init; } = 15;
-    public int VarstaTanar { get; init; } = 26;
-    public decimal DeducereCopilScoala { get; init; } = 100;
-    public int VarstaCopil { get; init; } = 18;
+    public required IReadOnlyList<decimal> ProcenteLaSalariuMinim { get; init; }
+    public required decimal PasVenit { get; init; }
+    public required decimal ScaderePeTransa { get; init; }
+    public required decimal VenitMaximPesteSalariuMinim { get; init; }
+    public required decimal ProcentTanar { get; init; }
+    public required int VarstaTanar { get; init; }
+    public required decimal DeducereCopilScoala { get; init; }
+    public required int VarstaCopil { get; init; }
 }
 
 /// <summary>
 /// Suma neimpozabilă pentru salariații plătiți cu salariul minim (în 2024: 200 lei, din iulie 300 lei), dacă venitul
-/// brut nu depășește plafonul. Scade din bazele de CAS, CASS, șomaj și impozit.
+/// brut nu depășește plafonul. Scade din bazele de CAS, CASS, șomaj și impozit. Valorile sunt parametri legali.
 /// </summary>
 public sealed record DeducereSalariuMinim(DateOnly DeLa, DateOnly PanaLa, decimal Suma, decimal PlafonVenitBrut)
 {
     /// <summary>Venitul comparat cu plafonul nu conține norma de hrană (din iulie 2024).</summary>
     public bool VenitFaraNormaHrana { get; init; }
-
-    /// <summary>Perioadele din lege, așa cum erau în programul vechi.</summary>
-    public static IReadOnlyList<DeducereSalariuMinim> DinLege { get; } =
-    [
-        new(new DateOnly(2024, 1, 1), new DateOnly(2024, 6, 30), 200, 4000),
-        new(new DateOnly(2024, 7, 1), new DateOnly(2024, 12, 31), 300, 4000) { VenitFaraNormaHrana = true },
-    ];
 }
 
 /// <summary>
@@ -150,8 +145,8 @@ public sealed record ParametriFiscali
     /// <summary>Setările 124, 125: plafonarea bazei CAS / CASS la N salarii medii (0 = fără plafon).</summary>
     public decimal NrSalariiMediiPlafonareCas { get; init; }
     public decimal NrSalariiMediiPlafonareCass { get; init; }
-    /// <summary>Null înainte de 2023 (regulile vechi nu sunt implementate).</summary>
-    public RegulaDeducerePersonala? DeducerePersonala { get; init; } = new();
-    public IReadOnlyList<DeducereSalariuMinim> DeduceriSalariuMinim { get; init; } = DeducereSalariuMinim.DinLege;
+    /// <summary>Null = luna nu are parametrii deducerii (ex. înainte de 2023, când regulile erau altele).</summary>
+    public RegulaDeducerePersonala? DeducerePersonala { get; init; }
+    public IReadOnlyList<DeducereSalariuMinim> DeduceriSalariuMinim { get; init; } = [];
     public RegulaCassConcediiMedicale CassConcediiMedicale { get; init; } = new();
 }

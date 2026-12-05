@@ -455,7 +455,9 @@ public sealed class ConversieCalcul
                 GrilaImpozit = date.Grilaimp.Select(g => new TransaImpozit(g.DE_LA, g.PANA_LA, g.PROCENT)).ToList(),
                 NrSalariiMediiPlafonareCas = Math.Max(SetareNumar(date, 124), 0),
                 NrSalariiMediiPlafonareCass = Math.Max(SetareNumar(date, 125), 0),
-                DeducerePersonala = date.LunaCurenta >= new DateOnly(2023, 1, 1) ? new RegulaDeducerePersonala() : null,
+                // Deducerea nu e în tabelele programului vechi (era scrisă în cod): valorile legii vin din șablon.
+                DeducerePersonala = Salarii.Date.DeducereDinParametri.Regula(ParametriDeducere(date.LunaCurenta), date.LunaCurenta),
+                DeduceriSalariuMinim = Salarii.Date.DeducereDinParametri.SalariuMinim(ParametriDeducere(date.LunaCurenta), date.LunaCurenta),
             },
             Setari = new SetariCalcul
             {
@@ -522,6 +524,10 @@ public sealed class ConversieCalcul
     }
 
     /// <summary>Valoarea numerică a setării; dacă setarea e text, 0 (ca <c>Iif(Vartype(x) = "N", x, 0)</c>).</summary>
+    /// <summary>Parametrii legali ai deducerii (și ai sumei neimpozabile) din șablonul național, valabili în lună.</summary>
+    private static Dictionary<string, decimal> ParametriDeducere(DateOnly luna) =>
+        Salarii.Date.DeducereDinParametri.ValabiliLa(Salarii.Date.SablonNational.Incarca().ParametriLegali.Where(ImportEntitati.EsteParametruDeducere), luna);
+
     private static decimal SetareNumar(DateLegacy date, int id) => ValoareSetare(date, id) is decimal d ? d : 0;
 
     /// <summary>Setarea ca text, ca <c>Alltrim(Transform(x))</c>.</summary>

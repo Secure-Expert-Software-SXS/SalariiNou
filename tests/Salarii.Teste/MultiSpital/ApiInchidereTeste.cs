@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -46,13 +46,14 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
         return (c, nom);
     }
 
-    private static async Task<long> Angajeaza(HttpClient c, Nom n, string cnp, string nume, VechimeDate vechime, DateOnly? angajare = null) =>
+    private static async Task<long> Angajeaza(HttpClient c, Nom n, string cnp, string nume, VechimeDate vechime, DateOnly? angajare = null,
+        decimal salariu = 6000) =>
         (await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", new DateAngajare
         {
             Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Test" },
             DataAngajare = angajare ?? new(2026, 1, 15),
             Contract = new DateContract { ContBancar = Card, BancaId = n.Banca },
-            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 6000 },
+            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = salariu },
             Vechime = vechime,
         }, OptiuniJson, Ct))).Marca;
 
@@ -195,5 +196,42 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
             Assert.Contains($"Marca {fara}", jurnal.ValoriNoi);
         }
         Assert.Equal(new VechimeDate(1, 1, 0, Octombrie), (await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{bun}", Ct))).Vechime);
+    }
+
+    [Fact]
+    public async Task O_lege_noua_a_deducerii_inseamna_doar_un_rand_nou_de_parametri()
+    {
+        var (c, n) = await Spital("legenoua");
+        long marca = await Angajeaza(c, n, "1760203400317", "DEDUCERE", new VechimeDate(10, 0, 0, Septembrie), salariu: 5600);
+
+        // „Legea nouă”: din octombrie, deducerea fără persoane în întreținere crește de la 20% la 30% din salariul minim.
+        await using (var db = await Baza("legenoua"))
+        {
+            db.ParametriLegali.Add(new Salarii.Domeniu.ParametruLegal
+            {
+                Cod = Salarii.Domeniu.CoduriParametri.DeducereProcent0Persoane, ValabilDeLa = Octombrie, Valoare = 30,
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        async Task<decimal> Deducerea(DateOnly luna)
+        {
+            var rand = (await Citeste<StatDePlata>(await c.GetAsync($"/api/spital/luna/stat-de-plata?luna={luna:yyyy-MM-dd}", Ct)))
+                .Grupe.SelectMany(g => g.Randuri).Single(r => r.Marca == marca);
+            Assert.Equal(5947m, rand.VenitBrut);
+            return rand.DeducerePersonala;
+        }
+
+        // Venitul brut 5947 (salariul 5600 + norma de hrană 347) = salariul minim 4325 + 1622, adică tranșa 33 de câte
+        // 50 de lei (5926–5975): procentul scade cu 33 × 0,5 = 16,5 puncte.
+        // Septembrie (legea veche): 20 − 16,5 = 3,5% × 4325 = 151,375 → 151 (trunchiat).
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        Assert.Equal(151m, await Deducerea(Septembrie));
+        await Citeste<InchidereLunaDto>(await c.PostAsync("/api/spital/luna/inchidere", null, Ct));
+
+        // Octombrie (legea nouă): 30 − 16,5 = 13,5% × 4325 = 583,875 → 583. Septembrie rămâne cum a fost calculat.
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        Assert.Equal(583m, await Deducerea(Octombrie));
+        Assert.Equal(151m, await Deducerea(Septembrie));
     }
 }
