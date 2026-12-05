@@ -1,0 +1,198 @@
+import { useQuery } from '@tanstack/react-query'
+import { api } from './api'
+
+// Ce trimite API-ul pentru angajați (src/Salarii.Servicii/DatePersonal.cs) și denumirile în română ale alegerilor.
+
+export type FelContract = 'ContractDeMunca' | 'TimpPartial' | 'Garzi'
+export type RudaIntretinere = 'Copil' | 'SotSotie' | 'Parinte' | 'Alta'
+export type CategorieOug63 =
+  | 'Niciuna'
+  | 'MediciPrimariSpecialisti'
+  | 'MediciRezidenti'
+  | 'BiologiChimistiBiochimisti'
+  | 'AsistentiTehnicieni'
+  | 'AltPersonalMedical'
+
+export const numeFelContract: Record<FelContract, string> = {
+  ContractDeMunca: 'Contract de muncă',
+  TimpPartial: 'Timp parțial',
+  Garzi: 'Doar gărzi',
+}
+
+export const numeRuda: Record<RudaIntretinere, string> = {
+  Copil: 'Copil',
+  SotSotie: 'Soț / soție',
+  Parinte: 'Părinte',
+  Alta: 'Altă rudă',
+}
+
+export const numeCategorieOug63: Record<CategorieOug63, string> = {
+  Niciuna: 'Niciuna',
+  MediciPrimariSpecialisti: 'Medici primari și specialiști',
+  MediciRezidenti: 'Medici rezidenți',
+  BiologiChimistiBiochimisti: 'Biologi, chimiști, biochimiști',
+  AsistentiTehnicieni: 'Asistenți și tehnicieni',
+  AltPersonalMedical: 'Alt personal medical',
+}
+
+export interface AngajatInLista {
+  marca: number
+  nume: string
+  prenume: string
+  functie: string
+  locMunca: string
+  fel: FelContract
+  dataAngajare: string | null
+  dataIncetare: string | null
+}
+
+export interface PersoanaIntretinere {
+  id: number
+  nume: string
+  prenume: string
+  cnp: string
+  ruda: RudaIntretinere
+  inIntretinere: boolean
+  laScoala: boolean
+}
+
+export interface Persoana {
+  id: number
+  cnp: string
+  nume: string
+  prenume: string
+  sex: string
+  dataNasterii: string | null
+  numeAnterior: string
+  initiala: string
+  serieActIdentitate: string
+  actEliberatDe: string
+  dataActIdentitate: string | null
+  strada: string
+  numar: string
+  bloc: string
+  scara: string
+  etaj: string
+  apartament: string
+  localitate: string
+  judet: string
+  telefon: string
+  pensionar: boolean
+  gradHandicapId: number | null
+  persoaneIntretinere: PersoanaIntretinere[]
+}
+
+export interface Contract {
+  nrContract: number
+  fel: FelContract
+  locDeMuncaPrincipal: boolean
+  temporar: boolean
+  dataAngajare: string | null
+  dataIncetare: string | null
+  sursaFinantare: string
+  casaAsigurari: string
+  bancaId: number | null
+  banca: string
+  contBancar: string
+  sindicatId: number | null
+  faraImpozit: boolean
+  faraBonuri: boolean
+}
+
+export interface Incadrare {
+  id: number
+  deLa: string
+  panaLa: string | null
+  functieId: number | null
+  functie: string
+  locMuncaId: number | null
+  regimLucruId: number | null
+  orePeZi: number
+  categorieOug63: CategorieOug63 | null
+  specialitate: string
+  grad: string
+  gradatieId: number
+  gradId: number
+}
+
+export interface Salariu {
+  id: number
+  deLa: string | null
+  panaLa: string | null
+  valoare: number
+}
+
+export interface SporAcordat {
+  id: number
+  sporId: number
+  spor: string
+  valoare: number
+  deLa: string | null
+  panaLa: string | null
+}
+
+export interface Vechime {
+  ani: number
+  luni: number
+  zile: number
+  laData: string | null
+}
+
+export interface AltContract {
+  marca: number
+  fel: FelContract
+  dataAngajare: string | null
+  dataIncetare: string | null
+}
+
+export interface FisaAngajat {
+  marca: number
+  persoana: Persoana
+  contract: Contract
+  vechime: Vechime
+  incadrari: Incadrare[]
+  salarii: Salariu[]
+  sporuri: SporAcordat[]
+  alteContracte: AltContract[]
+}
+
+interface Element {
+  id: number
+  denumire: string
+}
+
+export interface Nomenclatoare {
+  locuriMunca: Element[]
+  regimuriLucru: Element[]
+  sindicate: Element[]
+  gradeHandicap: Element[]
+  gradatii: Element[]
+  grade: Element[]
+}
+
+export function useAngajati(toti: boolean) {
+  return useQuery({
+    queryKey: ['angajati', toti],
+    queryFn: () => api.get<AngajatInLista[]>(`/api/spital/angajati?activi=${!toti}`),
+  })
+}
+
+export function useFisa(marca: number) {
+  return useQuery({
+    queryKey: ['angajat', marca],
+    queryFn: () => api.get<FisaAngajat>(`/api/spital/angajati/${marca}`),
+  })
+}
+
+export function useNomenclatoare() {
+  return useQuery({
+    queryKey: ['nomenclatoare'],
+    queryFn: () => api.get<Nomenclatoare>('/api/spital/nomenclatoare'),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** Denumirea unui element din nomenclator, după id (gol dacă lipsește). */
+export function denumire(lista: Element[] | undefined, id: number | null | undefined): string {
+  return lista?.find((e) => e.id === id)?.denumire.trim() ?? ''
+}

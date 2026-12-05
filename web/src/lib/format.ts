@@ -13,3 +13,15 @@ const lei = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 0, maximumFr
 export function formatLei(suma: number): string {
   return lei.format(suma)
 }
+
+/** „2026-09-14” → „14.09.2026”; gol pentru lipsă. */
+export function formatData(data: string | null | undefined): string {
+  if (!data) return ''
+  const [an, luna, zi] = data.slice(0, 10).split('-')
+  return `${zi}.${luna}.${an}`
+}
+
+/** Compară fără diacritice și fără majuscule (pentru căutare). */
+export function normalizeaza(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+}

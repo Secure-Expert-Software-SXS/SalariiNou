@@ -3,6 +3,8 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { Toaster } from '@/components/ui/sonner'
 import { Cadru } from '@/components/Cadru'
 import { EroareApi } from '@/lib/api'
+import { Angajati } from '@/pagini/Angajati'
+import { FisaAngajat } from '@/pagini/FisaAngajat'
 import { InLucru } from '@/pagini/InLucru'
 import { Logare } from '@/pagini/Logare'
 import { Start } from '@/pagini/Start'
@@ -25,7 +27,9 @@ const rute = createBrowserRouter([
     element: <Cadru />,
     children: [
       { index: true, element: <Start /> },
-      { path: 'angajati', element: <InLucru titlu="Angajați" /> },
+      { path: 'angajati', element: <Angajati /> },
+      { path: 'angajati/nou', element: <InLucru titlu="Angajare" /> },
+      { path: 'angajati/:marca', element: <FisaAngajat /> },
       { path: 'luna', element: <InLucru titlu="Luna de lucru" /> },
       { path: 'calcul', element: <InLucru titlu="Calculul lunii" /> },
       { path: 'stat-de-plata', element: <InLucru titlu="Stat de plată" /> },
