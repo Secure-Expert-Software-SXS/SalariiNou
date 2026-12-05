@@ -268,8 +268,8 @@ Note tehnice:
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),
   `ServiciuCalcul` pentru verificarea dinainte, calculul lunii și statul de plată, `ServiciuInchidere` pentru închiderea
-  lunii, `ServiciuSetari` pentru setări (o setare schimbată se aplică din luna de lucru; grupele în
-  `SetariSpital.Grupe`) și parametrii legali (denumirile în `DefinitiiParametri`) (vechimea crește cu `Salarii.Calcul/VechimeLunara.cs`); regulile comune despre luni, inclusiv „lunile închise nu se
+  lunii (vechimea crește cu `Salarii.Calcul/VechimeLunara.cs`), `ServiciuSetari` pentru setări (o setare schimbată se
+  aplică din luna de lucru; grupele în `SetariSpital.Grupe`) și parametrii legali (denumirile în `DefinitiiParametri`); regulile comune despre luni, inclusiv „lunile închise nu se
   modifică”, în `LuniSpital`),
   folosite de API (`/api/spital/...`) și de testul „spital gol”. `Vocabular.cs` traduce denumirile din ecrane în
   codurile vechi pe care le folosește motorul (în bază rămân codurile). Greșelile de formular: `Validare` →
