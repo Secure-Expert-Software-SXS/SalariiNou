@@ -93,11 +93,12 @@ export function useVerificareLuna(activ = true) {
   })
 }
 
-export function useStatDePlata(lunaDeLucru: string | undefined) {
+/** Statul de plată al unei luni (prima zi a ei), din rezultatele păstrate la calcul. */
+export function useStatDePlata(luna: string | undefined) {
   return useQuery({
-    queryKey: ['stat-de-plata', lunaDeLucru],
-    queryFn: () => api.get<StatDePlata>('/api/spital/luna/stat-de-plata'),
-    enabled: !!lunaDeLucru,
+    queryKey: ['stat-de-plata', luna],
+    queryFn: () => api.get<StatDePlata>(`/api/spital/luna/stat-de-plata?luna=${luna}`),
+    enabled: !!luna,
   })
 }
 

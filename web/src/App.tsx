@@ -11,6 +11,7 @@ import { InLucru } from '@/pagini/InLucru'
 import { Logare } from '@/pagini/Logare'
 import { Luna } from '@/pagini/Luna'
 import { Start } from '@/pagini/Start'
+import { StatPlata } from '@/pagini/StatPlata'
 
 // Sesiunea expirată (401) la orice cerere: se reîncarcă contul, iar cadrul duce la logare.
 function laEroare(e: Error) {
@@ -35,7 +36,7 @@ const rute = createBrowserRouter([
       { path: 'angajati/:marca', element: <FisaAngajat /> },
       { path: 'luna', element: <Luna /> },
       { path: 'calcul', element: <Calcul /> },
-      { path: 'stat-de-plata', element: <InLucru titlu="Stat de plată" /> },
+      { path: 'stat-de-plata', element: <StatPlata /> },
       { path: 'inchidere', element: <InLucru titlu="Închiderea lunii" /> },
       { path: 'administrare', element: <InLucru titlu="Spitale" /> },
       { path: '*', element: <InLucru titlu="Pagina nu există" /> },
