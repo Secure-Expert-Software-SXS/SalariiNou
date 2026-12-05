@@ -1,0 +1,186 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Salarii.Servicii;
+using Salarii.Teste.MultiSpital;
+
+namespace Salarii.Teste.SpitalGol;
+
+/// <summary>
+/// Testul „spital gol” (vezi CLAUDE.md): de la un spital nou, fără niciun dat importat, până la statul de plată,
+/// numai prin API, așa cum ar lucra interfața. Super-adminul creează spitalul, îl configurează din șablonul național
+/// și îi face un cont de salarizare; salarizarea completează nomenclatoarele, angajează 4 oameni, introduce luna
+/// septembrie 2026, vede problemele înainte de calcul, calculează luna și citește statul de plată.
+/// Sumele așteptate sunt socotite de mână, cu regulile scrise în comentarii; CNP-urile și cardurile sunt inventate.
+///
+/// Septembrie 2026: 22 de zile lucrătoare (1.09 e marți; sâmbetele și duminicile 5–6, 12–13, 19–20, 26–27).
+/// Parametrii din șablon: salariul minim 4325, CAS 25%, CASS 10%, impozit 10%, norma de hrană 347 lei pe lună
+/// (proporțional cu zilele lucrate, intră în venitul brut, cu impozit separat de 10%), prima zi de concediu medical
+/// nu se plătește. Din 2018 vechimea e în gradație, deci sporul de vechime separat e 0.
+/// </summary>
+[Collection(ColectieMultiSpital.Nume)]
+public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
+{
+    private const string Cod = "spitalgol";
+    private const string Salarizare = "salarizare@spitalgol.test.ro";
+    private const string Card = "4000123412349999";
+    private static readonly DateOnly Septembrie = new(2026, 9, 1);
+
+    [Fact]
+    public async Task De_la_spital_nou_la_statul_de_plata()
+    {
+        // ---- 1. Super-adminul pune spitalul în funcțiune, din interfața de administrare.
+        var admin = await Logat(MediuMultiSpital.SuperAdmin);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/spitale",
+            new { cod = Cod, nume = "Spitalul Municipal de Test", cui = "RO12345678", adresa = "Str. Testului 1" }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/admin/spitale/{Cod}/sablon", null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync($"/api/admin/spitale/{Cod}/utilizatori",
+            new { email = Salarizare, numeComplet = "Salarizare Test", parola = Mediu.ParolaTest, rol = "Salarizare" }, Ct)).StatusCode);
+
+        // ---- 2. Salarizarea intră în spitalul ei: e gol.
+        var c = await Logat(Salarizare);
+        var rezumat = await Json(await c.GetAsync("/api/spital/rezumat", Ct));
+        Assert.Equal(Cod, rezumat.GetProperty("spital").GetProperty("cod").GetString());
+        Assert.Equal(0, rezumat.GetProperty("persoane").GetInt32());
+
+        // ---- 3. Nomenclatoarele proprii ale spitalului (cele naționale vin din șablon).
+        const string n = "/api/spital/nomenclatoare";
+        long functie = (await Citeste<FunctieDto>(await c.PostAsJsonAsync($"{n}/functii", new FunctieDate("Asistent medical", false, false), OptiuniJson, Ct))).Id;
+        long loc = (await Citeste<LocMuncaDto>(await c.PostAsJsonAsync($"{n}/locuri-munca", new LocMuncaDate("Secția Chirurgie"), OptiuniJson, Ct))).Id;
+        long banca = (await Citeste<BancaDto>(await c.PostAsJsonAsync($"{n}/banci", new BancaDate("Banca de test"), OptiuniJson, Ct))).Id;
+        long spor = (await Citeste<SporDto>(await c.PostAsJsonAsync($"{n}/sporuri",
+            new SporDate("Spor pentru condiții deosebit de periculoase", "Spor cond.", FelSpor.Obisnuit, ModCalculSpor.ProcentDinSalariu, 15), OptiuniJson, Ct))).Id;
+        long sindicat = (await Citeste<SindicatDto>(await c.PostAsJsonAsync($"{n}/sindicate",
+            new SindicatDate("Sindicatul de test", "SalBazaZl * 1 / 100"), OptiuniJson, Ct))).Id;
+        long car = (await Citeste<TipRetinereDto>(await c.PostAsJsonAsync($"{n}/tipuri-retinere",
+            new TipRetinereDate("Rată CAR", ModCalculRetinere.SumaFixa), OptiuniJson, Ct))).Id;
+
+        var toate = await Json(await c.GetAsync(n, Ct));
+        long regim8 = Id(toate, "regimuriLucru", d => d.EndsWith("8 ore", StringComparison.Ordinal));
+        long co = Id(toate, "tipuriConcediu", d => d == "Concediu de odihnă");
+        long cm01 = Id(toate, "tipuriConcediuMedical", d => d.StartsWith("01 ", StringComparison.Ordinal));
+        long garda = Id(toate, "tipuriGarda", d => d == "Gardă în zi lucrătoare");
+        long prima = Id(toate, "tipuriPrima", d => d.StartsWith("Primă", StringComparison.Ordinal));
+
+        // ---- 4. Prima lună de lucru.
+        var stare = await Citeste<StareLuni>(await c.PostAsJsonAsync("/api/spital/luna/pornire", new { luna = "2026-09-01" }, Ct));
+        Assert.Equal((Septembrie, true), (stare.LunaDeLucru, stare.Pornita));
+
+        // ---- 5. Angajările.
+        async Task<long> Angajeaza(string cnp, string nume, decimal salariu, string? card = Card, long? sindicatId = null,
+            List<PersoanaIntretinereDate>? intretinere = null, List<SporAcordatDate>? sporuri = null) =>
+            (await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", new DateAngajare
+            {
+                Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Test", PersoaneIntretinere = intretinere ?? [] },
+                DataAngajare = new(2026, 1, 15),
+                Contract = new DateContract { ContBancar = card, BancaId = card is null ? null : banca, SindicatId = sindicatId },
+                Incadrare = new DateIncadrare { FunctieId = functie, LocMuncaId = loc, RegimLucruId = regim8, SalariuTarifar = salariu },
+                Vechime = new VechimeDate(4, 0, 0, Septembrie),
+                Sporuri = sporuri ?? [],
+            }, OptiuniJson, Ct))).Marca;
+
+        // A: salariu și primă, toată luna lucrată.
+        long a = await Angajeaza("1780312400213", "POPESCU", 6000);
+        // B: salariul minim, un copil în întreținere care merge la școală; fără cont bancar (plata în numerar).
+        long b = await Angajeaza("2850519400221", "IONESCU", 4325, card: null,
+            intretinere: [new PersoanaIntretinereDate("IONESCU", "Copil", "5150904400236", RudaIntretinere.Copil, LaScoala: true)]);
+        // C: spor 15%, concediu de odihnă, o gardă, membru de sindicat și o rată la CAR.
+        long cc = await Angajeaza("1821107400247", "GEORGESCU", 5280, sindicatId: sindicat, sporuri: [new SporAcordatDate(spor)]);
+        // D: concediu medical (boală obișnuită), cu baza de calcul din adeverința angajatorului anterior.
+        long d = await Angajeaza("2900707400258", "DUMITRESCU", 4800);
+
+        // ---- 6. Datele lunii.
+        string L(long marca) => $"/api/spital/angajati/{marca}";
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"{L(a)}/prime", new PrimaDate(prima, new(2026, 9, 25), 500), OptiuniJson, Ct));
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"{L(cc)}/concedii", new ConcediuDate(co, new(2026, 9, 14), new(2026, 9, 16)), OptiuniJson, Ct));
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"{L(cc)}/garzi", new GardaDate(garda, new(2026, 9, 10), 16), OptiuniJson, Ct));
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"{L(cc)}/retineri", new RetinereDate(car, 200), OptiuniJson, Ct));
+        var lunaD = await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"{L(d)}/concedii-medicale", new ConcediuMedicalDate
+        {
+            TipConcediuMedicalId = cm01, Seria = "CCMAB", Numar = "5001", DeLa = new(2026, 9, 21), PanaLa = new(2026, 9, 25),
+            CodDiagnostic = "J06", BazaCalcul = 28800, ZileBazaCalcul = 126,
+        }, OptiuniJson, Ct));
+        // Media zilnică 28800 / 126 = 228,571… → 228,57; 5 zile de boală obișnuită: 55% → 228,57 × 0,55 = 125,7135 → 125,71.
+        var certificat = Assert.Single(lunaD.ConcediiMedicale);
+        Assert.Equal((228.57m, 55m, 125.71m), (certificat.MedieZilnica, certificat.Procent, certificat.IndemnizatieZilnica));
+
+        // ---- 7. Verificarea dinainte de calcul: singura observație e plata în numerar a lui B; nimic grav.
+        var v = await Citeste<VerificareLuna>(await c.GetAsync("/api/spital/luna/verificare", Ct));
+        Assert.Equal((Septembrie, 4, 0), (v.Luna, v.Angajati, v.ProblemeGrave));
+        var problema = Assert.Single(v.Probleme);
+        Assert.Equal((b, ServiciuCalcul.TipFaraCont), (problema.Marca, problema.Tip));
+
+        // ---- 8. Calculul lunii și statul de plată.
+        var calcul = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        Assert.Equal((4, 0), (calcul.Calculati, calcul.Necalculati));
+        var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct));
+        var grupa = Assert.Single(stat.Grupe);
+        Assert.Equal("Secția Chirurgie", grupa.LocMunca);
+        var r = grupa.Randuri.ToDictionary(x => x.Marca);
+        Assert.Equal(4, r.Count);
+
+        // A. Venit brut = 6000 + primă 500 + norma de hrană 347 = 6847.
+        //    CAS 25% × 6847 = 1711,75 → 1712; CASS 10% × 6847 = 684,7 → 685; venit net 6847 − 1712 − 685 = 4450.
+        //    Deducere: venitul depășește salariul minim + 2000 (6325) → 0.
+        //    Impozit pe salariu: 10% × 4450 = 445 minus impozitul normei de hrană 10% × 347 = 34,7 → 35, deci 410;
+        //    impozitul normei de hrană (35) intră la rețineri. De plată 4450 − 410 − 35 = 4005, toată pe card.
+        Verifica(r[a], salariuBaza: 6000, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 500, alte: 347, brut: 6847,
+            cas: 1712, cass: 685, deducere: 0, impozit: 410, retineri: 35, dePlata: 4005, card: 4005);
+
+        // B. Venit brut = 4325 + 347 = 4672. CAS 25% × 4672 = 1168; CASS 467,2 → 467; venit net 4672 − 1168 − 467 = 3037.
+        //    Deducerea personală: cu o persoană în întreținere 25% din salariul minim până la 4325; peste, scade cu 0,5
+        //    puncte la fiecare 50 de lei. 4672 e în a 7-a tranșă (4626–4675) → 25 − 3,5 = 21,5% × 4325 = 929,875 → 929
+        //    (trunchiat), plus 100 de lei pentru copilul de 11 ani care merge la școală = 1029.
+        //    Impozit: 10% × (3037 − 1029) = 200,8 → 201, minus 35 pe norma de hrană = 166. Rețineri: impozitul normei 35.
+        //    De plată 3037 − 166 − 35 = 2836, în numerar (fără card).
+        Verifica(r[b], salariuBaza: 4325, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 4672,
+            cas: 1168, cass: 467, deducere: 1029, impozit: 166, retineri: 35, dePlata: 2836, card: 0);
+
+        // C. Salariul pe zi 5280 / 22 = 240. Concediu de odihnă 14–16.09 (3 zile), deci 19 zile lucrate.
+        //    Salariul zilelor lucrate 240 × 19 = 4560; sporul 15% doar pe zilele lucrate: 36 × 19 = 684;
+        //    indemnizația de concediu 240 × 3 = 720 (fără istoric, media din ultimele 3 luni nu se aplică);
+        //    garda de 16 ore în zi lucrătoare, 100% din salariul pe oră: 5280 / (22 × 8) = 30 × 16 = 480;
+        //    norma de hrană 347 × 19 / 22 = 299,68 → 300. Venit brut 4560 + 684 + 720 + 480 + 300 = 6744.
+        //    CAS 25% × 6744 = 1686; CASS 674,4 → 674; venit net 6744 − 1686 − 674 = 4384. Deducere 0 (peste 6325).
+        //    Sindicat 1% din salariul de bază lunar 5280 = 52,8 → 53, scade din baza de impozit.
+        //    Impozit: 10% × (4384 − 53) = 433,1 → 433, minus 10% × 300 = 30 → 403.
+        //    Rețineri: sindicat 53 + CAR 200 + impozitul normei de hrană 30 = 283. De plată 4384 − 403 − 283 = 3698.
+        Verifica(r[cc], salariuBaza: 4560, sporuri: 684, garzi: 480, concediu: 720, cm: 0, prime: 0, alte: 300, brut: 6744,
+            cas: 1686, cass: 674, deducere: 0, impozit: 403, retineri: 283, dePlata: 3698, card: 3698);
+
+        // D. Concediu medical 21–25.09 (5 zile lucrătoare): prima zi nu se plătește, unitatea plătește 22–25.09:
+        //    4 × 125,71 = 502,84 → 503. Zile lucrate 22 − 5 = 17: salariul 4800 / 22 × 17 = 3709,09 → 3709;
+        //    norma de hrană 347 × 17 / 22 = 268,14 → 268. Venit brut 3709 + 503 + 268 = 4480.
+        //    CAS: pe salariu 25% × (4480 − 503) = 994,25 → 994, plus pe concediul medical 25% × 503 = 125,75 → 126
+        //    = 1120. CASS 10% × 4480 = 448 (concediul de boală obișnuită intră în baza CASS).
+        //    Venit net 4480 − 1120 − 448 = 2912. Deducere fără persoane în întreținere: 20%; 4480 e în a 4-a tranșă
+        //    (4476–4525) → 18% × 4325 = 778,5 → 778. Impozit 10% × (2912 − 778) = 213,4 → 213, minus 10% × 268 =
+        //    26,8 → 27, deci 186. Rețineri: impozitul normei 27. De plată 2912 − 186 − 27 = 2699.
+        Verifica(r[d], salariuBaza: 3709, sporuri: 0, garzi: 0, concediu: 0, cm: 503, prime: 0, alte: 268, brut: 4480,
+            cas: 1120, cass: 448, deducere: 778, impozit: 186, retineri: 27, dePlata: 2699, card: 2699);
+
+        // Totalurile: suma rândurilor, aceleași în statul de plată și în rezumatul calculului.
+        Assert.Equal(6847 + 4672 + 6744 + 4480, stat.Total.VenitBrut);
+        Assert.Equal(4005 + 2836 + 3698 + 2699, stat.Total.DePlata);
+        Assert.Equal(2836, stat.Total.RestPlata);
+        Assert.Equal((stat.Total.VenitBrut, stat.Total.DePlata), (calcul.TotalVenitBrut, calcul.TotalDePlata));
+        Assert.Equal((stat.Total.VenitBrut, stat.Total.Impozit, stat.Total.DePlata), (grupa.Total.VenitBrut, grupa.Total.Impozit, grupa.Total.DePlata));
+        Assert.Contains(stat.Probleme, p => p.Marca == b && p.Tip == ServiciuCalcul.TipFaraCont);
+    }
+
+    private static void Verifica(RandStat r, decimal salariuBaza, decimal sporuri, decimal garzi, decimal concediu, decimal cm,
+        decimal prime, decimal alte, decimal brut, decimal cas, decimal cass, decimal deducere, decimal impozit, decimal retineri,
+        decimal dePlata, decimal card)
+    {
+        Assert.Equal(
+            (salariuBaza, 0m, sporuri, 0m, garzi, concediu, cm, prime, alte, brut),
+            (r.SalariuBaza, r.SporVechime, r.Sporuri, r.OreSuplimentare, r.Garzi, r.IndemnizatieConcediu, r.ConcediiMedicale, r.Prime,
+                r.AlteVenituri, r.VenitBrut));
+        Assert.Equal((cas, cass, deducere, impozit, retineri, dePlata, card, dePlata - card),
+            (r.Cas, r.Cass, r.DeducerePersonala, r.Impozit, r.Retineri, r.DePlata, r.Card, r.RestPlata));
+    }
+
+    /// <summary>Id-ul rândului dintr-o listă de nomenclator, după denumire (cum alege utilizatorul din listă).</summary>
+    private static long Id(JsonElement toate, string lista, Func<string, bool> denumire) =>
+        toate.GetProperty(lista).EnumerateArray().Single(x => denumire(x.GetProperty("denumire").GetString()!)).GetProperty("id").GetInt64();
+}

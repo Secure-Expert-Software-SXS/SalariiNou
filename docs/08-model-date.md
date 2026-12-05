@@ -309,6 +309,26 @@ testul „spital gol” și interfața folosesc exact același drum.
   - procentul la codurile 02 și 03 (80% în CONFCM, deși numele spunea 100%);
   - procentul la codul 04 (100% în primele 30 de zile, apoi 80%).
 
+## Testul „spital gol” (făcut, decembrie 2026)
+
+`tests/Salarii.Teste/SpitalGol/SpitalGolTeste.cs` pornește de la nimic și merge numai prin API:
+
+1. Super-adminul creează spitalul (`POST /api/admin/spitale`), aplică șablonul național și face contul de salarizare.
+2. Salarizarea vede spitalul gol, adaugă nomenclatoarele proprii (funcție, loc de muncă, bancă, un spor de 15%,
+   un sindicat cu formula „1% din salariul de bază”, o reținere CAR) și pornește luna septembrie 2026.
+3. Angajează 4 oameni, aleși să acopere cazurile obișnuite:
+   - A: salariu 6000 și o primă de 500;
+   - B: salariul minim, un copil în întreținere la școală (deducere personală + 100 lei), fără card;
+   - C: spor 15%, 3 zile de concediu de odihnă, o gardă de 16 ore, sindicat și o rată CAR de 200;
+   - D: concediu medical de boală obișnuită, 5 zile, cu baza din adeverința angajatorului anterior.
+4. Verificarea dinainte arată doar plata în numerar a lui B; calculul și statul de plată dau exact sumele socotite
+   de mână (socoteala e scrisă în comentarii, pas cu pas: venit brut, CAS, CASS, deducere, impozit, rețineri,
+   de plată).
+
+Toate sumele au ieșit la prima rulare exact cum au fost socotite de mână. Testul nu acoperă încă: orele suplimentare
+și de noapte, concediul de odihnă calculat din media ultimelor 3 luni (cere luni închise), cumulul de funcții pe
+același CNP, angajarea sau încetarea în timpul lunii și închiderea lunii (care nu există încă).
+
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 
 Comanda: `dotnet run --project src/Salarii.Administrare -- import --spital <cod>` (într-o bază goală) sau cu `--reface`

@@ -109,6 +109,11 @@ interfața), calculează luna, generează statul de plată și verifică sumele 
 rulează la fiecare build și trebuie să treacă înainte de orice livrare. Din etapa 3 se adaugă aceeași verificare
 prin interfață.
 
+Testul este `tests/Salarii.Teste/SpitalGol/SpitalGolTeste.cs` (rulare singur:
+`dotnet test --project tests/Salarii.Teste --filter-class "*SpitalGolTeste"`). Are nevoie de PostgreSQL
+(`DB_CONEXIUNE`); fără bază se sare, deci pe un calculator de livrare baza trebuie să existe. Când o regulă de calcul
+se schimbă intenționat, sumele așteptate și comentariile cu socoteala lor se actualizează împreună.
+
 ## Design și interfață
 
 - Pluginul Hallmark (`/hallmark:hallmark`) se folosește **doar** pentru stilul general al aplicației (culori,
