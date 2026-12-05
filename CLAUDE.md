@@ -257,7 +257,7 @@ Note tehnice:
   folosesc `ListaLunii` (`pagini/luna/comun.tsx`), iar câmpurile cu numere regula `esteNumar` (`numar` citește „36.000”
   ca 36 de mii). Certificatul medical arată calculul indemnizației pe loc (`…/concedii-medicale/calcul`, care nu cere
   seria, numărul și datele ce nu schimbă sumele). Calculul lunii: `pagini/Calcul.tsx`; statul de plată:
-  `pagini/StatPlata.tsx` (luna în adresă, `?luna=2026-09`); tipurile și cererile lor în `lib/calcul.ts` (folosite și de
+  `pagini/StatPlata.tsx` (luna în adresă, `?luna=2026-09`); închiderea lunii: `pagini/Inchidere.tsx`; tipurile și cererile lor în `lib/calcul.ts` (folosite și de
   pagina de start). Spitalul local
   `demo` (din șablon, fără date) are un cont de test; datele lui sunt în `web/.cont-demo.local` (ignorat de git).
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
