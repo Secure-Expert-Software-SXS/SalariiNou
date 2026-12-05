@@ -6,10 +6,11 @@ namespace Salarii.Servicii;
 
 /// <summary>
 /// Luna de lucru a unui spital: pornirea primei luni și datele lunare ale fiecărui angajat (pontajul cu orele
-/// speciale, concediile, gărzile, reținerile, primele). Se scrie doar în lunile deschise; ce ține de o lună închisă
+/// speciale, concediile, concediile medicale, gărzile, reținerile, primele). Se scrie doar în lunile deschise; ce ține de o lună închisă
 /// rămâne neschimbat. O ștergere greșită se vede în jurnalul de audit.
 /// </summary>
-public sealed class ServiciuLuna(SalariiDbContext db)
+/// <param name="protectie">Cheia CNP a spitalului, pentru CNP-ul copilului din certificatele medicale.</param>
+public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? protectie = null)
 {
     private readonly LuniSpital _luni = new(db);
 
@@ -161,7 +162,7 @@ public sealed class ServiciuLuna(SalariiDbContext db)
         {
             v.Verifica(mi != marca && db.Contracte.Any(x => x.Marca == mi), "marcaInlocuitor", $"Nu există angajatul cu marca {mi}.");
         }
-        VerificaSuprapuneri(v, c, d.DeLa, d.PanaLa, existent?.Id);
+        VerificaSuprapuneri(v, c, d.DeLa, d.PanaLa, existent?.Id, null, "concediul");
         v.AruncaDacaAreProbleme();
 
         if (existent is null)
@@ -363,19 +364,21 @@ public sealed class ServiciuLuna(SalariiDbContext db)
         v.Verifica(c.DataIncetare is null || panaLa <= c.DataIncetare, camp, $"Marca {c.Marca}: data e după încetarea contractului ({c.DataIncetare:dd.MM.yyyy}).");
     }
 
-    /// <summary>Un concediu nu se suprapune cu alt concediu sau cu un concediu medical al aceluiași contract.</summary>
-    private void VerificaSuprapuneri(Validare v, Contract c, DateOnly deLa, DateOnly panaLa, long? exceptId)
+    /// <summary>Un concediu (sau concediu medical) nu se suprapune cu alt concediu sau concediu medical al aceluiași contract.</summary>
+    private void VerificaSuprapuneri(Validare v, Contract c, DateOnly deLa, DateOnly panaLa, long? exceptConcediuId, long? exceptCertificatId,
+        string subiect)
     {
         var tipuri = db.TipuriConcediu.AsNoTracking().ToDictionary(t => t.Id, t => t.Denumire.Trim());
-        var alte = c.Concedii.Where(k => k.Id != exceptId && k.DeLa is not null)
+        var alte = c.Concedii.Where(k => k.Id != exceptConcediuId && k.DeLa is not null)
             .Select(k => (De: k.DeLa!.Value, Pana: k.PanaLa ?? k.DeLa!.Value, Ce: Mic(tipuri.GetValueOrDefault(k.TipConcediuId, "alt concediu"))))
-            .Concat(c.CertificateMedicale.Where(m => m.DeLa is not null && m.PanaLa is not null)
-                .Select(m => (De: m.DeLa!.Value, Pana: m.PanaLa!.Value, Ce: "concediul medical")));
+            .Concat(c.CertificateMedicale.Where(m => m.Id != exceptCertificatId && m.DeLa is not null && m.PanaLa is not null)
+                .Select(m => (De: m.DeLa!.Value, Pana: m.PanaLa!.Value, Ce: "concediul medical")))
+            .Distinct();
         foreach (var (de, pana, ce) in alte)
         {
             if (de <= panaLa && pana >= deLa)
             {
-                v.Adauga("deLa", $"Marca {c.Marca}: concediul se suprapune cu {ce} ({Interval(new(de, pana))}) pe " +
+                v.Adauga("deLa", $"Marca {c.Marca}: {subiect} se suprapune cu {ce} ({Interval(new(de, pana))}) pe " +
                     $"{Interval(new(Max(de, deLa), Min(pana, panaLa)))}.");
             }
         }
@@ -422,6 +425,7 @@ public sealed class ServiciuLuna(SalariiDbContext db)
         bool InLuna(DateOnly? d) => d is { } x && x >= luna && x <= sfarsit;
         int nr(DateOnly d) => d.Year * 100 + d.Month;
         var tipuriConcediu = db.TipuriConcediu.AsNoTracking().ToDictionary(t => t.Id, t => t.Denumire.Trim());
+        var tipuriCm = db.TipuriConcediuMedical.AsNoTracking().ToDictionary(t => t.Id, t => t.Denumire.Trim());
         var tipuriGarda = db.TipuriGarda.AsNoTracking().ToDictionary(t => t.Id, t => t.Denumire.Trim());
         var tipuriRetinere = db.TipuriRetinere.AsNoTracking().ToDictionary(t => t.Id);
         var tipuriPrima = db.TipuriPrima.AsNoTracking().ToDictionary(t => t.Id, t => t.Denumire.Trim());
@@ -435,6 +439,9 @@ public sealed class ServiciuLuna(SalariiDbContext db)
             c.Concedii.Where(k => (k.DeLa ?? DateOnly.MinValue) <= sfarsit && (k.PanaLa ?? k.DeLa ?? DateOnly.MaxValue) >= luna)
                 .OrderBy(k => k.DeLa).Select(k => new ConcediuDto(k.Id, k.TipConcediuId, tipuriConcediu.GetValueOrDefault(k.TipConcediuId, ""),
                     k.DeLa, k.PanaLa, k.NrZileLucratoare, k.DinAnulTrecut, k.MarcaInlocuitor == 0 ? null : k.MarcaInlocuitor, Mod(k.DeLa))).ToList(),
+            // Certificatele plătite în lună și cele care ating luna.
+            c.CertificateMedicale.Where(m => m.LunaPlata == luna || ((m.DeLa ?? DateOnly.MaxValue) <= sfarsit && (m.PanaLa ?? DateOnly.MinValue) >= luna))
+                .OrderBy(m => m.DeLa).Select(m => ConcediuMedicalDto(m, tipuriCm, Mod(m.DeLa))).ToList(),
             c.Garzi.Where(g => InLuna(g.Data)).OrderBy(g => g.Data).Select(g => new GardaDto(g.Id, g.TipGardaId,
                 tipuriGarda.GetValueOrDefault(g.TipGardaId, ""), g.Data, g.NrOre, g.ValoareSuplimentara, g.NrLiniiOug63, Mod(g.Data))).ToList(),
             // Ca la calcul: reținerea ține pe luni întregi; o dată lipsă înseamnă luna curentă.

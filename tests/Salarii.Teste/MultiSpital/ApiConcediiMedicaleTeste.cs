@@ -1,0 +1,212 @@
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Salarii.Catalog;
+using Salarii.Date;
+using Salarii.Domeniu;
+using Salarii.Servicii;
+
+namespace Salarii.Teste.MultiSpital;
+
+/// <summary>
+/// Certificatele de concediu medical prin API, pe un spital din șablon: baza de calcul (scrisă de mână sau din
+/// istoric), procentul, continuarea, verificările și sumele scrise la calculul lunii. CNP-urile sunt inventate; sumele
+/// așteptate sunt socotite de mână în comentarii.
+/// </summary>
+[Collection(ColectieMultiSpital.Nume)]
+public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
+{
+    private const string Cod = "medical";
+    private static readonly DateOnly Septembrie = new(2026, 9, 1);
+    // Din șablon: tipul de concediu medical are Id = codul de indemnizație.
+    private const long BoalaObisnuita = 1, Urgenta = 6, CopilBolnav = 9, ConcediuOdihna = 1;
+
+    private sealed record Nom(long Functie, long Loc, long Regim8);
+
+    private static Nom? _nom;
+
+    private async Task<(HttpClient Client, Nom Nom)> Spital()
+    {
+        Mediu.SariDacaLipseste();
+        string email = $"salarizare@{Cod}.test.ro";
+        await using (var scope = Mediu.Scope())
+        {
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
+            if (await conturi.FindByEmailAsync(email) is null)
+            {
+                var spital = spitale.Creeaza(new SpitalNou(Cod, $"Spitalul {Cod}"));
+                spitale.AplicaSablonNational(spital, "test");
+                await conturi.CreeazaContAsync(email, "Salarizare", Mediu.ParolaTest, Roluri.Salarizare, spital);
+            }
+        }
+        var c = await Logat(email);
+        if (_nom is null)
+        {
+            const string n = "/api/spital/nomenclatoare";
+            var toate = await Json(await c.GetAsync(n, Ct));
+            _nom = new Nom(
+                (await Citeste<FunctieDto>(await c.PostAsJsonAsync($"{n}/functii", new FunctieDate("Brancardier", false, false), OptiuniJson, Ct))).Id,
+                (await Citeste<LocMuncaDto>(await c.PostAsJsonAsync($"{n}/locuri-munca", new LocMuncaDate("Secția Pediatrie"), OptiuniJson, Ct))).Id,
+                toate.GetProperty("regimuriLucru").EnumerateArray().First(r => r.GetProperty("denumire").GetString()!.EndsWith("8 ore", StringComparison.Ordinal)).GetProperty("id").GetInt64());
+            await Citeste<StareLuni>(await c.PostAsJsonAsync("/api/spital/luna/pornire", new { luna = "2026-09-01" }, Ct));
+        }
+        return (c, _nom);
+    }
+
+    private static async Task<long> Angajeaza(HttpClient c, Nom n, string cnp, string nume)
+    {
+        var fisa = await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", new DateAngajare
+        {
+            Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Test" },
+            DataAngajare = new(2026, 1, 15),
+            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 6000 },
+            Vechime = new VechimeDate(4, 0, 0, Septembrie),
+        }, OptiuniJson, Ct));
+        return fisa.Marca;
+    }
+
+    private static ConcediuMedicalDate Certificat(long tip, DateOnly deLa, DateOnly panaLa, string numar, decimal? baza = 36000, int? zile = 126,
+        string diagnostic = "J06", MotivPlataPrimaZi motiv = MotivPlataPrimaZi.NuEsteCazul, bool? continuare = null) => new()
+    {
+        TipConcediuMedicalId = tip, Seria = "ccmab", Numar = numar, DeLa = deLa, PanaLa = panaLa, CodDiagnostic = diagnostic,
+        BazaCalcul = baza, ZileBazaCalcul = zile, MotivPlataPrimaZi = motiv, Continuare = continuare,
+    };
+
+    [Fact]
+    public async Task Certificatul_si_continuarea_lui_se_platesc_la_calculul_lunii()
+    {
+        var (c, n) = await Spital();
+        long marca = await Angajeaza(c, n, "1850405400166", "GRIPA");
+        string a = $"/api/spital/angajati/{marca}/concedii-medicale";
+
+        // Baza scrisă de mână: 36000 lei în 126 de zile → media zilnică 285,71. Codul 01 din august 2025, 5 zile:
+        // 55% → 285,71 × 0,55 = 157,1405 → 157,14 lei pe zi.
+        var luna = await Citeste<LunaAngajat>(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 7), new(2026, 9, 11), "1001"), OptiuniJson, Ct));
+        var cm = Assert.Single(luna.ConcediiMedicale);
+        Assert.Equal(("CCMAB", false, 5, 5, 285.71m, 55m, 157.14m), (cm.Seria, cm.Continuare, cm.ZileCalendaristice, cm.ZileLucratoare,
+            cm.MedieZilnica, cm.Procent, cm.IndemnizatieZilnica));
+
+        // Continuarea (aceeași boală, din ziua următoare) e recunoscută singură: baza certificatului inițial, 5 zile
+        // anterioare + 5 zile acum = 10 zile → 65% → 285,71 × 0,65 = 185,7115 → 185,71.
+        var p = await Citeste<CalculConcediuMedical>(await c.PostAsJsonAsync($"{a}/calcul",
+            Certificat(BoalaObisnuita, new(2026, 9, 12), new(2026, 9, 16), "1002", baza: null, zile: null), OptiuniJson, Ct));
+        Assert.Equal((true, "CCMAB", "1001", 5, 36000m, 126, 65m, 185.71m), (p.Continuare, p.SeriaInitial, p.NumarInitial, p.ZileAnterioare,
+            p.BazaCalcul, p.ZileBazaCalcul, p.Procent, p.IndemnizatieZilnica));
+        luna = await Citeste<LunaAngajat>(await c.PostAsJsonAsync(a,
+            Certificat(BoalaObisnuita, new(2026, 9, 12), new(2026, 9, 16), "1002", baza: null, zile: null), OptiuniJson, Ct));
+        Assert.Equal(2, luna.ConcediiMedicale.Count);
+
+        // Primul nu se mai șterge cât are o continuare.
+        Assert.Contains("în continuare", await Detaliu(await c.DeleteAsync($"{a}/{cm.Id}", Ct)));
+
+        // La calcul: prima zi nu se plătește (setarea din șablon, 02.2026–12.2027), deci unitatea plătește 8–11.09:
+        // 4 zile × 157,14 = 628,56 → 629. Continuarea are zilele 5–9 ale concediului, plătite din buget; zilele
+        // lucrătoare 14, 15, 16.09: 3 × 185,71 = 557,13 → 557.
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        luna = await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}/luna", Ct));
+        var (initial, cont) = (luna.ConcediiMedicale.Single(x => x.Numar == "1001"), luna.ConcediiMedicale.Single(x => x.Numar == "1002"));
+        Assert.Equal((4, 629m, 0, 0m), (initial.ZileUnitate, initial.SumaUnitate, initial.ZileBuget, initial.SumaBuget));
+        Assert.Equal((0, 0m, 3, 557m), (cont.ZileUnitate, cont.SumaUnitate, cont.ZileBuget, cont.SumaBuget));
+
+        var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct));
+        Assert.Equal(629 + 557, stat.Grupe.SelectMany(g => g.Randuri).Single(r => r.Marca == marca).ConcediiMedicale);
+    }
+
+    [Fact]
+    public async Task Prima_zi_se_plateste_la_spitalizare()
+    {
+        var (c, n) = await Spital();
+        long marca = await Angajeaza(c, n, "2860615400177", "SPITAL");
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{marca}/concedii-medicale",
+            Certificat(BoalaObisnuita, new(2026, 9, 21), new(2026, 9, 25), "2001", motiv: MotivPlataPrimaZi.Spitalizare), OptiuniJson, Ct));
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var cm = Assert.Single((await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}/luna", Ct))).ConcediiMedicale);
+        // Toate cele 5 zile: 5 × 157,14 = 785,70 → 786.
+        Assert.Equal((MotivPlataPrimaZi.Spitalizare, 5, 786m), (cm.MotivPlataPrimaZi, cm.ZileUnitate, cm.SumaUnitate));
+    }
+
+    [Fact]
+    public async Task Baza_se_calculeaza_din_veniturile_lunilor_anterioare()
+    {
+        var (c, n) = await Spital();
+        long vechi = await Angajeaza(c, n, "1870725400180", "ISTORIC");
+        long nou = await Angajeaza(c, n, "2880815400197", "NOU");
+        await using (var scope = Mediu.Scope())
+        {
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            await using var db = spitale.DeschideBaza(spitale.Gaseste(Cod), "test");
+            // Ca lunile închise aduse din programul vechi: 6 luni de 21 de zile lucrate și 6000 lei, respectiv 2 luni.
+            foreach (var (marca, luni) in new[] { (vechi, 6), (nou, 2) })
+            {
+                long contract = await db.Contracte.Where(x => x.Marca == marca).Select(x => x.Id).SingleAsync(Ct);
+                for (int i = 1; i <= luni; i++)
+                {
+                    db.Rezultate.Add(new RezultatLunaContract
+                    {
+                        ContractId = contract, Luna = Septembrie.AddMonths(-i), ZileLucratoareLuna = 21, ZileLucrate = 21, VenitBrut = 6000,
+                        VersiuneMotor = "test",
+                    });
+                }
+            }
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var p = await Citeste<CalculConcediuMedical>(await c.PostAsJsonAsync($"/api/spital/angajati/{vechi}/concedii-medicale/calcul",
+            Certificat(BoalaObisnuita, new(2026, 9, 21), new(2026, 9, 25), "3001", baza: null, zile: null), OptiuniJson, Ct));
+        Assert.Equal((true, 6, 36000m, 126, 285.71m, 157.14m), (p.BazaDinIstoric, p.LuniIstoric, p.BazaCalcul, p.ZileBazaCalcul, p.MedieZilnica,
+            p.IndemnizatieZilnica));
+        Assert.Empty(p.Observatii);
+
+        p = await Citeste<CalculConcediuMedical>(await c.PostAsJsonAsync($"/api/spital/angajati/{nou}/concedii-medicale/calcul",
+            Certificat(BoalaObisnuita, new(2026, 9, 21), new(2026, 9, 25), "3002", baza: null, zile: null), OptiuniJson, Ct));
+        Assert.Equal((2, 12000m, 42), (p.LuniIstoric, p.BazaCalcul, p.ZileBazaCalcul));
+        Assert.Contains("din 2 luni (din 6)", Assert.Single(p.Observatii));
+    }
+
+    [Fact]
+    public async Task Certificatele_gresite_sunt_oprite_cu_mesaje_clare()
+    {
+        var (c, n) = await Spital();
+        long marca = await Angajeaza(c, n, "5200315400203", "VERIFICARI");
+        string a = $"/api/spital/angajati/{marca}/concedii-medicale";
+
+        var p = await Probleme(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 7), new(2026, 9, 9), "4001", baza: null, zile: null), OptiuniJson, Ct));
+        Assert.Contains($"Marca {marca} nu are venituri în program în cele 6 luni dinaintea concediului (03.2026–08.2026)", p["bazaCalcul"][0]);
+        p = await Probleme(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 28), new(2026, 10, 2), "4002"), OptiuniJson, Ct));
+        Assert.Contains("singură lună", p["panaLa"][0]);
+        p = await Probleme(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 7), new(2026, 9, 9), "4003", continuare: true), OptiuniJson, Ct));
+        Assert.Contains("Nu există niciun certificat care să se termine pe 06.09.2026", p["continuare"][0]);
+        p = await Probleme(await c.PostAsJsonAsync(a, Certificat(CopilBolnav, new(2026, 9, 7), new(2026, 9, 9), "4004"), OptiuniJson, Ct));
+        Assert.Contains("CNP-ul copilului", p["cnpCopil"][0]);
+        p = await Probleme(await c.PostAsJsonAsync(a, Certificat(Urgenta, new(2026, 9, 7), new(2026, 9, 9), "4005"), OptiuniJson, Ct));
+        Assert.Contains("codul de urgență", p["codUrgenta"][0]);
+        p = await Probleme(await c.PostAsJsonAsync(a, new ConcediuMedicalDate { TipConcediuMedicalId = BoalaObisnuita, DeLa = new(2026, 9, 7), PanaLa = new(2026, 9, 9) }, OptiuniJson, Ct));
+        Assert.Contains("seria", p["seria"][0]);
+
+        // Un concediu de odihnă și un certificat nu se suprapun; nici același certificat de două ori.
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{marca}/concedii", new ConcediuDate(ConcediuOdihna, new(2026, 9, 14), new(2026, 9, 18)), OptiuniJson, Ct));
+        p = await Probleme(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 17), new(2026, 9, 22), "4006"), OptiuniJson, Ct));
+        Assert.Equal($"Marca {marca}: concediul medical se suprapune cu concediu de odihnă (14.09–18.09.2026) pe 17.09–18.09.2026.", p["deLa"][0]);
+        var luna = await Citeste<LunaAngajat>(await c.PostAsJsonAsync(a, new ConcediuMedicalDate
+        {
+            TipConcediuMedicalId = CopilBolnav, Seria = "CCMAB", Numar = "4007", DeLa = new(2026, 9, 23), PanaLa = new(2026, 9, 25),
+            CnpCopil = "5200315400203", BazaCalcul = 36000, ZileBazaCalcul = 126,
+        }, OptiuniJson, Ct));
+        var cm = Assert.Single(luna.ConcediiMedicale);
+        Assert.Equal(("5200315400203", 85m), (cm.CnpCopil, cm.Procent));
+        p = await Probleme(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 28), new(2026, 9, 29), "4007"), OptiuniJson, Ct));
+        Assert.Contains($"seria CCMAB nr. 4007 e deja introdus (marca {marca})", p["numar"][0]);
+
+        // Modificarea și ștergerea.
+        luna = await Citeste<LunaAngajat>(await c.PutAsJsonAsync($"{a}/{cm.Id}", new ConcediuMedicalDate
+        {
+            TipConcediuMedicalId = CopilBolnav, Seria = "CCMAB", Numar = "4007", DeLa = new(2026, 9, 24), PanaLa = new(2026, 9, 25),
+            CnpCopil = "5200315400203", BazaCalcul = 36000, ZileBazaCalcul = 126,
+        }, OptiuniJson, Ct));
+        Assert.Equal(2, Assert.Single(luna.ConcediiMedicale).ZileCalendaristice);
+        luna = await Citeste<LunaAngajat>(await c.DeleteAsync($"{a}/{cm.Id}", Ct));
+        Assert.Empty(luna.ConcediiMedicale);
+    }
+}

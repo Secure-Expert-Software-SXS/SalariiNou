@@ -69,8 +69,45 @@ public enum RudaIntretinere
     Alta,
 }
 
+/// <summary>De ce se plătește și prima zi a concediului medical, când legea spune că nu se plătește (concmang.MOTNURTZI1).</summary>
+public enum MotivPlataPrimaZi
+{
+    NuEsteCazul,
+    /// <summary>Tipul de concediu e exclus de la neplata primei zile.</summary>
+    ConcediuExclus,
+    Spitalizare,
+    /// <summary>Bolnav inclus într-un program național de sănătate.</summary>
+    ProgramNationalSanatate,
+}
+
+/// <summary>Cine a prescris certificatul (ConcMed_LocPrescriere).</summary>
+public enum LocPrescriere
+{
+    Nespecificat = 0,
+    MedicFamilie = 1,
+    Spital = 2,
+    Ambulatoriu = 3,
+    CasaDeAsigurari = 4,
+}
+
 public static class Vocabular
 {
+    public static MotivPlataPrimaZi MotivPlataPrimaZi(string text) => text.Trim() switch
+    {
+        "CmExcluse" => Servicii.MotivPlataPrimaZi.ConcediuExclus,
+        "CmSpitalizare" => Servicii.MotivPlataPrimaZi.Spitalizare,
+        "CmBoalaPns" => Servicii.MotivPlataPrimaZi.ProgramNationalSanatate,
+        _ => Servicii.MotivPlataPrimaZi.NuEsteCazul,
+    };
+
+    public static string TextMotivPlataPrimaZi(MotivPlataPrimaZi m) => m switch
+    {
+        Servicii.MotivPlataPrimaZi.ConcediuExclus => "CmExcluse",
+        Servicii.MotivPlataPrimaZi.Spitalizare => "CmSpitalizare",
+        Servicii.MotivPlataPrimaZi.ProgramNationalSanatate => "CmBoalaPns",
+        _ => "",
+    };
+
     public static FelContract FelContract(string text) => text.Trim().ToUpperInvariant() switch
     {
         "CONTR. TIMP PARTIAL" => Servicii.FelContract.TimpPartial,

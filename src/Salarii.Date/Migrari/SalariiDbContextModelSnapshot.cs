@@ -1319,6 +1319,46 @@ namespace Salarii.Date.Migrari
                     b.ToTable("probleme_luna", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.ProcentConcediuMedical", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CodIndemnizatie")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cod_indemnizatie");
+
+                    b.Property<decimal>("Procent")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("procent");
+
+                    b.Property<DateOnly>("ValabilDeLa")
+                        .HasColumnType("date")
+                        .HasColumnName("valabil_de_la");
+
+                    b.Property<DateOnly?>("ValabilPanaLa")
+                        .HasColumnType("date")
+                        .HasColumnName("valabil_pana_la");
+
+                    b.Property<int>("ZileDeLa")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_de_la");
+
+                    b.Property<int>("ZilePanaLa")
+                        .HasColumnType("integer")
+                        .HasColumnName("zile_pana_la");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("procente_concediu_medical", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.RegimLucru", b =>
                 {
                     b.Property<long>("Id")
@@ -1540,10 +1580,25 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("text")
                         .HasColumnName("versiune_motor");
 
+                    b.Property<decimal>("ZileConcediuMedical")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("zile_concediu_medical");
+
+                    b.Property<decimal>("ZileConcediuOdihna")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("zile_concediu_odihna");
+
                     b.Property<decimal>("ZileLucrate")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("zile_lucrate");
+
+                    b.Property<decimal>("ZileLucratoareLuna")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("zile_lucratoare_luna");
 
                     b.HasKey("Id");
 
@@ -1852,9 +1907,18 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("bigint")
                         .HasColumnName("id");
 
+                    b.Property<bool>("Activ")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activ");
+
                     b.Property<bool>("Bass")
                         .HasColumnType("boolean")
                         .HasColumnName("bass");
+
+                    b.Property<string>("Categorie")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("categorie");
 
                     b.Property<string>("CodIndemnizatie")
                         .IsRequired()
@@ -1869,6 +1933,10 @@ namespace Salarii.Date.Migrari
                     b.Property<bool>("Faambp")
                         .HasColumnType("boolean")
                         .HasColumnName("faambp");
+
+                    b.Property<int>("LuniBazaCalcul")
+                        .HasColumnType("integer")
+                        .HasColumnName("luni_baza_calcul");
 
                     b.HasKey("Id");
 
@@ -1978,6 +2046,11 @@ namespace Salarii.Date.Migrari
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("platit_de");
+
+                    b.Property<decimal>("Procent")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("procent");
 
                     b.Property<long>("TipConcediuMedicalId")
                         .HasColumnType("bigint")

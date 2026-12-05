@@ -119,6 +119,9 @@ public static partial class ImportEntitati
             CodIndemnizatie = c.COD_INDEMN.Trim(),
             Bass = c.BASS,
             Faambp = c.FAAMBP,
+            LuniBazaCalcul = c.LUNI_BC > 0 ? (int)c.LUNI_BC : 6,
+            Categorie = c.UNIQUEID.Trim(),
+            Activ = c.ACTIV != 0,
         }).ToList();
         AdaugaLipsa(tipuriCm, d.Concmang.Select(c => c.ID),
             id => new TipConcediuMedical { Id = id, Denumire = string.Format(CultureInfo.InvariantCulture, Lipsa, id) }, "tipuri de concediu medical", r);
@@ -129,6 +132,7 @@ public static partial class ImportEntitati
             ZiPanaLa = (int)c.PANA_LA,
             TipZile = c.TIP_ZILE.Trim(),
             PlatitDe = c.PLATIT_DE.Trim(),
+            Procent = c.PROCENT,
         }).Where(t => tipuriCm.Any(x => x.Id == t.TipConcediuMedicalId)).ToList();
 
         var tipuriGarda = PrimulPeId(d.Garzi, g => g.ID).Select(g => new TipGarda
@@ -480,6 +484,8 @@ public static partial class ImportEntitati
             TipuriConcediu = tipuriConcediu,
             TipuriConcediuMedical = tipuriCm,
             TranseConcediuMedical = transeCm,
+            // Programul vechi are grila 55% / 65% / 75% scrisă în cod (fp_cm.getprocentcm): se ia din șablonul național.
+            ProcenteConcediuMedical = SablonNational.Incarca().ProcenteConcediuMedical,
             TipuriGarda = tipuriGarda,
             OreLunareGarda = oreGarda,
             TipuriRetinere = tipuriRetinere,
@@ -668,6 +674,9 @@ public static partial class ImportEntitati
             Luna = DateOnly.ParseExact(i.LUNA.Trim(), "yyyyMM", CultureInfo.InvariantCulture),
             SalariuBaza = i.SALBAZA,
             ZileLucrate = i.ORELUCRATE,
+            ZileLucratoareLuna = i.ORELUCRATO,
+            ZileConcediuOdihna = i.ORECO,
+            ZileConcediuMedical = i.ORECM,
             VenitBrut = i.VENITBRUT,
             Cas = i.SUMA5,
             Cass = i.SUMA7,

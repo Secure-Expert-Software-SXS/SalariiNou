@@ -31,6 +31,7 @@ public sealed class DateSpital
 
     public List<ParametruLegal> ParametriLegali { get; init; } = [];
     public List<TransaImpozit> GrilaImpozit { get; init; } = [];
+    public List<ProcentConcediuMedical> ProcenteConcediuMedical { get; init; } = [];
     public List<TransaVechime> GrilaVechime { get; init; } = [];
     public List<Setare> Setari { get; init; } = [];
     public List<SetareProgramVechi> SetariProgramVechi { get; init; } = [];
@@ -64,6 +65,7 @@ public sealed class DateSpital
         db.TipuriPrima.AddRange(TipuriPrima);
         db.ParametriLegali.AddRange(ParametriLegali);
         db.GrilaImpozit.AddRange(GrilaImpozit);
+        db.ProcenteConcediuMedical.AddRange(ProcenteConcediuMedical);
         db.GrilaVechime.AddRange(GrilaVechime);
         db.Setari.AddRange(Setari);
         db.SetariProgramVechi.AddRange(SetariProgramVechi);
@@ -140,6 +142,7 @@ public sealed class DateSpital
             TipuriPrima = db.TipuriPrima.AsNoTracking().OrderBy(x => x.Id).ToList(),
             ParametriLegali = db.ParametriLegali.AsNoTracking().OrderBy(x => x.Id).ToList(),
             GrilaImpozit = db.GrilaImpozit.AsNoTracking().OrderBy(x => x.Id).ToList(),
+            ProcenteConcediuMedical = db.ProcenteConcediuMedical.AsNoTracking().OrderBy(x => x.Id).ToList(),
             GrilaVechime = db.GrilaVechime.AsNoTracking().OrderBy(x => x.Ordine).ThenBy(x => x.Id).ToList(),
             Setari = db.Setari.AsNoTracking().OrderBy(x => x.Id).ToList(),
             SetariProgramVechi = db.SetariProgramVechi.AsNoTracking().OrderBy(x => x.Numar).ToList(),

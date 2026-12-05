@@ -1,0 +1,285 @@
+using Microsoft.EntityFrameworkCore;
+using Salarii.Calcul;
+using Salarii.Domeniu;
+using TipConcediuMedical = Salarii.Domeniu.TipConcediuMedical;
+using TransaConcediuMedical = Salarii.Domeniu.TransaConcediuMedical;
+
+namespace Salarii.Servicii;
+
+/// <summary>
+/// Certificatele de concediu medical (fereastra <c>fp_cm</c> din programul vechi). La introducere se stabilesc baza
+/// de calcul (din veniturile ultimelor luni sau scrisă de mână), procentul și indemnizația pe zi; zilele și sumele pe
+/// plătitori (unitate, buget, FAAMBP) se calculează la calculul lunii și se scriu atunci pe certificat.
+/// </summary>
+public sealed partial class ServiciuLuna
+{
+    /// <summary>Ce ar rezulta din certificat (baza, procentul, indemnizația pe zi), fără să se salveze nimic.</summary>
+    public CalculConcediuMedical CalculeazaConcediuMedical(long marca, long? id, ConcediuMedicalDate d)
+    {
+        var c = Contract(marca);
+        return Pregateste(c, id is { } x ? Gaseste(c.CertificateMedicale, m => m.Id == x, "Certificatul") : null, d).Calcul;
+    }
+
+    public LunaAngajat SalveazaConcediuMedical(long marca, long? id, ConcediuMedicalDate d)
+    {
+        var c = Contract(marca);
+        var existent = id is { } x ? Gaseste(c.CertificateMedicale, m => m.Id == x, "Certificatul") : null;
+        var p = Pregateste(c, existent, d);
+        var k = p.Calcul;
+        var luna = LuniSpital.PrimaZiDinLuna(d.DeLa);
+        string cnpCopil = Cnp.Normalizeaza(d.CnpCopil);
+        if (cnpCopil.Length > 0 && protectie is null)
+        {
+            throw new InvalidOperationException("Serviciul lunii are nevoie de cheia CNP pentru CNP-ul copilului.");
+        }
+
+        if (existent is null)
+        {
+            existent = new CertificatMedical();
+            c.CertificateMedicale.Add(existent);
+        }
+        var m = existent;
+        m.TipConcediuMedicalId = p.Tip.Id;
+        m.CodIndemnizatie = p.Tip.CodIndemnizatie.Trim();
+        m.LunaPlata = luna;
+        m.DeLa = d.DeLa;
+        m.PanaLa = d.PanaLa;
+        m.PlataDeLa = luna;
+        m.PlataPanaLa = LuniSpital.Sfarsit(luna);
+        m.Seria = p.Seria;
+        m.Numar = p.Numar;
+        m.NrCertificat = long.TryParse(p.Numar, out var nr) ? nr : 0;
+        m.DataCertificat = d.DataCertificat ?? d.DeLa;
+        m.Initial = !k.Continuare;
+        m.SerieInitial = k.SeriaInitial;
+        m.NumarInitial = k.NumarInitial;
+        m.ZileInitiale = k.ZileAnterioare;
+        m.CodDiagnostic = Text(d.CodDiagnostic);
+        m.CodUrgenta = Text(d.CodUrgenta);
+        m.CodBoalaContagioasa = Text(d.CodBoalaContagioasa);
+        m.CnpCopilCriptat = cnpCopil.Length > 0 ? protectie!.Cripteaza(cnpCopil) : null;
+        m.Urgenta = d.Urgenta;
+        m.ItmDsp = d.ItmDsp;
+        m.LocPrescriere = (int)d.LocPrescriere;
+        m.PrescrisInAmbulatoriu = d.Ambulatoriu;
+        m.PrescrisInSpital = d.Spitalizare;
+        m.SectieSpital = d.Spitalizare ? Text(d.SectieSpital) : "";
+        m.PrescrisPns = d.ProgramNationalSanatate;
+        m.NrAvizMedicExpert = Text(d.NrAvizMedicExpert);
+        m.NumeMedic = Text(d.NumeMedic);
+        m.MotivNeretinereZi1 = Vocabular.TextMotivPlataPrimaZi(d.MotivPlataPrimaZi);
+        m.NrZile = k.ZileCalendaristice;
+        m.ZileLucratoare = k.ZileLucratoare;
+        m.ProcentIndemnizatie = (int)Math.Round(k.Procent, MidpointRounding.AwayFromZero);
+        m.MediaBrut = k.BazaCalcul;
+        m.BazaCalcul = k.BazaCalcul;
+        m.ZileBazaCalcul = k.ZileBazaCalcul;
+        m.NrTotalZile = k.ZileBazaCalcul;
+        m.MedieZilnicaBaza = k.MedieZilnica;
+        m.IndemnizatieZilnica = k.IndemnizatieZilnica;
+        // Ce se calculează la calculul lunii se reface atunci.
+        m.DataStartSume = null;
+        m.DataSfarsitSume = null;
+        m.ZileAngajator = m.ZileBuget = m.ZileFaambp = 0;
+        m.SumaAngajator = m.SumaBuget = m.SumaFaambp = 0;
+        db.SaveChanges();
+        return Rezultat(c, luna);
+    }
+
+    public LunaAngajat StergeConcediuMedical(long marca, long id)
+    {
+        var c = Contract(marca);
+        var m = Gaseste(c.CertificateMedicale, x => x.Id == id, "Certificatul");
+        if (Continuarea(c, m) is { } urmator)
+        {
+            throw new CerereInvalidaException($"Certificatul are în continuare certificatul seria {urmator.Seria.Trim()} nr. {urmator.Numar.Trim()}; " +
+                "ștergeți-l întâi pe acela.");
+        }
+        VerificaSiSterge(m.DeLa, m, db.CertificateMedicale, "Certificatul ține de o lună închisă și nu se mai șterge.");
+        return Rezultat(c, LuniSpital.PrimaZiDinLuna(m.LunaPlata ?? m.DeLa ?? _luni.LunaDeLucru()));
+    }
+
+    // ------------------------------------------------------------------ verificări și calcul
+
+    private sealed record PregatireConcediuMedical(TipConcediuMedical Tip, string Seria, string Numar, CalculConcediuMedical Calcul);
+
+    private PregatireConcediuMedical Pregateste(Contract c, CertificatMedical? existent, ConcediuMedicalDate d)
+    {
+        var v = new Validare();
+        if (existent is not null)
+        {
+            VerificaModificabil(v, existent.DeLa, "Certificatul");
+            if (Continuarea(c, existent) is { } urmator)
+            {
+                v.Adauga("id", $"Certificatul are în continuare certificatul seria {urmator.Seria.Trim()} nr. {urmator.Numar.Trim()}; " +
+                    "modificați-l (sau ștergeți-l) întâi pe acela.");
+            }
+        }
+        var tip = db.TipuriConcediuMedical.AsNoTracking().SingleOrDefault(t => t.Id == d.TipConcediuMedicalId);
+        v.Verifica(tip is not null && (tip.Activ || existent?.TipConcediuMedicalId == tip.Id), "tipConcediuMedicalId",
+            "Alegeți tipul concediului medical din listă.");
+        string seria = Text(d.Seria).ToUpperInvariant(), numar = Text(d.Numar);
+        v.Verifica(seria.Length is > 0 and <= 7, "seria", "Scrieți seria certificatului (cel mult 7 caractere).");
+        v.Verifica(numar.Length is > 0 and <= 10 && numar.All(char.IsAsciiDigit), "numar", "Scrieți numărul certificatului (cel mult 10 cifre).");
+        if (seria.Length > 0 && numar.Length > 0)
+        {
+            var dublura = db.CertificateMedicale.AsNoTracking()
+                .Where(m => m.Id != (existent == null ? 0 : existent.Id) && m.Seria == seria && m.Numar == numar)
+                .Select(m => db.Contracte.Where(x => x.Id == m.ContractId).Select(x => x.Marca).FirstOrDefault()).FirstOrDefault();
+            v.Verifica(dublura == 0, "numar", $"Certificatul seria {seria} nr. {numar} e deja introdus (marca {dublura}).");
+        }
+
+        bool perioada = d.DeLa != default && d.PanaLa != default;
+        v.Verifica(perioada, "deLa", "Scrieți perioada concediului medical.");
+        if (perioada)
+        {
+            v.Verifica(d.DeLa <= d.PanaLa, "panaLa", "Data de sfârșit e înaintea celei de început.");
+            v.Verifica(d.DeLa.Year == d.PanaLa.Year && d.DeLa.Month == d.PanaLa.Month, "panaLa",
+                $"Un certificat cuprinde zile dintr-o singură lună. Pentru zilele din {LuniSpital.PrimaZiDinLuna(d.PanaLa):MM.yyyy} " +
+                "introduceți certificatul în continuare.");
+            VerificaLunaDeschisa(v, LuniSpital.PrimaZiDinLuna(d.DeLa), "deLa");
+            VerificaInContract(v, c, d.DeLa, d.PanaLa, "deLa");
+            VerificaSuprapuneri(v, c, d.DeLa, d.PanaLa, null, existent?.Id, "concediul medical");
+        }
+
+        if (tip is not null)
+        {
+            string categorie = tip.Categorie;
+            if (categorie.Contains("CopilBolnav", StringComparison.Ordinal))
+            {
+                v.Verifica(Cnp.Verifica(d.CnpCopil) is null, "cnpCopil",
+                    $"La îngrijirea copilului bolnav scrieți CNP-ul copilului. {Cnp.Verifica(d.CnpCopil)}".Trim());
+            }
+            v.Verifica(!categorie.Contains("Urgenta", StringComparison.Ordinal) || Text(d.CodUrgenta).Length > 0, "codUrgenta",
+                "Scrieți codul de urgență medico-chirurgicală.");
+            v.Verifica(!categorie.Contains("BoalaInfectoContagioasa", StringComparison.Ordinal) || Text(d.CodBoalaContagioasa).Length > 0,
+                "codBoalaContagioasa", "Scrieți codul bolii infectocontagioase din grupa A.");
+        }
+        v.Verifica(string.IsNullOrWhiteSpace(d.CnpCopil) || Cnp.Verifica(d.CnpCopil) is null, "cnpCopil",
+            $"CNP-ul copilului: {Cnp.Verifica(d.CnpCopil)}");
+        v.Verifica(!(d.Ambulatoriu && d.Spitalizare), "spitalizare", "Certificatul nu poate fi și din ambulatoriu, și din spitalizare.");
+        v.AruncaDacaAreProbleme();
+
+        // Continuarea: un certificat al aceluiași contract care se termină în ziua dinainte.
+        var anterior = Anterior(c, d.DeLa, existent?.Id);
+        bool continuare = d.Continuare ?? (anterior is not null && Text(d.CodDiagnostic).Length > 0
+            && anterior.CodDiagnostic.Trim() == Text(d.CodDiagnostic));
+        if (continuare && anterior is null)
+        {
+            v.Adauga("continuare", $"Nu există niciun certificat care să se termine pe {d.DeLa.AddDays(-1):dd.MM.yyyy}; " +
+                "certificatul nu poate fi în continuare.");
+        }
+        var transe = db.TranseConcediuMedical.AsNoTracking().OrderBy(t => t.Id).ToList();
+        var observatii = new List<string>();
+        int zileAnterioare = 0;
+        string seriaInitial = "", numarInitial = "";
+        DateOnly dataCertificat = d.DataCertificat ?? d.DeLa;
+        decimal baza;
+        int zileBaza, luniIstoric = 0;
+        bool dinIstoric = false;
+        var lunaCm = LuniSpital.PrimaZiDinLuna(d.DeLa);
+        if (continuare && anterior is not null)
+        {
+            // Zilele certificatelor anterioare, până la cel inițial (fiecare în zilele tipului lui).
+            var initial = anterior;
+            for (var x = anterior; x is not null; x = x.Initial ? null : Anterior(c, x.DeLa!.Value, x.Id))
+            {
+                zileAnterioare += ZileCertificat(x, transe);
+                initial = x;
+            }
+            seriaInitial = initial.Seria.Trim();
+            numarInitial = initial.Numar.Trim();
+            dataCertificat = initial.DataCertificat ?? initial.DeLa ?? dataCertificat;
+            baza = anterior.BazaCalcul;
+            zileBaza = anterior.ZileBazaCalcul;
+            if ((d.BazaCalcul is { } b && b != baza) || (d.ZileBazaCalcul is { } z && z != zileBaza))
+            {
+                v.Adauga("bazaCalcul", $"La un certificat în continuare baza de calcul e cea a certificatului anterior " +
+                    $"(seria {anterior.Seria.Trim()} nr. {anterior.Numar.Trim()}: {baza:0} lei, {zileBaza} zile).");
+            }
+        }
+        else if (d.BazaCalcul is not null || d.ZileBazaCalcul is not null)
+        {
+            baza = d.BazaCalcul ?? 0;
+            zileBaza = d.ZileBazaCalcul ?? 0;
+            v.Verifica(d.BazaCalcul is >= 0, "bazaCalcul", "Scrieți baza de calcul (suma veniturilor), împreună cu numărul de zile.");
+            v.Verifica(d.ZileBazaCalcul is > 0 and <= 366, "zileBazaCalcul", "Scrieți numărul de zile al bazei de calcul (între 1 și 366).");
+        }
+        else
+        {
+            var salariuMinim = db.ParametriLegali.AsNoTracking()
+                .Where(p => p.Cod == CoduriParametri.SalariuMinim && p.ValabilDeLa <= lunaCm && (p.ValabilPanaLa == null || p.ValabilPanaLa >= lunaCm))
+                .OrderByDescending(p => p.ValabilDeLa).Select(p => (decimal?)p.Valoare).FirstOrDefault();
+            var istoric = db.Rezultate.AsNoTracking().Where(r => r.ContractId == c.Id && r.Luna < lunaCm).AsEnumerable()
+                .Select(r => new LunaBazaConcediuMedical(r.Luna, r.ZileLucratoareLuna, r.ZileLucrate + r.ZileConcediuOdihna + r.ZileConcediuMedical, r.VenitBrut))
+                .ToList();
+            var calculata = IndemnizatieConcediuMedical.Baza(istoric, lunaCm, tip!.LuniBazaCalcul, salariuMinim ?? 0);
+            baza = calculata.Baza;
+            zileBaza = (int)Math.Round(calculata.Zile, MidpointRounding.AwayFromZero);
+            luniIstoric = calculata.LuniGasite;
+            dinIstoric = true;
+            if (salariuMinim is null)
+            {
+                v.Adauga("deLa", $"Nu există salariul minim pentru {lunaCm:MM.yyyy}; completați parametrii legali.");
+            }
+            else if (zileBaza == 0)
+            {
+                v.Adauga("bazaCalcul", $"Marca {c.Marca} nu are venituri în program în cele {tip.LuniBazaCalcul} luni dinaintea concediului " +
+                    $"({lunaCm.AddMonths(-tip.LuniBazaCalcul):MM.yyyy}–{lunaCm.AddMonths(-1):MM.yyyy}). Scrieți baza de calcul și numărul de " +
+                    "zile (de exemplu din adeverința de la angajatorul anterior).");
+            }
+            else if (luniIstoric < tip.LuniBazaCalcul)
+            {
+                observatii.Add($"Baza e calculată din {luniIstoric} luni (din {tip.LuniBazaCalcul}): angajatul nu are venituri în program " +
+                    "pentru toate lunile. Dacă a lucrat în altă parte, scrieți baza din adeverință.");
+            }
+        }
+        v.AruncaDacaAreProbleme();
+
+        int zileCalendaristice = d.PanaLa.DayNumber - d.DeLa.DayNumber + 1;
+        int zileLucratoare = db.Calendar.Count(z => z.Data >= d.DeLa && z.Data <= d.PanaLa && z.Lucratoare);
+        var transeTip = transe.Where(t => t.TipConcediuMedicalId == tip!.Id)
+            .Select(t => new TransaProcentConcediuMedical(t.ZiDeLa, t.ZiPanaLa, t.Procent)).ToList();
+        string cod = tip!.CodIndemnizatie.Trim();
+        var grile = db.ProcenteConcediuMedical.AsNoTracking().Where(g => g.CodIndemnizatie == cod).AsEnumerable()
+            .Select(g => new GrilaProcentConcediuMedical(g.ValabilDeLa, g.ValabilPanaLa, g.ZileDeLa, g.ZilePanaLa, g.Procent)).ToList();
+        decimal procent = IndemnizatieConcediuMedical.Procent(transeTip, grile, dataCertificat, zileAnterioare, zileCalendaristice);
+        var (medie, peZi) = IndemnizatieConcediuMedical.PeZi(baza, zileBaza, procent);
+        if (procent == 0)
+        {
+            observatii.Add("Tipul acesta de concediu nu are procent de indemnizație: nu se plătește nimic.");
+        }
+
+        return new PregatireConcediuMedical(tip, seria, numar, new CalculConcediuMedical(continuare, seriaInitial, numarInitial,
+            zileAnterioare, zileCalendaristice, zileLucratoare, baza, zileBaza, dinIstoric, luniIstoric, tip.LuniBazaCalcul, medie,
+            procent * 100, peZi, observatii));
+    }
+
+    /// <summary>Certificatul aceluiași contract care se termină în ziua dinaintea datei date.</summary>
+    private static CertificatMedical? Anterior(Contract c, DateOnly deLa, long? exceptId) =>
+        c.CertificateMedicale.Where(m => m.Id != exceptId && m.PanaLa == deLa.AddDays(-1)).OrderByDescending(m => m.Id).FirstOrDefault();
+
+    /// <summary>Certificatul în continuarea celui dat (începe a doua zi și nu e inițial).</summary>
+    private static CertificatMedical? Continuarea(Contract c, CertificatMedical m) =>
+        m.PanaLa is { } p ? c.CertificateMedicale.FirstOrDefault(x => x.Id != m.Id && !x.Initial && x.DeLa == p.AddDays(1)) : null;
+
+    /// <summary>Zilele unui certificat, în felul de zile al tipului lui (calendaristice sau lucrătoare), ca la Zile_lc.</summary>
+    private static int ZileCertificat(CertificatMedical m, List<TransaConcediuMedical> transe)
+    {
+        bool calendaristice = transe.Where(t => t.TipConcediuMedicalId == m.TipConcediuMedicalId)
+            .Any(t => t.TipZile.Trim().StartsWith('C'));
+        return calendaristice ? m.NrZile : m.ZileLucratoare;
+    }
+
+    private ConcediuMedicalDto ConcediuMedicalDto(CertificatMedical m, Dictionary<long, string> tipuri, bool modificabil) => new(
+        m.Id, m.TipConcediuMedicalId, m.TipConcediuMedicalId is { } t ? tipuri.GetValueOrDefault(t, "") : "", m.CodIndemnizatie.Trim(),
+        m.Seria.Trim(), m.Numar.Trim(), m.DataCertificat, m.DeLa, m.PanaLa, !m.Initial, m.SerieInitial.Trim(), m.NumarInitial.Trim(),
+        m.ZileInitiale, m.NrZile, m.ZileLucratoare, m.BazaCalcul, m.ZileBazaCalcul, m.MedieZilnicaBaza, m.ProcentIndemnizatie,
+        m.IndemnizatieZilnica, m.CodDiagnostic.Trim(), m.CodUrgenta.Trim(), m.CodBoalaContagioasa.Trim(),
+        m.CnpCopilCriptat is { Length: > 0 } cnp && protectie is not null ? protectie.Decripteaza(cnp) : "",
+        Vocabular.MotivPlataPrimaZi(m.MotivNeretinereZi1), Enum.IsDefined((LocPrescriere)m.LocPrescriere) ? (LocPrescriere)m.LocPrescriere : LocPrescriere.Nespecificat,
+        m.PrescrisInAmbulatoriu, m.PrescrisInSpital, m.SectieSpital.Trim(), m.PrescrisPns, m.NrAvizMedicExpert.Trim(), m.NumeMedic.Trim(),
+        m.ItmDsp, m.Urgenta, m.ZileAngajator, m.SumaAngajator, m.ZileBuget, m.SumaBuget, m.ZileFaambp, m.SumaFaambp, modificabil);
+
+    private static string Text(string? s) => (s ?? "").Trim();
+}

@@ -31,6 +31,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
 
     public DbSet<ParametruLegal> ParametriLegali => Set<ParametruLegal>();
     public DbSet<TransaImpozit> GrilaImpozit => Set<TransaImpozit>();
+    public DbSet<ProcentConcediuMedical> ProcenteConcediuMedical => Set<ProcentConcediuMedical>();
     public DbSet<TransaVechime> GrilaVechime => Set<TransaVechime>();
     public DbSet<Setare> Setari => Set<Setare>();
     public DbSet<SetareProgramVechi> SetariProgramVechi => Set<SetareProgramVechi>();
@@ -88,6 +89,12 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<PlafonareSpor>().HasOne<Spor>().WithMany().HasForeignKey(x => x.SporId);
         m.Entity<TransaConcediuMedical>().ToTable("transe_concediu_medical");
         m.Entity<TransaConcediuMedical>().HasOne<TipConcediuMedical>().WithMany().HasForeignKey(x => x.TipConcediuMedicalId);
+        m.Entity<TransaConcediuMedical>().Property(x => x.Procent).HasPrecision(9, 4);
+        m.Entity<ProcentConcediuMedical>(e =>
+        {
+            e.ToTable("procente_concediu_medical");
+            e.Property(x => x.Procent).HasPrecision(9, 4);
+        });
         m.Entity<OreLunareGarda>().ToTable("ore_lunare_garda");
 
         m.Entity<Spor>().Property(x => x.Procent).HasPrecision(9, 4);

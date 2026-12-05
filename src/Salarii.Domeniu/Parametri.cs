@@ -29,6 +29,24 @@ public class ParametruLegal
     public decimal Valoare { get; set; }
 }
 
+/// <summary>
+/// Procentul indemnizației de concediu medical după durata concediului, pentru un cod de indemnizație (ex. codul 01
+/// din 1 august 2025: 55% până la 7 zile, 65% între 8 și 14 zile, 75% de la 15 zile). Când există o grilă valabilă
+/// la data certificatului, ea are prioritate față de procentul din tranșele tipului de concediu.
+/// </summary>
+public class ProcentConcediuMedical
+{
+    public long Id { get; set; }
+    public string CodIndemnizatie { get; set; } = "";
+    public DateOnly ValabilDeLa { get; set; }
+    public DateOnly? ValabilPanaLa { get; set; }
+    /// <summary>Zilele calendaristice ale concediului, cu cele din certificatele anterioare (la continuare).</summary>
+    public int ZileDeLa { get; set; }
+    public int ZilePanaLa { get; set; }
+    /// <summary>Procentul ca fracție (0,55 = 55%).</summary>
+    public decimal Procent { get; set; }
+}
+
 /// <summary>O tranșă din grila de impozitare (grilaimp.dbf).</summary>
 public class TransaImpozit
 {

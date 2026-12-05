@@ -15,6 +15,13 @@ public class RezultatLunaContract
     public decimal SalariuBaza { get; set; }
     /// <summary>Zilele lucrate (folosite la media pentru concediul de odihnă din lunile următoare).</summary>
     public decimal ZileLucrate { get; set; }
+    /// <summary>
+    /// Zilele lucrătoare ale lunii, de concediu de odihnă și de concediu medical plătit (ORELUCRATO, ORECO, ORECM):
+    /// intră în baza de calcul a concediilor medicale din lunile următoare.
+    /// </summary>
+    public decimal ZileLucratoareLuna { get; set; }
+    public decimal ZileConcediuOdihna { get; set; }
+    public decimal ZileConcediuMedical { get; set; }
     public decimal VenitBrut { get; set; }
     public decimal BazaCas { get; set; }
     public decimal Cas { get; set; }

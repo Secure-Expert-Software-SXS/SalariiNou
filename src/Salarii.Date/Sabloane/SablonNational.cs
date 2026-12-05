@@ -22,6 +22,8 @@ public sealed class SablonNational
     public List<TipConcediu> TipuriConcediu { get; init; } = [];
     public List<TipConcediuMedical> TipuriConcediuMedical { get; init; } = [];
     public List<TransaConcediuMedical> TranseConcediuMedical { get; init; } = [];
+    /// <summary>Grilele de procente după durata concediului, cu datele lor de valabilitate (scrise în șablon).</summary>
+    public List<ProcentConcediuMedical> ProcenteConcediuMedical { get; init; } = [];
     public List<GradHandicap> GradeHandicap { get; init; } = [];
     public List<RegimLucru> RegimuriLucru { get; init; } = [];
     public List<TipGarda> TipuriGarda { get; init; } = [];
@@ -105,6 +107,7 @@ public sealed class SablonNational
         date.TipuriConcediu.AddRange(TipuriConcediu);
         date.TipuriConcediuMedical.AddRange(TipuriConcediuMedical);
         date.TranseConcediuMedical.AddRange(TranseConcediuMedical);
+        date.ProcenteConcediuMedical.AddRange(ProcenteConcediuMedical);
         date.GradeHandicap.AddRange(GradeHandicap);
         date.RegimuriLucru.AddRange(RegimuriLucru);
         date.TipuriGarda.AddRange(TipuriGarda);

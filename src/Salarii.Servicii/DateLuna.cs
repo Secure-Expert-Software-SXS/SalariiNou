@@ -1,7 +1,7 @@
 namespace Salarii.Servicii;
 
-// Ce trimite și ce primește ecranul pentru datele lunii: pontajul (orele speciale), concediile, gărzile, reținerile
-// și primele unui angajat.
+// Ce trimite și ce primește ecranul pentru datele lunii: pontajul (orele speciale), concediile, concediile medicale,
+// gărzile, reținerile și primele unui angajat.
 
 /// <param name="LunaDeLucru">Luna în care se introduc datele acum.</param>
 /// <param name="Pornita">Luna de lucru e pornită (are rândurile angajaților); altfel trebuie pornită întâi.</param>
@@ -25,6 +25,68 @@ public sealed record ConcediuDate(long TipConcediuId, DateOnly DeLa, DateOnly Pa
 
 public sealed record ConcediuDto(long Id, long TipConcediuId, string Tip, DateOnly? DeLa, DateOnly? PanaLa, int ZileLucratoare,
     bool DinAnulTrecut, long? MarcaInlocuitor, bool Modificabil);
+
+/// <summary>
+/// Un certificat de concediu medical. Cuprinde zile dintr-o singură lună calendaristică (pentru luna următoare se
+/// introduce certificatul în continuare) și se plătește în luna lui.
+/// </summary>
+public sealed class ConcediuMedicalDate
+{
+    public long TipConcediuMedicalId { get; init; }
+    public string Seria { get; init; } = "";
+    public string Numar { get; init; } = "";
+    /// <summary>Data eliberării; goală = prima zi a concediului.</summary>
+    public DateOnly? DataCertificat { get; init; }
+    public DateOnly DeLa { get; init; }
+    public DateOnly PanaLa { get; init; }
+    /// <summary>
+    /// Certificat în continuarea altuia (care se termină în ziua dinainte). Gol = automat, ca în programul vechi: în
+    /// continuare dacă există un astfel de certificat cu același cod de diagnostic.
+    /// </summary>
+    public bool? Continuare { get; init; }
+    public string? CodDiagnostic { get; init; }
+    /// <summary>Codul de urgență medico-chirurgicală (cerut la urgențe).</summary>
+    public string? CodUrgenta { get; init; }
+    /// <summary>Codul bolii infectocontagioase din grupa A (cerut la aceste boli).</summary>
+    public string? CodBoalaContagioasa { get; init; }
+    /// <summary>CNP-ul copilului (cerut la îngrijirea copilului bolnav).</summary>
+    public string? CnpCopil { get; init; }
+    /// <summary>
+    /// Baza de calcul și zilele ei, scrise de mână (de exemplu din adeverința angajatorului anterior). Goale = se
+    /// calculează din veniturile ultimelor luni. La un certificat în continuare baza e cea a certificatului inițial.
+    /// </summary>
+    public decimal? BazaCalcul { get; init; }
+    public int? ZileBazaCalcul { get; init; }
+    public MotivPlataPrimaZi MotivPlataPrimaZi { get; init; }
+    public LocPrescriere LocPrescriere { get; init; }
+    public bool Ambulatoriu { get; init; }
+    public bool Spitalizare { get; init; }
+    public string? SectieSpital { get; init; }
+    public bool ProgramNationalSanatate { get; init; }
+    public string? NrAvizMedicExpert { get; init; }
+    public string? NumeMedic { get; init; }
+    public bool ItmDsp { get; init; }
+    public bool Urgenta { get; init; }
+}
+
+/// <summary>Ce rezultă din datele unui certificat, înainte de salvare (și după): baza, procentul, indemnizația pe zi.</summary>
+/// <param name="ZileAnterioare">Zilele certificatelor anterioare (la continuare).</param>
+/// <param name="BazaDinIstoric">Baza s-a calculat din veniturile din program (nu a fost scrisă de mână).</param>
+/// <param name="LuniIstoric">Câte din lunile cerute pentru bază au venituri în program.</param>
+/// <param name="Procent">Procentul indemnizației (75 = 75%).</param>
+/// <param name="Observatii">Ce e bine de verificat (ex. bază din mai puțin de 6 luni).</param>
+public sealed record CalculConcediuMedical(bool Continuare, string SeriaInitial, string NumarInitial, int ZileAnterioare,
+    int ZileCalendaristice, int ZileLucratoare, decimal BazaCalcul, int ZileBazaCalcul, bool BazaDinIstoric, int LuniIstoric,
+    int LuniCerute, decimal MedieZilnica, decimal Procent, decimal IndemnizatieZilnica, List<string> Observatii);
+
+/// <param name="ZileUnitate">Zilele și sumele pe plătitori, scrise la calculul lunii (0 până atunci).</param>
+public sealed record ConcediuMedicalDto(long Id, long? TipConcediuMedicalId, string Tip, string CodIndemnizatie, string Seria,
+    string Numar, DateOnly? DataCertificat, DateOnly? DeLa, DateOnly? PanaLa, bool Continuare, string SeriaInitial, string NumarInitial,
+    int ZileAnterioare, int ZileCalendaristice, int ZileLucratoare, decimal BazaCalcul, int ZileBazaCalcul, decimal MedieZilnica,
+    decimal Procent, decimal IndemnizatieZilnica, string CodDiagnostic, string CodUrgenta, string CodBoalaContagioasa, string CnpCopil,
+    MotivPlataPrimaZi MotivPlataPrimaZi, LocPrescriere LocPrescriere, bool Ambulatoriu, bool Spitalizare, string SectieSpital,
+    bool ProgramNationalSanatate, string NrAvizMedicExpert, string NumeMedic, bool ItmDsp, bool Urgenta,
+    int ZileUnitate, decimal SumaUnitate, int ZileBuget, decimal SumaBuget, int ZileFaambp, decimal SumaFaambp, bool Modificabil);
 
 public sealed record GardaDate(long TipGardaId, DateOnly Data, decimal NrOre, decimal ValoareSuplimentara = 0, int NrLiniiOug63 = 0);
 
@@ -50,4 +112,5 @@ public sealed record PerioadaDto(DateOnly DeLa, DateOnly PanaLa);
 /// <param name="Modificabila">Luna e deschisă (nu e închisă și a fost pornită).</param>
 /// <param name="PerioadePontaj">Părțile lunii pentru pontaj: una, sau mai multe dacă salariul se schimbă în lună.</param>
 public sealed record LunaAngajat(long Marca, string Nume, DateOnly Luna, bool Modificabila, List<PerioadaDto> PerioadePontaj,
-    List<OreSpecialeDto> OreSpeciale, List<ConcediuDto> Concedii, List<GardaDto> Garzi, List<RetinereDto> Retineri, List<PrimaDto> Prime);
+    List<OreSpecialeDto> OreSpeciale, List<ConcediuDto> Concedii, List<ConcediuMedicalDto> ConcediiMedicale, List<GardaDto> Garzi,
+    List<RetinereDto> Retineri, List<PrimaDto> Prime);

@@ -76,6 +76,9 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
                 Luna = l,
                 SalariuBaza = r.SalariuBaza,
                 ZileLucrate = r.ZileLucrate,
+                ZileLucratoareLuna = r.ZileLucratoareLuna,
+                ZileConcediuOdihna = r.ZileConcediuOdihna,
+                ZileConcediuMedical = r.ZileCMPlatite,
                 VenitBrut = r.VenitBrut,
                 BazaCas = c.BazaCas,
                 Cas = c.Cas,
@@ -94,6 +97,24 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
                 VersiuneMotor = versiune,
                 DataCalcul = acum,
             });
+        }
+        // Ca programul vechi (concmang): zilele și sumele fiecărui certificat plătit în lună, pe plătitori.
+        var certificate = db.CertificateMedicale.Where(m => m.LunaPlata == l).ToList().ToLookup(m => (m.ContractId, m.IdVechi ?? m.Id));
+        foreach (var r in rezultat.Rezultate)
+        {
+            foreach (var cm in r.ConcediiMedicale)
+            {
+                foreach (var m in certificate[(contracte[r.Marca], cm.IdCertificat)])
+                {
+                    m.DataStartSume = cm.DataStartSume;
+                    m.ZileAngajator = cm.ZileIndemnizatieAngajator;
+                    m.SumaAngajator = cm.SumaIndemnizatieAngajator;
+                    m.ZileBuget = cm.ZileIndemnizatieBuget;
+                    m.SumaBuget = cm.SumaIndemnizatieBuget;
+                    m.ZileFaambp = cm.ZileIndemnizatieFaambp;
+                    m.SumaFaambp = cm.SumaIndemnizatieFaambp;
+                }
+            }
         }
         db.Probleme.AddRange(probleme.Select(p => new ProblemaLuna { Luna = l, Marca = p.Marca, Tip = p.Tip, Mesaj = p.Mesaj }));
         // Ca programul vechi (SALINCADRA în fișă): salariul de încadrare calculat rămâne pe rândul lunii.

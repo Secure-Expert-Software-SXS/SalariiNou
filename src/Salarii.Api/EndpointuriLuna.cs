@@ -12,7 +12,7 @@ public static class EndpointuriLuna
 {
     public static void MapLuna(this RouteGroupBuilder spital)
     {
-        static ServiciuLuna Serviciu(SpitalCurent s) => new(s.Baza);
+        static ServiciuLuna Serviciu(SpitalCurent s) => new(s.Baza, s.Cnp);
 
         spital.MapGet("/luna", (SpitalCurent s) => Results.Ok(Serviciu(s).Stare()));
         spital.MapPost("/luna/pornire", (CererePornireLuna c, SpitalCurent s) => Results.Ok(Serviciu(s).PornestePrimaLuna(c.Luna)))
@@ -26,6 +26,10 @@ public static class EndpointuriLuna
         w.MapDelete("/ore-speciale/{id:long}", (long marca, long id, SpitalCurent s) => Results.Ok(Serviciu(s).StergeOreSpeciale(marca, id)));
 
         Date<ConcediuDate>(w, "concedii", (s, m, id, d) => s.SalveazaConcediu(m, id, d), (s, m, id) => s.StergeConcediu(m, id));
+        Date<ConcediuMedicalDate>(w, "concedii-medicale", (s, m, id, d) => s.SalveazaConcediuMedical(m, id, d), (s, m, id) => s.StergeConcediuMedical(m, id));
+        // Baza, procentul și indemnizația pe zi, înainte de salvare (fără să se scrie nimic).
+        a.MapPost("/concedii-medicale/calcul", (long marca, long? id, ConcediuMedicalDate d, SpitalCurent s) =>
+            Results.Ok(Serviciu(s).CalculeazaConcediuMedical(marca, id, d)));
         Date<GardaDate>(w, "garzi", (s, m, id, d) => s.SalveazaGarda(m, id, d), (s, m, id) => s.StergeGarda(m, id));
         Date<RetinereDate>(w, "retineri", (s, m, id, d) => s.SalveazaRetinere(m, id, d), (s, m, id) => s.StergeRetinere(m, id));
         Date<PrimaDate>(w, "prime", (s, m, id, d) => s.SalveazaPrima(m, id, d), (s, m, id) => s.StergePrima(m, id));

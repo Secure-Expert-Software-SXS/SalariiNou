@@ -66,56 +66,68 @@
   ],
 
   // Concediile medicale: Id = codul de indemnizație. Bass = plătit din bugetul asigurărilor de sănătate,
-  // Faambp = din fondul pentru accidente de muncă și boli profesionale.
+  // Faambp = din fondul pentru accidente de muncă și boli profesionale. LuniBazaCalcul = câte luni dinainte intră
+  // în baza de calcul; Categorie = felul concediului, ca în programul vechi (spune ce date mai cere certificatul:
+  // CNP-ul copilului, codul de urgență, codul bolii infectocontagioase). Procentul e în tranșe, mai jos.
   "TipuriConcediuMedical": [
-    { "Id": 1, "CodIndemnizatie": "01", "Denumire": "01 – Boală obișnuită (75%)", "Bass": true, "Faambp": false },
-    { "Id": 2, "CodIndemnizatie": "02", "Denumire": "02 – Accident în timpul deplasării la / de la locul de muncă (100%)", "Bass": false, "Faambp": true },
-    { "Id": 3, "CodIndemnizatie": "03", "Denumire": "03 – Accident de muncă (100%)", "Bass": false, "Faambp": true },
-    { "Id": 4, "CodIndemnizatie": "04", "Denumire": "04 – Boală profesională (100%)", "Bass": false, "Faambp": true },
-    { "Id": 5, "CodIndemnizatie": "05", "Denumire": "05 – Boală infectocontagioasă din grupa A (100%)", "Bass": true, "Faambp": false },
-    { "Id": 6, "CodIndemnizatie": "06", "Denumire": "06 – Urgență medico-chirurgicală (100%)", "Bass": true, "Faambp": false },
-    { "Id": 7, "CodIndemnizatie": "07", "Denumire": "07 – Carantină (100%)", "Bass": true, "Faambp": false },
-    { "Id": 8, "CodIndemnizatie": "08", "Denumire": "08 – Sarcină și lăuzie (85%)", "Bass": true, "Faambp": false },
-    { "Id": 9, "CodIndemnizatie": "09", "Denumire": "09 – Îngrijirea copilului bolnav (85%)", "Bass": true, "Faambp": false },
-    { "Id": 10, "CodIndemnizatie": "10", "Denumire": "10 – Reducerea cu 1/4 a duratei normale de lucru (25%)", "Bass": true, "Faambp": false },
-    { "Id": 11, "CodIndemnizatie": "11", "Denumire": "11 – Trecerea temporară în altă muncă (25%)", "Bass": false, "Faambp": true },
-    { "Id": 12, "CodIndemnizatie": "12", "Denumire": "12 – Tuberculoză (100%)", "Bass": true, "Faambp": false },
-    { "Id": 13, "CodIndemnizatie": "13", "Denumire": "13 – Boală cardiovasculară (75%)", "Bass": true, "Faambp": false },
-    { "Id": 14, "CodIndemnizatie": "14", "Denumire": "14 – Neoplazii, SIDA (100%)", "Bass": true, "Faambp": false },
-    { "Id": 15, "CodIndemnizatie": "15", "Denumire": "15 – Risc maternal (75%)", "Bass": true, "Faambp": false },
-    { "Id": 51, "CodIndemnizatie": "51", "Denumire": "51 – Boală infectocontagioasă cu izolare (100%)", "Bass": true, "Faambp": false },
-    { "Id": 91, "CodIndemnizatie": "91", "Denumire": "91 – Îngrijirea copilului cu afecțiuni grave (85%)", "Bass": true, "Faambp": false }
+    { "Id": 1, "CodIndemnizatie": "01", "Denumire": "01 – Boală obișnuită", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "IncapacitateTemporaraMunca" },
+    { "Id": 2, "CodIndemnizatie": "02", "Denumire": "02 – Accident în timpul deplasării la / de la locul de muncă", "Bass": false, "Faambp": true, "LuniBazaCalcul": 6, "Categorie": "AccidentMunca" },
+    { "Id": 3, "CodIndemnizatie": "03", "Denumire": "03 – Accident de muncă", "Bass": false, "Faambp": true, "LuniBazaCalcul": 6, "Categorie": "AccidentMunca" },
+    { "Id": 4, "CodIndemnizatie": "04", "Denumire": "04 – Boală profesională", "Bass": false, "Faambp": true, "LuniBazaCalcul": 6, "Categorie": "IncapacitateTemporaraMunca" },
+    { "Id": 5, "CodIndemnizatie": "05", "Denumire": "05 – Boală infectocontagioasă din grupa A", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "IncapacitateTemporaraMunca_BoalaInfectoContagioasa" },
+    { "Id": 6, "CodIndemnizatie": "06", "Denumire": "06 – Urgență medico-chirurgicală", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "IncapacitateTemporaraMunca_Urgenta" },
+    { "Id": 7, "CodIndemnizatie": "07", "Denumire": "07 – Carantină", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "PrevenireImbolnavire_Carantina" },
+    { "Id": 8, "CodIndemnizatie": "08", "Denumire": "08 – Sarcină și lăuzie", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "SarcinaLauzie" },
+    { "Id": 9, "CodIndemnizatie": "09", "Denumire": "09 – Îngrijirea copilului bolnav", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "IngrijireCopilBolnav" },
+    { "Id": 10, "CodIndemnizatie": "10", "Denumire": "10 – Reducerea cu 1/4 a duratei normale de lucru", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "PrevenireImbolnavire" },
+    { "Id": 11, "CodIndemnizatie": "11", "Denumire": "11 – Trecerea temporară în altă muncă", "Bass": false, "Faambp": true, "LuniBazaCalcul": 6, "Categorie": "AccidentMunca" },
+    { "Id": 12, "CodIndemnizatie": "12", "Denumire": "12 – Tuberculoză", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "IncapacitateTemporaraMunca" },
+    { "Id": 13, "CodIndemnizatie": "13", "Denumire": "13 – Boală cardiovasculară", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "IncapacitateTemporaraMunca" },
+    { "Id": 14, "CodIndemnizatie": "14", "Denumire": "14 – Neoplazii, SIDA", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "IncapacitateTemporaraMunca" },
+    { "Id": 15, "CodIndemnizatie": "15", "Denumire": "15 – Risc maternal", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "RiscMaternal" },
+    { "Id": 51, "CodIndemnizatie": "51", "Denumire": "51 – Boală infectocontagioasă cu izolare", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "IncapacitateTemporaraMunca_BoalaInfectoContagioasaIzolare" },
+    { "Id": 91, "CodIndemnizatie": "91", "Denumire": "91 – Îngrijirea copilului cu afecțiuni grave", "Bass": true, "Faambp": false, "LuniBazaCalcul": 6, "Categorie": "IngrijireCopilBolnav" }
   ],
 
-  // Cine plătește ziua a N-a (de la 0) a concediului medical: unitatea („Societate”) sau asigurările.
-  // Ca în programul vechi; VERIFICAT? în special codurile 06, 51 și 11.
+  // Cine plătește ziua a N-a (de la 0) a concediului medical: unitatea („Societate”) sau asigurările, și procentul
+  // indemnizației (după zilele certificatelor anterioare, la continuare). Ca în programul vechi (CONFCM);
+  // VERIFICAT? în special codurile 06, 51 și 11 (cine plătește) și 02, 03, 04 (procentul).
   "TranseConcediuMedical": [
-    { "TipConcediuMedicalId": 1, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 1, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 2, "ZiDeLa": 0, "ZiPanaLa": 2, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 2, "ZiDeLa": 3, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 3, "ZiDeLa": 0, "ZiPanaLa": 2, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 3, "ZiDeLa": 3, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 4, "ZiDeLa": 0, "ZiPanaLa": 30, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 4, "ZiDeLa": 31, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 5, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 5, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 6, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 6, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 7, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Lucratoare", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 8, "ZiDeLa": 0, "ZiPanaLa": 126, "TipZile": "Lucratoare", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 9, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Lucratoare", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 10, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 11, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 12, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 12, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 13, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 13, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 14, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 14, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 15, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Lucratoare", "PlatitDe": "Asigurari" },
-    { "TipConcediuMedicalId": 51, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Societate" },
-    { "TipConcediuMedicalId": 91, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari" }
+    { "TipConcediuMedicalId": 1, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 0.75 },
+    { "TipConcediuMedicalId": 1, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 0.75 },
+    { "TipConcediuMedicalId": 2, "ZiDeLa": 0, "ZiPanaLa": 2, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 0.80 },
+    { "TipConcediuMedicalId": 2, "ZiDeLa": 3, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 0.80 },
+    { "TipConcediuMedicalId": 3, "ZiDeLa": 0, "ZiPanaLa": 2, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 0.80 },
+    { "TipConcediuMedicalId": 3, "ZiDeLa": 3, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 0.80 },
+    { "TipConcediuMedicalId": 4, "ZiDeLa": 0, "ZiPanaLa": 30, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 4, "ZiDeLa": 31, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 0.80 },
+    { "TipConcediuMedicalId": 5, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 5, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 6, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 6, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 7, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Lucratoare", "PlatitDe": "Asigurari", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 8, "ZiDeLa": 0, "ZiPanaLa": 126, "TipZile": "Lucratoare", "PlatitDe": "Asigurari", "Procent": 0.85 },
+    { "TipConcediuMedicalId": 9, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Lucratoare", "PlatitDe": "Asigurari", "Procent": 0.85 },
+    { "TipConcediuMedicalId": 10, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 0.25 },
+    { "TipConcediuMedicalId": 11, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 0.25 },
+    { "TipConcediuMedicalId": 12, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 12, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 13, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 0.75 },
+    { "TipConcediuMedicalId": 13, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 0.75 },
+    { "TipConcediuMedicalId": 14, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 14, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 15, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Lucratoare", "PlatitDe": "Asigurari", "Procent": 0.75 },
+    { "TipConcediuMedicalId": 51, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 1.00 },
+    { "TipConcediuMedicalId": 91, "ZiDeLa": 0, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 0.85 }
+  ],
+
+  // Procentul indemnizației după durata concediului (zilele calendaristice, cu cele ale certificatelor anterioare),
+  // pentru certificatele (inițiale) din perioada dată. Are prioritate față de procentul din tranșe.
+  // Codul 01 din 1 august 2025 (ca în programul vechi): 55% până la 7 zile, 65% între 8 și 14 zile, 75% de la 15 zile.
+  "ProcenteConcediuMedical": [
+    { "CodIndemnizatie": "01", "ValabilDeLa": "2025-08-01", "ZileDeLa": 1, "ZilePanaLa": 7, "Procent": 0.55 },
+    { "CodIndemnizatie": "01", "ValabilDeLa": "2025-08-01", "ZileDeLa": 8, "ZilePanaLa": 14, "Procent": 0.65 },
+    { "CodIndemnizatie": "01", "ValabilDeLa": "2025-08-01", "ZileDeLa": 15, "ZilePanaLa": 9999, "Procent": 0.75 }
   ],
 
   "GradeHandicap": [

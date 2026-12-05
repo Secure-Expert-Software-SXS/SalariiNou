@@ -255,8 +255,59 @@ testul „spital gol” și interfața folosesc exact același drum.
     (norma de hrană, penalizări).
   - Urmează CAS, CASS, deducerea, impozitul, reținerile, suma de plată, partea pe card și restul în numerar.
   - Problemele lunii apar odată cu statul.
-- Deocamdată statul e o listă de date (pentru ecran). PDF-ul și Excelul vin în etapa 4. Concediile medicale se
-  introduc prin API în pasul următor (4e).
+- Deocamdată statul e o listă de date (pentru ecran). PDF-ul și Excelul vin în etapa 4.
+
+## API pentru concediile medicale (făcut, decembrie 2026)
+
+`ServiciuLuna` (partea `ServiciuLuna.ConcediiMedicale.cs`), ca fereastra `fp_cm` din programul vechi; calculul în
+`Salarii.Calcul/IndemnizatieConcediuMedical.cs` (funcții pure, cu teste):
+
+- **Adrese**: `…/angajati/{marca}/concedii-medicale` (`POST`, `PUT …/{id}`, `DELETE …/{id}`; răspunsul e luna
+  angajatului, cu lista `concediiMedicale`). `POST …/concedii-medicale/calcul[?id=]` arată baza, procentul și
+  indemnizația pe zi înainte de salvare, fără să scrie nimic.
+- **Un certificat = o lună calendaristică** și se plătește în luna lui. Pentru zilele din luna următoare se introduce
+  certificatul în continuare. În copie așa sunt 3895 din 3897 de certificate.
+- **Baza de calcul** (`bazacalculcm`):
+  - Zilele de atins sunt zilele lucrătoare din cele 6 luni dinainte (câte are tipul).
+  - Veniturile brute se adună de la luna cea mai recentă până se strâng tot atâtea zile lucrate (cu CO și CM).
+    Ultima lună intră proporțional.
+  - Plafoanele sunt 12 salarii minime pe lună și 12 × 6 salarii minime pe total.
+  - Istoricul vine din `rezultate_luna`. Coloanele noi `zile_lucratoare_luna`, `zile_concediu_odihna` și
+    `zile_concediu_medical` sunt completate de import (ORELUCRATO, ORECO, ORECM) și de calculul lunii.
+  - Baza se poate scrie și de mână, cu zilele ei. E necesar când angajatul nu are venituri în program, de exemplu
+    după adeverința angajatorului anterior.
+  - Dacă istoricul are mai puțin de 6 luni, aplicația spune asta, ca observație.
+- **Continuarea**: un certificat care începe a doua zi după altul.
+  - Se recunoaște singură dacă diagnosticul e același; se poate și bifa.
+  - Preia baza certificatului anterior și numără zilele anterioare până la certificatul inițial.
+  - Un certificat care are o continuare nu se modifică și nu se șterge până nu se modifică sau șterge continuarea.
+- **Procentul**:
+  - Vine din grila după durată (tabelul nou `procente_concediu_medical`), dacă există una valabilă la data
+    certificatului inițial. Codul 01 din 1 august 2025: 55% până la 7 zile, 65% între 8 și 14, 75% de la 15. Zilele
+    se socotesc cu cele anterioare.
+  - Altfel vine din tranșa tipului (coloana nouă `transe_concediu_medical.procent`, din CONFCM).
+- **Indemnizația pe zi**: media zilnică = baza / zile, cu 2 zecimale; indemnizația pe zi = media zilnică × procent, cu
+  2 zecimale. Testul golden o confirmă pe toate cele 224 de certificate din 2025–2026 din copie.
+- **Verificări**:
+  - seria și numărul, unice în spital;
+  - perioada într-o lună deschisă și în contract;
+  - fără suprapuneri cu concedii sau alte certificate;
+  - CNP-ul copilului (criptat) la îngrijirea copilului, codul de urgență la urgențe, codul bolii la bolile
+    infectocontagioase;
+  - un certificat nu poate fi și din ambulatoriu, și din spitalizare.
+- **Motivul pentru care se plătește și prima zi** se alege din listă: tip exclus, spitalizare, program național de
+  sănătate. Programul vechi doar îl propunea, cu o întrebare; aici îl alege utilizatorul.
+- **La calculul lunii** (`ServiciuCalcul`), pe fiecare certificat plătit în lună se scriu prima zi plătită, apoi
+  zilele și sumele pe unitate, buget și FAAMBP, ca în CONCMANG.
+- **Tipurile de concediu medical** au coloane noi:
+  - `luni_baza_calcul` (LUNI_BC);
+  - `categorie` (UNIQUEID, spune ce date cere certificatul);
+  - `activ`: tipurile inactive nu apar în listă.
+- **Migrarea** completează aceste valori în bazele existente, după codul de indemnizație. Un import nou
+  (`import --reface`) le ia direct din programul vechi.
+- **De verificat cu legea** (sunt date, se schimbă fără cod):
+  - procentul la codurile 02 și 03 (80% în CONFCM, deși numele spunea 100%);
+  - procentul la codul 04 (100% în primele 30 de zile, apoi 80%).
 
 ## Migrarea din programul vechi (făcut, decembrie 2026)
 

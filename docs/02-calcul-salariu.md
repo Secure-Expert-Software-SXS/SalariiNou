@@ -231,7 +231,9 @@ Cod: `src/Salarii.Calcul/CalculSalariu.ConcediiMedicale.cs` și `CalculSalariu.G
 - **Concedii medicale** (`concediimedicale` ~606):
   - Se plătesc certificatele din `concmang` cu `LUNA` = luna de calcul, în ordinea datei de început.
   - Indemnizația pe zi (`CUANT_INDE`) e cea salvată pe certificat; baza de calcul (`bazacalculcm`) nu se recalculează
-    lunar, ci la introducerea certificatului (etapa de interfață).
+    lunar, ci la introducerea certificatului (`IndemnizatieConcediuMedical`, vezi docs/08, „API pentru concediile
+    medicale”; verificat pe copie: media și indemnizația pe zi identice la toate certificatele din 2025–2026, baza din
+    istoric identică la 107 din 110 certificate cu istoric complet, 3 fiind corectate de mână în programul vechi).
   - **Prima zi neplătită** (setările 156–157, perioada în care se aplică): plata începe a doua zi la certificatele
     inițiale fără motiv de neplată (`MOTNURTZI1`). În afara perioadei se folosește data salvată (`DATAS_SUME`).
   - **Cine plătește**: zilele certificatului se numără de la 0 (plus zilele certificatului inițial la continuări și

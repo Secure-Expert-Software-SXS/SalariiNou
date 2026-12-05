@@ -85,9 +85,21 @@ public class TipConcediuMedical
     public string CodIndemnizatie { get; set; } = "";
     public bool Bass { get; set; }
     public bool Faambp { get; set; }
+    /// <summary>LUNI_BC: câte luni dinaintea certificatului intră în baza de calcul.</summary>
+    public int LuniBazaCalcul { get; set; } = 6;
+    /// <summary>
+    /// UNIQUEID: felul concediului (ex. „IngrijireCopilBolnav”, „IncapacitateTemporaraMunca_Urgenta”). Spune ce date
+    /// mai cere certificatul: CNP-ul copilului, codul de urgență, codul bolii infectocontagioase.
+    /// </summary>
+    public string Categorie { get; set; } = "";
+    /// <summary>Tipurile inactive rămân pe certificatele vechi, dar nu se mai aleg la certificate noi.</summary>
+    public bool Activ { get; set; } = true;
 }
 
-/// <summary>Cine plătește zilele unui tip de concediu medical, pe tranșe (CONFCM.DBF).</summary>
+/// <summary>
+/// Cine plătește zilele unui tip de concediu medical, pe tranșe (CONFCM.DBF), și procentul indemnizației pentru
+/// certificatele ale căror zile anterioare (la continuare) cad în tranșă.
+/// </summary>
 public class TransaConcediuMedical
 {
     public long Id { get; set; }
@@ -98,6 +110,8 @@ public class TransaConcediuMedical
     public string TipZile { get; set; } = "";
     /// <summary>„Societate” sau „Asigurari”.</summary>
     public string PlatitDe { get; set; } = "";
+    /// <summary>Procentul indemnizației, ca fracție (0,75 = 75%).</summary>
+    public decimal Procent { get; set; }
 }
 
 /// <summary>Un tip de gardă (garzi.dbf).</summary>
