@@ -5,6 +5,7 @@ import { Cadru } from '@/components/Cadru'
 import { EroareApi } from '@/lib/api'
 import { Angajati } from '@/pagini/Angajati'
 import { FisaAngajat } from '@/pagini/FisaAngajat'
+import { Angajare } from '@/pagini/Angajare'
 import { InLucru } from '@/pagini/InLucru'
 import { Logare } from '@/pagini/Logare'
 import { Start } from '@/pagini/Start'
@@ -28,7 +29,7 @@ const rute = createBrowserRouter([
     children: [
       { index: true, element: <Start /> },
       { path: 'angajati', element: <Angajati /> },
-      { path: 'angajati/nou', element: <InLucru titlu="Angajare" /> },
+      { path: 'angajati/nou', element: <Angajare /> },
       { path: 'angajati/:marca', element: <FisaAngajat /> },
       { path: 'luna', element: <InLucru titlu="Luna de lucru" /> },
       { path: 'calcul', element: <InLucru titlu="Calculul lunii" /> },

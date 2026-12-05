@@ -22,7 +22,14 @@ export function useTrimitere<T extends FieldValues, R>(
     deReincarcat,
     confirmare = 'Modificarea a fost salvată.',
     dupa,
-  }: { deReincarcat: unknown[][]; confirmare?: string; dupa?: (r: R) => void },
+    laEroare,
+  }: {
+    deReincarcat: unknown[][]
+    confirmare?: string
+    dupa?: (r: R) => void
+    /** Câmpurile cu greșeli de la server (căile din formular), în ordinea lor; ex. ca să se deschidă pasul lor. */
+    laEroare?: (cai: string[]) => void
+  },
 ) {
   const qc = useQueryClient()
   const m = useMutation({
@@ -35,15 +42,16 @@ export function useTrimitere<T extends FieldValues, R>(
     onError: (e) => {
       if (!(e instanceof EroareApi)) return
       const campuri = Object.keys(form.getValues())
-      let primul = true
+      const cai: string[] = []
       for (const [cheie, mesaje] of Object.entries(e.campuri)) {
         const cale = caleFormular(cheie)
         if (campuri.includes(cale.split('.')[0])) {
           // Cursorul merge la primul câmp greșit, ca greșeala să se vadă și când formularul e lung.
-          form.setError(cale as Path<T>, { type: 'server', message: mesaje.join(' ') }, { shouldFocus: primul })
-          primul = false
+          form.setError(cale as Path<T>, { type: 'server', message: mesaje.join(' ') }, { shouldFocus: cai.length === 0 && !laEroare })
+          cai.push(cale)
         }
       }
+      laEroare?.(cai)
     },
   })
 
@@ -60,10 +68,22 @@ export function useTrimitere<T extends FieldValues, R>(
   }
 
   return {
-    trimite: form.handleSubmit((date) => m.mutate(date)),
+    trimite: form.handleSubmit(
+      (date) => m.mutate(date),
+      (erori) => laEroare?.(caiErori(erori)),
+    ),
     seSalveaza: m.isPending,
     probleme,
   }
+}
+
+/** Căile câmpurilor cu greșeli („persoana.nume”, „sporuri.0.sporId”), în ordinea formularului. */
+function caiErori(erori: object, prefix = ''): string[] {
+  return Object.entries(erori).flatMap(([cheie, e]) => {
+    if (!e || typeof e !== 'object') return []
+    const cale = cheie === 'root' ? prefix.replace(/\.$/, '') : `${prefix}${cheie}`
+    return 'message' in e && 'type' in e ? [cale] : caiErori(e, `${cale}.`)
+  })
 }
 
 /** Gol → null, altfel textul (pentru datele calendaristice și câmpurile opționale). */
@@ -78,5 +98,7 @@ export function numar(text: string | number | null | undefined): number | null {
   let t = text.trim().replace(/\s/g, '')
   // „1.234,50” (cu separator de mii) sau „1234,5”: virgula e zecimala, punctele dinaintea ei sunt mii.
   if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
-  return t === '' ? null : Number(t)
+  const n = Number(t)
+  // Text care nu e număr („abc”) → null, ca serverul să spună ce lipsește.
+  return t === '' || Number.isNaN(n) ? null : n
 }
