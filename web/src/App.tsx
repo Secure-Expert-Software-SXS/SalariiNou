@@ -1,0 +1,46 @@
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { Toaster } from '@/components/ui/sonner'
+import { Cadru } from '@/components/Cadru'
+import { EroareApi } from '@/lib/api'
+import { InLucru } from '@/pagini/InLucru'
+import { Logare } from '@/pagini/Logare'
+import { Start } from '@/pagini/Start'
+
+// Sesiunea expirată (401) la orice cerere: se reîncarcă contul, iar cadrul duce la logare.
+function laEroare(e: Error) {
+  if (e instanceof EroareApi && e.status === 401) {
+    void clientDate.invalidateQueries({ queryKey: ['eu'] })
+  }
+}
+const clientDate = new QueryClient({
+  queryCache: new QueryCache({ onError: laEroare }),
+  mutationCache: new MutationCache({ onError: laEroare }),
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+})
+
+const rute = createBrowserRouter([
+  { path: '/logare', element: <Logare /> },
+  {
+    element: <Cadru />,
+    children: [
+      { index: true, element: <Start /> },
+      { path: 'angajati', element: <InLucru titlu="Angajați" /> },
+      { path: 'luna', element: <InLucru titlu="Luna de lucru" /> },
+      { path: 'calcul', element: <InLucru titlu="Calculul lunii" /> },
+      { path: 'stat-de-plata', element: <InLucru titlu="Stat de plată" /> },
+      { path: 'inchidere', element: <InLucru titlu="Închiderea lunii" /> },
+      { path: 'administrare', element: <InLucru titlu="Spitale" /> },
+      { path: '*', element: <InLucru titlu="Pagina nu există" /> },
+    ],
+  },
+])
+
+export default function App() {
+  return (
+    <QueryClientProvider client={clientDate}>
+      <RouterProvider router={rute} />
+      <Toaster />
+    </QueryClientProvider>
+  )
+}

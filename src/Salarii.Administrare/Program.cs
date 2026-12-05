@@ -14,6 +14,7 @@ using Salarii.Import;
 //   dotnet run --project src/Salarii.Administrare -- spital-nou --cod <cod> --nume "<nume>" [--cui <cui>] [--adresa "<adresa>"]
 //   dotnet run --project src/Salarii.Administrare -- sablon --spital <cod>
 //   dotnet run --project src/Salarii.Administrare -- super-admin --email <email> --nume "<nume complet>"
+//   dotnet run --project src/Salarii.Administrare -- utilizator --spital <cod> --email <email> --nume "<nume complet>" --rol <rol>
 //   dotnet run --project src/Salarii.Administrare -- import --spital <cod> [--reface]
 //   dotnet run --project src/Salarii.Administrare -- migreaza
 //
@@ -30,6 +31,9 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "ajutor")
                                                                creează baza spitalului și cheia lui CNP
           sablon --spital <cod>                                configurează un spital nou din șablonul național
           super-admin --email <email> --nume "<nume complet>"  creează contul de super-admin (parola se tastează)
+          utilizator --spital <cod> --email <email> --nume "<nume complet>" --rol <rol>
+                                                               creează un cont al spitalului (parola se tastează); rolurile:
+                                                               AdministratorSpital, Salarizare, Contabilitate, Consultare
           import --spital <cod> [--reface]                     importă datele din programul vechi (DATA_DIR)
           migreaza                                             aduce la zi catalogul și bazele tuturor spitalelor
         """);
@@ -84,6 +88,27 @@ try
             var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
             await conturi.CreeazaContAsync(email, Necesar("--nume"), parola, Roluri.SuperAdmin, null);
             Console.WriteLine($"Contul de super-admin {email} a fost creat.");
+            return 0;
+        }
+
+        case "utilizator":
+        {
+            var s = spitale.Gaseste(Necesar("--spital"));
+            var email = Necesar("--email");
+            var rol = Necesar("--rol");
+            if (rol == Roluri.SuperAdmin)
+            {
+                throw new CerereInvalidaException("Contul de super-admin se creează cu comanda „super-admin”.");
+            }
+            var parola = CitesteParola("Parola (min. 12 caractere): ");
+            if (CitesteParola("Repetă parola: ") != parola)
+            {
+                Console.Error.WriteLine("Parolele nu coincid. Nu am creat contul.");
+                return 1;
+            }
+            var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
+            await conturi.CreeazaContAsync(email, Necesar("--nume"), parola, rol, s);
+            Console.WriteLine($"Contul {email} ({rol}) a fost creat în spitalul „{s.Nume}”.");
             return 0;
         }
 

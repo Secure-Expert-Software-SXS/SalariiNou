@@ -23,6 +23,9 @@
 | 2026-12-05 | Închiderea lunii: luna **se blochează** cât are probleme (necalculată, date schimbate după calcul, angajați necalculați). Super-adminul poate da voie unui spital să închidă și cu probleme, după o confirmare (setarea spitalului din administrare). Varianta finală se confirmă după discuția cu tatăl lui Andrei. |
 | 2026-12-05 | O lună închisă **nu se redeschide** (ca în programul vechi); greșelile se corectează în luna următoare. |
 | 2026-12-05 | Luna o închid administratorul spitalului și salarizarea (aceiași care o calculează). |
+| 2026-12-05 | Etapa 3 începe cu **fluxul lunii**: logare, meniul, lista angajaților, fișa, angajarea ghidată, introducerea lunii (pontaj, concedii, gărzi), verificarea și calculul, statul de plată, închiderea. Nomenclatoarele, setările și utilizatorii vin după. |
+| 2026-12-05 | Aspectul general (Hallmark) se face **întâi**: 2–3 variante de stil pe ecranul de logare și pe pagina de start; Andrei alege una, apoi ecranele de lucru o folosesc. |
+| 2026-12-05 | Bibliotecile interfeței: React Router, TanStack Query, TanStack Table, react-hook-form + zod, Playwright (testul „spital gol” prin interfață). Interfața e servită de API (aceeași adresă), deci merge la fel în cloud și local. |
 
 ## De decis
 

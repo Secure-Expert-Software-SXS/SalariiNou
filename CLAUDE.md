@@ -204,8 +204,11 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Spital nou (bază + cheie CNP) | `dotnet run --project src/Salarii.Administrare -- spital-nou --cod <cod> --nume "<nume>"` |
 | Configurarea unui spital nou din șablonul național | `dotnet run --project src/Salarii.Administrare -- sablon --spital <cod>` |
 | Cont de super-admin (parola se tastează) | `dotnet run --project src/Salarii.Administrare -- super-admin --email <email> --nume "<nume>"` |
+| Cont al unui spital (parola se tastează) | `dotnet run --project src/Salarii.Administrare -- utilizator --spital <cod> --email <email> --nume "<nume>" --rol Salarizare` |
 | Import din programul vechi în baza unui spital | `dotnet run --project src/Salarii.Administrare -- import --spital dezvoltare` (bază goală) sau cu `--reface` |
 | Migrări pentru catalog și toate spitalele | `dotnet run --project src/Salarii.Administrare -- migreaza` |
+| Interfața (după pornirea API-ului) | `cd web`, `npm install` (o dată), `npm run dev` → http://localhost:5173 |
+| Verificarea interfeței | `cd web`, `npm run build` și `npm run lint` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:
@@ -241,6 +244,10 @@ Note tehnice:
   pentru salariul minim sunt parametri legali cu perioadă (`DeducereDinParametri`), nu cod; testele motorului le iau
   din șablon (`LegeTest`). Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
+- Interfața (`web/`): React + TypeScript + Vite + Tailwind + shadcn/ui, React Router, TanStack Query/Table,
+  react-hook-form + zod. Cererile în `web/src/lib/api.ts` (mesajele de eroare pentru utilizator, problemele pe câmpuri),
+  contul logat în `sesiune.ts`, cadrul cu meniul în `components/Cadru.tsx`, ecranele în `pagini/`. Spitalul local
+  `demo` (din șablon, fără date) are un cont de test; datele lui sunt în `web/.cont-demo.local` (ignorat de git).
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),
