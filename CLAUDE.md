@@ -209,6 +209,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Migrări pentru catalog și toate spitalele | `dotnet run --project src/Salarii.Administrare -- migreaza` |
 | Interfața (după pornirea API-ului) | `cd web`, `npm install` (o dată), `npm run dev` → http://localhost:5173 |
 | Verificarea interfeței | `cd web`, `npm run build` și `npm run lint` |
+| Angajați inventați în spitalul demo (o dată, cu API-ul pornit) | `python tools/demo_spital.py` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:

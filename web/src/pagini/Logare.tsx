@@ -14,7 +14,7 @@ const schema = z.object({
 })
 type DateLogare = z.infer<typeof schema>
 
-/** Ecranul de logare. Stilul final vine din etapa de aspect (Hallmark). */
+/** Ecranul de logare: numele aplicației și ce face, lângă formular. */
 export function Logare() {
   const eu = useEu()
   const logare = useLogare()
@@ -28,17 +28,23 @@ export function Logare() {
 
   const erori = form.formState.errors
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted/40 p-6">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="space-y-1 text-center">
-          <h1 className="text-2xl font-semibold">Salarii</h1>
-          <p className="text-sm text-muted-foreground">Intrați în cont cu adresa de e-mail și parola primite.</p>
+    <main className="grid min-h-svh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <section className="flex flex-col justify-between gap-10 bg-panou-logare px-6 py-4 text-panou-logare-text lg:p-12">
+        <div className="font-heading text-xl font-semibold">
+          Salarii
         </div>
-        <form
-          className="space-y-4 rounded-xl bg-card p-6 ring-1 ring-foreground/10"
-          onSubmit={form.handleSubmit((d) => logare.mutate(d))}
-          noValidate
-        >
+        <div className="hidden max-w-md space-y-4 lg:block">
+          <h1 className="text-4xl leading-[1.05] lg:text-5xl">De la pontaj la statul de plată.</h1>
+          <p className="text-lg text-panou-logare-slab">Salarizarea spitalului, lună de lună, în același loc.</p>
+        </div>
+        <p className="hidden text-sm text-panou-logare-slab lg:block">Pentru salarizare și contabilitate.</p>
+      </section>
+      <section className="flex items-center justify-center p-6 lg:p-12">
+        <form className="w-full max-w-sm space-y-5" onSubmit={form.handleSubmit((d) => logare.mutate(d))} noValidate>
+          <div className="space-y-1">
+            <h2 className="text-2xl">Intrați în cont</h2>
+            <p className="text-sm text-muted-foreground">Cu adresa de e-mail și parola primite de la administrator.</p>
+          </div>
           {logare.error && (
             <Alert variant="destructive">
               <AlertDescription>{logare.error.message}</AlertDescription>
@@ -46,19 +52,19 @@ export function Logare() {
           )}
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
-            <Input id="email" type="email" autoComplete="username" autoFocus aria-invalid={!!erori.email} {...form.register('email')} />
+            <Input id="email" type="email" autoComplete="username" autoFocus className="h-10" aria-invalid={!!erori.email} {...form.register('email')} />
             {erori.email && <p className="text-sm text-destructive">{erori.email.message}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="parola">Parola</Label>
-            <Input id="parola" type="password" autoComplete="current-password" aria-invalid={!!erori.parola} {...form.register('parola')} />
+            <Input id="parola" type="password" autoComplete="current-password" className="h-10" aria-invalid={!!erori.parola} {...form.register('parola')} />
             {erori.parola && <p className="text-sm text-destructive">{erori.parola.message}</p>}
           </div>
-          <Button type="submit" className="w-full" size="lg" disabled={logare.isPending}>
+          <Button type="submit" className="h-10 w-full" disabled={logare.isPending}>
             {logare.isPending ? 'Se verifică…' : 'Intră în cont'}
           </Button>
         </form>
-      </div>
+      </section>
     </main>
   )
 }

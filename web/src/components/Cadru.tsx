@@ -36,10 +36,10 @@ export function Cadru() {
   const meniu = u.roluri.includes(Roluri.SuperAdmin) ? meniuAdministrare : meniuSpital
   return (
     <div className="flex min-h-svh">
-      <aside className="flex w-60 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
-        <div className="border-b px-4 py-3">
-          <div className="font-semibold">Salarii</div>
-          <div className="truncate text-sm text-muted-foreground">{u.spital?.nume ?? 'Administrare generală'}</div>
+      <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+        <div className="border-b border-sidebar-border px-4 py-4">
+          <div className="font-heading text-lg font-semibold">Salarii</div>
+          <div className="truncate text-sm text-sidebar-muted">{u.spital?.nume ?? 'Administrare generală'}</div>
         </div>
         <nav className="flex-1 space-y-0.5 p-2">
           {meniu.map((l) => (
@@ -49,8 +49,8 @@ export function Cadru() {
               end={l.la === '/'}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-sidebar-accent',
-                  isActive && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+                  'flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring',
+                  isActive && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--sidebar-primary)]',
                 )
               }
             >
@@ -59,14 +59,14 @@ export function Cadru() {
             </NavLink>
           ))}
         </nav>
-        <div className="space-y-2 border-t p-3 text-sm">
+        <div className="space-y-2 border-t border-sidebar-border p-3 text-sm">
           <div>
             <div className="truncate font-medium">{u.numeComplet ?? u.email}</div>
-            <div className="text-muted-foreground">{u.roluri.map((r) => NumeRol[r] ?? r).join(', ')}</div>
+            <div className="text-sidebar-muted">{u.roluri.map((r) => NumeRol[r] ?? r).join(', ')}</div>
           </div>
           <Button
             variant="outline"
-            className="w-full"
+            className="w-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             disabled={iesire.isPending}
             onClick={() => iesire.mutate(undefined, { onSettled: () => navigheaza('/logare') })}
           >
