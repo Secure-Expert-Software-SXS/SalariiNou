@@ -26,6 +26,7 @@
 | 2026-12-05 | Etapa 3 începe cu **fluxul lunii**: logare, meniul, lista angajaților, fișa, angajarea ghidată, introducerea lunii (pontaj, concedii, gărzi), verificarea și calculul, statul de plată, închiderea. Nomenclatoarele, setările și utilizatorii vin după. |
 | 2026-12-05 | Aspectul general (Hallmark) se face **întâi**: 2–3 variante de stil pe ecranul de logare și pe pagina de start; Andrei alege una, apoi ecranele de lucru o folosesc. |
 | 2026-12-05 | Bibliotecile interfeței: React Router, TanStack Query, TanStack Table, react-hook-form + zod, Playwright (testul „spital gol” prin interfață). Interfața e servită de API (aceeași adresă), deci merge la fel în cloud și local. |
+| 2026-12-05 | Stilul aplicației: varianta **„Farmacie”** (tema Hallmark Dose): hârtie caldă, cerneală verde-neagră, un singur verde pentru acțiuni și selecție, Schibsted Grotesk pentru titluri și Instrument Sans pentru text. Ales de Andrei dintre trei variante (celelalte: albastru instituțional, ardezie cu lavandă). Culorile și fonturile sunt variabilele din `web/src/index.css`. |
 
 ## De decis
 

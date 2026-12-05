@@ -122,6 +122,8 @@ se schimbă intenționat, sumele așteptate și comentariile cu socoteala lor se
   standard shadcn/ui, aplicate consecvent. Acolo contează claritatea, densitatea informației și viteza de lucru
   cu tastatura, nu originalitatea.
 - Nu folosi Hallmark înainte de etapa de interfață (etapa 3).
+- Stilul ales (decembrie 2026): „Farmacie” (tema Dose), în variabilele de temă din `web/src/index.css` (culori, fonturi,
+  colțuri). Ecranele noi folosesc doar aceste variabile (clasele `bg-primary`, `text-muted-foreground` ...), nu culori scrise de mână.
 
 ## Date
 
