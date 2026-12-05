@@ -94,10 +94,10 @@ public static class SetariSpital
         new(TipSporCovidZile, "Sporul pentru condiții Covid (zile lucrate)", TipSetare.TipSpor, "0", "0 = nu se folosește.", 136),
         new(TipSporCovidGarzi, "Sporul pentru condiții Covid (gărzi)", TipSetare.TipSpor, "0", "0 = nu se folosește.", 137),
         new(PlafonareDoctoratDeLa, "Plafonarea sporului de doctorat: de la", TipSetare.Data, "", "Gol = fără plafonare.", 153),
-        new(PlafonareDoctoratPanaLa, "Plafonarea sporului de doctorat: până la", TipSetare.Data, "", "", 154),
+        new(PlafonareDoctoratPanaLa, "Plafonarea sporului de doctorat: până la", TipSetare.Data, "", "Gol = fără plafonare.", 154),
         new(PlafonareDoctoratValoare, "Plafonarea sporului de doctorat: suma maximă", TipSetare.Suma, "0", "", 155),
         new(NeplataZi1DeLa, "Prima zi de concediu medical nu se plătește: de la", TipSetare.Data, "", "Gol = prima zi se plătește.", 156),
-        new(NeplataZi1PanaLa, "Prima zi de concediu medical nu se plătește: până la", TipSetare.Data, "", "", 157),
+        new(NeplataZi1PanaLa, "Prima zi de concediu medical nu se plătește: până la", TipSetare.Data, "", "Gol = prima zi se plătește.", 157),
         new(GarziNeplatite, "Tipurile de gardă care înseamnă gărzi neefectuate", TipSetare.ListaTipuriGarda, "", "Se scad din plată.", 100),
         new(GarziNeplatiteSuntOrePenalizare, "Gărzile neefectuate se socotesc ore de penalizare", TipSetare.DaNu, "0", "", 101),
         new(NormaHranaLunara, "Indemnizația de hrană pe lună (pentru o lună lucrată integral)", TipSetare.Suma, "0", "", 127),
@@ -125,6 +125,33 @@ public static class SetariSpital
         new(AvertizareGradatieEronata, "Avertizare când gradația nu corespunde vechimii", TipSetare.DaNu, "1", "", 84),
         new(ValoareBursaRezident, "Valoarea bursei pentru medicii rezidenți", TipSetare.Suma, "0", "", 103),
         new(PlafonBursaRezident, "Plafonul de venit brut pentru bursa medicilor rezidenți", TipSetare.Suma, "0", "", 104),
+    ];
+
+    /// <summary>Setările pe grupe, în ordinea din ecranul de setări (fiecare setare e într-o singură grupă).</summary>
+    public static readonly IReadOnlyList<(string Titlu, string[] Coduri)> Grupe =
+    [
+        ("Contribuții", [CumulPeCnp, NrSalariiMediiPlafonareCas, NrSalariiMediiPlafonareCass, Prima2InBazaSomaj, CassPeTichete]),
+        ("Sindicat și alte cotizații", [FormulaSindicatMembri, FormulaSindicatNemembri, SindicatSiLaPrima2,
+            TipRetinereSmsr, SmsrDeductibil, SmsrAnuleazaSindicat, TipRetinereFsmapr, FsmaprDeductibil, FsmaprAnuleazaSindicat]),
+        ("Ore și sporuri", [SporNoapteSiLaCO, OreSuplimentareLaSalariuBaza, BazaOreSuplimentare, BazaOreNoapte, BazaOreDuble, ProcentOreDuble,
+            TipSporCovidZile, TipSporCovidGarzi, PlafonareDoctoratDeLa, PlafonareDoctoratPanaLa, PlafonareDoctoratValoare]),
+        ("Gărzi", [GarziNeplatite, GarziNeplatiteSuntOrePenalizare]),
+        ("Concedii medicale", [NeplataZi1DeLa, NeplataZi1PanaLa]),
+        ("Indemnizația de hrană și tichetele", [NormaHranaLunara, NormaHranaInVenitBrut, NormaHranaInBazaCam, NormaHranaInContributii,
+            PlafonAnulareNormaHrana, ValoareTichet]),
+        ("OUG 63/2023", [Oug63OreLinieGarda, Oug63AsistentiProportional, Oug63GarziDoarPersonalUnitate, Oug63ZileCOSuntLucrate]),
+        ("Plata și altele", [TipRetinereAvans, SumaCardEgalaCuDePlata, ValoareBursaRezident, PlafonBursaRezident, AvertizareGradatieEronata]),
+    ];
+
+    /// <summary>
+    /// Bazele de calcul cunoscute pentru setările de tip <see cref="TipSetare.BazaCalcul"/> (pe lângă ele, câmpurile
+    /// importate din fișa veche): numele mărimii și cum se cheamă pe ecran.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Cod, string Denumire)> BazeCalcul =
+    [
+        ("SALBAZAZL", "Salariul de bază al zilelor lucrate"),
+        ("SALBAZA", "Salariul de bază întreg"),
+        ("SALTARIFAR", "Salariul tarifar"),
     ];
 
     private static readonly Dictionary<string, DefinitieSetare> PeCod = Toate.ToDictionary(d => d.Cod);

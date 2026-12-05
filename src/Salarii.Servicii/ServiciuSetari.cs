@@ -1,0 +1,207 @@
+using Microsoft.EntityFrameworkCore;
+using Salarii.Date;
+using Salarii.Domeniu;
+
+namespace Salarii.Servicii;
+
+// Setările spitalului și parametrii legali, pentru ecranul de setări. O setare schimbată se aplică din luna de lucru
+// înainte: lunile închise păstrează valoarea de atunci (o lună recalculată dă același rezultat).
+
+public sealed record PerioadaValoareDto(DateOnly ValabilDeLa, DateOnly? ValabilPanaLa, string Valoare);
+
+/// <param name="Valoare">Valoarea din luna de lucru, în formatul fix al setărilor (1/0, numere cu punct, date aaaa-ll-zz).</param>
+/// <param name="Implicita">Spitalul nu a dat o valoare: se folosește cea implicită.</param>
+/// <param name="Istoric">Toate perioadele, cea mai nouă prima.</param>
+public sealed record SetareDto(string Cod, string Denumire, TipSetare Tip, string Explicatie, string Valoare, bool Implicita,
+    List<PerioadaValoareDto> Istoric);
+
+public sealed record GrupaSetariDto(string Titlu, List<SetareDto> Setari);
+
+/// <param name="BazeCalcul">Ce se poate alege la setările „baza de calcul” (cod și denumire).</param>
+public sealed record SetariDto(DateOnly Luna, List<GrupaSetariDto> Grupe, List<ElementCodDto> BazeCalcul);
+
+public sealed record ElementCodDto(string Cod, string Denumire);
+
+public sealed record SetareDate(string Valoare);
+
+public sealed record PerioadaParametruDto(DateOnly ValabilDeLa, DateOnly? ValabilPanaLa, decimal Valoare);
+
+/// <param name="Valoare">Valoarea din luna de lucru; gol = nu se aplică în luna de lucru.</param>
+public sealed record ParametruDto(string Cod, string Denumire, string Unitate, decimal? Valoare, List<PerioadaParametruDto> Istoric);
+
+public sealed record GrupaParametriDto(string Titlu, List<ParametruDto> Parametri);
+
+/// <param name="Procent">În procente (10 = 10%).</param>
+public sealed record TransaImpozitDto(decimal VenitDeLa, decimal VenitPanaLa, decimal Procent);
+
+/// <param name="Procent">În procente (55 = 55%).</param>
+public sealed record ProcentConcediuMedicalDto(string CodIndemnizatie, int ZileDeLa, int ZilePanaLa, decimal Procent);
+
+public sealed record ParametriLegaliDto(DateOnly Luna, List<GrupaParametriDto> Grupe, List<TransaImpozitDto> Impozit,
+    List<ProcentConcediuMedicalDto> ProcenteConcediuMedical);
+
+public sealed class ServiciuSetari(SalariiDbContext db)
+{
+    // ------------------------------------------------------------------ setările spitalului
+
+    public SetariDto Setari()
+    {
+        var luna = new LuniSpital(db).LunaDeLucru();
+        var toate = db.Setari.AsNoTracking().ToList();
+        var peCod = toate.ToLookup(s => s.Cod);
+        var setariLuna = new SetariLuna(toate, luna);
+
+        SetareDto dto(string cod)
+        {
+            var d = SetariSpital.Definitie(cod);
+            var randuri = peCod[cod].OrderByDescending(s => s.ValabilDeLa).ToList();
+            bool areValoare = randuri.Any(s => ValabilaIn(s, luna));
+            return new SetareDto(cod, d.Denumire, d.Tip, d.Explicatie, setariLuna.Text(cod), !areValoare,
+                randuri.Select(s => new PerioadaValoareDto(s.ValabilDeLa, s.ValabilPanaLa, s.Valoare.Trim())).ToList());
+        }
+
+        return new SetariDto(luna,
+            SetariSpital.Grupe.Select(g => new GrupaSetariDto(g.Titlu, g.Coduri.Select(dto).ToList())).ToList(),
+            BazeCalcul());
+    }
+
+    /// <summary>Bazele de calcul cunoscute și câmpurile importate din fișa veche (doar la spitalele importate).</summary>
+    private List<ElementCodDto> BazeCalcul()
+    {
+        var cunoscute = SetariSpital.BazeCalcul.Select(b => new ElementCodDto(b.Cod, b.Denumire)).ToList();
+        var importate = db.ValoriReferinta.AsNoTracking().Select(v => v.Cod).Distinct().AsEnumerable()
+            .Select(c => c.Trim().ToUpperInvariant())
+            .Where(c => c.Length > 0 && cunoscute.All(b => b.Cod != c))
+            .Distinct().Order()
+            .Select(c => new ElementCodDto(c, $"Câmpul {c} din fișa veche"));
+        return [.. cunoscute, .. importate];
+    }
+
+    /// <summary>
+    /// Schimbă o setare din luna de lucru înainte. Perioada care era în vigoare se încheie la sfârșitul lunii
+    /// dinainte; dacă ea începea chiar în luna de lucru, doar i se schimbă valoarea.
+    /// </summary>
+    public SetareDto SalveazaSetare(string cod, SetareDate d)
+    {
+        if (!SetariSpital.Exista(cod))
+        {
+            throw new CerereInvalidaException("Setarea nu există. Reîncărcați pagina.");
+        }
+        var def = SetariSpital.Definitie(cod);
+        string valoare = Normalizeaza(def, d.Valoare ?? "");
+
+        var v = new Validare();
+        if (SetariSpital.Verifica(cod, valoare) is { } eroare)
+        {
+            v.Adauga("valoare", eroare);
+        }
+        else if (VerificaLegaturi(def, valoare) is { } eroare2)
+        {
+            v.Adauga("valoare", eroare2);
+        }
+        v.AruncaDacaAreProbleme();
+
+        var luna = new LuniSpital(db).LunaDeLucru();
+        var randuri = db.Setari.Where(s => s.Cod == cod).OrderBy(s => s.ValabilDeLa).ToList();
+        var curenta = randuri.LastOrDefault(s => ValabilaIn(s, luna));
+        string actuala = curenta?.Valoare.Trim() ?? def.ValoareImplicita;
+        if (actuala != valoare)
+        {
+            if (curenta is not null && curenta.ValabilDeLa >= luna)
+            {
+                // Înapoi la valoarea lunii dinainte: perioada din luna de lucru dispare, cea veche continuă.
+                var dinainte = randuri.LastOrDefault(s => s.ValabilPanaLa == luna.AddDays(-1));
+                if (dinainte is not null && dinainte.Valoare.Trim() == valoare)
+                {
+                    dinainte.ValabilPanaLa = curenta.ValabilPanaLa;
+                    db.Setari.Remove(curenta);
+                }
+                else
+                {
+                    curenta.Valoare = valoare;
+                }
+            }
+            else
+            {
+                // Până unde ține valoarea nouă: cât ținea cea veche sau, fără ea, până la următoarea perioadă stabilită.
+                DateOnly? panaLa = curenta is not null
+                    ? curenta.ValabilPanaLa
+                    : randuri.FirstOrDefault(s => s.ValabilDeLa > luna)?.ValabilDeLa.AddDays(-1);
+                if (curenta is not null)
+                {
+                    curenta.ValabilPanaLa = luna.AddDays(-1);
+                }
+                db.Setari.Add(new Setare { Cod = cod, ValabilDeLa = luna, ValabilPanaLa = panaLa, Valoare = valoare });
+            }
+            db.SaveChanges();
+        }
+        return Setari().Grupe.SelectMany(g => g.Setari).Single(s => s.Cod == cod);
+    }
+
+    private static bool ValabilaIn(Setare s, DateOnly luna) =>
+        s.ValabilDeLa <= LuniSpital.Sfarsit(luna) && (s.ValabilPanaLa is null || s.ValabilPanaLa >= luna);
+
+    private static string Normalizeaza(DefinitieSetare d, string valoare)
+    {
+        string v = valoare.Trim();
+        return d.Tip switch
+        {
+            TipSetare.Numar or TipSetare.Suma or TipSetare.Procent => v.Replace(',', '.'),
+            TipSetare.BazaCalcul => v.ToUpperInvariant(),
+            TipSetare.TipRetinere or TipSetare.TipSpor when v.Length == 0 => "0",
+            TipSetare.ListaTipuriGarda => string.Join(",", v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(x => long.TryParse(x, out var id) ? id.ToString(System.Globalization.CultureInfo.InvariantCulture) : x).Distinct().Order()),
+            _ => v,
+        };
+    }
+
+    /// <summary>Ce nu se vede din valoarea singură: tipurile alese există, formula și baza de calcul sunt cunoscute.</summary>
+    private string? VerificaLegaturi(DefinitieSetare d, string valoare)
+    {
+        switch (d.Tip)
+        {
+            case TipSetare.TipRetinere when valoare != "0" && db.TipuriRetinere.Find(long.Parse(valoare)) is null:
+            case TipSetare.TipSpor when valoare != "0" && db.Sporuri.Find(long.Parse(valoare)) is null:
+                return $"„{d.Denumire}”: alegeți din listă (cea aleasă nu mai există).";
+            case TipSetare.ListaTipuriGarda:
+                var tipuri = db.TipuriGarda.Select(t => t.Id).ToHashSet();
+                return valoare.Split(',', StringSplitOptions.RemoveEmptyEntries).Any(x => !tipuri.Contains(long.Parse(x)))
+                    ? $"„{d.Denumire}”: alegeți tipurile de gardă din listă." : null;
+            case TipSetare.Formula:
+                return Salarii.Calcul.CalculSalariu.VerificaFormulaSindicat(valoare);
+            case TipSetare.BazaCalcul when valoare.Length > 0 && valoare != "SALBAZARLZ" && BazeCalcul().All(b => b.Cod != valoare):
+                return $"„{d.Denumire}”: alegeți baza de calcul din listă.";
+            default:
+                return null;
+        }
+    }
+
+    // ------------------------------------------------------------------ parametrii legali (doar citire)
+
+    public ParametriLegaliDto ParametriLegali()
+    {
+        var luna = new LuniSpital(db).LunaDeLucru();
+        var sfarsit = LuniSpital.Sfarsit(luna);
+        bool inLuna(DateOnly deLa, DateOnly? panaLa) => deLa <= sfarsit && (panaLa is null || panaLa >= luna);
+
+        var parametri = db.ParametriLegali.AsNoTracking().ToList().ToLookup(p => p.Cod);
+        ParametruDto dto(DefinitieParametru d)
+        {
+            var randuri = parametri[d.Cod].OrderByDescending(p => p.ValabilDeLa).ToList();
+            var curent = randuri.FirstOrDefault(p => inLuna(p.ValabilDeLa, p.ValabilPanaLa));
+            return new ParametruDto(d.Cod, d.Denumire, d.Unitate, curent?.Valoare,
+                randuri.Select(p => new PerioadaParametruDto(p.ValabilDeLa, p.ValabilPanaLa, p.Valoare)).ToList());
+        }
+
+        var impozit = db.GrilaImpozit.AsNoTracking().ToList()
+            .Where(t => inLuna(t.ValabilDeLa, t.ValabilPanaLa)).OrderBy(t => t.VenitDeLa)
+            .Select(t => new TransaImpozitDto(t.VenitDeLa, t.VenitPanaLa, t.Procent * 100)).ToList();
+        var procenteCm = db.ProcenteConcediuMedical.AsNoTracking().ToList()
+            .Where(p => inLuna(p.ValabilDeLa, p.ValabilPanaLa)).OrderBy(p => p.CodIndemnizatie).ThenBy(p => p.ZileDeLa)
+            .Select(p => new ProcentConcediuMedicalDto(p.CodIndemnizatie.Trim(), p.ZileDeLa, p.ZilePanaLa, p.Procent * 100)).ToList();
+
+        return new ParametriLegaliDto(luna,
+            DefinitiiParametri.Grupe.Select(g => new GrupaParametriDto(g.Titlu, g.Parametri.Select(dto).ToList())).ToList(),
+            impozit, procenteCm);
+    }
+}

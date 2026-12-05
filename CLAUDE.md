@@ -259,14 +259,17 @@ Note tehnice:
   seria, numărul și datele ce nu schimbă sumele). Calculul lunii: `pagini/Calcul.tsx`; statul de plată:
   `pagini/StatPlata.tsx` (luna în adresă, `?luna=2026-09`); închiderea lunii: `pagini/Inchidere.tsx`; nomenclatoarele: `pagini/Nomenclatoare.tsx` (lista în adresă, `?lista=sporuri`), listele spitalului în
   `pagini/nomenclatoare/Liste.tsx` (cu `ListaNomenclator`: modificare pe loc, adăugare, fără ștergere; listele naționale
-  doar de citit; formula sindicatului se alcătuiește din procent/bază și se verifică la salvare); tipurile și cererile lor în `lib/calcul.ts` (folosite și de
+  doar de citit; formula sindicatului se alcătuiește din procent/bază și se verifică la salvare); setările: `pagini/Setari.tsx`
+  (`?grupa=`; rândurile în `pagini/setari/SetareRand.tsx`, parametrii legali, doar de citit, în `ParametriLegali.tsx`;
+  formula sindicatului în `lib/formulaSindicat.ts`); tipurile și cererile lor în `lib/calcul.ts` (folosite și de
   pagina de start). Spitalul local
   `demo` (din șablon, fără date) are un cont de test; datele lui sunt în `web/.cont-demo.local` (ignorat de git).
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),
   `ServiciuCalcul` pentru verificarea dinainte, calculul lunii și statul de plată, `ServiciuInchidere` pentru închiderea
-  lunii (vechimea crește cu `Salarii.Calcul/VechimeLunara.cs`); regulile comune despre luni, inclusiv „lunile închise nu se
+  lunii, `ServiciuSetari` pentru setări (o setare schimbată se aplică din luna de lucru; grupele în
+  `SetariSpital.Grupe`) și parametrii legali (denumirile în `DefinitiiParametri`) (vechimea crește cu `Salarii.Calcul/VechimeLunara.cs`); regulile comune despre luni, inclusiv „lunile închise nu se
   modifică”, în `LuniSpital`),
   folosite de API (`/api/spital/...`) și de testul „spital gol”. `Vocabular.cs` traduce denumirile din ecrane în
   codurile vechi pe care le folosește motorul (în bază rămân codurile). Greșelile de formular: `Validare` →

@@ -1,0 +1,160 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Reflection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Salarii.Catalog;
+using Salarii.Date;
+using Salarii.Domeniu;
+using Salarii.Servicii;
+
+namespace Salarii.Teste.MultiSpital;
+
+/// <summary>
+/// Setările spitalului și parametrii legali prin API: o setare schimbată se aplică din luna de lucru, lunile închise
+/// își păstrează valoarea, valorile greșite se opresc cu mesaj, consultarea doar citește.
+/// </summary>
+[Collection(ColectieMultiSpital.Nume)]
+public sealed class ApiSetariTeste(MediuMultiSpital m) : TesteApi(m)
+{
+    private const string Setari = "/api/spital/setari";
+
+    private async Task<(HttpClient Salarizare, HttpClient Consultare)> Spital(string cod)
+    {
+        Mediu.SariDacaLipseste();
+        await using (var scope = Mediu.Scope())
+        {
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
+            var spital = spitale.Creeaza(new SpitalNou(cod, $"Spitalul {cod}"));
+            spitale.AplicaSablonNational(spital, "test");
+            await conturi.CreeazaContAsync($"salarizare@{cod}.test.ro", "Salarizare", Mediu.ParolaTest, Roluri.Salarizare, spital);
+            await conturi.CreeazaContAsync($"consultare@{cod}.test.ro", "Consultare", Mediu.ParolaTest, Roluri.Consultare, spital);
+        }
+        var c = await Logat($"salarizare@{cod}.test.ro");
+        await Citeste<StareLuni>(await c.PostAsJsonAsync("/api/spital/luna/pornire", new { luna = "2026-09-01" }, Ct));
+        return (c, await Logat($"consultare@{cod}.test.ro"));
+    }
+
+    private static SetareDto Gaseste(SetariDto s, string cod) => s.Grupe.SelectMany(g => g.Setari).Single(x => x.Cod == cod);
+
+    private static Task<HttpResponseMessage> Schimba(HttpClient c, string cod, string valoare) =>
+        c.PutAsJsonAsync($"{Setari}/{cod}", new SetareDate(valoare), OptiuniJson, Ct);
+
+    [Fact]
+    public async Task O_setare_schimbata_se_aplica_din_luna_de_lucru_iar_lunile_inchise_raman_cum_erau()
+    {
+        var (c, _) = await Spital("setari");
+
+        var setari = await Citeste<SetariDto>(await c.GetAsync(Setari, Ct));
+        Assert.Equal(new DateOnly(2026, 9, 1), setari.Luna);
+        Assert.Equal(SetariSpital.Toate.Count, setari.Grupe.Sum(g => g.Setari.Count));
+        Assert.Equal("0", Gaseste(setari, SetariSpital.ValoareTichet).Valoare);
+
+        // În luna de lucru: perioada șablonului începe chiar în septembrie, deci doar i se schimbă valoarea.
+        var tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "25,5"));
+        Assert.Equal("25.5", tichet.Valoare);
+        Assert.Equal(new PerioadaValoareDto(new(2026, 9, 1), null, "25.5"), Assert.Single(tichet.Istoric));
+
+        // Septembrie se închide; din octombrie valoarea nouă, septembrie rămâne cu a lui.
+        await using (var scope = Mediu.Scope())
+        {
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            await using var db = spitale.DeschideBaza(spitale.Gaseste("setari"), "test");
+            var sept = await db.Luni.SingleAsync(l => l.Luna == new DateOnly(2026, 9, 1), Ct);
+            sept.Inchisa = true;
+            db.Luni.Add(new LunaCalcul { Luna = new DateOnly(2026, 10, 1) });
+            await db.SaveChangesAsync(Ct);
+        }
+        tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "30"));
+        Assert.Equal("30", tichet.Valoare);
+        Assert.Equal(
+            [new PerioadaValoareDto(new(2026, 10, 1), null, "30"), new PerioadaValoareDto(new(2026, 9, 1), new(2026, 9, 30), "25.5")],
+            tichet.Istoric);
+
+        // Aceeași valoare din nou: nimic nou.
+        tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "30"));
+        Assert.Equal(2, tichet.Istoric.Count);
+
+        // Înapoi la valoarea din septembrie: perioada lui octombrie dispare, iar cea din septembrie continuă.
+        tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "25.5"));
+        Assert.Equal(new PerioadaValoareDto(new(2026, 9, 1), null, "25.5"), Assert.Single(tichet.Istoric));
+        tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "30"));
+
+        await using (var scope = Mediu.Scope())
+        {
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            await using var db = spitale.DeschideBaza(spitale.Gaseste("setari"), "test");
+            var toate = await db.Setari.AsNoTracking().ToListAsync(Ct);
+            Assert.Equal(25.5m, new SetariLuna(toate, new DateOnly(2026, 9, 1)).Numar(SetariSpital.ValoareTichet));
+            Assert.Equal(30m, new SetariLuna(toate, new DateOnly(2026, 10, 1)).Numar(SetariSpital.ValoareTichet));
+            Assert.True(await db.Jurnal.AnyAsync(j => j.Tabel == "setari", Ct));
+        }
+    }
+
+    [Fact]
+    public async Task Valorile_gresite_se_opresc_cu_mesaj()
+    {
+        var (c, _) = await Spital("setarigresite");
+
+        async Task Greseala(string cod, string valoare, string contine)
+        {
+            var r = await Schimba(c, cod, valoare);
+            Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+            Assert.Contains(contine, Assert.Single((await Probleme(r))["valoare"]), StringComparison.Ordinal);
+        }
+
+        await Greseala(SetariSpital.ValoareTichet, "abc", "scrieți un număr");
+        await Greseala(SetariSpital.CumulPeCnp, "poate", "alegeți Da sau Nu");
+        await Greseala(SetariSpital.TipRetinereAvans, "999", "alegeți din listă");
+        await Greseala(SetariSpital.FormulaSindicatMembri, "SalariuNet * 1 / 100", "SALARIUNET");
+        await Greseala(SetariSpital.BazaOreNoapte, "ALTCEVA", "alegeți baza de calcul din listă");
+        await Greseala(SetariSpital.NeplataZi1DeLa, "31.02.2026", "data nu e validă");
+        await Greseala(SetariSpital.GarziNeplatite, "1,999", "tipurile de gardă");
+
+        var necunoscuta = await Schimba(c, "NuExista", "1");
+        Assert.Equal(HttpStatusCode.BadRequest, necunoscuta.StatusCode);
+
+        // Valorile bune se scriu în formatul fix: baza cu litere mari, lista de gărzi în ordine.
+        Assert.Equal("SALBAZA", (await Citeste<SetareDto>(await Schimba(c, SetariSpital.BazaOreNoapte, "salbaza"))).Valoare);
+        var toate = await Json(await c.GetAsync("/api/spital/nomenclatoare", Ct));
+        var ids = toate.GetProperty("tipuriGarda").EnumerateArray().Select(t => t.GetProperty("id").GetInt64()).Order().ToList();
+        string lista = $"{ids[^1]}, {ids[0]}";
+        Assert.Equal($"{ids[0]},{ids[^1]}", (await Citeste<SetareDto>(await Schimba(c, SetariSpital.GarziNeplatite, lista))).Valoare);
+        Assert.Equal("VenitBrut1 * 1 / 100",
+            (await Citeste<SetareDto>(await Schimba(c, SetariSpital.FormulaSindicatMembri, " VenitBrut1 * 1 / 100 "))).Valoare);
+    }
+
+    [Fact]
+    public async Task Consultarea_citeste_setarile_si_parametrii_dar_nu_le_schimba()
+    {
+        var (_, consultare) = await Spital("setaricitire");
+
+        var setari = await Citeste<SetariDto>(await consultare.GetAsync(Setari, Ct));
+        Assert.NotEmpty(setari.Grupe);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Schimba(consultare, SetariSpital.ValoareTichet, "10")).StatusCode);
+
+        var p = await Citeste<ParametriLegaliDto>(await consultare.GetAsync("/api/spital/parametri-legali", Ct));
+        Assert.Equal(new DateOnly(2026, 9, 1), p.Luna);
+        var minim = p.Grupe.SelectMany(g => g.Parametri).Single(x => x.Cod == CoduriParametri.SalariuMinim);
+        Assert.Equal(("Salariul minim brut", "lei"), (minim.Denumire, minim.Unitate));
+        Assert.NotNull(minim.Valoare);
+        Assert.Equal(10m, Assert.Single(p.Impozit).Procent);
+        // Suma neimpozabilă din 2024 nu se mai aplică în septembrie 2026, dar perioadele ei se văd.
+        var neimpozabila = p.Grupe.SelectMany(g => g.Parametri).Single(x => x.Cod == CoduriParametri.SumaNeimpozabilaSalariuMinim);
+        Assert.Null(neimpozabila.Valoare);
+        Assert.Equal(2, neimpozabila.Istoric.Count);
+    }
+
+    [Fact]
+    public void Fiecare_setare_e_intr_o_singura_grupa_si_fiecare_parametru_are_denumire()
+    {
+        var inGrupe = SetariSpital.Grupe.SelectMany(g => g.Coduri).ToList();
+        Assert.Equal(inGrupe.Count, inGrupe.Distinct().Count());
+        Assert.Equal(SetariSpital.Toate.Select(d => d.Cod).Order(), inGrupe.Order());
+
+        var coduri = typeof(CoduriParametri).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetValue(null)!).Order();
+        Assert.Equal(coduri, DefinitiiParametri.Grupe.SelectMany(g => g.Parametri).Select(p => p.Cod).Order());
+    }
+}

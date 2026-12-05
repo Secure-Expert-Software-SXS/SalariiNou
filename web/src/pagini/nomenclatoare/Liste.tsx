@@ -18,6 +18,7 @@ import {
 } from '@/lib/angajati'
 import { formatLei } from '@/lib/format'
 import { esteNumar, numar } from '@/lib/formular'
+import { citesteFormula, explicatieFormula, type FelCotizatie, scrieFormula, textFormula } from '@/lib/formulaSindicat'
 import { numeModCalculRetinere } from '@/lib/luna'
 import { da, ListaNomenclator, useSalvareNomenclator } from './comun'
 
@@ -330,31 +331,8 @@ function FormularTipRetinere({ rand, gata }: { rand?: TipRetinere; gata: () => v
 
 // ------------------------------------------------------------------ sindicate
 
-type FelCotizatie = 'brut' | 'baza' | 'fixa' | 'formula'
-
-/** Formulele obișnuite, ca să nu fie scrise de mână: „VenitBrut1 * 1 / 100” → procent 1 din venitul brut. */
-function citesteFormula(formula: string): { fel: FelCotizatie; valoare: string } {
-  const f = formula.trim()
-  const procent = /^(VenitBrut1|SalBazaZl)\s*\*\s*(\d+(?:\.\d+)?)\s*\/\s*100$/i.exec(f)
-  if (procent) return { fel: procent[1].toLowerCase() === 'venitbrut1' ? 'brut' : 'baza', valoare: procent[2].replace('.', ',') }
-  if (/^\d+(\.\d+)?$/.test(f)) return { fel: 'fixa', valoare: f.replace('.', ',') }
-  return { fel: 'formula', valoare: '' }
-}
-
-function scrieFormula(fel: FelCotizatie, valoare: string, formula: string): string {
-  const n = String(numar(valoare) ?? 0)
-  if (fel === 'brut') return `VenitBrut1 * ${n} / 100`
-  if (fel === 'baza') return `SalBazaZl * ${n} / 100`
-  if (fel === 'fixa') return n
-  return formula
-}
-
 function textCotizatie(r: Sindicat) {
-  const c = citesteFormula(r.formula)
-  const text = c.fel === 'brut' ? `${c.valoare}% din venitul brut`
-    : c.fel === 'baza' ? `${c.valoare}% din salariul de bază`
-      : c.fel === 'fixa' ? (c.valoare === '0' ? 'fără cotizație calculată' : `${c.valoare} lei pe lună`)
-        : r.formula
+  const text = textFormula(r.formula)
   return r.plafon > 0 ? `${text}, cel mult ${formatLei(r.plafon)} lei` : text
 }
 
@@ -406,7 +384,7 @@ function FormularSindicat({ rand, gata }: { rand?: Sindicat; gata: () => void })
           </Alegere>
         </Camp>
         {fel === 'formula' ? (
-          <Camp id="formula" eticheta="Formula" eroare={e.formula?.message} explicatie="Ex. VenitBrut1 * 1 / 100 (VenitBrut1: venitul brut fără concediile medicale).">
+          <Camp id="formula" eticheta="Formula" eroare={e.formula?.message} explicatie={explicatieFormula}>
             <Input id="formula" className="h-9 font-mono" aria-invalid={!!e.formula} {...form.register('formula', { required: 'Scrieți formula.' })} />
           </Camp>
         ) : (

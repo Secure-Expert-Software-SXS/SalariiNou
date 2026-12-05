@@ -46,6 +46,54 @@ public static class CoduriParametri
     public const string SumaNeimpozabilaFaraNormaHrana = "SumaNeimpozabilaFaraNormaHrana";
 }
 
+/// <summary>Cum se arată un parametru legal pe ecran: denumirea și unitatea („lei”, „%”, „ani” ...).</summary>
+public sealed record DefinitieParametru(string Cod, string Denumire, string Unitate);
+
+/// <summary>Parametrii legali pe grupe, în ordinea din ecran, cu denumirile pentru utilizatori.</summary>
+public static class DefinitiiParametri
+{
+    public const string DaNu = "da/nu";
+
+    public static readonly IReadOnlyList<(string Titlu, DefinitieParametru[] Parametri)> Grupe =
+    [
+        ("Salarii de referință", [
+            new(CoduriParametri.SalariuMinim, "Salariul minim brut", "lei"),
+            new(CoduriParametri.SalariuMinimStudiiSuperioare, "Salariul minim pentru studii superioare", "lei"),
+            new(CoduriParametri.SalariuMediu, "Câștigul salarial mediu brut", "lei"),
+        ]),
+        ("Contribuții", [
+            new(CoduriParametri.ProcentCas, "CAS (pensie), reținut de la angajat", "%"),
+            new(CoduriParametri.ProcentCass, "CASS (sănătate), reținut de la angajat", "%"),
+            new(CoduriParametri.ProcentSomaj, "Șomaj, reținut de la angajat", "%"),
+            new(CoduriParametri.ProcentCam, "CAM, plătit de unitate", "%"),
+            new(CoduriParametri.ProcentImpozitTichete, "Impozitul pe tichete", "%"),
+        ]),
+        ("Program de lucru", [
+            new(CoduriParametri.OreNormaZi, "Orele pe zi ale normei întregi", "ore"),
+            new(CoduriParametri.ProcentSporNoapte, "Sporul pentru munca de noapte", "%"),
+        ]),
+        ("Deducerea personală", [
+            new(CoduriParametri.DeducereProcent0Persoane, "Fără persoane în întreținere", "% din salariul minim"),
+            new(CoduriParametri.DeducereProcent1Persoana, "O persoană în întreținere", "% din salariul minim"),
+            new(CoduriParametri.DeducereProcent2Persoane, "Două persoane în întreținere", "% din salariul minim"),
+            new(CoduriParametri.DeducereProcent3Persoane, "Trei persoane în întreținere", "% din salariul minim"),
+            new(CoduriParametri.DeducereProcent4Persoane, "Patru sau mai multe persoane în întreținere", "% din salariul minim"),
+            new(CoduriParametri.DeducerePasVenit, "Lățimea unei tranșe de venit peste salariul minim", "lei"),
+            new(CoduriParametri.DeducereScaderePeTransa, "Cu cât scade deducerea la fiecare tranșă", "puncte procentuale"),
+            new(CoduriParametri.DeducereVenitMaximPesteSalariuMinim, "Se acordă până la salariul minim plus", "lei"),
+            new(CoduriParametri.DeducereProcentTanar, "Deducerea suplimentară pentru tineri", "% din salariul minim"),
+            new(CoduriParametri.DeducereVarstaTanar, "Tineri: sub vârsta de", "ani"),
+            new(CoduriParametri.DeducereCopilScoala, "Deducerea pentru fiecare copil înscris la școală", "lei"),
+            new(CoduriParametri.DeducereVarstaCopil, "Copii: sub vârsta de", "ani"),
+        ]),
+        ("Suma neimpozabilă pentru salariul minim", [
+            new(CoduriParametri.SumaNeimpozabilaSalariuMinim, "Suma neimpozabilă", "lei"),
+            new(CoduriParametri.SumaNeimpozabilaPlafonVenit, "Se acordă până la venitul brut de", "lei"),
+            new(CoduriParametri.SumaNeimpozabilaFaraNormaHrana, "Venitul se compară fără indemnizația de hrană", DaNu),
+        ]),
+    ];
+}
+
 /// <summary>Un parametru legal numeric cu perioadă de valabilitate (salariu minim, procente de contribuții …).</summary>
 public class ParametruLegal
 {

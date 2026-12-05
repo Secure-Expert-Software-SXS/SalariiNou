@@ -15,6 +15,13 @@ export function formatLei(suma: number): string {
   return Number.isInteger(suma) ? leiIntregi.format(suma) : leiBani.format(suma)
 }
 
+const numere = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 4 })
+
+/** Număr cu separatorii din română, fără zecimale de prisos: „2,25”, „1.500”. */
+export function formatNumar(n: number): string {
+  return numere.format(n)
+}
+
 /** „2026-09-14” → „14.09.2026”; gol pentru lipsă. */
 export function formatData(data: string | null | undefined): string {
   if (!data) return ''
