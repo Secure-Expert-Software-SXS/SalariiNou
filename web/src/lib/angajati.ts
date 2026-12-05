@@ -164,7 +164,26 @@ export interface Element {
 export interface Functie {
   id: number
   denumire: string
+  conducere: boolean
+  studiiSuperioare: boolean
   categorieOug63: CategorieOug63
+  /** Funcție din învățământul medical universitar. */
+  umf: boolean
+}
+
+export interface LocMunca {
+  id: number
+  denumire: string
+  /** Ordinea în statul de plată (text, ex. „01”). */
+  ordine: string
+}
+
+/** Cotizația se calculează după formulă (ex. „VenitBrut1 * 1 / 100”), cel mult plafonul (0 = fără plafon). */
+export interface Sindicat {
+  id: number
+  denumire: string
+  formula: string
+  plafon: number
 }
 
 export interface Banca {
@@ -175,13 +194,18 @@ export interface Banca {
 
 export type FelSpor = 'Obisnuit' | 'IndemnizatieConducere' | 'SalariuMerit' | 'ControlFinanciarPreventiv' | 'Doctorat' | 'DinProgramulVechi'
 
+export type ModCalculSpor = 'SumaFixa' | 'ProcentDinSalariu' | 'DinProgramulVechi'
+
 export interface Spor {
   id: number
   denumire: string
+  denumireScurta: string
   fel: FelSpor
-  modCalcul: 'SumaFixa' | 'ProcentDinSalariu' | 'DinProgramulVechi'
+  modCalcul: ModCalculSpor
   procent: number
   valoareImplicita: number
+  sePlatesteSiInConcediu: boolean
+  intraInSalariulDeBaza: boolean
 }
 
 export type ModCalculRetinere =
@@ -218,9 +242,9 @@ export interface Nomenclatoare {
   functii: Functie[]
   banci: Banca[]
   sporuri: Spor[]
-  locuriMunca: Element[]
+  locuriMunca: LocMunca[]
   regimuriLucru: Element[]
-  sindicate: Element[]
+  sindicate: Sindicat[]
   gradeHandicap: Element[]
   gradatii: Element[]
   grade: Element[]

@@ -85,6 +85,13 @@ public sealed class ApiNomenclatoareTeste(MediuMultiSpital m) : TesteApi(m)
         p = await Probleme(await alfa.PostAsJsonAsync($"{Baza}/sporuri", new SporDate("Spor Covid", null, FelSpor.DinProgramulVechi, ModCalculSpor.SumaFixa), OptiuniJson, Ct));
         Assert.Contains("fel", p.Keys);
 
+        // Formula sindicatului se verifică la salvare, nu abia la calculul lunii.
+        p = await Probleme(await alfa.PostAsJsonAsync($"{Baza}/sindicate", new SindicatDate("Sindicat greșit", "VenitBrut * 1 /"), OptiuniJson, Ct));
+        Assert.Contains("formula", p.Keys);
+        p = await Probleme(await alfa.PostAsJsonAsync($"{Baza}/sindicate", new SindicatDate("Sindicat necunoscut", "SalariuNet * 1 / 100"), OptiuniJson, Ct));
+        Assert.Contains("SALARIUNET", Assert.Single(p["formula"]));
+        await Citeste<SindicatDto>(await alfa.PostAsJsonAsync($"{Baza}/sindicate", new SindicatDate("Sindicat bun", "SalBazaZl * 0.5 / 100"), OptiuniJson, Ct));
+
         var r = await alfa.PutAsJsonAsync($"{Baza}/banci/999999", new BancaDate("Banca lipsă"), OptiuniJson, Ct);
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("nu există", await Detaliu(r));

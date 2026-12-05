@@ -1,4 +1,4 @@
-import { Banknote, CalendarCheck, CalendarDays, Calculator, Home, LogOut, Settings, Users } from 'lucide-react'
+import { Banknote, CalendarCheck, CalendarDays, Calculator, Home, ListTree, LogOut, Settings, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,7 @@ const meniuSpital: Legatura[] = [
   { la: '/calcul', text: 'Calculul lunii', icon: Calculator },
   { la: '/stat-de-plata', text: 'Stat de plată', icon: Banknote },
   { la: '/inchidere', text: 'Închiderea lunii', icon: CalendarCheck },
+  { la: '/nomenclatoare', text: 'Nomenclatoare', icon: ListTree },
 ]
 const meniuAdministrare: Legatura[] = [{ la: '/administrare', text: 'Spitale', icon: Settings }]
 

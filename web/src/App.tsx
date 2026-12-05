@@ -11,6 +11,7 @@ import { Inchidere } from '@/pagini/Inchidere'
 import { InLucru } from '@/pagini/InLucru'
 import { Logare } from '@/pagini/Logare'
 import { Luna } from '@/pagini/Luna'
+import { Nomenclatoare } from '@/pagini/Nomenclatoare'
 import { Start } from '@/pagini/Start'
 import { StatPlata } from '@/pagini/StatPlata'
 
@@ -39,6 +40,7 @@ const rute = createBrowserRouter([
       { path: 'calcul', element: <Calcul /> },
       { path: 'stat-de-plata', element: <StatPlata /> },
       { path: 'inchidere', element: <Inchidere /> },
+      { path: 'nomenclatoare', element: <Nomenclatoare /> },
       { path: 'administrare', element: <InLucru titlu="Spitale" /> },
       { path: '*', element: <InLucru titlu="Pagina nu există" /> },
     ],

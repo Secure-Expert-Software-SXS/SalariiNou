@@ -173,12 +173,19 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
     {
         var v = new Validare();
         string denumire = Denumire(v, d.Denumire, db.Sindicate.Where(s => s.Id != id).Select(s => s.Denumire), "sindicat");
-        v.Verifica(!string.IsNullOrWhiteSpace(d.Formula), "formula", "Scrieți formula cotizației (ex. VenitBrut1 * 1 / 100) sau 0.");
+        var existent = id is { } x ? Gaseste(db.Sindicate, x, "Sindicatul") : null;
+        string formula = (d.Formula ?? "").Trim();
+        v.Verifica(formula.Length > 0, "formula", "Scrieți formula cotizației (ex. VenitBrut1 * 1 / 100) sau 0.");
+        // O formulă venită din programul vechi, lăsată neschimbată, rămâne cum e (poate folosi câmpuri ale fișei).
+        if (formula.Length > 0 && formula != existent?.Formula.Trim() && Salarii.Calcul.CalculSalariu.VerificaFormulaSindicat(formula) is { } greseala)
+        {
+            v.Adauga("formula", greseala);
+        }
         v.Verifica(d.Plafon >= 0, "plafon", "Plafonul nu poate fi negativ.");
         v.AruncaDacaAreProbleme();
-        var s = id is { } x ? Gaseste(db.Sindicate, x, "Sindicatul") : Nou(db.Sindicate, new Sindicat());
+        var s = existent ?? Nou(db.Sindicate, new Sindicat());
         s.Denumire = denumire;
-        s.Formula = d.Formula.Trim();
+        s.Formula = formula;
         s.Plafon = d.Plafon;
         db.SaveChanges();
         return new SindicatDto(s.Id, s.Denumire, s.Formula, s.Plafon);

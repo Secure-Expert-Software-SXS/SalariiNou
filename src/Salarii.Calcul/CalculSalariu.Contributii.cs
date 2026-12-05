@@ -458,6 +458,38 @@ public static partial class CalculSalariu
         return ani;
     }
 
+    /// <summary>Mărimile calculului pe care le poate folosi formula cotizației de sindicat.</summary>
+    public static readonly IReadOnlySet<string> CampuriFormulaSindicat =
+        new HashSet<string>(["VENITBRUT1", "VENITBRUT", "PRIMA2", "SALBAZAZL", "SALBAZARLZ"]);
+
+    /// <summary>
+    /// Ce e greșit în formula cotizației de sindicat (gol = e bună): se verifică la salvarea sindicatului, nu abia la
+    /// calculul lunii. Câmpurile fișei din programul vechi nu se acceptă în formule noi.
+    /// </summary>
+    public static string? VerificaFormulaSindicat(string formula)
+    {
+        try
+        {
+            FormulaSimpla.Evalueaza(formula, camp => CampuriFormulaSindicat.Contains(camp) ? 1
+                : throw new NotSupportedException($"Formula folosește „{camp}”, pe care programul nu îl cunoaște. " +
+                    "Se pot folosi: VenitBrut1 (venitul brut fără concediile medicale), SalBazaZl (salariul de bază al zilelor lucrate), " +
+                    "numere și + − * / ( )."));
+            return null;
+        }
+        catch (NotSupportedException e)
+        {
+            return e.Message;
+        }
+        catch (DivideByZeroException)
+        {
+            return "Formula împarte la zero.";
+        }
+        catch (OverflowException)
+        {
+            return "Formula dă un număr prea mare.";
+        }
+    }
+
     /// <summary>
     /// FoxPro ~9946: cotizația de sindicat, după formulă. În FoxPro numele din formulă sunt variabilele de memorie
     /// ale calculului (de ex. SalBazaZl = salariul de bază calculat acum, nu cel salvat pe fișă).
