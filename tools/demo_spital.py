@@ -76,6 +76,9 @@ def main():
                  {"denumire": "Indemnizație de conducere", "denumireScurta": "Ind. cond.", "fel": "Obisnuit",
                   "modCalcul": "SumaFixa", "valoareImplicita": 800}]:
         api.cerere("POST", f"{n}/sporuri", spor)
+    for retinere in [{"denumire": "Rată bancară", "modCalcul": "SumaFixa"},
+                     {"denumire": "Poprire", "modCalcul": "ProcentDinVenitulBrut", "procent": 20, "categorie": "Poprire"}]:
+        api.cerere("POST", f"{n}/tipuri-retinere", retinere)
 
     api.cerere("POST", "/api/spital/luna/pornire", {"luna": "2026-09-01"})
 

@@ -7,11 +7,12 @@ export function numeLuna(data: string): string {
   return `${luni[luna - 1]} ${an}`
 }
 
-const lei = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const leiIntregi = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 0 })
+const leiBani = new Intl.NumberFormat('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-/** Sumă în lei, cu separatorii din română (1.234,50). */
+/** Sumă în lei, cu separatorii din română: „1.234” sau „1.234,50” (banii, când sunt, cu două cifre). */
 export function formatLei(suma: number): string {
-  return lei.format(suma)
+  return Number.isInteger(suma) ? leiIntregi.format(suma) : leiBani.format(suma)
 }
 
 /** „2026-09-14” → „14.09.2026”; gol pentru lipsă. */

@@ -156,7 +156,7 @@ export interface FisaAngajat {
   alteContracte: AltContract[]
 }
 
-interface Element {
+export interface Element {
   id: number
   denumire: string
 }
@@ -184,6 +184,29 @@ export interface Spor {
   valoareImplicita: number
 }
 
+export type ModCalculRetinere =
+  | 'SumaFixa'
+  | 'ProcentDinVenitulBrut'
+  | 'ProcentDinSalariulTarifar'
+  | 'ProcentDinSalariulZilelorLucrate'
+  | 'DinProgramulVechi'
+
+export interface TipRetinere {
+  id: number
+  denumire: string
+  modCalcul: ModCalculRetinere
+  procent: number
+  categorie: 'Alta' | 'Poprire' | 'Chirie' | 'ComisionCec'
+  esteAvans: boolean
+  esteAvansConcediu: boolean
+}
+
+export interface TipPrima {
+  id: number
+  denumire: string
+  sumaBruta: boolean
+}
+
 export interface Nomenclatoare {
   functii: Functie[]
   banci: Banca[]
@@ -194,6 +217,11 @@ export interface Nomenclatoare {
   gradeHandicap: Element[]
   gradatii: Element[]
   grade: Element[]
+  tipuriConcediu: Element[]
+  tipuriConcediuMedical: Element[]
+  tipuriGarda: Element[]
+  tipuriPrima: TipPrima[]
+  tipuriRetinere: TipRetinere[]
 }
 
 export function useAngajati(toti: boolean) {
@@ -222,6 +250,8 @@ export interface StareLuni {
   lunaDeLucru: string
   pornita: boolean
   ultimaLunaInchisa: string | null
+  /** Spitalul nu are încă nicio lună: prima se pornește de mână; următoarele se deschid la închidere. */
+  poatePorniPrimaLuna: boolean
 }
 
 /** Luna de lucru a spitalului (prima zi a ei), de la care se pot face modificări. */

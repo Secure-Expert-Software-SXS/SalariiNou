@@ -8,6 +8,7 @@ import { FisaAngajat } from '@/pagini/FisaAngajat'
 import { Angajare } from '@/pagini/Angajare'
 import { InLucru } from '@/pagini/InLucru'
 import { Logare } from '@/pagini/Logare'
+import { Luna } from '@/pagini/Luna'
 import { Start } from '@/pagini/Start'
 
 // Sesiunea expirată (401) la orice cerere: se reîncarcă contul, iar cadrul duce la logare.
@@ -31,7 +32,7 @@ const rute = createBrowserRouter([
       { path: 'angajati', element: <Angajati /> },
       { path: 'angajati/nou', element: <Angajare /> },
       { path: 'angajati/:marca', element: <FisaAngajat /> },
-      { path: 'luna', element: <InLucru titlu="Luna de lucru" /> },
+      { path: 'luna', element: <Luna /> },
       { path: 'calcul', element: <InLucru titlu="Calculul lunii" /> },
       { path: 'stat-de-plata', element: <InLucru titlu="Stat de plată" /> },
       { path: 'inchidere', element: <InLucru titlu="Închiderea lunii" /> },

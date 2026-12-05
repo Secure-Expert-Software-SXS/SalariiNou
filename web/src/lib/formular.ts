@@ -92,6 +92,10 @@ export function sauNull(text: string | null | undefined): string | null {
 }
 
 /** Numărul scris de utilizator (acceptă și virgula zecimală); gol → null. */
+/** Regula pentru un câmp cu număr: gol e voie (dacă nu e cerut), text care nu e număr nu. */
+export const esteNumar = (text: string) =>
+  !text.trim() || numar(text) !== null || 'Scrieți un număr, de exemplu 1250,50.'
+
 export function numar(text: string | number | null | undefined): number | null {
   if (text === null || text === undefined) return null
   if (typeof text === 'number') return Number.isNaN(text) ? null : text
