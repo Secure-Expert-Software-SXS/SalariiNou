@@ -267,15 +267,14 @@ testul „spital gol” și interfața folosesc exact același drum.
 (`perlucr.scx`), rulat la trecerea în luna următoare.
 
 - **Ce se vede înainte** (`GET`, oricine din spital): luna de închis (prima lună deschisă), luna următoare, câți
-  angajați are și două liste:
-  - *probleme*: luna nu a fost calculată; datele s-au schimbat după ultimul calcul (orice rând nou în jurnalul de audit
-    după rândul calculului, cu numărul de modificări, ora și cine a făcut ultima); angajații necalculați la ultimul
-    calcul. Avertismentele (ex. plata în numerar) nu opresc închiderea.
-  - *opriri*: lipsesc parametrii legali ai lunii următoare. Acestea opresc închiderea în orice caz.
-- **Închiderea** (`POST`, administrator spital și salarizare; corp opțional `{ "confirmCuProbleme": true }`):
-  - cu probleme, luna nu se închide. Excepție: spitalul are voie din administrare
-    (`PUT /api/admin/spitale/{cod}/setari`, `{ "inchidereLunaCuProbleme": true }`, coloana
-    `spitale.inchidere_luna_cu_probleme` din catalog) **și** utilizatorul confirmă. Problemele confirmate rămân în jurnal;
+  angajați are și lista *problemelor*: luna nu a fost calculată; datele s-au schimbat după ultimul calcul (orice rând
+  nou în jurnalul de audit după rândul calculului, cu numărul de modificări, ora și cine a făcut ultima); problemele
+  ultimului calcul care opresc (`ServiciuInchidere.ProblemeCareOpresc`: angajat necalculat, rest de plată negativ,
+  salariu de încadrare sub minim, grad / gradație greșită; schimbarea sporului de vechime nu oprește); lipsesc
+  parametrii legali ai lunii următoare. Avertismentele verificării dinainte de calcul (ex. plata în numerar) nu opresc.
+- **Închiderea** (`POST`, administrator spital și salarizare):
+  - cu probleme, luna nu se închide, fără excepție (decizie 2026-12-06; coloana veche
+    `spitale.inchidere_luna_cu_probleme` din catalog s-a șters);
   - vechimea fiecărui contract activ în lună crește (`Salarii.Calcul/VechimeLunara.cs`, ca procedura `vechime`):
     fiecare zi calendaristică a lunii, mai puțin zilele din concediile care nu intră în vechime (coloana nouă
     `tipuri_concediu.intra_in_vechime`: în șablon nu intră concediul fără plată și contractul suspendat; la import, bifa

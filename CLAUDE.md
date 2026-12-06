@@ -143,6 +143,10 @@ fără browser. Folosește sumele din `SpitalGolTeste`; la o greșeală salveaz�
   presupune card la toți; la următoarea regenerare a copiei presupunerea nu mai e necesară.
 - Luna curentă în copie: septembrie 2026 (`Inchlun.dbf`). `fispers.dbf` conține deja rezultatele calculului
   pentru această lună: este primul set de teste golden.
+- `Data/D112` din copie are D112 făcută de programul vechi pentru septembrie 2026 (al doilea test golden, pentru D112).
+  D112 se verifică însă **întâi după lege și după documentele ANAF** (programul vechi a fost folosit puțin din 2024):
+  structura și regulile de verificare valabile de la 07/2026 sunt în `Documente ANAF/` lângă proiect (în afara git),
+  schema XSD oficială în `docs/anaf/`.
 - Pentru lunile anterioare, programul vechi păstrează copii lunare într-un director de istoric (setarea 138).
   Acel director nu e încă în copie; cere-l lui Andrei când motorul e gata pentru teste pe mai multe luni.
 
@@ -286,7 +290,7 @@ Note tehnice:
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),
   `ServiciuCalcul` pentru verificarea dinainte, calculul lunii și statul de plată, `ServiciuInchidere` pentru închiderea
-  lunii (vechimea crește cu `Salarii.Calcul/VechimeLunara.cs`), `ServiciuSetari` pentru setări (o setare schimbată se
+  lunii (o lună cu probleme nu se închide; vechimea crește cu `Salarii.Calcul/VechimeLunara.cs`), `ServiciuSetari` pentru setări (o setare schimbată se
   aplică din luna de lucru; grupele în `SetariSpital.Grupe`) și parametrii legali (denumirile în `DefinitiiParametri`; o valoare nouă pusă de spital, `AdaugaValoareParametru`, doar cu politica `SpitalAdministrator`, rămâne marcată `AdaugatDeSpital`); regulile comune despre luni, inclusiv „lunile închise nu se
   modifică”, în `LuniSpital`),
   folosite de API (`/api/spital/...`) și de testul „spital gol”. `Vocabular.cs` traduce denumirile din ecrane în

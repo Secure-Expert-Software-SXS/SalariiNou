@@ -77,12 +77,8 @@ export interface VerificareInchidere {
   luna: string
   lunaUrmatoare: string
   angajati: number
-  /** Ce trebuie rezolvat (sau confirmat) înainte de închidere. */
+  /** Ce trebuie rezolvat înainte de închidere; o lună cu probleme nu se închide. */
   probleme: string[]
-  /** Ce oprește închiderea oricum (ex. lipsesc parametrii legali ai lunii următoare). */
-  opriri: string[]
-  /** Spitalul are voie (din administrare) să închidă și cu probleme, după o confirmare. */
-  poateInchideCuProbleme: boolean
   sePoateInchide: boolean
 }
 
@@ -91,8 +87,6 @@ export interface RezultatInchidere {
   lunaNoua: string
   /** Contractele cărora li s-a actualizat vechimea. */
   contracte: number
-  /** Problemele confirmate la închidere (goală dacă luna nu avea). */
-  cuProbleme: string[]
 }
 
 /** Ce verifică serverul înainte de calcul; se reface la fiecare deschidere a ecranului (datele se schimbă des). */

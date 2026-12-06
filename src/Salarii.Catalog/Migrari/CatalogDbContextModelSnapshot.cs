@@ -212,10 +212,6 @@ namespace Salarii.Catalog.Migrari
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("data_dezactivare");
 
-                    b.Property<bool>("InchidereLunaCuProbleme")
-                        .HasColumnType("boolean")
-                        .HasColumnName("inchidere_luna_cu_probleme");
-
                     b.Property<string>("Nume")
                         .IsRequired()
                         .HasColumnType("text")

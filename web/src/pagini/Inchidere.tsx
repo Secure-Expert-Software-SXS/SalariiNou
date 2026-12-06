@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { Bifa } from '@/components/formular'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -27,9 +26,15 @@ function seRezolvaLaCalcul(p: string) {
   return p.includes('nu a fost calculată') || p.startsWith('Datele s-au schimbat') || p.startsWith('Necalculat')
 }
 
+/** Problema unui angajat („Marca 12: …”) se rezolvă în fișa lui, apoi se calculează luna din nou. */
+function marcaDin(p: string) {
+  return /^Marca (\d+):/.exec(p)?.[1]
+}
+
 /**
- * Închiderea lunii de lucru: ce o oprește, ce trebuie confirmat și închiderea propriu-zisă. După închidere luna nu
- * se mai modifică (și nu se redeschide), vechimea crește cu o lună și se deschide luna următoare.
+ * Închiderea lunii de lucru: ce o oprește și închiderea propriu-zisă. O lună cu probleme nu se închide (ele ar ajunge
+ * în declarații, de ex. D112). După închidere luna nu se mai modifică (și nu se redeschide), vechimea crește cu o lună
+ * și se deschide luna următoare.
  */
 export function Inchidere() {
   const luna = useLuna()
@@ -37,13 +42,12 @@ export function Inchidere() {
   const verificare = useVerificareInchidere(pornita)
   const stat = useStatDePlata(pornita ? luna.data?.lunaDeLucru : undefined)
   const scrie = poateScrie(useEu().data)
-  const [confirmProbleme, setConfirmProbleme] = useState(false)
   const [intrebare, setIntrebare] = useState(false)
   const [rezultat, setRezultat] = useState<RezultatInchidere | null>(null)
 
   const qc = useQueryClient()
   const inchidere = useMutation({
-    mutationFn: () => api.post<RezultatInchidere>('/api/spital/luna/inchidere', { confirmCuProbleme: confirmProbleme }),
+    mutationFn: () => api.post<RezultatInchidere>('/api/spital/luna/inchidere'),
     onSuccess: async (r) => {
       setRezultat(r)
       setIntrebare(false)
@@ -64,12 +68,6 @@ export function Inchidere() {
           <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
             <li>Luna de lucru este acum {numeLuna(rezultat.lunaNoua)}.</li>
             <li>Vechimea a crescut cu o lună la {rezultat.contracte === 1 ? 'un contract' : `${rezultat.contracte} contracte`}.</li>
-            {rezultat.cuProbleme.length > 0 && (
-              <li>
-                Închisă cu {rezultat.cuProbleme.length === 1 ? 'o problemă confirmată' : `${rezultat.cuProbleme.length} probleme confirmate`};
-                rămân scrise în jurnalul de modificări.
-              </li>
-            )}
           </ul>
           <Link to="/luna" className={buttonVariants({ className: 'h-9' })}>Deschide luna de lucru</Link>
         </div>
@@ -109,7 +107,6 @@ export function Inchidere() {
   const nume = numeLuna(v.luna)
   const urmatoare = numeLuna(v.lunaUrmatoare)
   const areProbleme = v.probleme.length > 0
-  const poateApasa = v.opriri.length === 0 && (!areProbleme || (v.poateInchideCuProbleme && confirmProbleme))
   const greseli = inchidere.error instanceof EroareApi
     ? (Object.keys(inchidere.error.campuri).length > 0 ? Object.values(inchidere.error.campuri).flat() : [inchidere.error.message])
     : inchidere.error ? ['Luna nu s-a putut închide. Încercați din nou.'] : []
@@ -129,18 +126,9 @@ export function Inchidere() {
       <section aria-labelledby="verificare" className="max-w-2xl space-y-4 border-t pt-6">
         <h2 id="verificare" className="text-xl">Verificarea înainte de închidere</h2>
 
-        {v.opriri.length > 0 && (
-          <div className="space-y-2">
-            <p className="font-medium text-destructive">Luna nu se poate închide până nu se rezolvă:</p>
-            <ul className="list-disc space-y-1 pl-5">{v.opriri.map((o) => <li key={o}>{o}</li>)}</ul>
-          </div>
-        )}
-
         {areProbleme && (
           <div className="space-y-2">
-            <p className="font-medium text-destructive">
-              {v.poateInchideCuProbleme ? 'De verificat înainte de închidere:' : 'De rezolvat înainte de închidere:'}
-            </p>
+            <p className="font-medium text-destructive">Luna nu se poate închide până nu se rezolvă:</p>
             <ul className="list-disc space-y-1 pl-5">
               {v.probleme.map((p) => (
                 <li key={p}>
@@ -148,21 +136,19 @@ export function Inchidere() {
                   {seRezolvaLaCalcul(p) && (
                     <Link to="/calcul" className="font-medium text-primary underline-offset-4 hover:underline">Calculul lunii</Link>
                   )}
+                  {marcaDin(p) && (
+                    <Link to={`/angajati/${marcaDin(p)}`} className="font-medium text-primary underline-offset-4 hover:underline">Fișa angajatului</Link>
+                  )}
                 </li>
               ))}
             </ul>
-            {v.poateInchideCuProbleme && scrie && (
-              <Bifa
-                id="confirmProbleme"
-                text="Am verificat problemele și închid luna așa."
-                checked={confirmProbleme}
-                onChange={(e) => setConfirmProbleme(e.target.checked)}
-              />
-            )}
+            <p className="text-sm text-muted-foreground">
+              După corectarea datelor, calculați luna din nou; problemele rezolvate dispar din listă.
+            </p>
           </div>
         )}
 
-        {!areProbleme && v.opriri.length === 0 && (
+        {!areProbleme && (
           <p>
             Totul e în regulă: luna e calculată, datele nu s-au schimbat după calcul și se poate închide.
           </p>
@@ -187,14 +173,10 @@ export function Inchidere() {
         <div className="flex flex-wrap items-center gap-3 border-t pt-4">
           {scrie ? (
             <>
-              <Button className="h-10 px-5" disabled={!poateApasa || inchidere.isPending} onClick={() => setIntrebare(true)}>
+              <Button className="h-10 px-5" disabled={areProbleme || inchidere.isPending} onClick={() => setIntrebare(true)}>
                 Închide luna {nume}
               </Button>
-              {!poateApasa && (
-                <span className="text-sm text-muted-foreground">
-                  {v.opriri.length > 0 || !v.poateInchideCuProbleme ? 'Rezolvați întâi ce e mai sus.' : 'Bifați confirmarea de mai sus.'}
-                </span>
-              )}
+              {areProbleme && <span className="text-sm text-muted-foreground">Rezolvați întâi ce e mai sus.</span>}
             </>
           ) : (
             <p className="text-sm text-muted-foreground">Luna o închide salarizarea.</p>

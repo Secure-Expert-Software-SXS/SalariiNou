@@ -8,28 +8,31 @@ namespace Salarii.Servicii;
 /// <summary>
 /// Ce se vede înainte de închiderea lunii.
 /// </summary>
-/// <param name="Probleme">Ce oprește închiderea: luna necalculată, date schimbate după calcul, angajați necalculați.
-/// Cu permisiunea dată de administrare, luna se poate închide și cu ele, după o confirmare.</param>
-/// <param name="Opriri">Ce oprește închiderea în orice caz (ex. lipsesc parametrii legali ai lunii următoare).</param>
-/// <param name="PoateInchideCuProbleme">Spitalul are voie (din administrare) să închidă și cu probleme.</param>
-public sealed record VerificareInchidere(DateOnly Luna, DateOnly LunaUrmatoare, int Angajati, List<string> Probleme,
-    List<string> Opriri, bool PoateInchideCuProbleme)
+/// <param name="Probleme">Ce oprește închiderea: luna necalculată, date schimbate după calcul, problemele calculului
+/// (angajați necalculați, rest de plată negativ, salariu sub minim, grad / gradație greșită), lipsa parametrilor legali
+/// ai lunii următoare. O lună cu probleme nu se închide (decizie decembrie 2026: problemele ar ajunge în D112).</param>
+public sealed record VerificareInchidere(DateOnly Luna, DateOnly LunaUrmatoare, int Angajati, List<string> Probleme)
 {
-    public bool SePoateInchide => Opriri.Count == 0 && (Probleme.Count == 0 || PoateInchideCuProbleme);
+    public bool SePoateInchide => Probleme.Count == 0;
 }
 
-/// <param name="CuProbleme">Problemele confirmate de utilizator (goală dacă luna nu avea probleme).</param>
-public sealed record InchidereLunaDto(DateOnly LunaInchisa, DateOnly LunaNoua, int Contracte, List<string> CuProbleme, StareLuni Stare);
+public sealed record InchidereLunaDto(DateOnly LunaInchisa, DateOnly LunaNoua, int Contracte, StareLuni Stare);
 
 /// <summary>
 /// Închiderea lunii de lucru și deschiderea lunii următoare (în programul vechi: „Inițializare program”, perlucr.scx).
 /// La închidere: luna nu se mai modifică și nu se mai calculează, vechimea fiecărui contract crește cu luna închisă
 /// (<see cref="VechimeLunara"/>), iar luna următoare se deschide cu rândul fiecărui contract activ. Rezultatele și
-/// datele lunii rămân (ele sunt istoricul). O lună închisă nu se redeschide (decizie decembrie 2026).
+/// datele lunii rămân (ele sunt istoricul). O lună închisă nu se redeschide și nu se închide cu probleme (decizii
+/// decembrie 2026).
 /// </summary>
-/// <param name="permiteCuProbleme">Setarea spitalului din administrare (<c>Spital.InchidereLunaCuProbleme</c>).</param>
-public sealed class ServiciuInchidere(SalariiDbContext db, bool permiteCuProbleme)
+public sealed class ServiciuInchidere(SalariiDbContext db)
 {
+    /// <summary>
+    /// Problemele calculului care opresc închiderea. Schimbarea sporului de vechime e doar o înștiințare și nu oprește.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ProblemeCareOpresc =
+        [CalculLuna.Tipuri.Necalculat, CalculLuna.Tipuri.RestPlataNegativ, CalculLuna.Tipuri.SalariuSubMinim, CalculLuna.Tipuri.Gradatie];
+
     private readonly LuniSpital _luni = new(db);
 
     public VerificareInchidere Verifica()
@@ -37,7 +40,6 @@ public sealed class ServiciuInchidere(SalariiDbContext db, bool permiteCuProblem
         var luna = LunaDeInchis();
         var urmatoare = luna.AddMonths(1);
         var probleme = new List<string>();
-        var opriri = new List<string>();
 
         var calcul = db.Jurnal.AsNoTracking()
             .Where(j => j.Tabel == "rezultate_luna" && j.Cheie == $"{luna:yyyy-MM}")
@@ -56,40 +58,35 @@ public sealed class ServiciuInchidere(SalariiDbContext db, bool permiteCuProblem
                 probleme.Add($"Datele s-au schimbat după ultimul calcul ({(modificari == 1 ? "o modificare" : $"{modificari} modificări")}, ultima pe " +
                              $"{ultima.Data.ToLocalTime():dd.MM.yyyy HH:mm}, de {ultima.Utilizator}). Calculați luna din nou.");
             }
-            foreach (var p in db.Probleme.AsNoTracking().Where(p => p.Luna == luna && p.Tip == CalculLuna.Tipuri.Necalculat).OrderBy(p => p.Marca))
+            var tipuri = ProblemeCareOpresc.ToList();
+            foreach (var p in db.Probleme.AsNoTracking().Where(p => p.Luna == luna && tipuri.Contains(p.Tip)).OrderBy(p => p.Marca).ThenBy(p => p.Id))
             {
-                probleme.Add($"Necalculat: {p.Mesaj}");
+                // Mesajul angajatului necalculat începe deja cu marca.
+                probleme.Add(p.Tip == CalculLuna.Tipuri.Necalculat ? $"Necalculat: {p.Mesaj}" : $"Marca {p.Marca}: {p.Mesaj}");
             }
         }
 
         if (!db.ParametriLegali.Any(p => p.ValabilDeLa <= urmatoare && (p.ValabilPanaLa == null || p.ValabilPanaLa >= urmatoare)))
         {
-            opriri.Add($"Nu există parametrii legali pentru {urmatoare:MM.yyyy} (salariul minim, contribuțiile). " +
+            probleme.Add($"Nu există parametrii legali pentru {urmatoare:MM.yyyy} (salariul minim, contribuțiile). " +
                        "Completați-i înainte de închidere.");
         }
 
         int angajati = db.ValoriLuna.Count(v => v.Luna == luna && v.Activ);
-        return new VerificareInchidere(luna, urmatoare, angajati, probleme, opriri, permiteCuProbleme);
+        return new VerificareInchidere(luna, urmatoare, angajati, probleme);
     }
 
-    /// <param name="confirmCuProbleme">Utilizatorul a văzut problemele și închide totuși (doar dacă spitalul are voie).</param>
-    public InchidereLunaDto Inchide(bool confirmCuProbleme = false)
+    public InchidereLunaDto Inchide()
     {
         var v = Verifica();
         var validare = new Validare();
-        foreach (var o in v.Opriri)
+        foreach (var p in v.Probleme)
         {
-            validare.Adauga("luna", o);
+            validare.Adauga("luna", p);
         }
-        if (v.Probleme.Count > 0 && !(permiteCuProbleme && confirmCuProbleme))
+        if (v.Probleme.Count > 0)
         {
-            foreach (var p in v.Probleme)
-            {
-                validare.Adauga("luna", p);
-            }
-            validare.Adauga("luna", permiteCuProbleme
-                ? $"Luna {v.Luna:MM.yyyy} are probleme. Dacă le-ați verificat, confirmați închiderea cu probleme."
-                : $"Luna {v.Luna:MM.yyyy} nu se poate închide cât are probleme.");
+            validare.Adauga("luna", $"Luna {v.Luna:MM.yyyy} nu se poate închide cât are probleme.");
         }
         validare.AruncaDacaAreProbleme();
 
@@ -138,7 +135,6 @@ public sealed class ServiciuInchidere(SalariiDbContext db, bool permiteCuProblem
         }
         db.SaveChanges();
 
-        var cuProbleme = v.Probleme;
         db.AuditActiv = true;
         db.Jurnal.Add(new JurnalAudit
         {
@@ -146,14 +142,12 @@ public sealed class ServiciuInchidere(SalariiDbContext db, bool permiteCuProblem
             Utilizator = db.Utilizator,
             Tabel = "luni_calcul",
             Cheie = $"{luna:yyyy-MM}",
-            Operatie = $"Închidere luna {luna:MM.yyyy}: vechimea actualizată la {actualizate} contracte, deschisă luna {urmatoare:MM.yyyy}"
-                       + (cuProbleme.Count switch { 0 => "", 1 => "; închisă cu o problemă confirmată", var k => $"; închisă cu {k} probleme confirmate" }),
-            ValoriNoi = cuProbleme.Count > 0 ? System.Text.Json.JsonSerializer.Serialize(cuProbleme) : null,
+            Operatie = $"Închidere luna {luna:MM.yyyy}: vechimea actualizată la {actualizate} contracte, deschisă luna {urmatoare:MM.yyyy}",
         });
         db.SaveChanges();
         tranzactie.Commit();
 
-        return new InchidereLunaDto(luna, urmatoare, actualizate, cuProbleme, new ServiciuLuna(db).Stare());
+        return new InchidereLunaDto(luna, urmatoare, actualizate, new ServiciuLuna(db).Stare());
     }
 
     /// <summary>Luna de închis: prima lună deschisă (lunile se închid în ordine).</summary>

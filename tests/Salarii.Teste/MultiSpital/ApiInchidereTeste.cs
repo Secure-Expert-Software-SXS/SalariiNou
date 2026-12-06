@@ -5,13 +5,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Salarii.Catalog;
 using Salarii.Date;
+using Salarii.Domeniu;
 using Salarii.Servicii;
 
 namespace Salarii.Teste.MultiSpital;
 
 /// <summary>
-/// Închiderea lunii prin API: ce o oprește, vechimea după închidere, luna următoare și permisiunea de a închide cu
-/// probleme, dată din administrare. CNP-urile și numerele de card sunt inventate.
+/// Închiderea lunii prin API: ce o oprește (o lună cu probleme nu se închide niciodată), vechimea după închidere și luna
+/// următoare. CNP-urile și numerele de card sunt inventate.
 /// </summary>
 [Collection(ColectieMultiSpital.Nume)]
 public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
@@ -86,7 +87,7 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
 
         // Necalculată: nu se închide.
         var v = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
-        Assert.Equal((Septembrie, Octombrie, false, false), (v.Luna, v.LunaUrmatoare, v.SePoateInchide, v.PoateInchideCuProbleme));
+        Assert.Equal((Septembrie, Octombrie, false), (v.Luna, v.LunaUrmatoare, v.SePoateInchide));
         Assert.Contains("nu a fost calculată", Assert.Single(v.Probleme));
         Assert.Contains(await MesajeLuna(await c.PostAsync("/api/spital/luna/inchidere", null, Ct)), m => m.Contains("nu se poate închide cât are probleme"));
 
@@ -103,7 +104,6 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
         await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
         var inchidere = await Citeste<InchidereLunaDto>(await c.PostAsync("/api/spital/luna/inchidere", null, Ct));
         Assert.Equal((Septembrie, Octombrie, 3), (inchidere.LunaInchisa, inchidere.LunaNoua, inchidere.Contracte));
-        Assert.Empty(inchidere.CuProbleme);
         Assert.Equal((Octombrie, true, (DateOnly?)Septembrie), (inchidere.Stare.LunaDeLucru, inchidere.Stare.Pornita, inchidere.Stare.UltimaLunaInchisa));
 
         // Vechimea după septembrie (30 de zile):
@@ -142,11 +142,12 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     [Fact]
-    public async Task Cu_probleme_se_inchide_doar_cu_voie_din_administrare_si_confirmare()
+    public async Task Cu_probleme_luna_nu_se_inchide()
     {
         var (c, n) = await Spital("inchidereprob");
         long fara = await Angajeaza(c, n, "2790520400341", "FARASALARIU", new VechimeDate(1, 0, 0, Septembrie));
-        long bun = await Angajeaza(c, n, "1810625400356", "BUN", new VechimeDate(1, 0, 0, Septembrie));
+        long mic = await Angajeaza(c, n, "1810625400356", "SUBMINIM", new VechimeDate(1, 0, 0, Septembrie), salariu: 1000);
+        long bun = await Angajeaza(c, n, "1920714400364", "BUN", new VechimeDate(1, 0, 0, Septembrie));
         await using (var db = await Baza("inchidereprob"))
         {
             var contract = await db.Contracte.Include(k => k.SalariiTarifare).SingleAsync(k => k.Marca == fara, Ct);
@@ -155,46 +156,46 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
         }
         await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
 
+        // Angajatul necalculat și salariul sub minim opresc închiderea, chiar dacă utilizatorul ar vrea să confirme.
         var v = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
-        Assert.Contains($"Necalculat: Marca {fara} nu are salariu tarifar", Assert.Single(v.Probleme));
-        Assert.False(v.PoateInchideCuProbleme);
+        Assert.False(v.SePoateInchide);
+        Assert.Collection(v.Probleme,
+            p => Assert.StartsWith($"Necalculat: Marca {fara} nu are salariu tarifar", p),
+            p => Assert.StartsWith($"Marca {mic}: Salariul de încadrare al angajatului (1000) este sub nivelul salariului minim", p));
         var mesaje = await MesajeLuna(await c.PostAsJsonAsync("/api/spital/luna/inchidere", new { confirmCuProbleme = true }, Ct));
         Assert.Contains(mesaje, m => m.Contains("nu se poate închide cât are probleme"));
 
-        // Lipsesc parametrii lunii următoare: nu se închide nici cu voie.
+        // Nici super-adminul nu mai poate da voie: setarea nu mai există.
+        var admin = await Logat(MediuMultiSpital.SuperAdmin);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/admin/spitale/inchidereprob/setari", new { inchidereLunaCuProbleme = true }, Ct)).StatusCode);
+
+        // Lipsesc parametrii lunii următoare: și asta e o problemă.
         await using (var db = await Baza("inchidereprob"))
         {
             await db.ParametriLegali.ExecuteUpdateAsync(s => s.SetProperty(p => p.ValabilPanaLa, (DateOnly?)new DateOnly(2026, 9, 30)), Ct);
         }
         v = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
-        Assert.Contains("Nu există parametrii legali pentru 10.2026", Assert.Single(v.Opriri));
+        Assert.Contains(v.Probleme, p => p.StartsWith("Nu există parametrii legali pentru 10.2026", StringComparison.Ordinal));
         await using (var db = await Baza("inchidereprob"))
         {
             await db.ParametriLegali.ExecuteUpdateAsync(s => s.SetProperty(p => p.ValabilPanaLa, (DateOnly?)null), Ct);
         }
 
-        // Doar super-adminul dă voie.
-        Assert.Equal(HttpStatusCode.Forbidden, (await c.PutAsJsonAsync("/api/admin/spitale/inchidereprob/setari", new { inchidereLunaCuProbleme = true }, Ct)).StatusCode);
-        var admin = await Logat(MediuMultiSpital.SuperAdmin);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/admin/spitale/inchidereprob/setari", new { inchidereLunaCuProbleme = true }, Ct)).StatusCode);
-        var lista = await Json(await admin.GetAsync("/api/admin/spitale", Ct));
-        Assert.True(lista.EnumerateArray().Single(s => s.GetProperty("cod").GetString() == "inchidereprob").GetProperty("inchidereLunaCuProbleme").GetBoolean());
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/admin/spitale/nuexista/setari", new { inchidereLunaCuProbleme = true }, Ct)).StatusCode);
-
-        // Cu voie: se cere confirmarea, apoi se închide și se notează în jurnal.
-        v = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
-        Assert.True(v.PoateInchideCuProbleme && v.SePoateInchide);
-        mesaje = await MesajeLuna(await c.PostAsync("/api/spital/luna/inchidere", null, Ct));
-        Assert.Contains(mesaje, m => m.Contains("confirmați închiderea cu probleme"));
-        var inchidere = await Citeste<InchidereLunaDto>(await c.PostAsJsonAsync("/api/spital/luna/inchidere", new { confirmCuProbleme = true }, Ct));
-        Assert.Equal((Octombrie, 2), (inchidere.LunaNoua, inchidere.Contracte));
-        Assert.Single(inchidere.CuProbleme);
+        // Problemele rezolvate (salariu tarifar pus, salariul corectat), calculul refăcut: luna se închide.
         await using (var db = await Baza("inchidereprob"))
         {
-            var jurnal = await db.Jurnal.OrderByDescending(j => j.Id).FirstAsync(Ct);
-            Assert.EndsWith("închisă cu o problemă confirmată", jurnal.Operatie);
-            Assert.Contains($"Marca {fara}", jurnal.ValoriNoi);
+            var lipsa = await db.Contracte.Include(k => k.SalariiTarifare).SingleAsync(k => k.Marca == fara, Ct);
+            var model = await db.Contracte.Include(k => k.SalariiTarifare).SingleAsync(k => k.Marca == bun, Ct);
+            var t = model.SalariiTarifare.Single();
+            db.Add(new SalariuTarifarContract { ContractId = lipsa.Id, Ordine = t.Ordine, ValabilDeLa = t.ValabilDeLa, ValabilPanaLa = t.ValabilPanaLa, Valoare = t.Valoare });
+            var subMinim = await db.Contracte.Include(k => k.SalariiTarifare).SingleAsync(k => k.Marca == mic, Ct);
+            subMinim.SalariiTarifare.Single().Valoare = 6000;
+            await db.SaveChangesAsync(Ct);
         }
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        Assert.Empty((await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct))).Probleme);
+        var inchidere = await Citeste<InchidereLunaDto>(await c.PostAsync("/api/spital/luna/inchidere", null, Ct));
+        Assert.Equal((Octombrie, 3), (inchidere.LunaNoua, inchidere.Contracte));
         Assert.Equal(new VechimeDate(1, 1, 0, Octombrie), (await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{bun}", Ct))).Vechime);
     }
 

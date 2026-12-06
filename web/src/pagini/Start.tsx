@@ -34,7 +34,7 @@ function pasii(stat: StatDePlata, inchidere: VerificareInchidere | undefined): P
   const calculata = stat.dataCalcul !== null
   const deRecalculat = !!schimbatDupaCalcul(inchidere)
   const angajati = stat.grupe.reduce((n, g) => n + g.randuri.length, 0)
-  const deRezolvat = (inchidere?.probleme.length ?? 0) + (inchidere?.opriri.length ?? 0)
+  const deRezolvat = inchidere?.probleme.length ?? 0
   return [
     {
       titlu: 'Datele lunii',
