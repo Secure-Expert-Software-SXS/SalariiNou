@@ -68,7 +68,7 @@ public sealed class ApiPersonalTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     private static DateAngajare Angajat(Nomenclatoare n, string cnp, string nume, long? marca = null, bool existenta = false,
-        FelContract fel = FelContract.ContractDeMunca) => new()
+        FelContract fel = FelContract.ContractDeMunca, string? casa = null, int conditii = 0) => new()
     {
         Persoana = new DatePersonale
         {
@@ -81,10 +81,15 @@ public sealed class ApiPersonalTeste(MediuMultiSpital m) : TesteApi(m)
         PersoanaExistenta = existenta,
         Marca = marca,
         DataAngajare = Angajare,
-        Contract = new DateContract { Fel = fel, BancaId = n.Banca, ContBancar = "RO49 AAAA 1B31 0075 9384 0000", SindicatId = n.Sindicat, NrContract = 123 },
-        Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 5000 },
+        Contract = Contract(n, fel, casa),
+        Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 5000, ConditiiMunca = conditii },
         Vechime = new VechimeDate(7, 2, 0),
         Sporuri = [new SporAcordatDate(n.SporProcent), new SporAcordatDate(n.SporFix, 200)],
+    };
+
+    private static DateContract Contract(Nomenclatoare n, FelContract fel = FelContract.ContractDeMunca, string? casa = null) => new()
+    {
+        Fel = fel, BancaId = n.Banca, ContBancar = "RO49 AAAA 1B31 0075 9384 0000", SindicatId = n.Sindicat, NrContract = 123, CasaAsigurari = casa,
     };
 
     [Fact]
@@ -146,6 +151,30 @@ public sealed class ApiPersonalTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Contains("contract.bancaId", p.Keys);
         Assert.Contains("vechime.luni", p.Keys);
         Assert.Contains("Spor fix de test", p["sporuri[0].valoare"][0]);
+
+        // Casa de sănătate și condițiile de muncă: doar din listele D112.
+        var bun = Angajat(n, "1850315400037", "IONESCU", casa: "CASMB", conditii: 4);
+        p = await Probleme(await c.PostAsJsonAsync("/api/spital/angajati", bun, OptiuniJson, Ct));
+        Assert.Equal(["contract.casaAsigurari", "incadrare.conditiiMunca"], p.Keys.Order());
+    }
+
+    [Fact]
+    public async Task Casa_de_sanatate_lipsa_e_a_spitalului_iar_conditiile_de_munca_se_pastreaza_pe_incadrare()
+    {
+        var (c, n) = await Pregateste();
+        var casa = await c.PutAsJsonAsync($"/api/spital/setari/{SetariSpital.CasaSanatateSpital}", new SetareDate("IS"), OptiuniJson, Ct);
+        Assert.True(casa.IsSuccessStatusCode);
+
+        var date = Angajat(n, "2900101400049", "DEOSEBIT", marca: 301, conditii: 19);
+        var fisa = await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", date, OptiuniJson, Ct));
+        Assert.Equal("IS", fisa.Contract.CasaAsigurari);
+        Assert.Equal(19, Assert.Single(fisa.Incadrari).ConditiiMunca);
+
+        // O casă aleasă se scrie cu literele codului; golită, revine la a spitalului.
+        fisa = await Citeste<FisaAngajat>(await c.PutAsJsonAsync("/api/spital/angajati/301/contract", Contract(n, casa: "cj"), OptiuniJson, Ct));
+        Assert.Equal("CJ", fisa.Contract.CasaAsigurari);
+        fisa = await Citeste<FisaAngajat>(await c.PutAsJsonAsync("/api/spital/angajati/301/contract", Contract(n, casa: ""), OptiuniJson, Ct));
+        Assert.Equal("IS", fisa.Contract.CasaAsigurari);
     }
 
     [Fact]

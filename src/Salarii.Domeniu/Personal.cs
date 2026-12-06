@@ -72,6 +72,7 @@ public class Contract
     public DateOnly? DataIncetare { get; set; }
     public bool Temporar { get; set; }
     public string SursaFinantare { get; set; } = "";
+    /// <summary>Codul casei de sănătate din D112 (<see cref="NomenclatoareAnaf.CaseSanatate"/>, ex. „_B”).</summary>
     public string CasaAsigurari { get; set; } = "";
 
     /// <summary>Vechimea în muncă la o dată de referință (din ea se află vechimea în orice lună).</summary>
@@ -142,6 +143,11 @@ public class IncadrareContract
     public string Specialitate { get; set; } = "";
     public string Grad { get; set; } = "";
     public bool Functionar { get; set; }
+    /// <summary>
+    /// Indicativul condițiilor de muncă din D112 (<see cref="NomenclatoareAnaf.ConditiiMunca"/>): 0 = normale. Locul
+    /// de muncă îl stabilește, deci ține de încadrare (cu perioada ei).
+    /// </summary>
+    public int ConditiiMunca { get; set; }
 }
 
 /// <summary>Salariul tarifar al unui contract pe o perioadă (SalariiTarifare). Ordinea contează, ca în tabelul vechi.</summary>

@@ -3197,3 +3197,232 @@ public sealed partial record Grade
         NGRAD = r.Intreg("NGRAD"),
     };
 }
+
+/// <summary>Datele unității: CUI, adrese, telefon, casa de sănătate, cine semnează declarațiile. Fișier: <c>Data/Model/date_soc.dbf</c>.</summary>
+public sealed partial record DateSoc
+{
+    public const string CaleRelativa = "Data/Model/date_soc.dbf";
+
+    /// <summary>C50</summary>
+    public string NUME_SOC { get; init; } = "";
+    /// <summary>C50</summary>
+    public string ADRESA_SOC { get; init; } = "";
+    /// <summary>C15</summary>
+    public string CODFISCAL { get; init; } = "";
+    /// <summary>C25</summary>
+    public string RJ { get; init; } = "";
+    /// <summary>C10</summary>
+    public string RA { get; init; } = "";
+    /// <summary>C10</summary>
+    public string RN { get; init; } = "";
+    /// <summary>C30</summary>
+    public string FUNC_SEMNA { get; init; } = "";
+    /// <summary>C30</summary>
+    public string NUME_SEMNA { get; init; } = "";
+    /// <summary>C30</summary>
+    public string FUNC_SEMN2 { get; init; } = "";
+    /// <summary>C30</summary>
+    public string NUME_SEMN2 { get; init; } = "";
+    /// <summary>C30</summary>
+    public string FUNC_SEMN3 { get; init; } = "";
+    /// <summary>C30</summary>
+    public string NUME_SEMN3 { get; init; } = "";
+    /// <summary>C30</summary>
+    public string FUNC_SEMN4 { get; init; } = "";
+    /// <summary>C30</summary>
+    public string NUME_SEMN4 { get; init; } = "";
+    /// <summary>C30</summary>
+    public string FUNC_SEMN5 { get; init; } = "";
+    /// <summary>C30</summary>
+    public string NUME_SEMN5 { get; init; } = "";
+    /// <summary>C30</summary>
+    public string FUNC_SEMN6 { get; init; } = "";
+    /// <summary>C30</summary>
+    public string NUME_SEMN6 { get; init; } = "";
+    /// <summary>C100</summary>
+    public string IMPSOMAJ { get; init; } = "";
+    /// <summary>C100</summary>
+    public string EXPSOMAJ { get; init; } = "";
+    /// <summary>C100</summary>
+    public string EXPHANDI { get; init; } = "";
+    /// <summary>C100</summary>
+    public string FISCAS { get; init; } = "";
+    /// <summary>D8</summary>
+    public DateOnly? DATALICHID { get; init; }
+    /// <summary>N2</summary>
+    public decimal NRSAL_CAS { get; init; }
+    /// <summary>C100</summary>
+    public string FISBRD { get; init; } = "";
+    /// <summary>C20</summary>
+    public string CTPCBK { get; init; } = "";
+    /// <summary>C100</summary>
+    public string EXP_FF { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool DOSARE { get; init; }
+    /// <summary>C100</summary>
+    public string EXPATLAS { get; init; } = "";
+    /// <summary>C200</summary>
+    public string EXPFNUASS { get; init; } = "";
+    /// <summary>I4</summary>
+    public int ID_PRIMA { get; init; }
+    /// <summary>I4</summary>
+    public int ID_PRIMAV { get; init; }
+    /// <summary>C100</summary>
+    public string FISING { get; init; } = "";
+    /// <summary>C200</summary>
+    public string FISBCR { get; init; } = "";
+    /// <summary>I4</summary>
+    public int ID_AVCO { get; init; }
+    /// <summary>I4</summary>
+    public int ID_RETCO { get; init; }
+    /// <summary>C25</summary>
+    public string TELEFON { get; init; } = "";
+    /// <summary>C25</summary>
+    public string FAX { get; init; } = "";
+    /// <summary>C35</summary>
+    public string EMAIL { get; init; } = "";
+    /// <summary>C50</summary>
+    public string SNUME { get; init; } = "";
+    /// <summary>C50</summary>
+    public string SPRENUME { get; init; } = "";
+    /// <summary>C50</summary>
+    public string SFUNCTIE { get; init; } = "";
+    /// <summary>C2</summary>
+    public string CASAASIG { get; init; } = "";
+    /// <summary>C50</summary>
+    public string ADR_SEDIUS { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool CONTR_ACCM { get; init; }
+    /// <summary>C200</summary>
+    public string CALE_D112 { get; init; } = "";
+    /// <summary>C200</summary>
+    public string CALE_D205 { get; init; } = "";
+    /// <summary>C200</summary>
+    public string CALEV_D112 { get; init; } = "";
+    /// <summary>C25</summary>
+    public string COD_CAEN { get; init; } = "";
+    /// <summary>C25</summary>
+    public string TEL_SEDS { get; init; } = "";
+    /// <summary>C25</summary>
+    public string FAX_SEDS { get; init; } = "";
+    /// <summary>C35</summary>
+    public string EMAIL_SEDS { get; init; } = "";
+    /// <summary>C200</summary>
+    public string CALE_M500 { get; init; } = "";
+    /// <summary>I4</summary>
+    public int CATOCID_M5 { get; init; }
+    /// <summary>C50</summary>
+    public string NUME_M500 { get; init; } = "";
+    /// <summary>C50</summary>
+    public string PREN_M500 { get; init; } = "";
+    /// <summary>C50</summary>
+    public string TEL_M500 { get; init; } = "";
+    /// <summary>C50</summary>
+    public string EMAIL_M500 { get; init; } = "";
+    /// <summary>C200</summary>
+    public string CALE_L153 { get; init; } = "";
+    /// <summary>I4</summary>
+    public int CATOCID_L3 { get; init; }
+    /// <summary>C50</summary>
+    public string NUME_L153 { get; init; } = "";
+    /// <summary>C50</summary>
+    public string PREN_L153 { get; init; } = "";
+    /// <summary>C50</summary>
+    public string TEL_L153 { get; init; } = "";
+    /// <summary>C50</summary>
+    public string EMAIL_L153 { get; init; } = "";
+
+    public static DateSoc Din(DbfRand r) => new()
+    {
+        NUME_SOC = r.Text("NUME_SOC"),
+        ADRESA_SOC = r.Text("ADRESA_SOC"),
+        CODFISCAL = r.Text("CODFISCAL"),
+        RJ = r.Text("RJ"),
+        RA = r.Text("RA"),
+        RN = r.Text("RN"),
+        FUNC_SEMNA = r.Text("FUNC_SEMNA"),
+        NUME_SEMNA = r.Text("NUME_SEMNA"),
+        FUNC_SEMN2 = r.Text("FUNC_SEMN2"),
+        NUME_SEMN2 = r.Text("NUME_SEMN2"),
+        FUNC_SEMN3 = r.Text("FUNC_SEMN3"),
+        NUME_SEMN3 = r.Text("NUME_SEMN3"),
+        FUNC_SEMN4 = r.Text("FUNC_SEMN4"),
+        NUME_SEMN4 = r.Text("NUME_SEMN4"),
+        FUNC_SEMN5 = r.Text("FUNC_SEMN5"),
+        NUME_SEMN5 = r.Text("NUME_SEMN5"),
+        FUNC_SEMN6 = r.Text("FUNC_SEMN6"),
+        NUME_SEMN6 = r.Text("NUME_SEMN6"),
+        IMPSOMAJ = r.Text("IMPSOMAJ"),
+        EXPSOMAJ = r.Text("EXPSOMAJ"),
+        EXPHANDI = r.Text("EXPHANDI"),
+        FISCAS = r.Text("FISCAS"),
+        DATALICHID = r.Data("DATALICHID"),
+        NRSAL_CAS = r.Numar("NRSAL_CAS"),
+        FISBRD = r.Text("FISBRD"),
+        CTPCBK = r.Text("CTPCBK"),
+        EXP_FF = r.Text("EXP_FF"),
+        DOSARE = r.Logic("DOSARE"),
+        EXPATLAS = r.Text("EXPATLAS"),
+        EXPFNUASS = r.Text("EXPFNUASS"),
+        ID_PRIMA = r.Intreg("ID_PRIMA"),
+        ID_PRIMAV = r.Intreg("ID_PRIMAV"),
+        FISING = r.Text("FISING"),
+        FISBCR = r.Text("FISBCR"),
+        ID_AVCO = r.Intreg("ID_AVCO"),
+        ID_RETCO = r.Intreg("ID_RETCO"),
+        TELEFON = r.Text("TELEFON"),
+        FAX = r.Text("FAX"),
+        EMAIL = r.Text("EMAIL"),
+        SNUME = r.Text("SNUME"),
+        SPRENUME = r.Text("SPRENUME"),
+        SFUNCTIE = r.Text("SFUNCTIE"),
+        CASAASIG = r.Text("CASAASIG"),
+        ADR_SEDIUS = r.Text("ADR_SEDIUS"),
+        CONTR_ACCM = r.Logic("CONTR_ACCM"),
+        CALE_D112 = r.Text("CALE_D112"),
+        CALE_D205 = r.Text("CALE_D205"),
+        CALEV_D112 = r.Text("CALEV_D112"),
+        COD_CAEN = r.Text("COD_CAEN"),
+        TEL_SEDS = r.Text("TEL_SEDS"),
+        FAX_SEDS = r.Text("FAX_SEDS"),
+        EMAIL_SEDS = r.Text("EMAIL_SEDS"),
+        CALE_M500 = r.Text("CALE_M500"),
+        CATOCID_M5 = r.Intreg("CATOCID_M5"),
+        NUME_M500 = r.Text("NUME_M500"),
+        PREN_M500 = r.Text("PREN_M500"),
+        TEL_M500 = r.Text("TEL_M500"),
+        EMAIL_M500 = r.Text("EMAIL_M500"),
+        CALE_L153 = r.Text("CALE_L153"),
+        CATOCID_L3 = r.Intreg("CATOCID_L3"),
+        NUME_L153 = r.Text("NUME_L153"),
+        PREN_L153 = r.Text("PREN_L153"),
+        TEL_L153 = r.Text("TEL_L153"),
+        EMAIL_L153 = r.Text("EMAIL_L153"),
+    };
+}
+
+/// <summary>Casele de asigurări de sănătate folosite în fișă, cu codul lor din D112. Fișier: <c>Data/Model/case_asig.dbf</c>.</summary>
+public sealed partial record CaseAsig
+{
+    public const string CaleRelativa = "Data/Model/case_asig.dbf";
+
+    /// <summary>I4</summary>
+    public int ID { get; init; }
+    /// <summary>C15</summary>
+    public string DESCRIERE { get; init; } = "";
+    /// <summary>C50</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool CASMB { get; init; }
+    /// <summary>C10</summary>
+    public string COD_FNUASS { get; init; } = "";
+
+    public static CaseAsig Din(DbfRand r) => new()
+    {
+        ID = r.Intreg("ID"),
+        DESCRIERE = r.Text("DESCRIERE"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        CASMB = r.Logic("CASMB"),
+        COD_FNUASS = r.Text("COD_FNUASS"),
+    };
+}

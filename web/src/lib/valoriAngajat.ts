@@ -130,6 +130,8 @@ export interface ValoriIncadrare {
   categorieOug63: CategorieOug63 | ''
   specialitate: string
   grad: string
+  /** Indicativul condițiilor de muncă din D112, ca text („0” = normale). */
+  conditiiMunca: string
 }
 
 export function valoriIncadrare(inc?: Incadrare, salariu?: Salariu): ValoriIncadrare {
@@ -141,6 +143,7 @@ export function valoriIncadrare(inc?: Incadrare, salariu?: Salariu): ValoriIncad
     categorieOug63: inc?.categorieOug63 ?? '',
     specialitate: inc?.specialitate ?? '',
     grad: inc?.grad ?? '',
+    conditiiMunca: String(inc?.conditiiMunca ?? 0),
   }
 }
 
@@ -153,6 +156,7 @@ export function dateIncadrare(v: ValoriIncadrare) {
     categorieOug63: v.categorieOug63 || null,
     specialitate: v.specialitate,
     grad: v.grad,
+    conditiiMunca: Number(v.conditiiMunca) || 0,
   }
 }
 

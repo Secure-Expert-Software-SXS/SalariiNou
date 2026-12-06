@@ -63,6 +63,8 @@ TABELE = [
     ("Banci", "Data/Model/banci.dbf", "Băncile pentru plata pe card."),
     ("Gradatii", "Data/Model/gradatii.dbf", "Gradațiile (funcții de execuție)."),
     ("Grade", "Data/Model/grade.DBF", "Gradele (funcții de conducere)."),
+    ("DateSoc", "Data/Model/date_soc.dbf", "Datele unității: CUI, adrese, telefon, casa de sănătate, cine semnează declarațiile."),
+    ("CaseAsig", "Data/Model/case_asig.dbf", "Casele de asigurări de sănătate folosite în fișă, cu codul lor din D112."),
 ]
 
 # Numele lungi din luna.dbc, folosite în codul FoxPro (în DBF sunt tăiate la 10 caractere).

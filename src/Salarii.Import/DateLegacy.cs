@@ -51,6 +51,9 @@ public sealed record DateLegacy
     public required IReadOnlyList<Banci> Banci { get; init; }
     public required IReadOnlyList<Gradatii> Gradatii { get; init; }
     public required IReadOnlyList<Grade> Grade { get; init; }
+    /// <summary>Datele unității (un rând): adrese, casa de sănătate, cine semnează declarațiile.</summary>
+    public IReadOnlyList<DateSoc> DateSoc { get; init; } = [];
+    public IReadOnlyList<CaseAsig> CaseAsig { get; init; } = [];
 
     /// <summary>Setarea cu ID-ul dat (tabelul setari), sau null dacă nu există.</summary>
     public Setari? Setare(int id) => Setari.FirstOrDefault(s => s.ID == id);
@@ -111,6 +114,8 @@ public sealed record DateLegacy
             Banci = Citeste(dataDir, Tabele.Banci.CaleRelativa, Tabele.Banci.Din),
             Gradatii = Citeste(dataDir, Tabele.Gradatii.CaleRelativa, Tabele.Gradatii.Din),
             Grade = Citeste(dataDir, Tabele.Grade.CaleRelativa, Tabele.Grade.Din),
+            DateSoc = Citeste(dataDir, Tabele.DateSoc.CaleRelativa, Tabele.DateSoc.Din),
+            CaseAsig = Citeste(dataDir, Tabele.CaseAsig.CaleRelativa, Tabele.CaseAsig.Din),
         };
     }
 

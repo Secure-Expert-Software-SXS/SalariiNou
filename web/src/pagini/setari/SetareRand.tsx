@@ -48,6 +48,12 @@ export function textValoare(s: Setare, valoare: string, ctx: Context): string {
       return v === '0' ? (zero ?? 'Niciuna') : (ctx.nom.tipuriRetinere.find((t) => String(t.id) === v)?.denumire ?? 'Reținere ștearsă din listă')
     case 'TipSpor':
       return v === '0' ? (zero ?? 'Niciunul') : (ctx.nom.sporuri.find((t) => String(t.id) === v)?.denumire ?? 'Spor șters din listă')
+    case 'Text':
+    case 'Email':
+    case 'CodCaen':
+      return v || (sensGol(s.explicatie, 'Gol') ?? 'Necompletat')
+    case 'CasaSanatate':
+      return v ? (ctx.nom.caseSanatate.find((c) => c.cod === v)?.denumire ?? v) : 'Necompletată'
     case 'ListaTipuriGarda': {
       const nume = v.split(',').filter(Boolean).map((id) => ctx.nom.tipuriGarda.find((t) => String(t.id) === id)?.denumire ?? id)
       return nume.length ? nume.join(', ') : 'Niciunul'
@@ -186,6 +192,30 @@ function FormularSetare({ s, ctx, gata }: { s: Setare; ctx: Context; gata: () =>
       camp = (
         <Camp id="valoare" eticheta="Data" eroare={eroare} explicatie={sensGol(s.explicatie, 'Gol') ? `Fără dată: ${sensGol(s.explicatie, 'Gol')!.toLowerCase()}.` : undefined}>
           <Input id="valoare" type="date" className="cifre h-9" autoFocus aria-invalid={!!eroare} {...form.register('valoare')} />
+        </Camp>
+      )
+      break
+    case 'Text':
+    case 'Email':
+    case 'CodCaen': {
+      const gol = sensGol(s.explicatie, 'Gol')
+      camp = (
+        <Camp id="valoare" eticheta={s.tip === 'CodCaen' ? 'Codul CAEN' : s.denumire} eroare={eroare}
+          explicatie={gol ? `Gol: ${gol.toLowerCase()}.` : undefined}>
+          <Input id="valoare" className={s.tip === 'CodCaen' ? 'cifre h-9 w-32' : 'h-9'} autoFocus aria-invalid={!!eroare}
+            type={s.tip === 'Email' ? 'email' : 'text'} inputMode={s.tip === 'CodCaen' ? 'numeric' : undefined}
+            maxLength={s.tip === 'CodCaen' ? 4 : undefined} {...form.register('valoare')} />
+        </Camp>
+      )
+      break
+    }
+    case 'CasaSanatate':
+      camp = (
+        <Camp id="valoare" eticheta="Casa de sănătate" eroare={eroare}>
+          <Alegere id="valoare" autoFocus aria-invalid={!!eroare} {...form.register('valoare')}>
+            <option value="">Necompletată</option>
+            {ctx.nom.caseSanatate.map((c) => <option key={c.cod} value={c.cod}>{c.denumire}</option>)}
+          </Alegere>
         </Camp>
       )
       break

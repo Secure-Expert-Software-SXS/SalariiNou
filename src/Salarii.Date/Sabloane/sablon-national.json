@@ -17,6 +17,10 @@
     // Contribuția asiguratorie pentru muncă, plătită de unitate. Programul vechi avea 0 în parametrii lunii (nu o
     // lua de acolo); valoarea legală e 2,25%. VERIFICAT?
     { "Cod": "ProcentCam", "Valoare": 2.25 },
+    // CAS plătit de unitate pentru condiții deosebite (4%) și speciale (8%) de muncă: Codul fiscal, art. 138 lit. b)
+    // și c), neschimbat din 2018; confirmat de structura D112 a ANAF (07/2026, coeficienții CacasD și CacasS).
+    { "Cod": "ProcentCasAngajatorDeosebite", "Valoare": 4, "ValabilDeLa": "2018-01-01" },
+    { "Cod": "ProcentCasAngajatorSpeciale", "Valoare": 8, "ValabilDeLa": "2018-01-01" },
     { "Cod": "ProcentImpozitTichete", "Valoare": 10 },
     { "Cod": "ProcentSporNoapte", "Valoare": 25 },
     { "Cod": "OreNormaZi", "Valoare": 8 },

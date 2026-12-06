@@ -720,6 +720,10 @@ namespace Salarii.Date.Migrari
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int>("ConditiiMunca")
+                        .HasColumnType("integer")
+                        .HasColumnName("conditii_munca");
+
                     b.Property<long>("ContractId")
                         .HasColumnType("bigint")
                         .HasColumnName("contract_id");

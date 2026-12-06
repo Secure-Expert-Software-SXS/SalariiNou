@@ -15,6 +15,9 @@ public static class CoduriParametri
     public const string ProcentImpozitTichete = "ProcentImpozitTichete";
     public const string ProcentSporNoapte = "ProcentSporNoapte";
     public const string ProcentCam = "ProcentCam";
+    /// <summary>CAS plătit de angajator pentru condiții deosebite / speciale de muncă (Codul fiscal, art. 138 lit. b, c).</summary>
+    public const string ProcentCasAngajatorDeosebite = "ProcentCasAngajatorDeosebite";
+    public const string ProcentCasAngajatorSpeciale = "ProcentCasAngajatorSpeciale";
     /// <summary>parlun.ORELUCZI: orele pe zi ale normei întregi, când regimul de lucru nu o spune.</summary>
     public const string OreNormaZi = "OreNormaZi";
 
@@ -66,6 +69,8 @@ public static class DefinitiiParametri
             new(CoduriParametri.ProcentCass, "CASS (sănătate), reținut de la angajat", "%"),
             new(CoduriParametri.ProcentSomaj, "Șomaj, reținut de la angajat", "%"),
             new(CoduriParametri.ProcentCam, "CAM, plătit de unitate", "%"),
+            new(CoduriParametri.ProcentCasAngajatorDeosebite, "CAS plătit de unitate, condiții deosebite de muncă", "%"),
+            new(CoduriParametri.ProcentCasAngajatorSpeciale, "CAS plătit de unitate, condiții speciale de muncă", "%"),
             new(CoduriParametri.ProcentImpozitTichete, "Impozitul pe tichete", "%"),
         ]),
         ("Program de lucru", [

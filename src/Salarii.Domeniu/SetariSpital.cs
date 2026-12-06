@@ -17,11 +17,21 @@ public enum TipSetare
     TipRetinere,
     TipSpor,
     ListaTipuriGarda,
+    /// <summary>Un text scurt (adresă, nume, telefon); lungimea maximă e în definiție.</summary>
+    Text,
+    /// <summary>O adresă de e-mail (sau gol).</summary>
+    Email,
+    /// <summary>Codul CAEN (4 cifre, din lista primită de D112), sau gol.</summary>
+    CodCaen,
+    /// <summary>Codul unei case de sănătate (<see cref="NomenclatoareAnaf.CaseSanatate"/>), sau gol.</summary>
+    CasaSanatate,
 }
 
 /// <summary>Descrierea unei setări: cum se numește pe ecran, ce înseamnă și ce valoare are la un spital nou.</summary>
 /// <param name="NumarVechi">Numărul setării în programul vechi (doar pentru import și pentru cine îl caută).</param>
-public sealed record DefinitieSetare(string Cod, string Denumire, TipSetare Tip, string ValoareImplicita, string Explicatie, int? NumarVechi);
+/// <param name="Lungime">Lungimea maximă a unui text (la <see cref="TipSetare.Text"/>), din D112.</param>
+public sealed record DefinitieSetare(string Cod, string Denumire, TipSetare Tip, string ValoareImplicita, string Explicatie, int? NumarVechi,
+    int Lungime = 200);
 
 /// <summary>
 /// Setările spitalului folosite de calcul, cu nume clare. Înlocuiesc setările numerotate ale programului vechi.
@@ -73,6 +83,17 @@ public static class SetariSpital
     public const string AvertizareGradatieEronata = "AvertizareGradatieEronata";
     public const string ValoareBursaRezident = "ValoareBursaRezident";
     public const string PlafonBursaRezident = "PlafonBursaRezident";
+    public const string CodCaen = "CodCaen";
+    public const string CasaSanatateSpital = "CasaSanatateSpital";
+    public const string RegistrulComertului = "RegistrulComertului";
+    public const string AdresaSediu = "AdresaSediu";
+    public const string AdresaFiscala = "AdresaFiscala";
+    public const string Telefon = "Telefon";
+    public const string Fax = "Fax";
+    public const string Email = "Email";
+    public const string DeclarantNume = "DeclarantNume";
+    public const string DeclarantPrenume = "DeclarantPrenume";
+    public const string DeclarantFunctie = "DeclarantFunctie";
 
     public static readonly IReadOnlyList<DefinitieSetare> Toate =
     [
@@ -125,6 +146,20 @@ public static class SetariSpital
         new(AvertizareGradatieEronata, "Avertizare când gradația nu corespunde vechimii", TipSetare.DaNu, "1", "", 84),
         new(ValoareBursaRezident, "Valoarea bursei pentru medicii rezidenți", TipSetare.Suma, "0", "", 103),
         new(PlafonBursaRezident, "Plafonul de venit brut pentru bursa medicilor rezidenți", TipSetare.Suma, "0", "", 104),
+
+        // Datele spitalului din declarații (D112); în programul vechi, în Date_Soc.dbf. Numele și CUI-ul sunt în
+        // catalogul spitalelor. Lungimile sunt cele din schema D112.
+        new(CodCaen, "Codul CAEN", TipSetare.CodCaen, "", "Activitatea principală. La un spital: de obicei 8610 (activități de asistență spitalicească).", null),
+        new(CasaSanatateSpital, "Casa de sănătate a spitalului", TipSetare.CasaSanatate, "", "Casa din județul în care spitalul are sediul.", null),
+        new(RegistrulComertului, "Numărul de la registrul comerțului", TipSetare.Text, "", "Gol dacă spitalul nu e înregistrat la registrul comerțului.", null, 14),
+        new(AdresaSediu, "Adresa sediului", TipSetare.Text, "", "", null, 1000),
+        new(AdresaFiscala, "Adresa domiciliului fiscal", TipSetare.Text, "", "Gol = aceeași cu adresa sediului.", null, 1000),
+        new(Telefon, "Telefonul", TipSetare.Text, "", "", null, 15),
+        new(Fax, "Faxul", TipSetare.Text, "", "Gol dacă nu există.", null, 15),
+        new(Email, "Adresa de e-mail", TipSetare.Email, "", "", null),
+        new(DeclarantNume, "Numele celui care semnează declarațiile", TipSetare.Text, "", "De obicei managerul sau directorul financiar-contabil.", null, 75),
+        new(DeclarantPrenume, "Prenumele celui care semnează declarațiile", TipSetare.Text, "", "", null, 75),
+        new(DeclarantFunctie, "Funcția celui care semnează declarațiile", TipSetare.Text, "", "", null, 50),
     ];
 
     /// <summary>Setările pe grupe, în ordinea din ecranul de setări (fiecare setare e într-o singură grupă).</summary>
@@ -141,6 +176,8 @@ public static class SetariSpital
             PlafonAnulareNormaHrana, ValoareTichet]),
         ("OUG 63/2023", [Oug63OreLinieGarda, Oug63AsistentiProportional, Oug63GarziDoarPersonalUnitate, Oug63ZileCOSuntLucrate]),
         ("Plata și altele", [TipRetinereAvans, SumaCardEgalaCuDePlata, ValoareBursaRezident, PlafonBursaRezident, AvertizareGradatieEronata]),
+        ("Datele spitalului pentru declarații", [CodCaen, CasaSanatateSpital, RegistrulComertului, AdresaSediu, AdresaFiscala, Telefon, Fax, Email,
+            DeclarantNume, DeclarantPrenume, DeclarantFunctie]),
     ];
 
     /// <summary>
@@ -177,6 +214,12 @@ public static class SetariSpital
             TipSetare.ListaTipuriGarda when v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Any(x => !long.TryParse(x, out _))
                 => $"„{d.Denumire}”: alegeți tipurile de gardă din listă.",
             TipSetare.Formula when v.Length == 0 => $"„{d.Denumire}”: scrieți formula sau 0.",
+            TipSetare.Text when v.Length > d.Lungime => $"„{d.Denumire}”: cel mult {d.Lungime} caractere.",
+            TipSetare.Email when v.Length > 200 || (v.Length > 0 && !System.Net.Mail.MailAddress.TryCreate(v, out _))
+                => $"„{d.Denumire}”: adresa de e-mail nu e validă.",
+            TipSetare.CodCaen when v.Length > 0 && !NomenclatoareAnaf.CoduriCaen.Contains(v)
+                => $"„{d.Denumire}”: „{v}” nu e un cod CAEN primit în D112 (4 cifre, ex. 8610).",
+            TipSetare.CasaSanatate when v.Length > 0 && !NomenclatoareAnaf.EsteCasaSanatate(v) => $"„{d.Denumire}”: alegeți casa din listă.",
             _ => null,
         };
     }

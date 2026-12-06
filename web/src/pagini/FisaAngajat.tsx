@@ -264,7 +264,9 @@ function DateContract({ f, nom, actiune }: { f: Fisa; nom?: Nomenclatoare; actiu
           <Camp eticheta="Data angajării">{formatData(c.dataAngajare)}</Camp>
           <Camp eticheta="Data încetării">{formatData(c.dataIncetare)}</Camp>
           <Camp eticheta="Sursa de finanțare">{c.sursaFinantare}</Camp>
-          <Camp eticheta="Casa de asigurări">{c.casaAsigurari}</Camp>
+          <Camp eticheta="Casa de sănătate">
+            {c.casaAsigurari ? (nom?.caseSanatate.find((x) => x.cod === c.casaAsigurari)?.denumire ?? c.casaAsigurari) : 'Necompletată'}
+          </Camp>
           <Camp eticheta="Banca">{c.banca}</Camp>
           <Camp eticheta="Cont sau card"><span className="cifre">{c.contBancar}</span></Camp>
           <Camp eticheta="Sindicat">{c.sindicatId ? denumire(nom?.sindicate, c.sindicatId) : 'Nu e membru'}</Camp>
@@ -317,7 +319,14 @@ function Incadrare({ f, nom, actiune }: { f: Fisa; nom?: Nomenclatoare; actiune?
                     <span className="block text-muted-foreground">{[i.grad, i.specialitate].filter(Boolean).join(', ')}</span>
                   )}
                 </TableCell>
-                <TableCell>{denumire(nom?.locuriMunca, i.locMuncaId)}</TableCell>
+                <TableCell>
+                  {denumire(nom?.locuriMunca, i.locMuncaId)}
+                  {i.conditiiMunca !== 0 && (
+                    <span className="block text-muted-foreground">
+                      {nom?.conditiiMunca.find((x) => x.cod === i.conditiiMunca)?.denumire ?? `Condiții de muncă, codul ${i.conditiiMunca}`}
+                    </span>
+                  )}
+                </TableCell>
                 <TableCell>{denumire(nom?.regimuriLucru, i.regimLucruId) || `${i.orePeZi} ore pe zi`}</TableCell>
                 <TableCell>{denumire(nom?.gradatii, i.gradatieId)}</TableCell>
                 <TableCell>{i.categorieOug63 ? numeCategorieOug63[i.categorieOug63] : 'După funcție'}</TableCell>

@@ -113,6 +113,10 @@ public sealed class ApiSetariTeste(MediuMultiSpital m) : TesteApi(m)
         await Greseala(SetariSpital.BazaOreNoapte, "ALTCEVA", "alegeți baza de calcul din listă");
         await Greseala(SetariSpital.NeplataZi1DeLa, "31.02.2026", "data nu e validă");
         await Greseala(SetariSpital.GarziNeplatite, "1,999", "tipurile de gardă");
+        await Greseala(SetariSpital.CodCaen, "0000", "nu e un cod CAEN");
+        await Greseala(SetariSpital.CasaSanatateSpital, "XX", "alegeți casa din listă");
+        await Greseala(SetariSpital.Email, "salarizare.spital.ro", "e-mail nu e validă");
+        await Greseala(SetariSpital.Telefon, "0213456789012345", "cel mult 15 caractere");
 
         var necunoscuta = await Schimba(c, "NuExista", "1");
         Assert.Equal(HttpStatusCode.BadRequest, necunoscuta.StatusCode);
@@ -123,6 +127,10 @@ public sealed class ApiSetariTeste(MediuMultiSpital m) : TesteApi(m)
         var ids = toate.GetProperty("tipuriGarda").EnumerateArray().Select(t => t.GetProperty("id").GetInt64()).Order().ToList();
         string lista = $"{ids[^1]}, {ids[0]}";
         Assert.Equal($"{ids[0]},{ids[^1]}", (await Citeste<SetareDto>(await Schimba(c, SetariSpital.GarziNeplatite, lista))).Valoare);
+        // Datele spitalului pentru D112: CAEN din lista ANAF, casa de sănătate cu literele codului.
+        Assert.Equal("8610", (await Citeste<SetareDto>(await Schimba(c, SetariSpital.CodCaen, " 8610 "))).Valoare);
+        Assert.Equal("_B", (await Citeste<SetareDto>(await Schimba(c, SetariSpital.CasaSanatateSpital, "_b"))).Valoare);
+        Assert.Equal("IS", (await Citeste<SetareDto>(await Schimba(c, SetariSpital.CasaSanatateSpital, "is"))).Valoare);
         Assert.Equal("VenitBrut1 * 1 / 100",
             (await Citeste<SetareDto>(await Schimba(c, SetariSpital.FormulaSindicatMembri, " VenitBrut1 * 1 / 100 "))).Valoare);
     }

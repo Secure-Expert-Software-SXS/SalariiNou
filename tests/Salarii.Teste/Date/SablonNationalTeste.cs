@@ -47,7 +47,7 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
                 Assert.True(perioade[i - 1].ValabilPanaLa is { } pana && pana < perioade[i].ValabilDeLa, $"{g.Key}: perioade suprapuse");
             }
         }
-        Assert.All(s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDeducere(p)), p => Assert.Equal(s.ValabilDeLa, p.ValabilDeLa));
+        Assert.All(s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)), p => Assert.Equal(s.ValabilDeLa, p.ValabilDeLa));
 
         // Fiecare tip de concediu medical are tranșe care încep din prima zi și nu se suprapun.
         var tipuri = s.TipuriConcediuMedical.ToDictionary(t => t.Id);
@@ -81,7 +81,9 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
     {
         var toate = SetariSpital.Toate;
         Assert.Equal(toate.Count, toate.Select(d => d.Cod).Distinct().Count());
-        Assert.Equal(toate.Count, toate.Select(d => d.NumarVechi).Distinct().Count());
+        // Numărul din programul vechi e unic; setările noi (ex. datele spitalului pentru D112) nu au număr.
+        var vechi = toate.Where(d => d.NumarVechi is not null).ToList();
+        Assert.Equal(vechi.Count, vechi.Select(d => d.NumarVechi).Distinct().Count());
         Assert.All(toate, d => Assert.Null(SetariSpital.Verifica(d.Cod, d.ValoareImplicita)));
         Assert.All(toate, d => Assert.False(string.IsNullOrWhiteSpace(d.Denumire)));
         // Toate constantele au definiție.
@@ -129,10 +131,10 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         Assert.Equal(legacy.LunaCurenta, s.ValabilDeLa);
 
         var diferenteCunoscute = new Dictionary<string, decimal> { [CoduriParametri.ProcentCam] = 0m };
-        // Deducerea și suma neimpozabilă nu sunt în tabelele vechi (programul vechi le avea în cod): importul le ia tot din
+        // Deducerea, suma neimpozabilă și CAS-ul angajatorului pe condiții nu sunt în tabelele vechi: importul le ia tot din
         // șablon, iar calculul lor e verificat de testele golden.
-        var vechi = DeducereDinParametri.ValabiliLa(copie.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDeducere(p)), s.ValabilDeLa);
-        var nou = DeducereDinParametri.ValabiliLa(s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDeducere(p)), s.ValabilDeLa);
+        var vechi = DeducereDinParametri.ValabiliLa(copie.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)), s.ValabilDeLa);
+        var nou = DeducereDinParametri.ValabiliLa(s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)), s.ValabilDeLa);
         Assert.Equal(nou.Keys.Order(), vechi.Keys.Order());
         foreach (var (cod, valoare) in nou)
         {

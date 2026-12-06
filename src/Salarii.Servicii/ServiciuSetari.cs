@@ -152,7 +152,7 @@ public sealed class ServiciuSetari(SalariiDbContext db)
         return d.Tip switch
         {
             TipSetare.Numar or TipSetare.Suma or TipSetare.Procent => v.Replace(',', '.'),
-            TipSetare.BazaCalcul => v.ToUpperInvariant(),
+            TipSetare.BazaCalcul or TipSetare.CasaSanatate => v.ToUpperInvariant(),
             TipSetare.TipRetinere or TipSetare.TipSpor when v.Length == 0 => "0",
             TipSetare.ListaTipuriGarda => string.Join(",", v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(x => long.TryParse(x, out var id) ? id.ToString(System.Globalization.CultureInfo.InvariantCulture) : x).Distinct().Order()),

@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Schema oficială a D112 (ANAF), folosită pentru listele ei de coduri și pentru verificarea fișierului. -->
+    <EmbeddedResource Include="../../docs/anaf/d112_0726_140826.xsd" LogicalName="d112.xsd" />
+  </ItemGroup>
 </Project>

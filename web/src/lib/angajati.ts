@@ -113,6 +113,7 @@ export interface Incadrare {
   grad: string
   gradatieId: number
   gradId: number
+  conditiiMunca: number
 }
 
 export interface Salariu {
@@ -253,6 +254,9 @@ export interface Nomenclatoare {
   tipuriGarda: Element[]
   tipuriPrima: TipPrima[]
   tipuriRetinere: TipRetinere[]
+  /** Listele oficiale ale D112: casele de sănătate și condițiile de muncă (0 = normale). */
+  caseSanatate: { cod: string; denumire: string }[]
+  conditiiMunca: { cod: number; denumire: string; categorie: 'Normale' | 'Deosebite' | 'Speciale' }[]
 }
 
 export function useAngajati(toti: boolean) {

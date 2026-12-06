@@ -15,6 +15,10 @@ export type TipSetare =
   | 'TipRetinere'
   | 'TipSpor'
   | 'ListaTipuriGarda'
+  | 'Text'
+  | 'Email'
+  | 'CodCaen'
+  | 'CasaSanatate'
 
 export interface PerioadaValoare {
   valabilDeLa: string

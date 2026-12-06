@@ -34,6 +34,39 @@ public class ImportEntitatiGoldenTeste(ITestOutputHelper iesire)
     }
 
     [Fact]
+    public void Casa_de_sanatate_si_conditiile_de_munca_vin_din_fisa_veche_cu_codurile_D112()
+    {
+        var (legacy, _) = Golden.DateSauSari();
+        var contracte = Import.Value.Date.Contracte.ToDictionary(c => c.Marca);
+        var case_ = legacy.CaseAsig.ToDictionary(c => c.DESCRIERE.Trim().ToUpperInvariant(), c => c.COD_FNUASS.Trim().ToUpperInvariant());
+        string casaSpital = legacy.DateSoc.Single().CASAASIG.Trim().ToUpperInvariant();
+        foreach (var f in legacy.Fispers)
+        {
+            var c = contracte[(long)f.MARCA];
+            string nume = f.CASAASIGUR.Trim().ToUpperInvariant();
+            string asteptat = nume.Length == 0 ? casaSpital : case_.GetValueOrDefault(nume, "");
+            Assert.Equal(Salarii.Domeniu.NomenclatoareAnaf.EsteCasaSanatate(asteptat) ? asteptat : "", c.CasaAsigurari);
+            Assert.Equal(f.CAS_SOC == 2 ? 19 : 0, c.Incadrari[0].ConditiiMunca);
+        }
+        // Copia are angajați cu fiecare dintre cele două feluri de case din programul vechi și angajați în condiții deosebite.
+        Assert.Contains(contracte.Values, c => c.Incadrari[0].ConditiiMunca == 19);
+        Assert.Contains(contracte.Values, c => c.CasaAsigurari == "_A");
+    }
+
+    [Fact]
+    public void Datele_spitalului_pentru_declaratii_vin_din_date_soc()
+    {
+        var (legacy, _) = Golden.DateSauSari();
+        var setari = Import.Value.Date.Setari.ToDictionary(s => s.Cod, s => s.Valoare);
+        var soc = legacy.DateSoc.Single();
+        Assert.Equal(soc.CASAASIG.Trim().ToUpperInvariant(), setari[Salarii.Domeniu.SetariSpital.CasaSanatateSpital]);
+        Assert.Equal(soc.SNUME.Trim(), setari[Salarii.Domeniu.SetariSpital.DeclarantNume]);
+        // Fiecare valoare importată trece verificarea ecranului de setări (cele greșite rămân goale).
+        Assert.All(Import.Value.Date.Setari, s =>
+            Assert.Null(Salarii.Domeniu.SetariSpital.Verifica(s.Cod, s.Valoare)));
+    }
+
+    [Fact]
     public void Parametrii_lunii_sunt_identici()
     {
         var (legacy, conversie) = Golden.DateSauSari();

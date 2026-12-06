@@ -172,8 +172,11 @@ export function CampuriContract({ prefix = '', nom }: { prefix?: string; nom?: N
       <Camp id={id('sursaFinantare')} eticheta="Sursa de finanțare">
         <Input id={id('sursaFinantare')} className="h-9" {...form.register(cale('sursaFinantare'))} />
       </Camp>
-      <Camp id={id('casaAsigurari')} eticheta="Casa de asigurări">
-        <Input id={id('casaAsigurari')} className="h-9" {...form.register(cale('casaAsigurari'))} />
+      <Camp id={id('casaAsigurari')} eticheta="Casa de sănătate" eroare={eroare('casaAsigurari')} lat>
+        <Alegere id={id('casaAsigurari')} aria-invalid={!!eroare('casaAsigurari')} {...form.register(cale('casaAsigurari'))}>
+          <option value="">Casa spitalului (din setări)</option>
+          {nom?.caseSanatate.map((c) => <option key={c.cod} value={c.cod}>{c.denumire}</option>)}
+        </Alegere>
       </Camp>
       <div className="flex flex-col justify-end sm:col-span-2">
         <Bifa id={id('faraImpozit')} text="Scutit de impozit" {...form.register(cale('faraImpozit'))} />
@@ -222,6 +225,12 @@ export function CampuriIncadrare({ prefix = '', nom, inainte }: { prefix?: strin
         <Alegere id={id('categorieOug63')} {...form.register(cale('categorieOug63'))}>
           <option value="">După funcție</option>
           {Object.entries(numeCategorieOug63).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Alegere>
+      </Camp>
+      <Camp id={id('conditiiMunca')} eticheta="Condițiile de muncă" eroare={eroare('conditiiMunca')}
+        explicatie="Deosebite sau speciale: spitalul plătește în plus CAS (4% sau 8%)." lat>
+        <Alegere id={id('conditiiMunca')} aria-invalid={!!eroare('conditiiMunca')} {...form.register(cale('conditiiMunca'))}>
+          {(nom?.conditiiMunca ?? [{ cod: 0, denumire: 'Condiții normale' }]).map((c) => <option key={c.cod} value={c.cod}>{c.denumire}</option>)}
         </Alegere>
       </Camp>
       <Camp id={id('grad')} eticheta="Gradul profesional">

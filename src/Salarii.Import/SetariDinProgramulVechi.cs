@@ -16,6 +16,12 @@ public static class SetariDinProgramulVechi
         var fiscal = conversie.Parametri.Fiscal;
         // Formulele sindicatului: textul setării, cu litere mari; fără setare = 0 (FoxPro ~9946).
         string formula(int id) => d.Setare(id) is { } x ? x.VAL_C.Trim().ToUpperInvariant() : "0";
+        // Datele unității (Date_Soc.dbf), ca în exportul D112 vechi: adresa, telefonul, faxul și e-mailul sediului,
+        // cu cele ale unității când lipsesc; adresa fiscală doar dacă diferă de a sediului.
+        var soc = d.DateSoc.FirstOrDefault();
+        string prima(params string?[] v) => v.Select(x => x?.Trim() ?? "").FirstOrDefault(x => x.Length > 0) ?? "";
+        string adresaSediu = prima(soc?.ADR_SEDIUS, soc?.ADRESA_SOC);
+        string adresaFiscala = prima(soc?.ADRESA_SOC);
 
         var valori = new Dictionary<string, string>
         {
@@ -63,7 +69,23 @@ public static class SetariDinProgramulVechi
             [AvertizareGradatieEronata] = Text(s.AvertizareGradatieEronata),
             [ValoareBursaRezident] = Text(s.ValoareBursaRezident),
             [PlafonBursaRezident] = Text(s.PlafonBursaRezident),
+            [CodCaen] = prima(soc?.COD_CAEN),
+            [CasaSanatateSpital] = prima(soc?.CASAASIG).ToUpperInvariant(),
+            [RegistrulComertului] = prima(soc?.RJ),
+            [AdresaSediu] = adresaSediu,
+            [AdresaFiscala] = adresaFiscala == adresaSediu ? "" : adresaFiscala,
+            [Telefon] = prima(soc?.TEL_SEDS, soc?.TELEFON),
+            [Fax] = prima(soc?.FAX_SEDS, soc?.FAX),
+            [Email] = prima(soc?.EMAIL_SEDS, soc?.EMAIL),
+            [DeclarantNume] = prima(soc?.SNUME),
+            [DeclarantPrenume] = prima(soc?.SPRENUME),
+            [DeclarantFunctie] = prima(soc?.SFUNCTIE),
         };
+        // O valoare veche pe care noul program n-o primește (ex. un cod CAEN greșit) se lasă goală, de completat în setări.
+        foreach (var cod in valori.Keys.ToList().Where(c => Verifica(c, valori[c]) is not null && Definitie(c).NumarVechi is null))
+        {
+            valori[cod] = "";
+        }
         var lipsa = Toate.Select(x => x.Cod).Except(valori.Keys).ToList();
         if (lipsa.Count > 0)
         {

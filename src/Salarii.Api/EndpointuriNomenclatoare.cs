@@ -1,3 +1,4 @@
+using Salarii.Domeniu;
 using Salarii.Servicii;
 
 namespace Salarii.Api;
@@ -32,6 +33,9 @@ public static class EndpointuriNomenclatoare
                 gradeHandicap = n.GradeHandicap(),
                 gradatii = n.Gradatii(),
                 grade = n.Grade(),
+                // Listele oficiale ale D112 (nu se schimbă din spital).
+                caseSanatate = NomenclatoareAnaf.CaseSanatate.Select(c => new { c.Cod, c.Denumire }),
+                conditiiMunca = NomenclatoareAnaf.ConditiiMunca.Select(c => new { c.Cod, c.Denumire, c.Categorie }),
             });
         });
 

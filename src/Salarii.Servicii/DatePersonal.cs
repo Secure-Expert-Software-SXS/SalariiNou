@@ -41,6 +41,7 @@ public sealed class DateContract
     /// <summary>Contract pe perioadă determinată.</summary>
     public bool Temporar { get; init; }
     public string? SursaFinantare { get; init; }
+    /// <summary>Codul casei de sănătate din D112 (ex. „_B”); gol la angajare = casa spitalului.</summary>
     public string? CasaAsigurari { get; init; }
     public long? BancaId { get; init; }
     /// <summary>Contul (IBAN) sau numărul cardului pe care se virează salariul.</summary>
@@ -63,6 +64,8 @@ public sealed class DateIncadrare
     public string? Specialitate { get; init; }
     /// <summary>Gradul profesional, ca text (ex. „principal”).</summary>
     public string? Grad { get; init; }
+    /// <summary>Indicativul condițiilor de muncă din D112; 0 = condiții normale.</summary>
+    public int ConditiiMunca { get; init; }
 }
 
 /// <summary>Vechimea în muncă la o dată (implicit data angajării).</summary>
@@ -102,7 +105,8 @@ public sealed record ContractDto(long NrContract, FelContract Fel, bool LocDeMun
     long? SindicatId, bool FaraImpozit, bool FaraBonuri);
 
 public sealed record IncadrareDto(long Id, DateOnly DeLa, DateOnly? PanaLa, long? FunctieId, string Functie, long? LocMuncaId,
-    long? RegimLucruId, decimal OrePeZi, CategorieOug63? CategorieOug63, string Specialitate, string Grad, int GradatieId, int GradId);
+    long? RegimLucruId, decimal OrePeZi, CategorieOug63? CategorieOug63, string Specialitate, string Grad, int GradatieId, int GradId,
+    int ConditiiMunca);
 
 public sealed record SalariuDto(long Id, DateOnly? DeLa, DateOnly? PanaLa, decimal Valoare);
 

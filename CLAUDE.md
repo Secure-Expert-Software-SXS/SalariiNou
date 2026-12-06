@@ -257,7 +257,9 @@ Note tehnice:
   pseudonimizată importată). Un spital nou se configurează din șablonul național
   (`src/Salarii.Date/Sabloane/sablon-national.json`, `SablonNational`). Grila deducerii personale și suma neimpozabilă
   pentru salariul minim sunt parametri legali cu perioadă (`DeducereDinParametri`), nu cod; testele motorului le iau
-  din șablon (`LegeTest`). Setările spitalului au nume
+  din șablon (`LegeTest`). Listele oficiale ale D112 (case de sănătate, condiții de muncă, obligații de plată, coduri
+  CAEN) sunt în `Salarii.Domeniu/NomenclatoareAnaf.cs`, verificate cu schema XSD inclusă în program (`docs/anaf/`, resursa
+  `d112.xsd`); se schimbă odată cu formatul ANAF, nu sunt date ale spitalului. Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.

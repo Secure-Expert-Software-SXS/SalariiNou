@@ -64,7 +64,7 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
             c.Incadrari.OrderBy(i => i.ValabilDeLa).Select(i => new IncadrareDto(i.Id, i.ValabilDeLa, i.ValabilPanaLa, i.FunctieId,
                 i.FunctieId is { } f && functii.TryGetValue(f, out var df) ? df : i.DenumireFunctie.Trim(), i.LocMuncaId, i.RegimLucruId,
                 i.OreRegimLucru, i.TipAngajatOug63 == Vocabular.Oug63ConformFunctie ? null : Vocabular.CategorieOug63(i.TipAngajatOug63),
-                i.Specialitate.Trim(), i.Grad.Trim(), i.GradatieId, i.GradId)).ToList(),
+                i.Specialitate.Trim(), i.Grad.Trim(), i.GradatieId, i.GradId, i.ConditiiMunca)).ToList(),
             c.SalariiTarifare.OrderBy(s => s.ValabilDeLa ?? DateOnly.MinValue).ThenBy(s => s.Ordine)
                 .Select(s => new SalariuDto(s.Id, s.ValabilDeLa, s.ValabilPanaLa, s.Valoare)).ToList(),
             c.Sporuri.OrderBy(s => s.Ordine).Select(s => new SporAcordatDto(s.Id, s.SporId, sporuri.GetValueOrDefault(s.SporId, ""), s.Valoare,
@@ -130,6 +130,7 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
             VechimeZile = d.Vechime.Zile,
         };
         CompleteazaContract(c, d.Contract, banca, sindicat);
+        CasaImplicita(c);
         c.Incadrari.Add(Incadrare(new IncadrareContract { ValabilDeLa = inceput }, d.Incadrare, functie!, regim!, c));
         c.SalariiTarifare.Add(new SalariuTarifarContract { Ordine = 1, ValabilDeLa = inceput, Valoare = d.Incadrare.SalariuTarifar });
         int ordine = 0;
@@ -179,6 +180,7 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
         var (banca, sindicat) = VerificaContract(v, d, "");
         v.AruncaDacaAreProbleme();
         CompleteazaContract(c, d, banca, sindicat);
+        CasaImplicita(c);
         db.SaveChanges();
         return Fisa(marca);
     }
@@ -375,6 +377,8 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
             v.Verifica(sindicat is not null, p + "sindicatId", "Alegeți sindicatul din listă.");
         }
         v.Verifica(d.NrContract is null or >= 0, p + "nrContract", "Numărul contractului nu poate fi negativ.");
+        string casa = d.CasaAsigurari?.Trim().ToUpperInvariant() ?? "";
+        v.Verifica(casa.Length == 0 || NomenclatoareAnaf.EsteCasaSanatate(casa), p + "casaAsigurari", "Alegeți casa de sănătate din listă.");
         return (banca, sindicat);
     }
 
@@ -385,6 +389,7 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
         v.Verifica(db.LocuriMunca.Any(l => l.Id == d.LocMuncaId), p + "locMuncaId", "Alegeți locul de muncă din listă.");
         var regim = db.RegimuriLucru.AsNoTracking().SingleOrDefault(r => r.Id == d.RegimLucruId);
         v.Verifica(regim is not null, p + "regimLucruId", "Alegeți regimul de lucru din listă.");
+        v.Verifica(NomenclatoareAnaf.Conditii(d.ConditiiMunca) is not null, p + "conditiiMunca", "Alegeți condițiile de muncă din listă.");
         v.Verifica(regim is null || regim.OrePeZi > 0 || fel == FelContract.Garzi, p + "regimLucruId",
             "Regimul de lucru ales nu are ore pe zi; alegeți alt regim.");
         if (fel == FelContract.Garzi)
@@ -520,6 +525,15 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
         }
     }
 
+    /// <summary>Fără o casă de sănătate aleasă, contractul o primește pe a spitalului (din setări).</summary>
+    private void CasaImplicita(Contract c)
+    {
+        if (c.CasaAsigurari.Length == 0)
+        {
+            c.CasaAsigurari = new SetariLuna(db.Setari.AsNoTracking().ToList(), LunaDeLucru()).Text(SetariSpital.CasaSanatateSpital);
+        }
+    }
+
     private static void CompleteazaContract(Contract c, DateContract d, Banca? banca, Sindicat? sindicat)
     {
         // Textul vechi al felului de contract se păstrează dacă felul nu se schimbă.
@@ -531,7 +545,7 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
         c.TipLocMunca = d.LocDeMuncaPrincipal ? Vocabular.LocMuncaPrincipal : Vocabular.LocMuncaSecundar;
         c.Temporar = d.Temporar;
         c.SursaFinantare = d.SursaFinantare?.Trim() ?? c.SursaFinantare;
-        c.CasaAsigurari = d.CasaAsigurari?.Trim() ?? c.CasaAsigurari;
+        c.CasaAsigurari = d.CasaAsigurari?.Trim().ToUpperInvariant() ?? c.CasaAsigurari;
         c.BancaId = banca?.Id;
         c.DenumireBanca = banca?.Nume.Trim() ?? "";
         c.NrCard = ContBancar.Normalizeaza(d.ContBancar);
@@ -553,6 +567,7 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
         inc.TipAngajatOug63 = d.CategorieOug63 is { } cat ? Vocabular.TextCategorieOug63(cat) : Vocabular.Oug63ConformFunctie;
         inc.Specialitate = d.Specialitate?.Trim() ?? "";
         inc.Grad = d.Grad?.Trim() ?? "";
+        inc.ConditiiMunca = d.ConditiiMunca;
         PuneGradatia(inc, c, Max(PrimaZiDinLuna(inc.ValabilDeLa), LunaDeLucru()));
         return inc;
     }

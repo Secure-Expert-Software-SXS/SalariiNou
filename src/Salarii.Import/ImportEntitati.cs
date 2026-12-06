@@ -32,6 +32,14 @@ public static partial class ImportEntitati
     public static bool EsteParametruDeducere(ParametruLegal p) =>
         p.Cod.StartsWith("Deducere", StringComparison.Ordinal) || p.Cod.StartsWith("SumaNeimpozabila", StringComparison.Ordinal);
 
+    /// <summary>
+    /// Parametrii pe care programul vechi nu-i avea în tabele (deducerea, suma neimpozabilă, CAS-ul angajatorului pentru
+    /// condiții deosebite / speciale): importul îi ia din șablonul național, cu perioadele lor.
+    /// </summary>
+    public static bool EsteParametruDoarInSablon(ParametruLegal p) =>
+        EsteParametruDeducere(p)
+        || p.Cod is CoduriParametri.ProcentCasAngajatorDeosebite or CoduriParametri.ProcentCasAngajatorSpeciale;
+
     public static DateSpital Importa(DateLegacy d, ProtectieCnp protectie, out RaportImport raport)
     {
         var r = new RaportImport();
@@ -212,9 +220,9 @@ public static partial class ImportEntitati
         var parametri = new List<ParametruLegal>();
         void Parametru(string cod, decimal valoare) =>
             parametri.Add(new ParametruLegal { Cod = cod, ValabilDeLa = luna, Valoare = valoare });
-        // Deducerea personală și suma neimpozabilă nu sunt în tabelele programului vechi (erau scrise în cod): rândurile
-        // lor, cu perioadele legii, vin din șablonul național.
-        parametri.AddRange(SablonNational.Incarca().ParametriLegali.Where(EsteParametruDeducere));
+        // Deducerea personală, suma neimpozabilă și CAS-ul angajatorului pe condiții de muncă nu sunt în tabelele
+        // programului vechi (erau scrise în cod): rândurile lor, cu perioadele legii, vin din șablonul național.
+        parametri.AddRange(SablonNational.Incarca().ParametriLegali.Where(EsteParametruDoarInSablon));
         Parametru(CoduriParametri.SalariuMinim, parlun.SALMIN);
         Parametru(CoduriParametri.SalariuMediu, parlun.SALMED);
         Parametru(CoduriParametri.ProcentSomaj, parlun.SOMAJSAL);
@@ -316,6 +324,8 @@ public static partial class ImportEntitati
             foreach (var f in g)
             {
                 var c = CreeazaContract(f, luna, functiePeNume, regimuri, banci, sindicate, burse, sporuri);
+                c.CasaAsigurari = CasaSanatate(f, d, r);
+                c.Incadrari[0].ConditiiMunca = ConditiiMunca(f, r);
                 contracte[f.MARCA] = c;
                 persoana.Contracte.Add(c);
             }
@@ -568,6 +578,41 @@ public static partial class ImportEntitati
                 },
             ],
         };
+    }
+
+    /// <summary>
+    /// Codul D112 al casei de sănătate: din case_asig.dbf (denumirea din fișă → COD_FNUASS), ca exportul D112 vechi;
+    /// fără casă în fișă, casa unității.
+    /// </summary>
+    private static string CasaSanatate(Fispers f, DateLegacy d, RaportImport r)
+    {
+        string nume = f.CASAASIGUR.Trim();
+        string cod = d.CaseAsig.FirstOrDefault(c => c.DESCRIERE.Trim().Equals(nume, StringComparison.OrdinalIgnoreCase))?.COD_FNUASS.Trim()
+            ?? (nume.Length == 0 ? d.DateSoc.FirstOrDefault()?.CASAASIG.Trim() ?? "" : "");
+        cod = cod.ToUpperInvariant();
+        if (!NomenclatoareAnaf.EsteCasaSanatate(cod))
+        {
+            r.Observatii.Add($"Marca {f.MARCA}: casa de sănătate „{nume}” nu are cod D112; de ales în fișă.");
+            return "";
+        }
+        return cod;
+    }
+
+    /// <summary>
+    /// CAS_SOC din fișa veche: 3 = normale, 2 = deosebite, 1 = speciale (exportul D112 vechi trata orice altă valoare
+    /// ca normale). Deosebitele devin indicativul general 19; la speciale indicativul nu se poate ști.
+    /// </summary>
+    private static int ConditiiMunca(Fispers f, RaportImport r)
+    {
+        if (f.CAS_SOC == 2)
+        {
+            return 19;
+        }
+        if (f.CAS_SOC == 1)
+        {
+            r.Observatii.Add($"Marca {f.MARCA}: lucrează în condiții speciale; alegeți indicativul condițiilor de muncă în fișă.");
+        }
+        return 0;
     }
 
     private static ValoriLunaContract ValoriLuna(Fispers f, DateOnly luna) => new()

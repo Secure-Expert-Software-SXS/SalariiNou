@@ -34,7 +34,7 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
         v.Verifica(luna.Day == 1 && luna.Year >= 2000, "luna", "Alegeți luna (prima zi a lunii).");
         v.Verifica(!db.Luni.Any(), "luna", "Spitalul are deja luni pornite; luna următoare se deschide la închiderea lunii curente.");
         var sfarsit = LuniSpital.Sfarsit(luna);
-        v.Verifica(db.ParametriLegali.Any(p => p.ValabilDeLa <= luna && (p.ValabilPanaLa == null || p.ValabilPanaLa >= luna)), "luna",
+        v.Verifica(db.ParametriLegali.Any(p => p.Cod == CoduriParametri.SalariuMinim && p.ValabilDeLa <= luna && (p.ValabilPanaLa == null || p.ValabilPanaLa >= luna)), "luna",
             $"Nu există parametrii legali pentru {luna:MM.yyyy} (salariul minim, contribuțiile). Configurați întâi spitalul din șablon.");
         v.Verifica(db.Calendar.Count(z => z.Data >= luna && z.Data <= sfarsit) == sfarsit.Day, "luna",
             $"Calendarul nu are toate zilele lunii {luna:MM.yyyy}.");
