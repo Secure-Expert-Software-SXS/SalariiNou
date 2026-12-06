@@ -3,7 +3,7 @@ namespace Salarii.Calcul.D112;
 /// <summary>
 /// Cifrele declarației D112 pentru asigurați, după structura ANAF valabilă din 07/2026 (regulile de verificare sunt
 /// citate la fiecare câmp). Pornește de la rezultatele calculului lunii; nu recalculează salariile.
-/// Deocamdată: antetul asiguratului și secțiunile A, B și D; secțiunea E urmează.
+/// Deocamdată: antetul asiguratului și secțiunile A, B, D și E; angajatorul urmează.
 /// </summary>
 public static class CalculD112
 {
@@ -60,6 +60,8 @@ public static class CalculD112
         DateOnly? dataSf = sfarsituri.All(d => d is not null && d <= sfarsitLuna) ? sfarsituri.Max() : null;
 
         var b = motiveB.Count > 0 ? SectiuneB(contracte, ore, pensionar, asigSO, p) : null;
+        var a = motiveB.Count == 0 ? SectiuneA(primul, ore[0], pensionar, asigSO, p) : null;
+        var e3 = SectiuneE3(contracte, a, b, p);
         return new AsiguratD112
         {
             CnpAsig = primul.Intrare.Cnp,
@@ -74,9 +76,12 @@ public static class CalculD112
             MotivExc = asigExc == 1 ? 5 : 0,
             Marci = contracte.Select(c => c.Intrare.Marca).ToList(),
             MotiveB = motiveB,
-            A = motiveB.Count == 0 ? SectiuneA(primul, ore[0], pensionar, asigSO, p) : null,
+            A = a,
             B = b,
             D = b is null ? [] : SectiuneD(contracte),
+            E3 = e3,
+            E1 = SectiuneE1(e3),
+            E2 = SectiuneE2(e3),
         };
     }
 
@@ -370,6 +375,121 @@ public static class CalculD112
             D_21 = parti.Sum(x => x.Rez.SumaIndemnizatieBuget),
             D_23 = cod == "15" ? "RM" : c.CodDiagnostic.Trim(),
             D_28 = cod == "01" && c.ProcentIndemnizatie is 55 or 65 or 75 ? c.ProcentIndemnizatie : null,
+        };
+    }
+
+    /// <summary>Contractele de la funcția de bază (locul de muncă principal) au E3_3 = 1, celelalte 2.</summary>
+    private static int FunctieE3(ContractD112 c) => EstePrincipal(c) ? 1 : 2;
+
+    /// <summary>
+    /// Secțiunea E3: câte un rând pentru fiecare fel de venit al persoanei (tip de asigurat, funcție de bază sau nu),
+    /// cu sumele contractelor adunate. Totul e venit al lunii declarației (E3_4 = „P”), ca în programul vechi.
+    /// </summary>
+    private static List<SectiuneE3> SectiuneE3(List<ContractD112> contracte, SectiuneA? a, SectiuneB? b, ParametriLuna p)
+    {
+        string sectiune = a is not null ? "A" : "B";
+        int TipAsigurat(ContractD112 c) => a?.A_1 ?? b!.B1.FirstOrDefault(r => r.Marca == c.Intrare.Marca)?.B1_1 ?? 1;
+        return contracte
+            .Select(c => (Cheie: (Tip: TipAsigurat(c), Functie: FunctieE3(c)), Rand: RandE3(c, p.Fiscal)))
+            .GroupBy(x => x.Cheie)
+            .OrderBy(g => g.Key.Functie).ThenBy(g => g.Key.Tip)
+            .Select(g =>
+            {
+                var r = g.Select(x => x.Rand).ToList();
+                decimal Suma(Func<SectiuneE3, decimal> camp) => r.Sum(camp);
+                return new SectiuneE3
+                {
+                    E3_1 = sectiune,
+                    E3_2 = g.Key.Tip,
+                    E3_3 = g.Key.Functie,
+                    E3_8 = Suma(x => x.E3_8),
+                    E3_61 = Suma(x => x.E3_61),
+                    E3_60 = Suma(x => x.E3_60),
+                    E3_10 = Suma(x => x.E3_10),
+                    E3_9 = Suma(x => x.E3_9),
+                    E3_23 = Suma(x => x.E3_23),
+                    E3_24 = Suma(x => x.E3_24),
+                    E3_11 = g.Key.Functie == 1 ? r.Max(x => x.E3_11) : 0,
+                    E3_12 = Suma(x => x.E3_12),
+                    E3_121 = Suma(x => x.E3_121),
+                    E3_122 = Suma(x => x.E3_122),
+                    E3_1221 = Suma(x => x.E3_1221),
+                    E3_1222 = Suma(x => x.E3_1222),
+                    E3_13 = Suma(x => x.E3_13),
+                    E3_14 = Suma(x => x.E3_14),
+                    E3_15 = Suma(x => x.E3_15),
+                    E3_16 = Suma(x => x.E3_16),
+                };
+            })
+            .ToList();
+    }
+
+    /// <summary>Venitul și impozitul unui contract, cu tipul și funcția completate la grupare.</summary>
+    private static SectiuneE3 RandE3(ContractD112 c, ParametriFiscali fisc)
+    {
+        var r = c.Rezultat;
+        var k = r.Contributii;
+        bool scutit = c.Intrare.ScutitImpozit || c.Intrare.FaraImpozit;
+        decimal tichete = Rotunjire.LaLeu(k.ValoareBonuri);
+        decimal contributii = k.Somaj + k.Cas + k.Cass;
+        decimal impozit = k.Impozit + k.ImpozitBonuri + c.Intrare.ImpozitBonuriSuplimentar + k.ImpozitNormaHranaTotal;
+        decimal brut = r.VenitBrut + tichete;
+        // Persoana scutită: baza impozitului ar fi fost baza dinainte de scutire, fără suma netaxabilă.
+        decimal venitScutit = scutit ? Math.Max(k.BazaImpozitInainteDeScutire - k.DeducereSalariuMinim, 0) : 0;
+        return new SectiuneE3
+        {
+            E3_1 = "",
+            E3_2 = 0,
+            E3_3 = 0,
+            E3_8 = brut,
+            E3_61 = r.Prime + r.Premii,
+            E3_60 = tichete,
+            E3_10 = tichete,
+            E3_9 = contributii,
+            E3_23 = venitScutit,
+            E3_24 = Rotunjire.LaLeu(venitScutit * (fisc.GrilaImpozit.FirstOrDefault(t => venitScutit >= t.DeLa && venitScutit <= t.PanaLa)?.Procent ?? 0)),
+            E3_11 = c.Intrare.PersoaneIntretinere,
+            E3_12 = k.DeducerePersonala,
+            E3_121 = k.DeducerePersonala - k.DeducerePersonalaTanar - k.DeducerePersonalaCopii,
+            E3_122 = k.DeducerePersonalaTanar + k.DeducerePersonalaCopii,
+            E3_1221 = k.DeducerePersonalaTanar,
+            E3_1222 = k.DeducerePersonalaCopii,
+            E3_13 = k.AlteDeduceri,
+            // Baza impozitului pe salariu e fără norma de hrană și fără tichete, care au impozitul lor; în D112 intră toate.
+            E3_14 = scutit ? 0 : k.BazaImpozit + r.NormaHrana + tichete,
+            E3_15 = impozit,
+            E3_16 = Math.Max(brut - contributii - impozit, 0),
+        };
+    }
+
+    private static SectiuneE1? SectiuneE1(List<SectiuneE3> e3)
+    {
+        var r = e3.Where(x => x.E3_3 == 1).ToList();
+        return r.Count == 0 ? null : new SectiuneE1
+        {
+            E1_1 = r.Sum(x => x.E3_8),
+            E1_2 = r.Sum(x => x.E3_9),
+            E1_3 = r.Max(x => x.E3_11),
+            E1_4 = r.Sum(x => x.E3_12),
+            E1_41 = r.Sum(x => x.E3_121),
+            E1_42 = r.Sum(x => x.E3_122),
+            E1_421 = r.Sum(x => x.E3_1221),
+            E1_422 = r.Sum(x => x.E3_1222),
+            E1_5 = r.Sum(x => x.E3_13),
+            E1_6 = r.Sum(x => x.E3_14),
+            E1_7 = r.Sum(x => x.E3_15),
+        };
+    }
+
+    private static SectiuneE2? SectiuneE2(List<SectiuneE3> e3)
+    {
+        var r = e3.Where(x => x.E3_3 == 2).ToList();
+        return r.Count == 0 ? null : new SectiuneE2
+        {
+            E2_1 = r.Sum(x => x.E3_8),
+            E2_2 = r.Sum(x => x.E3_9),
+            E2_3 = r.Sum(x => x.E3_14),
+            E2_4 = r.Sum(x => x.E3_15),
         };
     }
 }

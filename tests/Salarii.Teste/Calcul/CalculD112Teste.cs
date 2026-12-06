@@ -343,4 +343,83 @@ public class CalculD112Teste
         Are("(B3_12, B3_13)");
         Assert.All(greseli, g => Assert.StartsWith("Marca 1:", g, StringComparison.Ordinal));
     }
+
+    // ---------------------------------------------------------------- secțiunea E (impozitul)
+
+    [Fact]
+    public void Impozitul_unui_salariat_cu_un_contract_in_E3_si_E1()
+    {
+        var c = Contract(1);
+        var a = Assert.Single(CalculD112.Asigurati([c], P));
+        var k = c.Rezultat.Contributii;
+        var e = Assert.Single(a.E3);
+
+        Assert.Equal(("A", 1, 1, "P"), (e.E3_1, e.E3_2, e.E3_3, e.E3_4));
+        Assert.Equal(c.Rezultat.VenitBrut, e.E3_8);
+        Assert.Equal(k.Somaj + k.Cas + k.Cass, e.E3_9);
+        Assert.Equal((k.DeducerePersonala, k.DeducerePersonala, 0m), (e.E3_12, e.E3_121, e.E3_122));
+        // Baza impozitului pe salariu e fără norma de hrană (impozitată separat); în D112 intră amândouă.
+        Assert.Equal(k.BazaImpozit + c.Rezultat.NormaHrana, e.E3_14);
+        Assert.Equal(k.Impozit + k.ImpozitNormaHranaTotal, e.E3_15);
+        Assert.Equal(e.E3_8 - e.E3_9 - e.E3_15, e.E3_16);
+        Assert.Equal((0m, 0m), (e.E3_23, e.E3_24));
+
+        var e1 = Assert.IsType<SectiuneE1>(a.E1);
+        Assert.Equal((e.E3_8, e.E3_9, e.E3_12, e.E3_14, e.E3_15), (e1.E1_1, e1.E1_2, e1.E1_4, e1.E1_6, e1.E1_7));
+        Assert.Null(a.E2);
+        Assert.Empty(VerificareD112.Verifica(a, P));
+    }
+
+    [Fact]
+    public void Contractul_din_afara_functiei_de_baza_are_rand_E3_si_E2_fara_deduceri()
+    {
+        var principal = Contract(1);
+        var secundar = Contract(2, salariu: 3000, normaIntreaga: false, orePeZi: 4);
+        secundar = secundar with { Intrare = secundar.Intrare with { TipLocMunca = "SECUNDAR" } };
+        secundar = secundar with { Rezultat = CalculSalariu.Calculeaza(secundar.Intrare, P) };
+        var a = Assert.Single(CalculD112.Asigurati([principal, secundar], P));
+
+        Assert.Equal([1, 2], a.E3.Select(e => e.E3_3));
+        Assert.All(a.E3, e => Assert.Equal("B", e.E3_1));
+        var e2 = a.E3[1];
+        Assert.Equal((0m, 0, 0m), (e2.E3_12, e2.E3_11, e2.E3_13));
+        Assert.Equal(secundar.Rezultat.Contributii.BazaImpozit + secundar.Rezultat.NormaHrana, e2.E3_14);
+        Assert.Equal((e2.E3_8, e2.E3_14, e2.E3_15), (a.E2!.E2_1, a.E2.E2_3, a.E2.E2_4));
+        Assert.Equal(a.E3[0].E3_8, a.E1!.E1_1);
+        Assert.Empty(VerificareD112.Verifica(a, P));
+    }
+
+    [Fact]
+    public void Persoana_cu_handicap_are_venitul_si_impozitul_scutite_in_E3_23_si_E3_24()
+    {
+        var c = Contract(1);
+        var intrare = c.Intrare with { ScutitImpozit = true };
+        c = c with { Intrare = intrare, Rezultat = CalculSalariu.Calculeaza(intrare, P) };
+        var e = Assert.Single(Assert.Single(CalculD112.Asigurati([c], P)).E3);
+
+        Assert.Equal((0m, 0m), (e.E3_14, e.E3_15));
+        Assert.Equal(c.Rezultat.Contributii.BazaImpozitInainteDeScutire, e.E3_23);
+        Assert.Equal(Rotunjire.LaLeu(e.E3_23 * 0.10m), e.E3_24);
+        Assert.True(e.E3_24 > 0);
+    }
+
+    [Fact]
+    public void Verificarea_ANAF_in_sectiunea_E()
+    {
+        var a = Assert.Single(CalculD112.Asigurati([Contract(1)], P));
+        var e = a.E3[0];
+        var gresit = a with
+        {
+            E3 = [e with { E3_2 = 51, E3_15 = e.E3_14 + 1 }, e with { E3_3 = 2, E3_12 = 100, E3_121 = 100 }],
+            E1 = a.E1! with { E1_7 = 0 },
+        };
+        var greseli = VerificareD112.Verifica(gresit, P).ToList();
+        void Are(string text) => Assert.Contains(greseli, g => g.Contains(text, StringComparison.Ordinal));
+        Are("(E3_2)");
+        Are("(E3_15)");
+        Are("(E3_11–E3_13)");
+        Are("(E1)");
+        Are("(E1, E2)");
+        Assert.All(greseli, g => Assert.StartsWith("Marca 1:", g, StringComparison.Ordinal));
+    }
 }

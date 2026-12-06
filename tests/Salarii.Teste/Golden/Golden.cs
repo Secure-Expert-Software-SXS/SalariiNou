@@ -72,20 +72,39 @@ public static class Golden
         decimal procentCas = DateSauSari().Conversie.Parametri.Fiscal.ProcentCas;
         var diferente = new List<Diferenta>();
         var rotunjire = new List<Diferenta>();
+        var deduceri = new List<Diferenta>();
         foreach (var (f, r) in calcul.Rezultate)
         {
             var aici = new List<Diferenta>();
             compara(aici, f, r);
             decimal dif = DiferentaRotunjireCasCm(r, procentCas);
+            decimal nededuse = DeduceriInAfaraFunctieiDeBaza(r);
             foreach (var d in aici)
             {
-                (dif != 0 && CampuriRotunjireCasCm.Contains(d.Camp) && Math.Abs(d.Nou - d.Vechi) <= Math.Abs(dif) ? rotunjire : diferente).Add(d);
+                if (dif != 0 && CampuriRotunjireCasCm.Contains(d.Camp) && Math.Abs(d.Nou - d.Vechi) <= Math.Abs(dif))
+                {
+                    rotunjire.Add(d);
+                }
+                else if (nededuse > 0 && CampuriDeduceri.Contains(d.Camp)
+                    && (d.Camp == "BAZAIMP" ? d.Nou - d.Vechi == nededuse : Math.Abs(d.Nou - d.Vechi) <= nededuse))
+                {
+                    deduceri.Add(d);
+                }
+                else
+                {
+                    diferente.Add(d);
+                }
             }
         }
         if (rotunjire.Count > 0)
         {
             iesire.WriteLine("Diferențe explicate (CAS pe concediile medicale rotunjit o dată, pe suma lunii):");
             iesire.WriteLine(Raport(rotunjire, calcul.TotalActivi));
+        }
+        if (deduceri.Count > 0)
+        {
+            iesire.WriteLine("Diferențe explicate (sindicatul și reținerile deductibile se scad doar la funcția de bază, art. 78 CF):");
+            iesire.WriteLine(Raport(deduceri, calcul.TotalActivi));
         }
         var raport = Raport(diferente, calcul.TotalActivi);
         iesire.WriteLine(raport);
@@ -98,6 +117,18 @@ public static class Golden
                 ? $"\n{calcul.Erori.Count} angajați necalculați:\n  " + string.Join("\n  ", calcul.Erori)
                 : ""));
     }
+
+    /// <summary>Câmpurile pe care le schimbă baza impozitului.</summary>
+    private static readonly HashSet<string> CampuriDeduceri =
+        ["BAZAIMP", "IMPOZIT", "SALNETREAL", "DEPLATA", "SUMACARD", "RESTPLATA"];
+
+    /// <summary>
+    /// Diferență explicată: programul vechi scădea din baza impozitului sindicatul și reținerile deductibile (SMSR,
+    /// FSMAPR) la orice contract; Codul fiscal (art. 78 alin. 2) le permite doar la funcția de bază. Întoarce cât a
+    /// scăzut programul vechi în plus (0 la funcția de bază).
+    /// </summary>
+    public static decimal DeduceriInAfaraFunctieiDeBaza(RezultatCalcul r) =>
+        r.Contributii.AlteDeduceri == 0 ? r.Contributii.RetinereSmsr + r.Contributii.RetinereFsmapr : 0;
 
     /// <summary>Câmpurile pe care le schimbă CAS-ul pe concediile medicale (și ce decurge din el: net, impozit, plată).</summary>
     private static readonly HashSet<string> CampuriRotunjireCasCm =

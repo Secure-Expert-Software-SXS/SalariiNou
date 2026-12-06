@@ -3,7 +3,7 @@ namespace Salarii.Calcul.D112;
 /// <summary>
 /// Regulile de verificare ANAF (structura D112 de la 07/2026, coloana „verificări”) aplicate cifrelor calculate,
 /// înainte de depunere. Fiecare mesaj spune marca, câmpul și ce e greșit. Deocamdată: antetul asiguratului și
-/// secțiunile A, B și D.
+/// secțiunile A, B, D și E.
 /// </summary>
 public static class VerificareD112
 {
@@ -48,6 +48,10 @@ public static class VerificareD112
             }
         }
         foreach (var g in VerificaD(cine, a, p))
+        {
+            yield return g;
+        }
+        foreach (var g in VerificaE(cine, a))
         {
             yield return g;
         }
@@ -348,6 +352,77 @@ public static class VerificareD112
         if (a.B?.B3 is { } b3 && (a.D.Sum(d => d.D_20) != b3.B3_12 || a.D.Sum(d => d.D_21) != b3.B3_13))
         {
             yield return $"{cine}: indemnizațiile din certificate (D_20, D_21) nu se potrivesc cu totalurile din B3 (B3_12, B3_13).";
+        }
+    }
+
+    private static IEnumerable<string> VerificaE(string cine, AsiguratD112 a)
+    {
+        if (a.E3.Count is 0 or > 20)
+        {
+            yield return $"{cine}: secțiunea E3 (impozitul) trebuie să aibă între 1 și 20 de rânduri, are {a.E3.Count}.";
+            yield break;
+        }
+        string sectiune = a.A is not null ? "A" : "B";
+        var tipuri = a.A is { } x ? [x.A_1] : a.B?.B1.Select(r => r.B1_1).ToHashSet() ?? [];
+        if (!tipuri.ToHashSet().SetEquals(a.E3.Select(e => e.E3_2)))
+        {
+            yield return $"{cine}: tipurile de asigurat din impozit (E3_2) nu sunt aceleași ca în secțiunea {sectiune}.";
+        }
+        foreach (var e in a.E3)
+        {
+            string rand = $"{cine}: impozitul {(e.E3_3 == 1 ? "la funcția de bază" : "în afara funcției de bază")}";
+            if (e.E3_1 != sectiune)
+            {
+                yield return $"{rand}: secțiunea (E3_1 = {e.E3_1}) nu e cea a asiguratului ({sectiune}).";
+            }
+            if (e.E3_3 is < 1 or > 3 || (e.E3_2 is 51 or 52 or 54 && e.E3_3 != 1))
+            {
+                yield return $"{rand}: tipul de asigurat {e.E3_2} se declară doar la funcția de bază (E3_3).";
+            }
+            if (e.E3_4 is not ("P" or "A") || (e.E3_4 == "P" && (e.E3_5 != "" || e.E3_6 != "")))
+            {
+                yield return $"{rand}: perioada venitului e greșită (E3_4–E3_6).";
+            }
+            if (e.E3_8 < e.E3_61 + e.E3_59 + e.E3_60 + e.E3_69 + e.E3_90 || e.E3_60 < e.E3_10)
+            {
+                yield return $"{rand}: părțile venitului brut (prime, avantaje, tichete) depășesc venitul brut (E3_8).";
+            }
+            if (e.E3_3 != 1 && (e.E3_11 != 0 || e.E3_12 != 0 || e.E3_13 != 0))
+            {
+                yield return $"{rand}: persoanele în întreținere și deducerile se trec doar la funcția de bază (E3_11–E3_13).";
+            }
+            if (e.E3_12 != e.E3_121 + e.E3_122 || e.E3_122 != e.E3_1221 + e.E3_1222)
+            {
+                yield return $"{rand}: deducerea personală nu e suma părților ei (E3_12).";
+            }
+            if ((e.E3_23 == 0) != (e.E3_24 == 0))
+            {
+                yield return $"{rand}: venitul și impozitul scutite se completează împreună (E3_23, E3_24).";
+            }
+            if (e.E3_14 < 0 || e.E3_14 > e.E3_8)
+            {
+                yield return $"{rand}: baza impozitului ({e.E3_14}) e mai mare decât venitul brut ({e.E3_8}) (E3_14).";
+            }
+            if (e.E3_15 < 0 || e.E3_15 > e.E3_14)
+            {
+                yield return $"{rand}: impozitul ({e.E3_15}) e mai mare decât baza lui ({e.E3_14}) (E3_15).";
+            }
+        }
+        var baza = a.E3.Where(e => e.E3_3 == 1).ToList();
+        var inAfara = a.E3.Where(e => e.E3_3 == 2).ToList();
+        if ((baza.Count > 0) != (a.E1 is not null) || (inAfara.Count > 0) != (a.E2 is not null))
+        {
+            yield return $"{cine}: totalurile impozitului (E1, E2) nu corespund rândurilor din E3.";
+        }
+        if (a.E1 is { } e1 && (e1.E1_1 != baza.Sum(e => e.E3_8) || e1.E1_6 != baza.Sum(e => e.E3_14)
+            || e1.E1_7 != baza.Sum(e => e.E3_15) || e1.E1_4 != e1.E1_41 + e1.E1_42 || e1.E1_42 != e1.E1_421 + e1.E1_422))
+        {
+            yield return $"{cine}: totalurile de la funcția de bază (E1) nu se potrivesc cu E3.";
+        }
+        if (a.E2 is { } e2 && (e2.E2_1 != inAfara.Sum(e => e.E3_8) || e2.E2_3 != inAfara.Sum(e => e.E3_14)
+            || e2.E2_4 != inAfara.Sum(e => e.E3_15)))
+        {
+            yield return $"{cine}: totalurile din afara funcției de bază (E2) nu se potrivesc cu E3.";
         }
     }
 }

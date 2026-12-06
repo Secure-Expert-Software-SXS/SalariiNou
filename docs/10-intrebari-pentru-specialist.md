@@ -48,6 +48,11 @@ Ultima actualizare: 7 decembrie 2026.
 29. **Certificatele în continuare al căror certificat inițial e dinainte de program** (ex. început în luna trecută, la
     alt angajator): D112 cere data de început a certificatului inițial. O treceți de pe certificat?
 
+30. **Diferențele de salariu pentru lunile trecute** (restanțe, hotărâri judecătorești): în D112 le declarați separat, în
+    secțiunea E3 ca „venit din altă perioadă”, cu lunile la care se referă? Programul vechi le punea la luna curentă.
+31. **Reținerile SMSR și FSMAPR:** ce sunt exact? Le scădeați din baza de impozit ca sindicatul; după lege, asta se face
+    doar la funcția de bază, nu și la contractele secundare.
+
 ## C. Cum preferați să lucreze programul
 
 21. **Trecerea într-o nouă tranșă de vechime:** programul vechi schimba singur gradația și salariul în fișă. Cel nou
@@ -75,6 +80,8 @@ Ultima actualizare: 7 decembrie 2026.
   1 leu, pe care ANAF ar fi respins-o).
 - Concediile pentru boală profesională (cod 04) nu au CAS, ca accidentele de muncă (02, 03).
 - În D112, prima zi de concediu medical neplătită e zi de concediu medical, nu zi lucrată.
+- Cotizația de sindicat (și SMSR, FSMAPR) nu mai scade baza de impozit la contractele din afara funcției de bază (Codul
+  fiscal, art. 78 alin. 2); la funcția de bază se scade ca înainte.
 - În D112, la certificatele în continuare se trece data de început a certificatului inițial (programul vechi trecea
   data acordării lui) și data acordării reală (programul vechi o muta în prima zi a certificatului).
 - Grila deducerii personale avea două valori greșite (0,12 în loc de 12 și 0,07 în loc de 7).

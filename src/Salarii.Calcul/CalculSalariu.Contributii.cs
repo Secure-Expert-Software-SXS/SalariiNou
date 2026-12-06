@@ -179,8 +179,11 @@ public static partial class CalculSalariu
             }
 
             // ---- Impozit (~10069)
-            decimal bazaImpozitInitiala = Math.Max(venitNet - deducere.Total - reducereMaternitate
-                - (a.Sindicat.Membru ? sindicat : 0) - smsr - fsmapr, 0);
+            // Codul fiscal, art. 78 alin. (2): cotizația sindicală (și reținerile deductibile ca ea) se scade doar la
+            // funcția de bază; la celelalte contracte baza e venitul brut minus contribuțiile. Programul vechi le scădea
+            // la orice contract.
+            decimal alteDeduceri = contractBaza ? (a.Sindicat.Membru ? sindicat : 0) + smsr + fsmapr : 0;
+            decimal bazaImpozitInitiala = Math.Max(venitNet - deducere.Total - reducereMaternitate - alteDeduceri, 0);
             bazaImpozitInitiala = Rotunjire.LaLeu(bazaImpozitInitiala);
             decimal bazaImpozitInainteDeScutire = bazaImpozitInitiala;
             if (!platitorImpozit)
@@ -248,6 +251,7 @@ public static partial class CalculSalariu
                 Sindicat = sindicat,
                 RetinereSmsr = smsr,
                 RetinereFsmapr = fsmapr,
+                AlteDeduceri = alteDeduceri,
                 BazaImpozit = bazaImpozit,
                 BazaImpozitInainteDeScutire = bazaImpozitInainteDeScutire,
                 Impozit = impozit,

@@ -149,8 +149,25 @@ public class CalculContributiiTeste
         var c = Calculeaza(Angajat(5000) with { Sindicat = new SindicatAngajat(true, "VenitBrut1 * 1 / 100") });
 
         Assert.Equal(50m, c.Sindicat);
+        Assert.Equal(50m, c.AlteDeduceri);
         Assert.Equal(3250m - 400m - 50m, c.BazaImpozit);
         Assert.Equal(280m, c.Impozit);
+    }
+
+    [Fact]
+    public void In_afara_functiei_de_baza_cotizatia_de_sindicat_nu_scade_din_impozit()
+    {
+        // Codul fiscal, art. 78 alin. (2) lit. b): la celelalte contracte baza e venitul brut minus contribuțiile.
+        var c = Calculeaza(Angajat(5000) with
+        {
+            TipLocMunca = "SECUNDAR",
+            Sindicat = new SindicatAngajat(true, "VenitBrut1 * 1 / 100"),
+        });
+
+        Assert.Equal(50m, c.Sindicat);         // se reține în continuare din salariu
+        Assert.Equal(0m, c.AlteDeduceri);
+        Assert.Equal(3250m, c.BazaImpozit);
+        Assert.Equal(325m, c.Impozit);
     }
 
     [Fact]

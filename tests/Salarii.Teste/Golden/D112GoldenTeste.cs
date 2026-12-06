@@ -26,8 +26,12 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
         var d112 = contracte.Zip(intrari)
             .Where(x => rezultate.ContainsKey(x.First.Marca))
             .Select(x => conversie.ContractD112(x.First, x.Second, rezultate[x.First.Marca]));
+        Rezultate = rezultate;
         return (CalculD112.Asigurati(d112, conversie.Parametri), conversie.Parametri, Path.Combine(CaleDate.Gaseste()!, "Data", "D112"));
     });
+
+    /// <summary>Rezultatele calculului pe mărci, completate odată cu <see cref="Calcul"/>.</summary>
+    private static IReadOnlyDictionary<long, RezultatCalcul> Rezultate = new Dictionary<long, RezultatCalcul>();
 
     /// <summary>Un număr din D112 veche: câmpurile sunt fie numerice, fie întregi.</summary>
     private static decimal N(DbfRand r, string coloana)
@@ -320,6 +324,108 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
         iesire.WriteLine("Diferențe neexplicate:");
         iesire.WriteLine(Golden.Raport(neexplicate, noi.Count));
         Assert.True(noi.Count > 0);
+        Assert.Empty(neexplicate);
+    }
+
+    [Fact]
+    public void Sectiunea_E_ca_in_D112_veche()
+    {
+        Golden.DateSauSari();
+        var (asigurati, _, dosar) = Calcul.Value;
+        var idDupaMarca = DbfTabel.Citeste(Path.Combine(dosar, "ASIGURAT.DBF")).Randuri.ToDictionary(r => (long)N(r, "IDASIG"), r => N(r, "ASIG_ID"));
+        List<DbfRand> Tabel(string nume) => DbfTabel.Citeste(Path.Combine(dosar, nume)).Randuri.ToList();
+        var e3 = Tabel("ASIGURATE3.DBF").ToLookup(r => N(r, "ASIG_ID"));
+        var e1 = Tabel("ASIGURATE1.DBF").ToLookup(r => N(r, "ASIG_ID"));
+        var e2 = Tabel("ASIGURATE2.DBF").ToLookup(r => N(r, "ASIG_ID"));
+
+        var diferente = new List<Diferenta>();
+        int comparati = 0;
+        void Compara(long marca, string camp, decimal v, decimal n)
+        {
+            if (v != n)
+            {
+                diferente.Add(new Diferenta(marca, camp, v, n));
+            }
+        }
+        var campuri = new[] { "E3_8", "E3_9", "E3_10", "E3_11", "E3_12", "E3_121", "E3_122", "E3_1221", "E3_1222", "E3_13", "E3_14",
+            "E3_15", "E3_16" };
+        foreach (var a in asigurati)
+        {
+            long marca = a.Marci[0];
+            if (!idDupaMarca.TryGetValue(marca, out var id))
+            {
+                continue;
+            }
+            comparati++;
+            // Programul vechi scria un rând E3 pe contract; programul nou un rând pe fel de venit (funcția de bază sau nu).
+            foreach (int functie in new[] { 1, 2 })
+            {
+                var vechi = e3[id].Where(r => N(r, "E3_3") == functie).ToList();
+                var noi = a.E3.Where(e => e.E3_3 == functie).ToList();
+                Compara(marca, $"E3 cu E3_3={functie} există", vechi.Count > 0 ? 1 : 0, noi.Count > 0 ? 1 : 0);
+                if (vechi.Count == 0 || noi.Count == 0)
+                {
+                    continue;
+                }
+                Compara(marca, "E3_1 = A", vechi[0].Text("E3_1").Trim() == "A" ? 1 : 0, noi[0].E3_1 == "A" ? 1 : 0);
+                Compara(marca, "E3_2", N(vechi[0], "E3_2"), noi[0].E3_2);
+                foreach (var camp in campuri)
+                {
+                    decimal v = camp == "E3_11" ? vechi.Max(r => N(r, camp)) : vechi.Sum(r => N(r, camp));
+                    Compara(marca, camp, v, noi.Sum(e => Convert.ToDecimal(typeof(SectiuneE3).GetProperty(camp)!.GetValue(e))));
+                }
+                // Venitul scutit (handicap): programul vechi îl trecea în E3_18, câmp scos din 01/2025; acum E3_23.
+                Compara(marca, "E3_18 vechi / E3_23", vechi.Sum(r => N(r, "E3_18")), noi.Sum(e => e.E3_23));
+            }
+            Compara(marca, "E1 rânduri", e1[id].Count(), a.E1 is null ? 0 : 1);
+            if (e1[id].FirstOrDefault() is { } v1 && a.E1 is { } n1)
+            {
+                foreach (var camp in new[] { "E1_1", "E1_2", "E1_3", "E1_4", "E1_41", "E1_42", "E1_421", "E1_422", "E1_5", "E1_6", "E1_7" })
+                {
+                    Compara(marca, camp, N(v1, camp), Convert.ToDecimal(typeof(SectiuneE1).GetProperty(camp)!.GetValue(n1)));
+                }
+            }
+            Compara(marca, "E2 rânduri", e2[id].Count(), a.E2 is null ? 0 : 1);
+            if (e2[id].FirstOrDefault() is { } v2 && a.E2 is { } n2)
+            {
+                foreach (var camp in new[] { "E2_1", "E2_2", "E2_3", "E2_4" })
+                {
+                    Compara(marca, camp, N(v2, camp), Convert.ToDecimal(typeof(SectiuneE2).GetProperty(camp)!.GetValue(n2)));
+                }
+            }
+        }
+        // Diferențe explicate:
+        // - E3_1: asigurații pe care programul nou îi pune în secțiunea B (concediu medical, condiții deosebite, contract
+        //   suspendat; explicat la secțiunea A), iar cel vechi în A;
+        // - E3_13 (alte deduceri): reținerile deductibile din setări (SMSR, FSMAPR) scad baza impozitului în ambele
+        //   programe, dar programul vechi trecea în E3_13 doar sindicatul;
+        // - ±1 leu la contribuții, bază și sumă încasată: CAS-ul pe concediile medicale, rotunjit acum o singură dată;
+        // - baza și impozitul în afara funcției de bază: reținerile deductibile se scad doar la funcția de bază (art. 78 CF).
+        var vechiA = Tabel("ASIGURATA.DBF").Select(r => N(r, "ASIG_ID")).ToHashSet();
+        var dupaMarca = asigurati.ToDictionary(a => a.Marci[0]);
+        bool Explicata(Diferenta d)
+        {
+            var a = dupaMarca[d.Marca];
+            decimal deductibile = a.Marci.Sum(m => Rezultate[m].Contributii.RetinereSmsr + Rezultate[m].Contributii.RetinereFsmapr);
+            return d.Camp switch
+            {
+                "E3_1 = A" => d.Vechi == 1 && a.A is null && vechiA.Contains(idDupaMarca[d.Marca]),
+                "E3_13" or "E1_5" => deductibile > 0 && d.Nou - d.Vechi == deductibile,
+                "E3_9" or "E1_2" => a.B?.B3 is not null && d.Nou - d.Vechi == -1,
+                "E3_14" or "E3_16" or "E1_6" when a.B?.B3 is not null && d.Nou - d.Vechi == 1 => true,
+                "E3_14" or "E2_3" => d.Nou - d.Vechi == a.Marci.Sum(m => Golden.DeduceriInAfaraFunctieiDeBaza(Rezultate[m])) && d.Nou > d.Vechi,
+                "E3_15" or "E3_16" or "E2_4" => Math.Abs(d.Nou - d.Vechi) <= a.Marci.Sum(m => Golden.DeduceriInAfaraFunctieiDeBaza(Rezultate[m])),
+                _ => false,
+            };
+        }
+        var explicate = diferente.Where(Explicata).ToList();
+        var neexplicate = diferente.Except(explicate).ToList();
+        iesire.WriteLine($"Asigurați comparați: {comparati}");
+        iesire.WriteLine("Diferențe explicate:");
+        iesire.WriteLine(Golden.Raport(explicate, comparati));
+        iesire.WriteLine("Diferențe neexplicate:");
+        iesire.WriteLine(Golden.Raport(neexplicate, comparati));
+        Assert.True(comparati > 0);
         Assert.Empty(neexplicate);
     }
 

@@ -134,6 +134,8 @@ public sealed record RezultatContributii
     public decimal Sindicat { get; init; }                  // r_Sindic
     public decimal RetinereSmsr { get; init; }
     public decimal RetinereFsmapr { get; init; }
+    /// <summary>Ce s-a scăzut din baza impozitului în afară de deducerea personală (sindicat, SMSR, FSMAPR); doar la funcția de bază.</summary>
+    public decimal AlteDeduceri { get; init; }
     public decimal BazaImpozit { get; init; }               // BazaImp
     /// <summary>Baza de impozit rotunjită, înainte de a fi pusă pe 0 la cei scutiți (_baza_impozitare).</summary>
     public decimal BazaImpozitInainteDeScutire { get; init; }

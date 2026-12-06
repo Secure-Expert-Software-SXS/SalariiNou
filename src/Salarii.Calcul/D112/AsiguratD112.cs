@@ -99,6 +99,10 @@ public sealed record AsiguratD112
     public SectiuneB? B { get; init; }
     /// <summary>Secțiunea D: câte un rând pentru fiecare certificat medical de boală plătit în lună (cel mult 10).</summary>
     public IReadOnlyList<SectiuneD> D { get; init; } = [];
+    /// <summary>Impozitul pe venit: E3 detaliat (cel puțin un rând), E1 pentru funcția de bază, E2 pentru celelalte.</summary>
+    public IReadOnlyList<SectiuneE3> E3 { get; init; } = [];
+    public SectiuneE1? E1 { get; init; }
+    public SectiuneE2? E2 { get; init; }
 }
 
 /// <summary>Secțiunea A a asiguratului (<c>asiguratA</c>): un contract fără schimbări în lună.</summary>
@@ -339,4 +343,81 @@ public sealed record SectiuneD
     public required string D_23 { get; init; }
     /// <summary>Procentul aplicat bazei (55, 65, 75), doar la codul 01.</summary>
     public int? D_28 { get; init; }
+}
+
+/// <summary>
+/// Un rând din secțiunea E3 (impozitul pe venit, detaliat): veniturile persoanei de același tip de asigurat, la funcția
+/// de bază (E3_3 = 1) sau în afara ei (2), din luna declarației (E3_4 = „P”).
+/// </summary>
+public sealed record SectiuneE3
+{
+    /// <summary>Secțiunea asiguratului: „A” sau „B”.</summary>
+    public required string E3_1 { get; init; }
+    /// <summary>Tipul de asigurat, același ca în A_1 / B1_1.</summary>
+    public required int E3_2 { get; init; }
+    /// <summary>1 = funcția de bază, 2 = venit în afara funcției de bază.</summary>
+    public required int E3_3 { get; init; }
+    /// <summary>„P” = venit din luna declarației, „A” = din altă perioadă (cu E3_5, E3_6, E3_7).</summary>
+    public string E3_4 { get; init; } = "P";
+    public string E3_5 { get; init; } = "";
+    public string E3_6 { get; init; } = "";
+    public int E3_7 { get; init; }
+    /// <summary>Venitul brut, cu tichetele de masă.</summary>
+    public required decimal E3_8 { get; init; }
+    /// <summary>Din care prime și stimulente (prime și premii).</summary>
+    public decimal E3_61 { get; init; }
+    /// <summary>Din care venituri asimilate salariilor (0 la spital).</summary>
+    public decimal E3_59 { get; init; }
+    /// <summary>Din care avantaje în bani și în natură (aici doar tichetele de masă, E3_10).</summary>
+    public decimal E3_60 { get; init; }
+    public decimal E3_10 { get; init; }
+    /// <summary>Din care venituri neimpozabile (art. 76 alin. 4 și 4^1): 0 la spital.</summary>
+    public decimal E3_69 { get; init; }
+    public decimal E3_90 { get; init; }
+    /// <summary>Contribuțiile sociale obligatorii reținute: șomaj, CAS, CASS.</summary>
+    public required decimal E3_9 { get; init; }
+    /// <summary>Venitul și impozitul scutite pentru persoanele cu handicap grav sau accentuat (art. 60 pct. 1).</summary>
+    public decimal E3_23 { get; init; }
+    public decimal E3_24 { get; init; }
+    /// <summary>Persoanele în întreținere (doar la funcția de bază).</summary>
+    public int E3_11 { get; init; }
+    /// <summary>Deducerea personală = de bază (E3_121) + suplimentară (E3_122 = tânăr E3_1221 + copii în școală E3_1222).</summary>
+    public decimal E3_12 { get; init; }
+    public decimal E3_121 { get; init; }
+    public decimal E3_122 { get; init; }
+    public decimal E3_1221 { get; init; }
+    public decimal E3_1222 { get; init; }
+    /// <summary>Alte deduceri: cotizația de sindicat și reținerile deductibile.</summary>
+    public decimal E3_13 { get; init; }
+    /// <summary>Venitul bază de calcul al impozitului.</summary>
+    public required decimal E3_14 { get; init; }
+    /// <summary>Impozitul reținut (pe salariu, pe tichete și pe norma de hrană).</summary>
+    public required decimal E3_15 { get; init; }
+    /// <summary>Suma încasată: venitul brut fără contribuții și impozit.</summary>
+    public required decimal E3_16 { get; init; }
+}
+
+/// <summary>Veniturile de la funcția de bază (asiguratE1): totalurile rândurilor E3 cu E3_3 = 1.</summary>
+public sealed record SectiuneE1
+{
+    public required decimal E1_1 { get; init; }   // venit brut
+    public required decimal E1_2 { get; init; }   // contribuții
+    public required int E1_3 { get; init; }       // persoane în întreținere
+    public required decimal E1_4 { get; init; }   // deducerea personală = E1_41 + E1_42
+    public required decimal E1_41 { get; init; }
+    public required decimal E1_42 { get; init; }  // = E1_421 + E1_422
+    public required decimal E1_421 { get; init; }
+    public required decimal E1_422 { get; init; }
+    public required decimal E1_5 { get; init; }   // alte deduceri
+    public required decimal E1_6 { get; init; }   // baza impozitului
+    public required decimal E1_7 { get; init; }   // impozit
+}
+
+/// <summary>Veniturile în afara funcției de bază (asiguratE2): totalurile rândurilor E3 cu E3_3 = 2.</summary>
+public sealed record SectiuneE2
+{
+    public required decimal E2_1 { get; init; }   // venit brut
+    public required decimal E2_2 { get; init; }   // contribuții
+    public required decimal E2_3 { get; init; }   // baza impozitului
+    public required decimal E2_4 { get; init; }   // impozit
 }

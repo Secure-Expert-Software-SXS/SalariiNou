@@ -194,6 +194,8 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
 - CAS-ul pe concediile medicale era rotunjit pe fiecare certificat; legea și D112 cer o singură rotunjire, pe suma lunii.
   Concediile pentru boală profesională (04) aveau CAS; ca accidentele de muncă (02, 03), nu au.
 - În D112, prima zi de concediu medical (neplătită din 2026) era numărată ca zi lucrată.
+- Cotizația de sindicat și reținerile deductibile ca ea (SMSR, FSMAPR) se scădeau din baza impozitului la orice contract;
+  legea (art. 78 alin. 2 CF) le permite doar la funcția de bază.
 - În secțiunea D a D112, `Data_CMI` era data acordării certificatului inițial (ANAF cere data lui de început), iar data
   acordării (D_5) era mutată în prima sau a doua zi a certificatului; noul program le trece pe cele reale.
 
