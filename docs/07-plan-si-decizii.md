@@ -36,7 +36,8 @@
 
 - [x] Stack-ul final: .NET + React (confirmat 2026-12-04).
 - [ ] Diacriticele: păstrăm Ş/Ţ cu sedilă din datele vechi sau le transformăm în Ș/Ț cu virgulă la migrare (etapa 2).
-- [ ] Cine validează regulile de calcul (un specialist în salarizare dintr-un spital).
+- [ ] Cine validează regulile de calcul (un specialist în salarizare dintr-un spital). Întrebările deschise:
+      `10-intrebari-pentru-specialist.md`.
 - [x] Închiderea lunii cu probleme: nu se poate niciodată (confirmat 2026-12-06).
 - [ ] Tratarea greșelilor găsite în programul vechi (vezi `02-calcul-salariu.md`).
 - [ ] Valorile marcate „VERIFICAT?” în șablonul național (`08-model-date.md`, „Șablonul național”): CAM, cine
