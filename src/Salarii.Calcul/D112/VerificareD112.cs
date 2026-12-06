@@ -3,7 +3,7 @@ namespace Salarii.Calcul.D112;
 /// <summary>
 /// Regulile de verificare ANAF (structura D112 de la 07/2026, coloana „verificări”) aplicate cifrelor calculate,
 /// înainte de depunere. Fiecare mesaj spune marca, câmpul și ce e greșit. Deocamdată: antetul asiguratului și
-/// secțiunile A și B.
+/// secțiunile A, B și D.
 /// </summary>
 public static class VerificareD112
 {
@@ -46,6 +46,10 @@ public static class VerificareD112
             {
                 yield return g;
             }
+        }
+        foreach (var g in VerificaD(cine, a, p))
+        {
+            yield return g;
         }
         if (a.A is not { } x)
         {
@@ -179,6 +183,171 @@ public static class VerificareD112
         if (b4.B4_8P > 0 && b4.B4_8D != b4.B4_8P - b4.B4_8 - b4.B4_20)
         {
             yield return $"{cine}: CAS suportată de angajator ({b4.B4_8D}) nu e diferența {b4.B4_8P} − {b4.B4_8} (B4_8D).";
+        }
+    }
+
+    /// <summary>Codurile de indemnizație primite în D_9 (schema XSD de la 07/2026).</summary>
+    private static readonly HashSet<string> CoduriIndemnizatie = [.. Enumerable.Range(1, 15).Select(i => $"{i:00}")];
+
+    /// <summary>
+    /// Excepțiile de la diminuarea cu o zi (OUG 91/2025, modificată prin Legea 64/2026): boala cu izolare (51), riscul
+    /// maternal (15), maternitatea (08), îngrijirea pacientului oncologic (17), programele naționale (D_9a = 1),
+    /// spitalizarea (D_10 = 2) și certificatele în continuare (se scade o singură zi pe episod).
+    /// </summary>
+    private static string? MotivFaraDiminuare(SectiuneD d) =>
+        d.D_9 is "51" or "15" or "08" or "17" ? $"codul {d.D_9}"
+        : d.D_9a == 1 ? "program național de sănătate"
+        : d.D_10 == 2 ? "spitalizare"
+        : d.D_3 != "" || d.D_4 != "" ? "certificat în continuare"
+        : null;
+
+    private static IEnumerable<string> VerificaD(string cine, AsiguratD112 a, ParametriLuna p)
+    {
+        if (a.D.Count == 0)
+        {
+            yield break;
+        }
+        if (a.A is not null)
+        {
+            yield return $"{cine}: certificatele medicale (secțiunea D) nu pot fi declarate cu secțiunea A.";
+        }
+        if (a.D.Count > 10)
+        {
+            yield return $"{cine}: are {a.D.Count} certificate medicale; D112 primește cel mult 10 pe asigurat.";
+        }
+        foreach (var dubla in a.D.GroupBy(d => (d.D_1, d.D_2)).Where(g => g.Count() > 1))
+        {
+            yield return $"{cine}: certificatul medical {dubla.Key.D_1} {dubla.Key.D_2} apare de două ori.";
+        }
+        int nzl = ZileLucratoare(p);
+        var sfarsitLuna = p.Luna.AddMonths(1).AddDays(-1);
+        decimal limita17 = 12 * (p.Fiscal.SalariiMinimeUltimele6Luni.Count == 6
+            ? p.Fiscal.SalariiMinimeUltimele6Luni.Sum()
+            : 6 * p.Fiscal.SalariuMinim);
+        foreach (var d in a.D)
+        {
+            string cm = $"{cine}: certificatul medical {d.D_1} {d.D_2}";
+            bool continuare = d.D_3 != "" || d.D_4 != "";
+            if (d.D_1 == "" || d.D_2 == "")
+            {
+                yield return $"{cine}: un certificat medical nu are seria sau numărul (D_1, D_2).";
+            }
+            if (continuare && (d.D_3, d.D_4) == (d.D_1, d.D_2))
+            {
+                yield return $"{cm} are ca certificat inițial chiar seria și numărul lui (D_3, D_4).";
+            }
+            if (d.D_3 != "" && d.D_4 == "")
+            {
+                yield return $"{cm}: lipsește numărul certificatului inițial (D_4).";
+            }
+            if (d.D_3 != "" && d.D_4 != "" && d.Data_CMI is null)
+            {
+                yield return $"{cm}: e în continuare, dar nu se știe data de început a certificatului inițial (Data_CMI). " +
+                    "Introduceți și certificatul inițial.";
+            }
+            if (d.D_5 is null)
+            {
+                yield return $"{cm}: lipsește data acordării (D_5).";
+            }
+            if (d.D_6 is not { } de || d.D_7 is not { } pana || de < p.Luna || de > sfarsitLuna || pana < de || pana > sfarsitLuna)
+            {
+                yield return $"{cm}: perioada certificatului trebuie să fie în luna declarației (D_6, D_7).";
+            }
+            else
+            {
+                if (!continuare && d.D_5 is { } acordat && acordat < de)
+                {
+                    yield return $"{cm}: un certificat inițial nu poate fi acordat înainte de prima lui zi (D_5 < D_6).";
+                }
+                int zileCalendaristice = pana.DayNumber - de.DayNumber + 1;
+                if (d.D_10 == 1 && (d.D_9 is "01" or "04" || (d.D_9 == "05" && d.D_12 != "35")) && zileCalendaristice > 10)
+                {
+                    yield return $"{cm}: medicul de familie nu poate da mai mult de 10 zile calendaristice.";
+                }
+                if (d.D_10 is 1 or 3 && d.D_9 == "06" && zileCalendaristice > 5)
+                {
+                    yield return $"{cm}: concediul pentru urgență dat în ambulatoriu nu poate depăși 5 zile calendaristice.";
+                }
+            }
+            if (d.D_9 is "09" or "91" or "92" && Salarii.Domeniu.Cnp.Verifica(d.D_8) is not null)
+            {
+                yield return $"{cm}: la codul {d.D_9} trebuie trecut CNP-ul corect al copilului (D_8).";
+            }
+            if (d.D_9 == "17" && Salarii.Domeniu.Cnp.Verifica(d.D_8a) is not null)
+            {
+                yield return $"{cm}: la codul 17 trebuie trecut CNP-ul corect al pacientului îngrijit (D_8a).";
+            }
+            if (!CoduriIndemnizatie.Contains(d.D_9))
+            {
+                yield return $"{cm}: codul de indemnizație „{d.D_9}” nu e primit de ANAF (D_9).";
+            }
+            if (d.D_10 is < 1 or > 4)
+            {
+                yield return $"{cm}: lipsește locul prescrierii (D_10).";
+            }
+            if (d.D_11 != "" && d.D_12 != "")
+            {
+                yield return $"{cm}: codul de urgență și codul de boală infecto-contagioasă nu se completează împreună (D_11, D_12).";
+            }
+            if (d.D_9 == "06" && d.D_11 == "")
+            {
+                yield return $"{cm}: la codul 06 trebuie trecut codul de urgență medico-chirurgicală (D_11).";
+            }
+            if (d.D_9 is "05" or "51" && d.D_12 == "")
+            {
+                yield return $"{cm}: la codul {d.D_9} trebuie trecut codul bolii infecto-contagioase (D_12).";
+            }
+            if (d.D_9 == "10" && d.D_13 == "")
+            {
+                yield return $"{cm}: la codul 10 trebuie trecut numărul avizului medicului expert (D_13).";
+            }
+            if (d.D_9b == 1 && MotivFaraDiminuare(d) is { } motiv)
+            {
+                yield return $"{cm}: prima zi nu se scade ({motiv}), dar indemnizația a fost diminuată cu o zi. " +
+                    "Alegeți motivul pentru care se plătește prima zi.";
+            }
+            if (d.D_14a > 5 && d.D_9 is not ("05" or "51" or "07"))
+            {
+                yield return $"{cm}: angajatorul suportă cel mult 5 zile (D_14a = {d.D_14a}).";
+            }
+            if (d.D_14 > d.D_14a || d.D_15 > d.D_15a || d.D_16a != d.D_14a + d.D_15a || d.D_16 != d.D_14 + d.D_15)
+            {
+                yield return $"{cm}: zilele plătite nu se potrivesc cu zilele de prestații (D_14–D_16).";
+            }
+            if (d.D_16a > nzl)
+            {
+                yield return $"{cm}: zilele de concediu medical ({d.D_16a}) depășesc zilele lucrătoare ale lunii ({nzl}) (D_16a).";
+            }
+            if (!continuare && d.D_17 > limita17)
+            {
+                yield return $"{cm}: suma veniturilor din ultimele 6 luni ({d.D_17}) depășește 12 salarii minime pe lună ({limita17}) (D_17).";
+            }
+            if (d.D_18 is < 0 or > 132 || (d.D_17 == 0 && d.D_18 > 0))
+            {
+                yield return $"{cm}: numărul de zile al bazei de calcul ({d.D_18}) e greșit (D_18).";
+            }
+            decimal media = d.D_18 > 0 ? Math.Round(d.D_17 / d.D_18, 2, MidpointRounding.AwayFromZero) : 0;
+            if (d.D_19 != media)
+            {
+                yield return $"{cm}: media zilnică ({d.D_19}) nu e suma veniturilor împărțită la zile ({media}) (D_19).";
+            }
+            if (d.D_9 is "08" or "09" or "91" or "92" or "10" or "15" or "17" && d.D_20 != 0)
+            {
+                yield return $"{cm}: la codul {d.D_9} indemnizația se plătește doar din FNUASS, nu de angajator (D_20).";
+            }
+            if (d.D_23 == "" || (d.D_9 == "15" && d.D_23 != "RM"))
+            {
+                yield return $"{cm}: lipsește codul de boală (diagnosticul) (D_23).";
+            }
+            if (d.D_28 is not null && d.D_9 != "01")
+            {
+                yield return $"{cm}: procentul (D_28) se trece doar la codul 01.";
+            }
+        }
+        // Sumele din D se regăsesc în B3 (indemnizațiile de sănătate ale persoanei).
+        if (a.B?.B3 is { } b3 && (a.D.Sum(d => d.D_20) != b3.B3_12 || a.D.Sum(d => d.D_21) != b3.B3_13))
+        {
+            yield return $"{cine}: indemnizațiile din certificate (D_20, D_21) nu se potrivesc cu totalurile din B3 (B3_12, B3_13).";
         }
     }
 }

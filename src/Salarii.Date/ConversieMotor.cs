@@ -80,6 +80,13 @@ public sealed class ConversieMotor
 
     private bool ValabilLa(DateOnly deLa, DateOnly? panaLa) => deLa <= _luna && (panaLa is null || panaLa >= _luna);
 
+    /// <summary>Salariul minim valabil într-o altă lună (null dacă baza nu are valoare pentru luna aceea).</summary>
+    private decimal? SalariuMinimLa(DateOnly luna) => _d.ParametriLegali
+        .Where(p => p.Cod == CoduriParametri.SalariuMinim && p.ValabilDeLa <= luna && (p.ValabilPanaLa is null || p.ValabilPanaLa >= luna))
+        .OrderByDescending(p => p.ValabilDeLa)
+        .Select(p => (decimal?)p.Valoare)
+        .FirstOrDefault();
+
     private ValoriLunaContract? ValoriLuna(Contract c) => c.ValoriLuna.FirstOrDefault(v => v.Luna == _luna);
 
     private static IncadrareContract Incadrare(Contract c, DateOnly luna) =>
@@ -97,6 +104,47 @@ public sealed class ConversieMotor
             CasaSanatate = c.CasaAsigurari.Trim(),
             ConditiiMunca = inc.ConditiiMunca,
             OreNormaIntreaga = RegimLucru(inc).OreNormaZi,
+            Certificate = c.CertificateMedicale.Where(x => x.LunaPlata == _luna).Select(x => CertificatD112(c, x)).ToList(),
+        };
+    }
+
+    /// <summary>
+    /// Datele certificatului pentru secțiunea D. Data_CMI e data de început a certificatului inițial, căutat după serie
+    /// și număr la aceeași persoană (null dacă nu e în program).
+    /// </summary>
+    private C.D112.CertificatD112 CertificatD112(Contract c, CertificatMedical x)
+    {
+        DateOnly? dataInitial = null;
+        if (!string.IsNullOrWhiteSpace(x.SerieInitial) || !string.IsNullOrWhiteSpace(x.NumarInitial))
+        {
+            dataInitial = _contractePeCnp[_cnpContract[c.Marca]]
+                .SelectMany(k => k.CertificateMedicale)
+                .Where(i => i.Seria.Trim() == x.SerieInitial.Trim() && i.Numar.Trim() == x.NumarInitial.Trim())
+                .Select(i => i.DeLa)
+                .FirstOrDefault(d => d is not null);
+        }
+        return new C.D112.CertificatD112
+        {
+            IdCertificat = IdCertificat(x),
+            Seria = x.Seria.Trim(),
+            Numar = x.Numar.Trim(),
+            SerieInitial = x.SerieInitial.Trim(),
+            NumarInitial = x.NumarInitial.Trim(),
+            DataInceputInitial = dataInitial,
+            DataAcordarii = x.DataCertificat,
+            DeLa = x.DeLa,
+            PanaLa = x.PanaLa,
+            CnpCopil = x.CnpCopilCriptat is { } k ? _protectie.Decripteaza(k) : "",
+            CodIndemnizatie = x.CodIndemnizatie.Trim(),
+            ProgramNational = x.PrescrisPns,
+            LocPrescriere = x.LocPrescriere,
+            CodUrgenta = x.CodUrgenta.Trim(),
+            CodBoalaContagioasa = x.CodBoalaContagioasa.Trim(),
+            NrAvizMedicExpert = x.NrAvizMedicExpert.Trim(),
+            CodDiagnostic = x.CodDiagnostic.Trim(),
+            BazaCalcul = x.BazaCalcul,
+            ZileBazaCalcul = x.ZileBazaCalcul,
+            ProcentIndemnizatie = x.ProcentIndemnizatie,
         };
     }
 
@@ -389,6 +437,8 @@ public sealed class ConversieMotor
             NrSalariiMediiPlafonareCass = _setari.Numar(SetariSpital.NrSalariiMediiPlafonareCass),
             DeducerePersonala = DeducereDinParametri.Regula(_parametri, _luna),
             DeduceriSalariuMinim = DeducereDinParametri.SalariuMinim(_parametri, _luna),
+            SalariiMinimeUltimele6Luni = Enumerable.Range(1, 6).Reverse()
+                .Select(i => SalariuMinimLa(_luna.AddMonths(-i)) ?? Parametru(CoduriParametri.SalariuMinim)).ToList(),
         },
         Setari = SetariCalcul(),
     };

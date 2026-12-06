@@ -3,7 +3,7 @@ namespace Salarii.Calcul.D112;
 /// <summary>
 /// Cifrele declarației D112 pentru asigurați, după structura ANAF valabilă din 07/2026 (regulile de verificare sunt
 /// citate la fiecare câmp). Pornește de la rezultatele calculului lunii; nu recalculează salariile.
-/// Deocamdată: antetul asiguratului și secțiunile A și B; secțiunile D și E urmează.
+/// Deocamdată: antetul asiguratului și secțiunile A, B și D; secțiunea E urmează.
 /// </summary>
 public static class CalculD112
 {
@@ -59,6 +59,7 @@ public static class CalculD112
         var sfarsituri = contracte.Select(c => c.Intrare.DataIncetare).ToList();
         DateOnly? dataSf = sfarsituri.All(d => d is not null && d <= sfarsitLuna) ? sfarsituri.Max() : null;
 
+        var b = motiveB.Count > 0 ? SectiuneB(contracte, ore, pensionar, asigSO, p) : null;
         return new AsiguratD112
         {
             CnpAsig = primul.Intrare.Cnp,
@@ -74,7 +75,8 @@ public static class CalculD112
             Marci = contracte.Select(c => c.Intrare.Marca).ToList(),
             MotiveB = motiveB,
             A = motiveB.Count == 0 ? SectiuneA(primul, ore[0], pensionar, asigSO, p) : null,
-            B = motiveB.Count > 0 ? SectiuneB(contracte, ore, pensionar, asigSO, p) : null,
+            B = b,
+            D = b is null ? [] : SectiuneD(contracte),
         };
     }
 
@@ -306,5 +308,68 @@ public static class CalculD112
             B4_14 = b1.Sum(x => x.B1_5),
         };
         return new SectiuneB { B1 = b1, B2 = b2, B3 = b3, B4 = b4 };
+    }
+
+    /// <summary>
+    /// Secțiunea D: un rând pentru fiecare certificat de boală plătit în lună (fără accidentele de muncă și bolile
+    /// profesionale, decontate de casa de pensii). Același certificat pe două contracte ale persoanei e un singur rând:
+    /// zilele o dată, sumele și bazele adunate.
+    /// </summary>
+    private static List<SectiuneD> SectiuneD(List<ContractD112> contracte) =>
+        contracte
+            .SelectMany(c => c.Rezultat.ConcediiMedicale
+                .Where(cm => !EsteAccidentDeMunca(cm))
+                .Select(cm => (Rez: cm, Cert: c.Certificate.FirstOrDefault(x => x.IdCertificat == cm.IdCertificat))))
+            .Where(x => x.Cert is not null)
+            .GroupBy(x => (x.Cert!.Seria.Trim(), x.Cert.Numar.Trim()))
+            .Select(g => RandD(g.Select(x => (x.Rez, x.Cert!)).ToList()))
+            .OrderBy(d => d.D_6).ThenBy(d => d.D_1, StringComparer.Ordinal).ThenBy(d => d.D_2, StringComparer.Ordinal)
+            .ToList();
+
+    private static SectiuneD RandD(List<(RezultatConcediuMedical Rez, CertificatD112 Cert)> parti)
+    {
+        var c = parti[0].Cert;
+        string cod = c.CodIndemnizatie.Trim();
+        // Zilele plătite. Prima zi neplătită (OUG 91/2025) nu intră nici la angajator, nici la FNUASS: angajatorul
+        // plătește zilele 2–6, iar FNUASS de a doua zi după ele (sau din a 2-a zi, când plătește tot). Zilele de
+        // prestații (D_14a, D_15a) sunt aceleași: structura ANAF le limitează la 5 la angajator, cât plătește el.
+        int zileAngajator = parti.Max(x => x.Rez.ZileIndemnizatieAngajator);
+        int zileFnuass = parti.Max(x => x.Rez.ZileIndemnizatieBuget);
+        decimal baza = parti.Sum(x => x.Cert.BazaCalcul);
+        int zileBaza = parti.Max(x => x.Cert.ZileBazaCalcul);
+        return new SectiuneD
+        {
+            Data_CMI = c.DataInceputInitial,
+            D_1 = c.Seria.Trim(),
+            D_2 = c.Numar.Trim(),
+            D_3 = c.SerieInitial.Trim(),
+            D_4 = c.NumarInitial.Trim(),
+            D_5 = c.DataAcordarii,
+            D_6 = c.DeLa,
+            D_7 = c.PanaLa,
+            D_8 = cod is "09" or "91" or "92" ? c.CnpCopil.Trim() : "",
+            D_8a = cod == "17" ? c.CnpCopil.Trim() : "",
+            D_9 = cod,
+            D_9a = c.ProgramNational ? 1 : 0,
+            // Calculul a început plata cu a doua zi a certificatului: indemnizația s-a diminuat cu o zi.
+            D_9b = parti.Any(x => c.DeLa is { } d && x.Rez.DataStartSume > d) ? 1 : 0,
+            D_10 = c.LocPrescriere,
+            D_11 = c.CodUrgenta.Trim(),
+            D_12 = c.CodBoalaContagioasa.Trim(),
+            D_13 = c.NrAvizMedicExpert.Trim(),
+            D_14a = zileAngajator,
+            D_14 = zileAngajator,
+            D_15a = zileFnuass,
+            D_15 = zileFnuass,
+            D_16a = zileAngajator + zileFnuass,
+            D_16 = zileAngajator + zileFnuass,
+            D_17 = baza,
+            D_18 = zileBaza,
+            D_19 = zileBaza > 0 ? Math.Round(baza / zileBaza, 2, MidpointRounding.AwayFromZero) : 0,
+            D_20 = parti.Sum(x => x.Rez.SumaIndemnizatieAngajator),
+            D_21 = parti.Sum(x => x.Rez.SumaIndemnizatieBuget),
+            D_23 = cod == "15" ? "RM" : c.CodDiagnostic.Trim(),
+            D_28 = cod == "01" && c.ProcentIndemnizatie is 55 or 65 or 75 ? c.ProcentIndemnizatie : null,
+        };
     }
 }

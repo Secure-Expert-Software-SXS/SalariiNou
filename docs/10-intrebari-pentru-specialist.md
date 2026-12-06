@@ -41,6 +41,13 @@ Ultima actualizare: 7 decembrie 2026.
 19. **Tichete de masă și vouchere de vacanță:** spitalul le dă? (Contează la plafonul sumei netaxabile și la CASS.)
 20. **Handicap:** scutirea de impozit se aplică doar pentru handicap grav și accentuat? Mai sunt alte scutiri?
 
+28. **D112, zilele de concediu medical din iulie 2026:** ANAF a adăugat „zile de prestații” (D_14a, D_15a, D_16a) pe lângă
+    „din care plătite” (D_14, D_15, D_16). Prima zi neplătită intră la „zile de prestații” sau nu? Programul vechi și
+    cel nou pun aceleași zile în ambele (angajatorul are cel mult 5, cum cere ANAF). Aveți o D112 din 2026 acceptată,
+    cu un concediu medical, ca să vedem cum le-ați completat?
+29. **Certificatele în continuare al căror certificat inițial e dinainte de program** (ex. început în luna trecută, la
+    alt angajator): D112 cere data de început a certificatului inițial. O treceți de pe certificat?
+
 ## C. Cum preferați să lucreze programul
 
 21. **Trecerea într-o nouă tranșă de vechime:** programul vechi schimba singur gradația și salariul în fișă. Cel nou
@@ -68,5 +75,7 @@ Ultima actualizare: 7 decembrie 2026.
   1 leu, pe care ANAF ar fi respins-o).
 - Concediile pentru boală profesională (cod 04) nu au CAS, ca accidentele de muncă (02, 03).
 - În D112, prima zi de concediu medical neplătită e zi de concediu medical, nu zi lucrată.
+- În D112, la certificatele în continuare se trece data de început a certificatului inițial (programul vechi trecea
+  data acordării lui) și data acordării reală (programul vechi o muta în prima zi a certificatului).
 - Grila deducerii personale avea două valori greșite (0,12 în loc de 12 și 0,07 în loc de 7).
 - Gărzile de după o schimbare de salariu în timpul lunii intrau de două ori în venitul brut.

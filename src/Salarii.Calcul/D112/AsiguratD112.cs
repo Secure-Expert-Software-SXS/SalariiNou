@@ -14,6 +14,41 @@ public sealed record ContractD112(IntrareAngajat Intrare, RezultatCalcul Rezulta
     public int ConditiiMunca { get; init; }
     /// <summary>Orele pe zi ale normei întregi a locului de muncă (A_4 la timp parțial).</summary>
     public decimal OreNormaIntreaga { get; init; } = 8;
+    /// <summary>Certificatele medicale plătite în lună, cu datele de pe ele (secțiunea D).</summary>
+    public IReadOnlyList<CertificatD112> Certificate { get; init; } = [];
+}
+
+/// <summary>Datele de pe un certificat medical care nu intră în calculul sumelor, dar se declară în secțiunea D.</summary>
+public sealed record CertificatD112
+{
+    /// <summary>Același identificator ca în rezultatul calculului (<see cref="RezultatConcediuMedical.IdCertificat"/>).</summary>
+    public required long IdCertificat { get; init; }
+    public required string Seria { get; init; }
+    public required string Numar { get; init; }
+    /// <summary>Seria și numărul certificatului inițial, la o continuare (gol la un certificat inițial).</summary>
+    public string SerieInitial { get; init; } = "";
+    public string NumarInitial { get; init; } = "";
+    /// <summary>Data de început a certificatului inițial, la o continuare (Data_CMI).</summary>
+    public DateOnly? DataInceputInitial { get; init; }
+    public DateOnly? DataAcordarii { get; init; }
+    public DateOnly? DeLa { get; init; }
+    public DateOnly? PanaLa { get; init; }
+    /// <summary>CNP-ul copilului (codurile 09, 91, 92) sau al pacientului oncologic îngrijit (codul 17).</summary>
+    public string CnpCopil { get; init; } = "";
+    public required string CodIndemnizatie { get; init; }
+    /// <summary>Prescris unui pacient dintr-un program național de sănătate.</summary>
+    public bool ProgramNational { get; init; }
+    /// <summary>Locul prescrierii (Nomenclatorul 8): 1 medic de familie, 2 spital, 3 ambulatoriu, 4 CAS.</summary>
+    public int LocPrescriere { get; init; }
+    public string CodUrgenta { get; init; } = "";
+    public string CodBoalaContagioasa { get; init; } = "";
+    public string NrAvizMedicExpert { get; init; } = "";
+    public string CodDiagnostic { get; init; } = "";
+    /// <summary>Suma veniturilor din ultimele 6 luni și zilele lor (baza de calcul a indemnizației).</summary>
+    public decimal BazaCalcul { get; init; }
+    public int ZileBazaCalcul { get; init; }
+    /// <summary>Procentul aplicat bazei (55, 65, 75 la codul 01; 0 dacă nu e trecut).</summary>
+    public int ProcentIndemnizatie { get; init; }
 }
 
 /// <summary>De ce un asigurat se declară în secțiunea B (pe bucăți), nu în A.</summary>
@@ -62,6 +97,8 @@ public sealed record AsiguratD112
     public IReadOnlyList<MotivSectiuneB> MotiveB { get; init; } = [];
     /// <summary>Secțiunea B (pe contracte, condiții de muncă, concedii medicale și totaluri), sau null.</summary>
     public SectiuneB? B { get; init; }
+    /// <summary>Secțiunea D: câte un rând pentru fiecare certificat medical de boală plătit în lună (cel mult 10).</summary>
+    public IReadOnlyList<SectiuneD> D { get; init; } = [];
 }
 
 /// <summary>Secțiunea A a asiguratului (<c>asiguratA</c>): un contract fără schimbări în lună.</summary>
@@ -245,4 +282,61 @@ public sealed record SectiuneB4
     public required decimal B4_6D { get; init; }
     /// <summary>Baza CAM (suma B1_5).</summary>
     public required decimal B4_14 { get; init; }
+}
+
+/// <summary>
+/// Un certificat de concediu medical în secțiunea D (<c>asiguratD</c>). Certificatele pentru accident de muncă și boală
+/// profesională (02, 03, 04) nu se declară aici: le decontează casa de pensii.
+/// </summary>
+public sealed record SectiuneD
+{
+    /// <summary>Data de început a certificatului inițial, la o continuare.</summary>
+    public DateOnly? Data_CMI { get; init; }
+    public required string D_1 { get; init; }   // seria
+    public required string D_2 { get; init; }   // numărul
+    public string D_3 { get; init; } = "";      // seria certificatului inițial
+    public string D_4 { get; init; } = "";      // numărul certificatului inițial
+    /// <summary>Data acordării.</summary>
+    public DateOnly? D_5 { get; init; }
+    /// <summary>Începutul și sfârșitul valabilității.</summary>
+    public DateOnly? D_6 { get; init; }
+    public DateOnly? D_7 { get; init; }
+    /// <summary>CNP copil (codurile 09, 91, 92).</summary>
+    public string D_8 { get; init; } = "";
+    /// <summary>CNP pacient cu afecțiuni oncologice (codul 17).</summary>
+    public string D_8a { get; init; } = "";
+    /// <summary>Codul indemnizației.</summary>
+    public required string D_9 { get; init; }
+    /// <summary>1 = pacient dintr-un program național de sănătate.</summary>
+    public int D_9a { get; init; }
+    /// <summary>1 = indemnizația s-a diminuat cu o zi lucrătoare (prima zi neplătită, OUG 91/2025).</summary>
+    public int D_9b { get; init; }
+    /// <summary>Locul prescrierii.</summary>
+    public required int D_10 { get; init; }
+    public string D_11 { get; init; } = "";     // cod urgență medico-chirurgicală
+    public string D_12 { get; init; } = "";     // cod boală infecto-contagioasă
+    public string D_13 { get; init; } = "";     // numărul avizului medicului expert
+    /// <summary>Zile lucrătoare suportate de angajator și din care plătite.</summary>
+    public required int D_14a { get; init; }
+    public required int D_14 { get; init; }
+    /// <summary>Zile lucrătoare suportate din FNUASS și din care plătite.</summary>
+    public required int D_15a { get; init; }
+    public required int D_15 { get; init; }
+    /// <summary>Total zile (D_14a + D_15a) și din care plătite (D_14 + D_15).</summary>
+    public required int D_16a { get; init; }
+    public required int D_16 { get; init; }
+    /// <summary>Suma veniturilor din ultimele 6 luni, zilele lor și media zilnică (rotunjită la 2 zecimale).</summary>
+    public required decimal D_17 { get; init; }
+    public required int D_18 { get; init; }
+    public required decimal D_19 { get; init; }
+    /// <summary>Indemnizația suportată de angajator și diferența recalculată pentru luna anterioară (CM în continuare).</summary>
+    public required decimal D_20 { get; init; }
+    public decimal D_20a { get; init; }
+    /// <summary>Indemnizația suportată din FNUASS și diferența recalculată pentru luna anterioară.</summary>
+    public required decimal D_21 { get; init; }
+    public decimal D_21a { get; init; }
+    /// <summary>Codul de boală (diagnosticul); „RM” la riscul maternal (15).</summary>
+    public required string D_23 { get; init; }
+    /// <summary>Procentul aplicat bazei (55, 65, 75), doar la codul 01.</summary>
+    public int? D_28 { get; init; }
 }

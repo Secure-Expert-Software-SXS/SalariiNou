@@ -149,4 +149,9 @@ public sealed record ParametriFiscali
     public RegulaDeducerePersonala? DeducerePersonala { get; init; }
     public IReadOnlyList<DeducereSalariuMinim> DeduceriSalariuMinim { get; init; } = [];
     public RegulaCassConcediiMedicale CassConcediiMedicale { get; init; } = new();
+    /// <summary>
+    /// Salariul minim din fiecare din cele 6 luni dinaintea lunii de calcul (cea mai veche prima). D112 verifică cu ele
+    /// suma veniturilor din ultimele 6 luni a certificatelor medicale (D_17 ≤ 12 × suma lor). Gol = salariul lunii.
+    /// </summary>
+    public IReadOnlyList<decimal> SalariiMinimeUltimele6Luni { get; init; } = [];
 }

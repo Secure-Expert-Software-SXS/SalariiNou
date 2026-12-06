@@ -187,4 +187,160 @@ public class CalculD112Teste
         Assert.Contains(greseli, g => g.Contains("depășesc programul lunii", StringComparison.Ordinal));
         Assert.All(greseli, g => Assert.StartsWith("Marca 1:", g, StringComparison.Ordinal));
     }
+
+    // ---------------------------------------------------------------- secțiunea D (certificatele medicale)
+
+    private const long Boala = 2, IngrijireCopil = 3, Accident = 9;
+
+    /// <summary>
+    /// Ca P, cu prima zi neplătită (OUG 91/2025) și tipurile de concediu medical: la boală angajatorul plătește primele
+    /// 5 zile lucrătoare plătite, apoi FNUASS; îngrijirea copilului o plătește doar FNUASS; accidentul de muncă, FAAMBP.
+    /// </summary>
+    private static readonly ParametriLuna PCm = P with
+    {
+        Setari = P.Setari with { NeplataZi1DeLa = new DateOnly(2026, 2, 1), NeplataZi1PanaLa = new DateOnly(2027, 12, 31) },
+        Fiscal = P.Fiscal with { SalariiMinimeUltimele6Luni = [4050, 4050, 4050, 4050, 4325, 4325] },
+        ConfigurareConcediiMedicale =
+        [
+            new TransaConcediuMedical(Boala, 0, 4, "Lucratoare", "Societate"),
+            new TransaConcediuMedical(Boala, 5, 9999, "Lucratoare", "Asigurari"),
+            new TransaConcediuMedical(IngrijireCopil, 0, 9999, "Lucratoare", "Asigurari"),
+            new TransaConcediuMedical(Accident, 0, 2, "Lucratoare", "Societate"),
+            new TransaConcediuMedical(Accident, 3, 9999, "Lucratoare", "Asigurari"),
+        ],
+        TipuriConcediiMedicale = new Dictionary<long, TipConcediuMedical>
+        {
+            [Boala] = new(Bass: true, Faambp: false),
+            [IngrijireCopil] = new(Bass: true, Faambp: false),
+            [Accident] = new(Bass: false, Faambp: true),
+        },
+    };
+
+    private static DateOnly Zi(int zi) => new(2026, 9, zi);
+
+    /// <summary>Un certificat cu datele lui de pe hârtie; 100 lei pe zi, baza 18.000 lei pe 125 de zile.</summary>
+    private static (ConcediuMedical Cm, CertificatD112 Cert) Certificat(long id, int deLa, int panaLa, string cod, long tip = Boala,
+        string motivPrimaZi = "", int loc = 1, string cnpCopil = "")
+    {
+        var cm = new ConcediuMedical(Zi(deLa), Zi(panaLa), panaLa - deLa + 1, cod)
+        {
+            IdCertificat = id,
+            TipId = tip,
+            XDeLa = Zi(deLa),
+            IndemnizatieZilnica = 100,
+            MotivNeretinereZi1 = motivPrimaZi,
+        };
+        var cert = new CertificatD112
+        {
+            IdCertificat = id,
+            Seria = "CCMAX",
+            Numar = $"{1000 + id}",
+            DataAcordarii = Zi(deLa),
+            DeLa = Zi(deLa),
+            PanaLa = Zi(panaLa),
+            CodIndemnizatie = cod,
+            LocPrescriere = loc,
+            CnpCopil = cnpCopil,
+            CodDiagnostic = "123",
+            BazaCalcul = 18000,
+            ZileBazaCalcul = 125,
+            ProcentIndemnizatie = cod == "01" ? 75 : 0,
+        };
+        return (cm, cert);
+    }
+
+    private static ContractD112 ContractCuCertificate(params (ConcediuMedical Cm, CertificatD112 Cert)[] certificate)
+    {
+        var intrare = new IntrareAngajat
+        {
+            Marca = 1,
+            Cnp = "1850315400010",
+            TipContract = "CONTRACT DE MUNCA",
+            Salariu8Ore = true,
+            OreRegimLucru = 8,
+            VechimeAni = 10,
+            GradatieId = 1,
+            DataAngajare = new DateOnly(2016, 1, 1),
+            SalariiTarifare = [new SalariuTarifar(new DateOnly(2016, 1, 1), null, 5000)],
+            SalariuIncadrare = 5000,
+            AreCard = true,
+            ConcediiMedicale = [.. certificate.Select(c => c.Cm)],
+            ConcediiMedicaleDePlata = [.. certificate.Select(c => c.Cm)],
+        };
+        return new ContractD112(intrare, CalculSalariu.Calculeaza(intrare, PCm))
+        {
+            Nume = "POPESCU",
+            Prenume = "Ion",
+            CasaSanatate = "IS",
+            Certificate = [.. certificate.Select(c => c.Cert)],
+        };
+    }
+
+    [Fact]
+    public void Certificatul_de_boala_cu_prima_zi_neplatita_in_sectiunea_D()
+    {
+        // Joi 10 – miercuri 16 septembrie: 5 zile lucrătoare. Joi nu se plătește (D_9b = 1); vineri 11, luni 14,
+        // marți 15 și miercuri 16 sunt primele zile plătite, toate ale angajatorului: 4 × 100 lei.
+        var a = Assert.Single(CalculD112.Asigurati([ContractCuCertificate(Certificat(1, 10, 16, "01"))], PCm));
+        Assert.Null(a.A);
+        var d = Assert.Single(a.D);
+        Assert.Equal(("CCMAX", "1001", "01", 1, 1), (d.D_1, d.D_2, d.D_9, d.D_9b, d.D_10));
+        Assert.Equal((4, 4, 0, 0, 4, 4), (d.D_14a, d.D_14, d.D_15a, d.D_15, d.D_16a, d.D_16));
+        Assert.Equal((400m, 0m), (d.D_20, d.D_21));
+        // Baza: 18.000 lei pe 125 de zile = 144 lei pe zi; procentul 75% se declară doar la codul 01.
+        Assert.Equal((18000m, 125, 144.00m, (int?)75), (d.D_17, d.D_18, d.D_19, d.D_28));
+        Assert.Equal(("123", "", ""), (d.D_23, d.D_8, d.D_3));
+        // Aceleași sume ca în B3, iar ziua neplătită e doar în totalul zilelor de concediu medical (B3_6).
+        Assert.Equal((d.D_20, d.D_21), (a.B!.B3!.B3_12, a.B.B3.B3_13));
+        Assert.Equal(5, a.B.B3.B3_6);
+        Assert.Empty(VerificareD112.Verifica(a, PCm));
+    }
+
+    [Fact]
+    public void Ingrijirea_copilului_internat_se_plateste_din_prima_zi_din_FNUASS()
+    {
+        // Spitalizarea (D_10 = 2) e o excepție de la diminuare: se plătesc toate cele 5 zile, doar din FNUASS.
+        var a = Assert.Single(CalculD112.Asigurati(
+            [ContractCuCertificate(Certificat(1, 10, 16, "09", IngrijireCopil, motivPrimaZi: "S", loc: 2, cnpCopil: "5200101400015"))], PCm));
+        var d = Assert.Single(a.D);
+        Assert.Equal((0, "5200101400015", "", (int?)null), (d.D_9b, d.D_8, d.D_8a, d.D_28));
+        Assert.Equal((0, 5, 5), (d.D_14, d.D_15, d.D_16));
+        Assert.Equal((0m, 500m), (d.D_20, d.D_21));
+        Assert.Empty(VerificareD112.Verifica(a, PCm));
+    }
+
+    [Fact]
+    public void Accidentul_de_munca_nu_se_declara_in_sectiunea_D()
+    {
+        var a = Assert.Single(CalculD112.Asigurati(
+            [ContractCuCertificate(Certificat(1, 1, 4, "01"), Certificat(2, 10, 16, "02", Accident))], PCm));
+        Assert.Equal(["1001"], a.D.Select(d => d.D_2));
+        Assert.True(a.B!.B3!.B3_8 > 0);
+    }
+
+    [Fact]
+    public void Verificarea_ANAF_in_sectiunea_D()
+    {
+        var a = Assert.Single(CalculD112.Asigurati(
+            [ContractCuCertificate(Certificat(1, 1, 4, "01"), Certificat(2, 10, 16, "09", IngrijireCopil, cnpCopil: "5200101400015"))], PCm));
+        var gresit = a with
+        {
+            D =
+            [
+                a.D[0] with { D_9 = "08", D_14a = 6, D_19 = 1, D_3 = "CCMAX", D_4 = "999" },
+                a.D[1] with { D_8 = "", D_20 = 10, D_6 = new DateOnly(2026, 8, 31) },
+            ],
+        };
+        var greseli = VerificareD112.Verifica(gresit, PCm).ToList();
+        void Are(string text) => Assert.Contains(greseli, g => g.Contains(text, StringComparison.Ordinal));
+        Are("CCMAX 1001: prima zi nu se scade (codul 08)");
+        Are("cel mult 5 zile (D_14a = 6)");
+        Are("(D_19)");
+        Are("(Data_CMI)");
+        Are("CNP-ul corect al copilului (D_8)");
+        Are("doar din FNUASS, nu de angajator (D_20)");
+        Are("în luna declarației (D_6, D_7)");
+        Are("(B3_12, B3_13)");
+        Assert.All(greseli, g => Assert.StartsWith("Marca 1:", g, StringComparison.Ordinal));
+    }
 }

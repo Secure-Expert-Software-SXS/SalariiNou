@@ -240,12 +240,99 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
     }
 
     [Fact]
+    public void Sectiunea_D_ca_in_D112_veche()
+    {
+        Golden.DateSauSari();
+        var (asigurati, _, dosar) = Calcul.Value;
+        var marcaDupaId = DbfTabel.Citeste(Path.Combine(dosar, "ASIGURAT.DBF")).Randuri.ToDictionary(r => N(r, "ASIG_ID"), r => (long)N(r, "IDASIG"));
+        // Seria și numărul certificatelor sunt schimbate de pseudonimizare altfel în CONCMANG decât în D112 veche, așa că
+        // certificatele se potrivesc după marcă și prima zi.
+        var vechi = DbfTabel.Citeste(Path.Combine(dosar, "ASIGURATD.DBF")).Randuri
+            .ToDictionary(r => (marcaDupaId[N(r, "ASIG_ID")], r.Data("D_6")));
+        var noi = asigurati.SelectMany(a => a.D.Select(d => (Cheie: (a.Marci[0], d.D_6), D: d))).ToDictionary(x => x.Cheie, x => x.D);
+
+        var diferente = new List<Diferenta>();
+        void Compara(long marca, string camp, decimal v, decimal n)
+        {
+            if (v != n)
+            {
+                diferente.Add(new Diferenta(marca, camp, v, n));
+            }
+        }
+        static decimal Zi(DateOnly? d) => d is { } x ? x.Year * 10000 + x.Month * 100 + x.Day : 0;
+        foreach (var cheie in vechi.Keys.Except(noi.Keys))
+        {
+            diferente.Add(new Diferenta(cheie.Item1, "certificat lipsă în D112 nouă", 1, 0));
+        }
+        foreach (var cheie in noi.Keys.Except(vechi.Keys))
+        {
+            diferente.Add(new Diferenta(cheie.Item1, "certificat în plus în D112 nouă", 0, 1));
+        }
+        foreach (var (cheie, n) in noi)
+        {
+            if (!vechi.TryGetValue(cheie, out var v))
+            {
+                continue;
+            }
+            long marca = cheie.Item1;
+            // Textele (inclusiv CNP-ul copilului) se compară fără să apară în raport: 1 = la fel, 0 = diferit.
+            void Text(string camp, string valoareNoua) => Compara(marca, camp + " la fel", 1, v.Text(camp).Trim() == valoareNoua ? 1 : 0);
+            Compara(marca, "D_3/D_4 completate", v.Text("D_4").Trim() != "" ? 1 : 0, n.D_4 != "" ? 1 : 0);
+            Compara(marca, "D_8 completat", N(v, "D_8") != 0 ? 1 : 0, n.D_8 != "" ? 1 : 0);
+            Text("D_9", n.D_9);
+            Text("D_11", n.D_11);
+            Text("D_12", n.D_12);
+            Text("D_13", n.D_13);
+            Text("D_23", n.D_23);
+            Compara(marca, "Data_CMI", Zi(v.Data("DATA_CMI")), Zi(n.Data_CMI));
+            Compara(marca, "D_5", Zi(v.Data("D_5")), Zi(n.D_5));
+            Compara(marca, "D_6", Zi(v.Data("D_6")), Zi(n.D_6));
+            Compara(marca, "D_7", Zi(v.Data("D_7")), Zi(n.D_7));
+            foreach (var camp in new[] { "D_9a", "D_9b", "D_10", "D_14a", "D_14", "D_15a", "D_15", "D_16a", "D_16", "D_17", "D_18",
+                "D_19", "D_20", "D_20a", "D_21", "D_21a" })
+            {
+                Compara(marca, camp, N(v, camp.ToUpperInvariant()), Convert.ToDecimal(typeof(SectiuneD).GetProperty(camp)!.GetValue(n)));
+            }
+            Compara(marca, "D_28", N(v, "D_28"), n.D_28 ?? 0);
+        }
+        // Diferențe explicate:
+        // - Data_CMI: pseudonimizarea a înlocuit seria și numărul fiecărui certificat cu cifre luate la întâmplare, deci
+        //   continuarea nu-și mai găsește certificatul inițial în copie (programul vechi trecea în plus data acordării
+        //   lui, iar ANAF cere data de început);
+        // - D_5 la un certificat în continuare: programul vechi muta data acordării în prima zi sau a doua zi a
+        //   certificatului; ANAF primește la continuări o dată acordată înainte de prima zi, deci se trece cea reală;
+        // - D_8 la codul 09: în datele vechi CNP-ul copilului nu era un CNP (D112 veche îl lăsa gol, iar ANAF ar fi
+        //   respins-o); pseudonimizarea l-a făcut 13 cifre la întâmplare, pe care verificarea nouă le arată ca greșite.
+        var certificate = asigurati.SelectMany(a => a.D.Select(d => (a.Marci[0], d))).ToLookup(x => x.Item1, x => x.d);
+        bool Explicata(Diferenta d) => d.Camp switch
+        {
+            "Data_CMI" => d.Nou == 0 && certificate[d.Marca].Any(c => c.D_4 != "" && c.Data_CMI is null),
+            "D_5" => certificate[d.Marca].Any(c => c.D_4 != "" && Zi(c.D_5) == d.Nou && c.D_6 is { } de
+                && d.Vechi == Zi(c.D_5 < de ? de : c.D_5 > de.AddDays(1) ? de.AddDays(1) : c.D_5)),
+            "D_8 completat" => d.Vechi == 0 && certificate[d.Marca].Any(c => c.D_8 != "" && Salarii.Domeniu.Cnp.Verifica(c.D_8) is not null),
+            _ => false,
+        };
+        var explicate = diferente.Where(Explicata).ToList();
+        var neexplicate = diferente.Except(explicate).ToList();
+        iesire.WriteLine($"Certificate în D112 veche: {vechi.Count}, în D112 nouă: {noi.Count}");
+        iesire.WriteLine("Diferențe explicate:");
+        iesire.WriteLine(Golden.Raport(explicate, noi.Count));
+        iesire.WriteLine("Diferențe neexplicate:");
+        iesire.WriteLine(Golden.Raport(neexplicate, noi.Count));
+        Assert.True(noi.Count > 0);
+        Assert.Empty(neexplicate);
+    }
+
+    [Fact]
     public void Cifrele_trec_verificarile_ANAF()
     {
         Golden.DateSauSari();
         var (asigurati, parametri, _) = Calcul.Value;
         var greseli = asigurati.SelectMany(a => VerificareD112.Verifica(a, parametri)).ToList();
         greseli.ForEach(iesire.WriteLine);
+        // Explicate de copia pseudonimizată (vezi Sectiunea_D_ca_in_D112_veche): continuările fără certificatul inițial
+        // și CNP-ul copilului, care nici în datele vechi nu era un CNP.
+        greseli.RemoveAll(g => g.Contains("(Data_CMI)", StringComparison.Ordinal) || g.Contains("CNP-ul corect al copilului", StringComparison.Ordinal));
         Assert.Empty(greseli);
     }
 }

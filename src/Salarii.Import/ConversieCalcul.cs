@@ -458,6 +458,8 @@ public sealed class ConversieCalcul
                 // Deducerea nu e în tabelele programului vechi (era scrisă în cod): valorile legii vin din șablon.
                 DeducerePersonala = Salarii.Date.DeducereDinParametri.Regula(ParametriDeducere(date.LunaCurenta), date.LunaCurenta),
                 DeduceriSalariuMinim = Salarii.Date.DeducereDinParametri.SalariuMinim(ParametriDeducere(date.LunaCurenta), date.LunaCurenta),
+                // Programul vechi ține doar salariul minim al lunii (parlun), ca importul în baza spitalului.
+                SalariiMinimeUltimele6Luni = Enumerable.Repeat(parlun.SALMIN, 6).ToList(),
             },
             Setari = new SetariCalcul
             {
