@@ -62,13 +62,13 @@ export function ParametriLegali({ p, poateAdauga }: { p: DateParametri; poateAda
       {p.grupe.map((g) => (
         <section key={g.titlu} aria-labelledby={`grupa-${g.titlu}`} className="space-y-2">
           <h3 id={`grupa-${g.titlu}`} className="text-lg">{g.titlu}</h3>
-          <Table>
+          <Table className="table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-1/2 whitespace-normal">Parametrul</TableHead>
-                <TableHead className="whitespace-normal">În {luna}</TableHead>
+                <TableHead className="w-[36%] whitespace-normal">Parametrul</TableHead>
+                <TableHead className="w-[20%] whitespace-normal">În {luna}</TableHead>
                 <TableHead className="whitespace-normal">Valabil</TableHead>
-                {poateAdauga && <TableHead><span className="sr-only">Valoare nouă</span></TableHead>}
+                {poateAdauga && <TableHead className="w-32"><span className="sr-only">Valoare nouă</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
