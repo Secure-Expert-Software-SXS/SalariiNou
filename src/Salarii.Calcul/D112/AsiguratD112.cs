@@ -60,6 +60,8 @@ public sealed record AsiguratD112
     public SectiuneA? A { get; init; }
     /// <summary>De ce se declară în secțiunea B; null când are secțiunea A.</summary>
     public IReadOnlyList<MotivSectiuneB> MotiveB { get; init; } = [];
+    /// <summary>Secțiunea B (pe contracte, condiții de muncă, concedii medicale și totaluri), sau null.</summary>
+    public SectiuneB? B { get; init; }
 }
 
 /// <summary>Secțiunea A a asiguratului (<c>asiguratA</c>): un contract fără schimbări în lună.</summary>
@@ -108,4 +110,139 @@ public sealed record SectiuneA
     public required decimal A_13S { get; init; }
     /// <summary>Câștigul brut realizat (A_13 + A_13S) când există suma netaxabilă; altfel 0.</summary>
     public required decimal A_13C { get; init; }
+}
+
+/// <summary>
+/// Secțiunea B a asiguratului: un rând B1 pentru fiecare contract (cel mult 5), B2 cu zilele și bazele CAS pe condiții
+/// de muncă, B3 cu concediile medicale și B4 cu totalurile persoanei.
+/// </summary>
+public sealed record SectiuneB
+{
+    public required IReadOnlyList<SectiuneB1> B1 { get; init; }
+    /// <summary>Lipsește când persoana n-a lucrat nicio zi și n-are bază CAS din salariu.</summary>
+    public SectiuneB2? B2 { get; init; }
+    /// <summary>Doar când persoana are concediu medical în lună.</summary>
+    public SectiuneB3? B3 { get; init; }
+    public required SectiuneB4 B4 { get; init; }
+}
+
+/// <summary>Un contract al asiguratului (<c>asiguratB1</c>).</summary>
+public sealed record SectiuneB1
+{
+    /// <summary>Marca contractului (nu se scrie în declarație; spune de unde vine rândul).</summary>
+    public required long Marca { get; init; }
+    /// <summary>Tipul de asigurat (Nomenclatorul 5): 1 sau 51 (cu suma netaxabilă la salariul minim).</summary>
+    public required int B1_1 { get; init; }
+    /// <summary>Salariul de bază lunar brut din contract.</summary>
+    public required decimal B1_sal1 { get; init; }
+    /// <summary>Venitul brut din salarii realizat în baza contractului.</summary>
+    public required decimal B1_sal2 { get; init; }
+    public required int B1_2 { get; init; }
+    public required string B1_3 { get; init; }
+    public required int B1_4 { get; init; }
+    /// <summary>Baza CAM.</summary>
+    public required decimal B1_5 { get; init; }
+    /// <summary>Ore lucrate efectiv în lună.</summary>
+    public required int B1_6 { get; init; }
+    /// <summary>Ore suspendate în lună.</summary>
+    public required int B1_7 { get; init; }
+    /// <summary>Ore și zile suspendate după legile din pandemie (doar tipurile 31 și 42): 0.</summary>
+    public int B1_8 { get; init; }
+    public int B1_9 { get; init; }
+    /// <summary>Baza de calcul a indemnizației de șomaj.</summary>
+    public required decimal B1_10 { get; init; }
+    /// <summary>Total zile lucrate.</summary>
+    public required int B1_15 { get; init; }
+    /// <summary>Bazele indemnizațiilor după Legea 19/2020 (doar tipurile 31 și 42): 0.</summary>
+    public decimal B1_16 { get; init; }
+    public decimal B1_17 { get; init; }
+}
+
+/// <summary>Zilele lucrate și bazele CAS din salariu, pe condiții de muncă (<c>asiguratB2</c>).</summary>
+public sealed record SectiuneB2
+{
+    /// <summary>Indicativul condițiilor deosebite sau speciale (Nomenclatorul 7); null în condiții normale.</summary>
+    public int? B2_1 { get; init; }
+    public required int B2_2 { get; init; }   // zile lucrate în condiții normale
+    public required int B2_3 { get; init; }   // ... deosebite
+    public required int B2_4 { get; init; }   // ... speciale
+    public required decimal B2_5 { get; init; }   // baza CAS în condiții normale
+    public required decimal B2_6 { get; init; }   // ... deosebite
+    public required decimal B2_7 { get; init; }   // ... speciale
+    /// <summary>Baza minimă de CAS (art. 146 alin. 5^6), pe condiții; 0 când baza nu e sub minim.</summary>
+    public required decimal B2_5P { get; init; }
+    public required decimal B2_6P { get; init; }
+    public required decimal B2_7P { get; init; }
+    /// <summary>Suma netaxabilă la salariul minim (doar la tipul 51) și câștigul brut realizat (baza + suma).</summary>
+    public required decimal B2_5S { get; init; }
+    public required decimal B2_5C { get; init; }
+    public required decimal B2_6S { get; init; }
+    public required decimal B2_6C { get; init; }
+    public required decimal B2_7S { get; init; }
+    public required decimal B2_7C { get; init; }
+}
+
+/// <summary>Concediile medicale ale lunii (<c>asiguratB3</c>).</summary>
+public sealed record SectiuneB3
+{
+    /// <summary>Zilele de indemnizație plătite, pe condițiile de muncă ale contractului.</summary>
+    public required int B3_1 { get; init; }
+    public required int B3_2 { get; init; }
+    public required int B3_3 { get; init; }
+    /// <summary>Zile de indemnizație plătite din fondul de accidente de muncă (FAAMBP).</summary>
+    public required int B3_4 { get; init; }
+    /// <summary>Zile de concediu fără plată pentru creșterea copilului după primele 3 nașteri: 0.</summary>
+    public int B3_5 { get; init; }
+    /// <summary>Total zile lucrătoare de concediu medical (OUG 158/2005), cu prima zi neplătită.</summary>
+    public required int B3_6 { get; init; }
+    /// <summary>Baza CAS pe indemnizații: B3_12 + B3_13 − B3_7S.</summary>
+    public required decimal B3_7 { get; init; }
+    /// <summary>Din care diferența de indemnizație pentru luna anterioară (din 07/2026): 0 deocamdată.</summary>
+    public decimal B3_7D { get; init; }
+    public decimal B3_7S { get; init; }
+    public decimal B3_7C { get; init; }
+    /// <summary>Zile lucrătoare de concediu medical pentru accident de muncă sau boală profesională.</summary>
+    public required int B3_8 { get; init; }
+    /// <summary>Indemnizațiile de accident de muncă plătite din FAAMBP.</summary>
+    public required decimal B3_9 { get; init; }
+    /// <summary>Indemnizațiile de accident de muncă plătite de angajator (primele 3 zile, Legea 346/2002).</summary>
+    public required decimal B3_10 { get; init; }
+    /// <summary>B3_9 + B3_10.</summary>
+    public required decimal B3_11 { get; init; }
+    /// <summary>Indemnizația de sănătate suportată de angajator (D_20).</summary>
+    public required decimal B3_12 { get; init; }
+    /// <summary>Indemnizația de sănătate suportată din FNUASS (D_21).</summary>
+    public required decimal B3_13 { get; init; }
+}
+
+/// <summary>Totalurile asiguratului (<c>asiguratB4</c>).</summary>
+public sealed record SectiuneB4
+{
+    /// <summary>Total zile lucrate: B2_2 + B2_3 + B2_4.</summary>
+    public required int B4_1 { get; init; }
+    public int B4_2 { get; init; }
+    /// <summary>Baza pentru indemnizația de șomaj (suma B1_10).</summary>
+    public required decimal B4_3 { get; init; }
+    public required decimal B4_5 { get; init; }   // baza CASS
+    public required decimal B4_6 { get; init; }   // CASS
+    /// <summary>Baza CAS: B2_5 + B2_6 + B2_7 + B3_7.</summary>
+    public required decimal B4_7 { get; init; }
+    public required decimal B4_8 { get; init; }   // CAS
+    /// <summary>Baza minimă de CAS (suma B2_5P + B2_6P + B2_7P) și CAS-ul pe ea.</summary>
+    public required decimal B4_7P { get; init; }
+    public required decimal B4_8P { get; init; }
+    /// <summary>Baza și CAS pe indemnizațiile după Legea 19/2020 (doar tipul 31): 0.</summary>
+    public decimal B4_18 { get; init; }
+    public decimal B4_20 { get; init; }
+    /// <summary>Baza minimă de CASS (art. 168 alin. 6^1) și CASS-ul pe ea.</summary>
+    public required decimal B4_5P { get; init; }
+    public required decimal B4_6P { get; init; }
+    /// <summary>Suma netaxabilă (B2_5S + B2_6S + B2_7S + B3_7S) și câștigul brut realizat (B4_7 + B4_7S).</summary>
+    public required decimal B4_7S { get; init; }
+    public required decimal B4_7C { get; init; }
+    /// <summary>CAS și CASS suportate de angajator (diferența până la baza minimă).</summary>
+    public required decimal B4_8D { get; init; }
+    public required decimal B4_6D { get; init; }
+    /// <summary>Baza CAM (suma B1_5).</summary>
+    public required decimal B4_14 { get; init; }
 }

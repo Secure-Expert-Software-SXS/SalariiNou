@@ -190,6 +190,10 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
   acum 3 luni, iar formula sindicatului îl folosește. Noul program folosește salariul lunii (diferență explicată în
   testul golden, la un angajat; schimbă reținerile și suma de plată).
 - Parolele sunt doar „codate” (`Str2Pass`), nu criptate: nu se migrează, utilizatorii primesc parole noi.
+- Baza minimă de CAS/CASS nu scădea suma netaxabilă la salariul minim; legea o scade pentru toți (`docs/09-d112.md`).
+- CAS-ul pe concediile medicale era rotunjit pe fiecare certificat; legea și D112 cer o singură rotunjire, pe suma lunii.
+  Concediile pentru boală profesională (04) aveau CAS; ca accidentele de muncă (02, 03), nu au.
+- În D112, prima zi de concediu medical (neplătită din 2026) era numărată ca zi lucrată.
 
 ## Ordinea de lucru (etape)
 

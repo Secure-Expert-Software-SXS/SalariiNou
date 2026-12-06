@@ -3,7 +3,7 @@ namespace Salarii.Calcul.D112;
 /// <summary>
 /// Cifrele declarației D112 pentru asigurați, după structura ANAF valabilă din 07/2026 (regulile de verificare sunt
 /// citate la fiecare câmp). Pornește de la rezultatele calculului lunii; nu recalculează salariile.
-/// Deocamdată: antetul asiguratului și secțiunea A; secțiunile B, D și E urmează.
+/// Deocamdată: antetul asiguratului și secțiunile A și B; secțiunile D și E urmează.
 /// </summary>
 public static class CalculD112
 {
@@ -74,6 +74,7 @@ public static class CalculD112
             Marci = contracte.Select(c => c.Intrare.Marca).ToList(),
             MotiveB = motiveB,
             A = motiveB.Count == 0 ? SectiuneA(primul, ore[0], pensionar, asigSO, p) : null,
+            B = motiveB.Count > 0 ? SectiuneB(contracte, ore, pensionar, asigSO, p) : null,
         };
     }
 
@@ -128,8 +129,6 @@ public static class CalculD112
         var r = c.Rezultat;
         var k = r.Contributii;
         var f = p.Fiscal;
-        bool normaIntreaga = c.Intrare.Salariu8Ore;
-        int orePeZi = (int)Rotunjire.LaLeu(c.Intrare.OreRegimLucru);
         decimal a13 = k.BazaCas + k.BazaCasCm;
         decimal a11 = k.BazaCass;
         decimal sumaNetaxabila = k.DeducereSalariuMinim;
@@ -147,8 +146,8 @@ public static class CalculD112
             // Salariul de bază lunar din contract (pentru luna întreagă, nu doar zilele lucrate).
             A_sal1 = r.SalariuBazaRealizabil,
             A_2 = pensionar ? 1 : 0,
-            A_3 = normaIntreaga ? "N" : $"P{orePeZi}",
-            A_4 = normaIntreaga ? orePeZi : (int)c.OreNormaIntreaga,
+            A_3 = TipContract(c),
+            A_4 = OreNorma(c),
             A_5 = r.BazaCam,
             A_6 = ore.Lucrate,
             A_7 = ore.Suspendate,
@@ -168,5 +167,144 @@ public static class CalculD112
             A_13S = sumaNetaxabila,
             A_13C = sumaNetaxabila > 0 ? a13 + sumaNetaxabila : 0,
         };
+    }
+
+    /// <summary>„N” = normă întreagă, „P1”–„P7” = timp parțial (orele pe zi).</summary>
+    private static string TipContract(ContractD112 c) =>
+        c.Intrare.Salariu8Ore ? "N" : $"P{(int)Rotunjire.LaLeu(c.Intrare.OreRegimLucru)}";
+
+    /// <summary>Orele pe zi ale normei întregi a locului de muncă (6, 7 sau 8).</summary>
+    private static int OreNorma(ContractD112 c) =>
+        c.Intrare.Salariu8Ore ? (int)Rotunjire.LaLeu(c.Intrare.OreRegimLucru) : (int)c.OreNormaIntreaga;
+
+    private static Salarii.Domeniu.CategorieConditiiMunca Categorie(ContractD112 c) =>
+        Salarii.Domeniu.NomenclatoareAnaf.Conditii(c.ConditiiMunca)?.Categorie ?? Salarii.Domeniu.CategorieConditiiMunca.Normale;
+
+    /// <summary>
+    /// Concediile pentru accident de muncă și boală profesională (codurile 02, 03, 04): se plătesc din FAAMBP, cu primele
+    /// 3 zile de angajator (Legea 346/2002), și se declară separat de indemnizațiile de sănătate (OUG 158/2005).
+    /// </summary>
+    private static bool EsteAccidentDeMunca(RezultatConcediuMedical cm) => CalculSalariu.EsteAccidentDeMunca(cm.CodIndemnizatie);
+
+    private static SectiuneB SectiuneB(List<ContractD112> contracte, List<OreContract> ore, bool pensionar, int asigSO, ParametriLuna p)
+    {
+        var f = p.Fiscal;
+        int nzl = ZileLucratoare(p, p.Luna, p.Luna.AddMonths(1).AddDays(-1));
+        var b1 = contracte.Zip(ore).Select(x => new SectiuneB1
+        {
+            Marca = x.First.Intrare.Marca,
+            B1_1 = x.First.Rezultat.Contributii.DeducereSalariuMinim > 0 ? 51 : 1,
+            B1_sal1 = x.First.Rezultat.SalariuBazaRealizabil,
+            B1_sal2 = x.First.Rezultat.VenitBrut,
+            B1_2 = pensionar ? 1 : 0,
+            B1_3 = TipContract(x.First),
+            B1_4 = OreNorma(x.First),
+            B1_5 = x.First.Rezultat.BazaCam,
+            B1_6 = x.Second.Lucrate,
+            B1_7 = x.Second.Suspendate,
+            B1_10 = asigSO == 1 && !pensionar ? x.First.Rezultat.Contributii.BazaSomaj : 0,
+            B1_15 = x.Second.Zile,
+        }).ToList();
+
+        // B2: zilele lucrate și bazele CAS din salariu, pe condițiile de muncă ale fiecărui contract. Zilele sunt ale
+        // persoanei (B4_1 = B2_2 + B2_3 + B2_4 ≤ zilele lucrătoare ale lunii): la cumul, aceleași zile nu se numără de
+        // două ori; zilele în condiții speciale au întâietate, apoi cele deosebite.
+        var cu = contracte.Zip(ore).ToList();
+        int Zile(Salarii.Domeniu.CategorieConditiiMunca cat) =>
+            cu.Where(x => Categorie(x.First) == cat).Select(x => x.Second.Zile).DefaultIfEmpty(0).Max();
+        decimal Suma(Salarii.Domeniu.CategorieConditiiMunca cat, Func<RezultatContributii, decimal> v) =>
+            contracte.Where(c => Categorie(c) == cat).Sum(c => v(c.Rezultat.Contributii));
+        // Baza minimă (art. 146 alin. 5^6): baza CAS plus diferența suportată de spital, când există.
+        static decimal BazaMinimaCas(RezultatContributii k) => k.BazaCasUnitate > 0 ? k.BazaCas + k.BazaCasUnitate : 0;
+        static decimal BazaMinimaCass(RezultatContributii k) => k.BazaCassUnitate > 0 ? k.BazaCass + k.BazaCassUnitate : 0;
+
+        var (normale, deosebite, speciale) = (Salarii.Domeniu.CategorieConditiiMunca.Normale,
+            Salarii.Domeniu.CategorieConditiiMunca.Deosebite, Salarii.Domeniu.CategorieConditiiMunca.Speciale);
+        int zileSpeciale = Math.Min(Zile(speciale), nzl);
+        int zileDeosebite = Math.Min(Zile(deosebite), nzl - zileSpeciale);
+        int zileNormale = Math.Min(Zile(normale), nzl - zileSpeciale - zileDeosebite);
+        decimal b25 = Suma(normale, k => k.BazaCas), b26 = Suma(deosebite, k => k.BazaCas), b27 = Suma(speciale, k => k.BazaCas);
+        decimal s5 = Suma(normale, k => k.DeducereSalariuMinim), s6 = Suma(deosebite, k => k.DeducereSalariuMinim),
+            s7 = Suma(speciale, k => k.DeducereSalariuMinim);
+        SectiuneB2? b2 = zileNormale + zileDeosebite + zileSpeciale + b25 + b26 + b27 == 0 ? null : new SectiuneB2
+        {
+            B2_1 = contracte.Select(c => c.ConditiiMunca).FirstOrDefault(cod => cod != 0) is var cod and not 0 ? cod : null,
+            B2_2 = zileNormale,
+            B2_3 = zileDeosebite,
+            B2_4 = zileSpeciale,
+            B2_5 = b25,
+            B2_6 = b26,
+            B2_7 = b27,
+            B2_5P = Suma(normale, BazaMinimaCas),
+            B2_6P = Suma(deosebite, BazaMinimaCas),
+            B2_7P = Suma(speciale, BazaMinimaCas),
+            B2_5S = s5,
+            B2_5C = s5 > 0 ? b25 + s5 : 0,
+            B2_6S = s6,
+            B2_6C = s6 > 0 ? b26 + s6 : 0,
+            B2_7S = s7,
+            B2_7C = s7 > 0 ? b27 + s7 : 0,
+        };
+
+        // B3: concediile medicale, din certificatele plătite în lună.
+        SectiuneB3? b3 = null;
+        if (contracte.Any(c => AreConcediuMedical(c.Rezultat)))
+        {
+            var certificate = contracte.SelectMany(c => c.Rezultat.ConcediiMedicale.Select(cm => (Contract: c, Cm: cm))).ToList();
+            var sanatate = certificate.Where(x => !EsteAccidentDeMunca(x.Cm)).ToList();
+            var accident = certificate.Where(x => EsteAccidentDeMunca(x.Cm)).ToList();
+            int ZileSanatate(Salarii.Domeniu.CategorieConditiiMunca cat) => sanatate.Where(x => Categorie(x.Contract) == cat)
+                .Sum(x => x.Cm.ZileIndemnizatieAngajator + x.Cm.ZileIndemnizatieBuget);
+            decimal b312 = sanatate.Sum(x => x.Cm.SumaIndemnizatieAngajator);
+            decimal b313 = sanatate.Sum(x => x.Cm.SumaIndemnizatieBuget);
+            decimal b39 = certificate.Sum(x => x.Cm.SumaIndemnizatieFaambp);
+            decimal b310 = accident.Sum(x => x.Cm.SumaIndemnizatieAngajator);
+            b3 = new SectiuneB3
+            {
+                B3_1 = ZileSanatate(normale),
+                B3_2 = ZileSanatate(deosebite),
+                B3_3 = ZileSanatate(speciale),
+                B3_4 = certificate.Sum(x => x.Cm.ZileIndemnizatieFaambp),
+                B3_6 = contracte.Sum(c => c.Rezultat.ZileConcediuMedical) - contracte.Sum(c => c.Rezultat.ZileCMAccident),
+                B3_7 = b312 + b313,
+                B3_8 = contracte.Sum(c => c.Rezultat.ZileCMAccident),
+                B3_9 = b39,
+                B3_10 = b310,
+                B3_11 = b39 + b310,
+                B3_12 = b312,
+                B3_13 = b313,
+            };
+        }
+
+        // B4: totalurile persoanei.
+        decimal b47 = b25 + b26 + b27 + (b3?.B3_7 ?? 0);
+        decimal b48 = contracte.Sum(c => c.Rezultat.Contributii.Cas);
+        decimal b45 = contracte.Sum(c => c.Rezultat.Contributii.BazaCass);
+        decimal b46 = contracte.Sum(c => c.Rezultat.Contributii.Cass);
+        decimal b47P = (b2?.B2_5P ?? 0) + (b2?.B2_6P ?? 0) + (b2?.B2_7P ?? 0);
+        decimal b48P = Rotunjire.LaLeu(b47P * f.ProcentCas / 100);
+        decimal b45P = contracte.Sum(c => BazaMinimaCass(c.Rezultat.Contributii));
+        decimal b46P = Rotunjire.LaLeu(b45P * f.ProcentCass / 100);
+        decimal b47S = s5 + s6 + s7 + (b3?.B3_7S ?? 0);
+        var b4 = new SectiuneB4
+        {
+            B4_1 = zileNormale + zileDeosebite + zileSpeciale,
+            B4_3 = b1.Sum(x => x.B1_10),
+            B4_5 = b45,
+            B4_6 = b46,
+            B4_7 = b47,
+            B4_8 = b48,
+            B4_7P = b47P,
+            B4_8P = b48P,
+            B4_5P = b45P,
+            B4_6P = b46P,
+            B4_7S = b47S,
+            B4_7C = b47S > 0 ? b47 + b47S : 0,
+            // „Dacă B4_8P > 0 atunci B4_8D = B4_8P − B4_8 − B4_20” și la fel pentru CASS.
+            B4_8D = b48P > 0 ? b48P - b48 : 0,
+            B4_6D = b46P > 0 ? b46P - b46 : 0,
+            B4_14 = b1.Sum(x => x.B1_5),
+        };
+        return new SectiuneB { B1 = b1, B2 = b2, B3 = b3, B4 = b4 };
     }
 }

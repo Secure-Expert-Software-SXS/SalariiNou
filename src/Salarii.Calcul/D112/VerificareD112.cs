@@ -3,10 +3,32 @@ namespace Salarii.Calcul.D112;
 /// <summary>
 /// Regulile de verificare ANAF (structura D112 de la 07/2026, coloana „verificări”) aplicate cifrelor calculate,
 /// înainte de depunere. Fiecare mesaj spune marca, câmpul și ce e greșit. Deocamdată: antetul asiguratului și
-/// secțiunea A.
+/// secțiunile A și B.
 /// </summary>
 public static class VerificareD112
 {
+    /// <summary>
+    /// Tipurile de asigurat primite de ANAF în secțiunea A (A_1) și în B1 (B1_1), din structura de la 07/2026. Tipul 26
+    /// (studii superioare și vechime peste 1 an) e în nomenclator, dar nu mai e primit.
+    /// </summary>
+    private static readonly HashSet<int> TipuriA =
+        [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22, 25, 27, 28, 29, 30, 34, 36, 40, 46, 48, 51, 52, 54];
+    private static readonly HashSet<int> TipuriB =
+        [1, 2, 3, 4, 5, 6, .. Enumerable.Range(8, 18), 27, 28, 29, 30, 31, 40, 42, 44, 46, 48, 51, 52, 54];
+
+    private static int OrePeZi(string tipContract, int oreNorma) =>
+        tipContract == "N" ? oreNorma : int.TryParse(tipContract.AsSpan(1), out int i) ? i : 0;
+
+    private static int ZileLucratoare(ParametriLuna p)
+    {
+        int nzl = 0;
+        for (var zi = p.Luna; zi < p.Luna.AddMonths(1); zi = zi.AddDays(1))
+        {
+            nzl += p.Calendar.EsteZiLucratoare(zi) ? 1 : 0;
+        }
+        return nzl;
+    }
+
     public static IEnumerable<string> Verifica(AsiguratD112 a, ParametriLuna p)
     {
         string cine = $"Marca {a.Marci[0]}";
@@ -18,16 +40,23 @@ public static class VerificareD112
         {
             yield return $"{cine}: data ieșirii e înainte de angajare sau după luna declarației (dataSf).";
         }
+        if (a.B is { } b)
+        {
+            foreach (var g in VerificaB(cine, b, p))
+            {
+                yield return g;
+            }
+        }
         if (a.A is not { } x)
         {
             yield break;
         }
-        int nzl = 0;
-        for (var zi = p.Luna; zi < p.Luna.AddMonths(1); zi = zi.AddDays(1))
+        int nzl = ZileLucratoare(p);
+        int orePeZi = OrePeZi(x.A_3, x.A_4);
+        if (!TipuriA.Contains(x.A_1))
         {
-            nzl += p.Calendar.EsteZiLucratoare(zi) ? 1 : 0;
+            yield return $"{cine}: tipul de asigurat {x.A_1} nu e primit de ANAF în secțiunea A.";
         }
-        int orePeZi = x.A_3 == "N" ? x.A_4 : int.TryParse(x.A_3.AsSpan(1), out int i) ? i : 0;
         if (x.A_4 is < 6 or > 8)
         {
             yield return $"{cine}: orele normei pe zi trebuie să fie 6, 7 sau 8 (A_4 = {x.A_4}).";
@@ -63,6 +92,93 @@ public static class VerificareD112
         if (x.A_1 == 51 ? x.A_13S is <= 0 or > 300 : x.A_13S != 0)
         {
             yield return $"{cine}: suma netaxabilă ({x.A_13S}) nu se potrivește cu tipul de asigurat {x.A_1}.";
+        }
+    }
+
+    private static IEnumerable<string> VerificaB(string cine, SectiuneB b, ParametriLuna p)
+    {
+        int nzl = ZileLucratoare(p);
+        var f = p.Fiscal;
+        if (b.B1.Count is 0 or > 5)
+        {
+            yield return $"{cine}: secțiunea B poate avea între 1 și 5 contracte (are {b.B1.Count}).";
+        }
+        foreach (var r in b.B1)
+        {
+            string m = $"Marca {r.Marca}";
+            int ore = OrePeZi(r.B1_3, r.B1_4);
+            if (!TipuriB.Contains(r.B1_1))
+            {
+                yield return $"{m}: tipul de asigurat {r.B1_1} nu e primit de ANAF în secțiunea B.";
+            }
+            if (r.B1_4 is < 6 or > 8)
+            {
+                yield return $"{m}: orele normei pe zi trebuie să fie 6, 7 sau 8 (B1_4 = {r.B1_4}).";
+            }
+            if (r.B1_3 != "N" && (ore < 1 || ore >= r.B1_4))
+            {
+                yield return $"{m}: timpul parțial trebuie să aibă mai puține ore pe zi decât norma (B1_3 = {r.B1_3}, B1_4 = {r.B1_4}).";
+            }
+            if (r.B1_1 is 51 or 52 && r.B1_3 != "N")
+            {
+                yield return $"{m}: suma netaxabilă la salariul minim se dă doar cu normă întreagă (B1_1 = {r.B1_1}, B1_3 = {r.B1_3}).";
+            }
+            if (r.B1_6 + r.B1_7 > nzl * ore)
+            {
+                yield return $"{m}: orele lucrate și suspendate ({r.B1_6} + {r.B1_7}) depășesc programul lunii ({nzl} zile × {ore} ore).";
+            }
+            if (r.B1_15 > nzl)
+            {
+                yield return $"{m}: zilele lucrate ({r.B1_15}) depășesc zilele lucrătoare ale lunii ({nzl}).";
+            }
+        }
+        bool tip51 = b.B1.Any(r => r.B1_1 is 51 or 52);
+        if (b.B2 is { } b2)
+        {
+            if (b2.B2_1 is { } cod && Salarii.Domeniu.NomenclatoareAnaf.Conditii(cod) is not { Categorie: not Salarii.Domeniu.CategorieConditiiMunca.Normale })
+            {
+                yield return $"{cine}: indicativul condițiilor de muncă {cod} nu e în lista ANAF (B2_1).";
+            }
+            foreach (var (camp, suma) in new[] { ("B2_5S", b2.B2_5S), ("B2_6S", b2.B2_6S), ("B2_7S", b2.B2_7S) })
+            {
+                if (tip51 ? suma is < 0 or > 300 : suma != 0)
+                {
+                    yield return $"{cine}: suma netaxabilă {camp} ({suma}) nu se potrivește cu tipul de asigurat.";
+                }
+            }
+        }
+        if (b.B3 is { } b3)
+        {
+            if (b3.B3_7 != b3.B3_12 + b3.B3_13 - b3.B3_7S)
+            {
+                yield return $"{cine}: baza CAS pe concediile medicale ({b3.B3_7}) nu e {b3.B3_12} + {b3.B3_13} − {b3.B3_7S} (B3_7).";
+            }
+            if (b3.B3_11 != b3.B3_9 + b3.B3_10)
+            {
+                yield return $"{cine}: venitul din indemnizațiile de accident de muncă ({b3.B3_11}) nu e {b3.B3_9} + {b3.B3_10} (B3_11).";
+            }
+        }
+        var b4 = b.B4;
+        if (b4.B4_1 > nzl)
+        {
+            yield return $"{cine}: zilele lucrate ({b4.B4_1}) depășesc zilele lucrătoare ale lunii ({nzl}) (B4_1).";
+        }
+        decimal bazaCas = (b.B2?.B2_5 ?? 0) + (b.B2?.B2_6 ?? 0) + (b.B2?.B2_7 ?? 0) + (b.B3?.B3_7 ?? 0);
+        if (b4.B4_7 != bazaCas)
+        {
+            yield return $"{cine}: baza CAS totală ({b4.B4_7}) nu e suma bazelor din B2 și B3 ({bazaCas}) (B4_7).";
+        }
+        if (b4.B4_8 != Rotunjire.LaLeu(b4.B4_7 * f.ProcentCas / 100))
+        {
+            yield return $"{cine}: CAS ({b4.B4_8}) nu e {f.ProcentCas}% din baza CAS ({b4.B4_7}) (B4_8).";
+        }
+        if (b4.B4_6 > Rotunjire.LaLeu(b4.B4_5 * f.ProcentCass / 100))
+        {
+            yield return $"{cine}: CASS ({b4.B4_6}) e mai mare decât {f.ProcentCass}% din baza CASS ({b4.B4_5}) (B4_6).";
+        }
+        if (b4.B4_8P > 0 && b4.B4_8D != b4.B4_8P - b4.B4_8 - b4.B4_20)
+        {
+            yield return $"{cine}: CAS suportată de angajator ({b4.B4_8D}) nu e diferența {b4.B4_8P} − {b4.B4_8} (B4_8D).";
         }
     }
 }

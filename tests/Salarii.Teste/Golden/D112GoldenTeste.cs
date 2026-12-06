@@ -138,6 +138,108 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
     }
 
     [Fact]
+    public void Sectiunea_B_ca_in_D112_veche()
+    {
+        Golden.DateSauSari();
+        var (asigurati, parametri, dosar) = Calcul.Value;
+        var vechi = DbfTabel.Citeste(Path.Combine(dosar, "ASIGURAT.DBF")).Randuri.ToDictionary(r => (long)N(r, "IDASIG"), r => N(r, "ASIG_ID"));
+        List<DbfRand> Tabel(string nume) => DbfTabel.Citeste(Path.Combine(dosar, nume)).Randuri.ToList();
+        var b1 = Tabel("ASIGURATB1.DBF").ToLookup(r => N(r, "ASIG_ID"));
+        var b2 = Tabel("ASIGURATB2.DBF").ToDictionary(r => N(r, "ASIG_ID"));
+        var b3 = Tabel("ASIGURATB3.DBF").ToDictionary(r => N(r, "ASIG_ID"));
+        var b4 = Tabel("ASIGURATB4.DBF").ToDictionary(r => N(r, "ASIG_ID"));
+
+        var diferente = new List<Diferenta>();
+        int comparati = 0;
+        void Compara(long marca, string camp, decimal v, decimal n)
+        {
+            if (v != n)
+            {
+                diferente.Add(new Diferenta(marca, camp, v, n));
+            }
+        }
+        foreach (var a in asigurati.Where(a => a.B is not null))
+        {
+            long marca = a.Marci[0];
+            if (!vechi.TryGetValue(marca, out var id) || !b4.ContainsKey(id))
+            {
+                continue;
+            }
+            comparati++;
+            var b = a.B!;
+            var randuri = b1[id].OrderBy(r => N(r, "ASIGB1_ID")).ToList();
+            Compara(marca, "B1 rânduri", randuri.Count, b.B1.Count);
+            foreach (var (v, n) in randuri.Zip(b.B1))
+            {
+                Compara(n.Marca, "B1_1", N(v, "B1_1"), n.B1_1);
+                Compara(n.Marca, "B1_sal1", N(v, "B1_SAL1"), n.B1_sal1);
+                Compara(n.Marca, "B1_sal2", N(v, "B1_SAL2"), n.B1_sal2);
+                Compara(n.Marca, "B1_2", N(v, "B1_2"), n.B1_2);
+                Compara(n.Marca, "B1_4", N(v, "B1_4"), n.B1_4);
+                Compara(n.Marca, "B1_5", N(v, "B1_5"), n.B1_5);
+                Compara(n.Marca, "B1_6", N(v, "B1_6"), n.B1_6);
+                Compara(n.Marca, "B1_7", N(v, "B1_7"), n.B1_7);
+                Compara(n.Marca, "B1_10", N(v, "B1_10"), n.B1_10);
+                Compara(n.Marca, "B1_15", N(v, "B1_15"), n.B1_15);
+            }
+            if (b2.TryGetValue(id, out var v2))
+            {
+                var n2 = b.B2;
+                foreach (var camp in new[] { "B2_2", "B2_3", "B2_4", "B2_5", "B2_6", "B2_7", "B2_5S", "B2_5C" })
+                {
+                    Compara(marca, camp, N(v2, camp), n2 is null ? 0 : Convert.ToDecimal(typeof(SectiuneB2).GetProperty(camp)!.GetValue(n2)));
+                }
+            }
+            if (b3.TryGetValue(id, out var v3))
+            {
+                var n3 = b.B3;
+                foreach (var camp in new[] { "B3_1", "B3_2", "B3_3", "B3_4", "B3_6", "B3_7", "B3_8", "B3_9", "B3_10", "B3_11", "B3_12", "B3_13" })
+                {
+                    Compara(marca, camp, N(v3, camp), n3 is null ? 0 : Convert.ToDecimal(typeof(SectiuneB3).GetProperty(camp)!.GetValue(n3)));
+                }
+            }
+            var v4 = b4[id];
+            foreach (var camp in new[] { "B4_1", "B4_3", "B4_5", "B4_6", "B4_7", "B4_8", "B4_14", "B4_7S", "B4_7C", "B4_7P", "B4_5P" })
+            {
+                Compara(marca, camp, N(v4, camp), Convert.ToDecimal(typeof(SectiuneB4).GetProperty(camp)!.GetValue(b.B4)));
+            }
+        }
+        // Diferențe explicate:
+        // - prima zi de concediu medical, neplătită din februarie 2026: programul vechi o număra ca zi (și ore) lucrată;
+        //   ANAF o cere la zilele de concediu medical (B3_6 = D_16, total zile lucrătoare de concediu, plătite sau nu);
+        // - CAS-ul (B4_8) la cine are mai multe certificate: programul vechi rotunjea pe fiecare certificat; ANAF cere
+        //   B4_8 = ROUND(B4_7 × 25%), iar programul nou respectă regula.
+        var dupaMarca = asigurati.Where(a => a.B is not null).SelectMany(a => a.B!.B1.Select(r => (r.Marca, Asigurat: a, Rand: r)))
+            .ToDictionary(x => x.Marca);
+        bool Explicata(Diferenta d)
+        {
+            var (_, a, rand) = dupaMarca[d.Marca];
+            var b3 = a.B!.B3;
+            int neplatite = b3 is null ? 0 : b3.B3_6 - (b3.B3_1 + b3.B3_2 + b3.B3_3);
+            int ore = rand.B1_3 == "N" ? rand.B1_4 : int.Parse(rand.B1_3.AsSpan(1), System.Globalization.CultureInfo.InvariantCulture);
+            return d.Camp switch
+            {
+                "B1_15" => neplatite > 0 && d.Vechi - d.Nou == neplatite,
+                "B1_6" => neplatite > 0 && d.Vechi - d.Nou == neplatite * ore,
+                "B1_7" => neplatite > 0 && d.Nou - d.Vechi == neplatite * ore,
+                "B3_6" => neplatite > 0 && d.Nou - d.Vechi == neplatite,
+                "B4_8" => b3 is not null && Math.Abs(d.Nou - d.Vechi) == 1
+                    && d.Nou == Rotunjire.LaLeu(a.B.B4.B4_7 * parametri.Fiscal.ProcentCas / 100),
+                _ => false,
+            };
+        }
+        var explicate = diferente.Where(Explicata).ToList();
+        var neexplicate = diferente.Except(explicate).ToList();
+        iesire.WriteLine($"Asigurați cu secțiunea B în ambele declarații: {comparati}");
+        iesire.WriteLine("Diferențe explicate:");
+        iesire.WriteLine(Golden.Raport(explicate, comparati));
+        iesire.WriteLine("Diferențe neexplicate:");
+        iesire.WriteLine(Golden.Raport(neexplicate, comparati));
+        Assert.True(comparati > 0);
+        Assert.Empty(neexplicate);
+    }
+
+    [Fact]
     public void Cifrele_trec_verificarile_ANAF()
     {
         Golden.DateSauSari();

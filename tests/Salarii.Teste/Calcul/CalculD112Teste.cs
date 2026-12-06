@@ -108,18 +108,65 @@ public class CalculD112Teste
     [Fact]
     public void Doua_contracte_ale_aceleiasi_persoane_sunt_un_singur_asigurat_in_sectiunea_B()
     {
-        var a = Assert.Single(CalculD112.Asigurati([Contract(2), Contract(1)], P));
+        var c1 = Contract(1);
+        var c2 = Contract(2, salariu: 3000, normaIntreaga: false, orePeZi: 4);
+        var a = Assert.Single(CalculD112.Asigurati([c2, c1], P));
         Assert.Equal([1L, 2L], a.Marci);
         Assert.Null(a.A);
         Assert.Equal([MotivSectiuneB.MaiMulteContracte], a.MotiveB);
+
+        // B1: câte un rând pe contract, cu orele lui.
+        var b = Assert.IsType<SectiuneB>(a.B);
+        Assert.Equal([1L, 2L], b.B1.Select(r => r.Marca));
+        Assert.Equal((1, "N", 8, 176, 0, 22), (b.B1[0].B1_1, b.B1[0].B1_3, b.B1[0].B1_4, b.B1[0].B1_6, b.B1[0].B1_7, b.B1[0].B1_15));
+        Assert.Equal(("P4", 8, 88, 22), (b.B1[1].B1_3, b.B1[1].B1_4, b.B1[1].B1_6, b.B1[1].B1_15));
+        Assert.Equal((5000m, 3000m), (b.B1[0].B1_sal1, b.B1[1].B1_sal1));
+
+        // B2 și B4: aceleași 22 de zile nu se numără de două ori; bazele și contribuțiile se adună.
+        var b2 = Assert.IsType<SectiuneB2>(b.B2);
+        Assert.Equal((22, 0, 0, (int?)null), (b2.B2_2, b2.B2_3, b2.B2_4, b2.B2_1));
+        var k = new[] { c1, c2 }.Select(c => c.Rezultat.Contributii).ToList();
+        Assert.Equal(k.Sum(x => x.BazaCas), b2.B2_5);
+        Assert.Null(b.B3);
+        Assert.Equal((22, b2.B2_5, k.Sum(x => x.Cas), k.Sum(x => x.BazaCass), k.Sum(x => x.Cass)),
+            (b.B4.B4_1, b.B4.B4_7, b.B4.B4_8, b.B4.B4_5, b.B4.B4_6));
+        Assert.Equal(Rotunjire.LaLeu(b.B4.B4_7 * 0.25m), b.B4.B4_8);
+        Assert.Equal(b.B1.Sum(r => r.B1_5), b.B4.B4_14);
+        Assert.Empty(VerificareD112.Verifica(a, P));
     }
 
     [Fact]
     public void Conditiile_deosebite_se_declara_in_sectiunea_B()
     {
-        var a = Assert.Single(CalculD112.Asigurati([Contract(1, conditii: 19)], P));
+        var c = Contract(1, conditii: 19);
+        var a = Assert.Single(CalculD112.Asigurati([c], P));
         Assert.Null(a.A);
         Assert.Equal([MotivSectiuneB.ConditiiDeosebiteSauSpeciale], a.MotiveB);
+
+        // Zilele și baza CAS merg la condiții deosebite, cu indicativul 19.
+        var b2 = Assert.IsType<SectiuneB2>(a.B!.B2);
+        Assert.Equal((19, 0, 22, 0), (b2.B2_1, b2.B2_2, b2.B2_3, b2.B2_4));
+        Assert.Equal((0m, c.Rezultat.Contributii.BazaCas, 0m), (b2.B2_5, b2.B2_6, b2.B2_7));
+        Assert.Empty(VerificareD112.Verifica(a, P));
+    }
+
+    [Fact]
+    public void Verificarea_ANAF_in_sectiunea_B()
+    {
+        var a = Assert.Single(CalculD112.Asigurati([Contract(1), Contract(2)], P));
+        var b = a.B!;
+        var gresit = a with
+        {
+            B = b with
+            {
+                B1 = [b.B1[0] with { B1_1 = 26 }, b.B1[1] with { B1_15 = 23 }],
+                B4 = b.B4 with { B4_8 = b.B4.B4_8 + 1 },
+            },
+        };
+        var greseli = VerificareD112.Verifica(gresit, P).ToList();
+        Assert.Contains(greseli, g => g.StartsWith("Marca 1: tipul de asigurat 26", StringComparison.Ordinal));
+        Assert.Contains(greseli, g => g.StartsWith("Marca 2: zilele lucrate (23)", StringComparison.Ordinal));
+        Assert.Contains(greseli, g => g.Contains("(B4_8)", StringComparison.Ordinal));
     }
 
     [Fact]

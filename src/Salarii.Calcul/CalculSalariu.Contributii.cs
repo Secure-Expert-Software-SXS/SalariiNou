@@ -294,27 +294,26 @@ public static partial class CalculSalariu
     }
 
     /// <summary>
-    /// FoxPro <c>PlafonareCas_201801_201806</c> (~2578), care rulează în orice lună: CAS-ul pe concediile medicale
-    /// plătite în lună se recalculează pe fiecare certificat (rotunjit pe certificat), iar baza devine suma
-    /// indemnizațiilor. Certificatele cu codurile 02 și 03 nu au CAS. Plafonarea propriu-zisă din 2018 (35% din
-    /// salariul minim de atunci) privește doar certificatele începute în 2018 și nu e implementată.
+    /// După FoxPro <c>PlafonareCas_201801_201806</c> (~2578), care rulează în orice lună: baza CAS pe concediile medicale
+    /// plătite în lună devine suma indemnizațiilor de sănătate (OUG 158/2005). Diferențe față de programul vechi, după
+    /// lege și structura D112 (B3_7 = D_20 + D_21, B4_8 = ROUND(B4_7 × 25%)):
+    /// - CAS-ul se calculează o singură dată, pe suma indemnizațiilor (programul vechi rotunjea pe fiecare certificat,
+    ///   iar la mai multe certificate ieșea uneori cu 1 leu mai mult decât primește ANAF);
+    /// - certificatele de accident de muncă și boală profesională (02, 03 și 04, plătite din FAAMBP, Legea 346/2002)
+    ///   nu au CAS (programul vechi scotea doar 02 și 03).
+    /// Plafonarea propriu-zisă din 2018 (35% din salariul minim de atunci) privește doar certificatele începute în 2018
+    /// și nu e implementată.
     /// </summary>
     private static (decimal Baza, decimal Cas) CasPeCertificate(Stare s)
     {
-        decimal baza = 0;
-        decimal cas = 0;
-        foreach (var r in s.RanduriCM)
-        {
-            if (r.Certificat.CodIndemnizatie.Trim() is "02" or "03")
-            {
-                continue;
-            }
-            decimal b = r.SumaIndAng + r.SumaIndBug + r.SumaIndFas;
-            baza += b;
-            cas += Procent(s.Parametri.Fiscal.ProcentCas, b);
-        }
-        return (baza, Rotunjire.LaLeu(Math.Max(cas, 0)));
+        decimal baza = s.RanduriCM
+            .Where(r => !EsteAccidentDeMunca(r.Certificat.CodIndemnizatie))
+            .Sum(r => r.SumaIndAng + r.SumaIndBug + r.SumaIndFas);
+        return (baza, Procent(s.Parametri.Fiscal.ProcentCas, Math.Max(baza, 0)));
     }
+
+    /// <summary>Concediile pentru accident de muncă și boală profesională (FAAMBP, Legea 346/2002): codurile 02, 03, 04.</summary>
+    public static bool EsteAccidentDeMunca(string codIndemnizatie) => codIndemnizatie.Trim() is "02" or "03" or "04";
 
     /// <summary>
     /// Salariul de bază al lunii pentru toată perioada contractului (SalBazaZL: tarifar proporțional + indemnizația

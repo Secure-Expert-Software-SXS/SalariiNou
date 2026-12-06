@@ -69,10 +69,23 @@ public static class Golden
     {
         var calcul = CalculeazaLunaSauSari();
         Assert.NotEmpty(calcul.Rezultate);
+        decimal procentCas = DateSauSari().Conversie.Parametri.Fiscal.ProcentCas;
         var diferente = new List<Diferenta>();
+        var rotunjire = new List<Diferenta>();
         foreach (var (f, r) in calcul.Rezultate)
         {
-            compara(diferente, f, r);
+            var aici = new List<Diferenta>();
+            compara(aici, f, r);
+            decimal dif = DiferentaRotunjireCasCm(r, procentCas);
+            foreach (var d in aici)
+            {
+                (dif != 0 && CampuriRotunjireCasCm.Contains(d.Camp) && Math.Abs(d.Nou - d.Vechi) <= Math.Abs(dif) ? rotunjire : diferente).Add(d);
+            }
+        }
+        if (rotunjire.Count > 0)
+        {
+            iesire.WriteLine("Diferențe explicate (CAS pe concediile medicale rotunjit o dată, pe suma lunii):");
+            iesire.WriteLine(Raport(rotunjire, calcul.TotalActivi));
         }
         var raport = Raport(diferente, calcul.TotalActivi);
         iesire.WriteLine(raport);
@@ -84,6 +97,22 @@ public static class Golden
             raport + (calcul.Erori.Count > 0
                 ? $"\n{calcul.Erori.Count} angajați necalculați:\n  " + string.Join("\n  ", calcul.Erori)
                 : ""));
+    }
+
+    /// <summary>Câmpurile pe care le schimbă CAS-ul pe concediile medicale (și ce decurge din el: net, impozit, plată).</summary>
+    private static readonly HashSet<string> CampuriRotunjireCasCm =
+        ["SUMA5", "CASANG_CM", "VENITNET", "BAZAIMP", "IMPOZIT", "SALNETREAL", "DEPLATA", "SUMACARD", "RESTPLATA"];
+
+    /// <summary>
+    /// Diferență explicată: programul vechi calcula CAS-ul pe concediile medicale pe fiecare certificat, rotunjit pe
+    /// certificat; legea (cota aplicată bazei lunare) și D112 (B4_8 = ROUND(B4_7 × 25%)) cer o singură rotunjire, pe
+    /// suma indemnizațiilor. Întoarce cât ar fi ieșit în plus (sau în minus) cu rotunjirea veche.
+    /// </summary>
+    public static decimal DiferentaRotunjireCasCm(RezultatCalcul r, decimal procentCas)
+    {
+        var baze = r.ConcediiMedicale.Where(c => !CalculSalariu.EsteAccidentDeMunca(c.CodIndemnizatie))
+            .Select(c => c.SumaIndemnizatieAngajator + c.SumaIndemnizatieBuget + c.SumaIndemnizatieFaambp).ToList();
+        return baze.Sum(b => Rotunjire.LaLeu(b * procentCas / 100)) - Rotunjire.LaLeu(baze.Sum() * procentCas / 100);
     }
 
     /// <summary>
