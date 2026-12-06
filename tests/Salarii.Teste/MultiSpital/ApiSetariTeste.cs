@@ -31,6 +31,7 @@ public sealed class ApiSetariTeste(MediuMultiSpital m) : TesteApi(m)
             spitale.AplicaSablonNational(spital, "test");
             await conturi.CreeazaContAsync($"salarizare@{cod}.test.ro", "Salarizare", Mediu.ParolaTest, Roluri.Salarizare, spital);
             await conturi.CreeazaContAsync($"consultare@{cod}.test.ro", "Consultare", Mediu.ParolaTest, Roluri.Consultare, spital);
+            await conturi.CreeazaContAsync($"admin@{cod}.test.ro", "Administrator", Mediu.ParolaTest, Roluri.AdministratorSpital, spital);
         }
         var c = await Logat($"salarizare@{cod}.test.ro");
         await Citeste<StareLuni>(await c.PostAsJsonAsync("/api/spital/luna/pornire", new { luna = "2026-09-01" }, Ct));
@@ -145,6 +146,81 @@ public sealed class ApiSetariTeste(MediuMultiSpital m) : TesteApi(m)
         var neimpozabila = p.Grupe.SelectMany(g => g.Parametri).Single(x => x.Cod == CoduriParametri.SumaNeimpozabilaSalariuMinim);
         Assert.Null(neimpozabila.Valoare);
         Assert.Equal(2, neimpozabila.Istoric.Count);
+    }
+
+    private const string Parametri = "/api/spital/parametri-legali";
+
+    private static Task<HttpResponseMessage> ValoareNoua(HttpClient c, string cod, string valoare, string dinLuna) =>
+        c.PostAsJsonAsync($"{Parametri}/{cod}", new { valoare, dinLuna }, Ct);
+
+    [Fact]
+    public async Task Administratorul_spitalului_adauga_o_valoare_noua_a_unui_parametru_legal_dintr_o_luna_deschisa()
+    {
+        var (salarizare, consultare) = await Spital("parametrinoi");
+        var admin = await Logat("admin@parametrinoi.test.ro");
+
+        // Doar administratorul spitalului.
+        Assert.Equal(HttpStatusCode.Forbidden, (await ValoareNoua(salarizare, CoduriParametri.SalariuMinim, "4700", "2027-01-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await ValoareNoua(consultare, CoduriParametri.SalariuMinim, "4700", "2027-01-01")).StatusCode);
+
+        var inainte = (await Citeste<ParametriLegaliDto>(await admin.GetAsync(Parametri, Ct)))
+            .Grupe.SelectMany(g => g.Parametri).Single(x => x.Cod == CoduriParametri.SalariuMinim);
+        var vechi = inainte.Istoric[0];
+        Assert.Null(vechi.ValabilPanaLa);
+        Assert.False(vechi.AdaugatDeSpital);
+
+        // Legea dă salariul minim nou din ianuarie; luna de lucru (septembrie) rămâne cu valoarea veche.
+        var minim = await Citeste<ParametruDto>(await ValoareNoua(admin, CoduriParametri.SalariuMinim, "4.700", "2027-01-01"));
+        Assert.Equal(inainte.Valoare, minim.Valoare);
+        Assert.Equal(new PerioadaParametruDto(new(2027, 1, 1), null, 4700m, true), minim.Istoric[0]);
+        Assert.Equal(vechi with { ValabilPanaLa = new(2026, 12, 31) }, minim.Istoric[1]);
+        Assert.Equal(inainte.Istoric.Count + 1, minim.Istoric.Count);
+
+        // Corectată în aceeași lună: aceeași perioadă, altă valoare.
+        minim = await Citeste<ParametruDto>(await ValoareNoua(admin, CoduriParametri.SalariuMinim, "4800", "2027-01-01"));
+        Assert.Equal(new PerioadaParametruDto(new(2027, 1, 1), null, 4800m, true), minim.Istoric[0]);
+        Assert.Equal(inainte.Istoric.Count + 1, minim.Istoric.Count);
+
+        // Înapoi la valoarea veche: perioada adăugată dispare.
+        minim = await Citeste<ParametruDto>(await ValoareNoua(admin, CoduriParametri.SalariuMinim, inainte.Valoare!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), "2027-01-01"));
+        Assert.Equal(inainte.Istoric, minim.Istoric);
+
+        // Un parametru care nu se aplică în luna de lucru: valoarea nouă din septembrie, fără sfârșit.
+        var suma = await Citeste<ParametruDto>(await ValoareNoua(admin, CoduriParametri.SumaNeimpozabilaSalariuMinim, "300", "2026-09-01"));
+        Assert.Equal(300m, suma.Valoare);
+        Assert.Equal(new PerioadaParametruDto(new(2026, 9, 1), null, 300m, true), suma.Istoric[0]);
+
+        await using var scope = Mediu.Scope();
+        var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+        await using var db = spitale.DeschideBaza(spitale.Gaseste("parametrinoi"), "test");
+        Assert.True(await db.Jurnal.AnyAsync(j => j.Tabel == "parametri_legali", Ct));
+    }
+
+    [Fact]
+    public async Task Valorile_gresite_ale_parametrilor_legali_se_opresc_cu_mesaj()
+    {
+        await Spital("parametrigresiti");
+        var admin = await Logat("admin@parametrigresiti.test.ro");
+
+        async Task Greseala(string cod, string valoare, string dinLuna, string camp, string contine)
+        {
+            var r = await ValoareNoua(admin, cod, valoare, dinLuna);
+            Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+            Assert.Contains(contine, Assert.Single((await Probleme(r))[camp]), StringComparison.Ordinal);
+        }
+
+        await Greseala(CoduriParametri.SalariuMinim, "4700", "2026-08-01", "dinLuna", "lunile închise nu se schimbă");
+        await Greseala(CoduriParametri.SalariuMinim, "4700", "2026-10-15", "dinLuna", "lunile închise nu se schimbă");
+        await Greseala(CoduriParametri.SalariuMinim, "abc", "2027-01-01", "valoare", "Scrieți un număr");
+        await Greseala(CoduriParametri.SalariuMinim, "4700,555", "2027-01-01", "valoare", "două zecimale");
+        await Greseala(CoduriParametri.ProcentCas, "150", "2027-01-01", "valoare", "între 0 și 100");
+        await Greseala(CoduriParametri.SumaNeimpozabilaFaraNormaHrana, "2", "2027-01-01", "valoare", "Da sau Nu");
+        await Greseala(CoduriParametri.DeducereVarstaTanar, "26,5", "2027-01-01", "valoare", "fără zecimale");
+        Assert.Equal(HttpStatusCode.BadRequest, (await ValoareNoua(admin, "NuExista", "1", "2027-01-01")).StatusCode);
+
+        // Procentele cu virgulă se citesc corect.
+        var cam = await Citeste<ParametruDto>(await ValoareNoua(admin, CoduriParametri.ProcentCam, "2,5", "2027-01-01"));
+        Assert.Equal(2.5m, cam.Istoric[0].Valoare);
     }
 
     [Fact]

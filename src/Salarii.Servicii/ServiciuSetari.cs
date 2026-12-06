@@ -24,10 +24,15 @@ public sealed record ElementCodDto(string Cod, string Denumire);
 
 public sealed record SetareDate(string Valoare);
 
-public sealed record PerioadaParametruDto(DateOnly ValabilDeLa, DateOnly? ValabilPanaLa, decimal Valoare);
+/// <param name="AdaugatDeSpital">Valoarea a adăugat-o administratorul spitalului, nu vine din actualizarea programului.</param>
+public sealed record PerioadaParametruDto(DateOnly ValabilDeLa, DateOnly? ValabilPanaLa, decimal Valoare, bool AdaugatDeSpital);
 
 /// <param name="Valoare">Valoarea din luna de lucru; gol = nu se aplică în luna de lucru.</param>
 public sealed record ParametruDto(string Cod, string Denumire, string Unitate, decimal? Valoare, List<PerioadaParametruDto> Istoric);
+
+/// <param name="Valoare">Numărul, ca text („4.325”, „2,25”); pentru da/nu: 1 sau 0.</param>
+/// <param name="DinLuna">Prima zi a lunii de la care se aplică: luna de lucru sau una de după ea.</param>
+public sealed record ParametruNouDate(string? Valoare, DateOnly? DinLuna);
 
 public sealed record GrupaParametriDto(string Titlu, List<ParametruDto> Parametri);
 
@@ -176,7 +181,7 @@ public sealed class ServiciuSetari(SalariiDbContext db)
         }
     }
 
-    // ------------------------------------------------------------------ parametrii legali (doar citire)
+    // ------------------------------------------------------------------ parametrii legali
 
     public ParametriLegaliDto ParametriLegali()
     {
@@ -190,7 +195,7 @@ public sealed class ServiciuSetari(SalariiDbContext db)
             var randuri = parametri[d.Cod].OrderByDescending(p => p.ValabilDeLa).ToList();
             var curent = randuri.FirstOrDefault(p => inLuna(p.ValabilDeLa, p.ValabilPanaLa));
             return new ParametruDto(d.Cod, d.Denumire, d.Unitate, curent?.Valoare,
-                randuri.Select(p => new PerioadaParametruDto(p.ValabilDeLa, p.ValabilPanaLa, p.Valoare)).ToList());
+                randuri.Select(p => new PerioadaParametruDto(p.ValabilDeLa, p.ValabilPanaLa, p.Valoare, p.AdaugatDeSpital)).ToList());
         }
 
         var impozit = db.GrilaImpozit.AsNoTracking().ToList()
@@ -203,5 +208,114 @@ public sealed class ServiciuSetari(SalariiDbContext db)
         return new ParametriLegaliDto(luna,
             DefinitiiParametri.Grupe.Select(g => new GrupaParametriDto(g.Titlu, g.Parametri.Select(dto).ToList())).ToList(),
             impozit, procenteCm);
+    }
+
+    /// <summary>
+    /// Valoarea nouă a unui parametru legal, adăugată de administratorul spitalului când legea s-a schimbat și
+    /// actualizarea programului nu a sosit încă. Se aplică dintr-o lună deschisă (luna de lucru sau una de după ea):
+    /// perioada în vigoare atunci se încheie cu o zi înainte, iar valoarea nouă ține cât ținea ea. Lunile închise nu
+    /// se schimbă. Dacă valoarea nouă e aceeași cu cea de dinainte, perioada adăugată dispare.
+    /// </summary>
+    public ParametruDto AdaugaValoareParametru(string cod, ParametruNouDate d)
+    {
+        var def = DefinitiiParametri.Grupe.SelectMany(g => g.Parametri).FirstOrDefault(p => p.Cod == cod)
+            ?? throw new CerereInvalidaException("Parametrul nu există. Reîncărcați pagina.");
+        var lunaDeLucru = new LuniSpital(db).LunaDeLucru();
+
+        var v = new Validare();
+        decimal valoare = 0;
+        if (CitesteNumar(d.Valoare) is not { } numar)
+        {
+            v.Adauga("valoare", def.Unitate == DefinitiiParametri.DaNu ? "Alegeți Da sau Nu." : "Scrieți un număr.");
+        }
+        else if (VerificaValoareParametru(def, numar) is { } eroare)
+        {
+            v.Adauga("valoare", eroare);
+        }
+        else
+        {
+            valoare = numar;
+        }
+        if (d.DinLuna is not { } dinLuna)
+        {
+            v.Adauga("dinLuna", "Alegeți luna de la care se aplică.");
+        }
+        else if (dinLuna.Day != 1 || dinLuna < lunaDeLucru)
+        {
+            v.Adauga("dinLuna", "Alegeți luna de lucru sau o lună de după ea: lunile închise nu se schimbă.");
+        }
+        v.AruncaDacaAreProbleme();
+        var deLa = d.DinLuna!.Value;
+
+        var randuri = db.ParametriLegali.Where(p => p.Cod == cod).OrderBy(p => p.ValabilDeLa).ToList();
+        var curent = randuri.LastOrDefault(p => p.ValabilDeLa <= deLa && (p.ValabilPanaLa is null || p.ValabilPanaLa >= deLa));
+        if (curent is null || curent.Valoare != valoare)
+        {
+            if (curent is not null && curent.ValabilDeLa == deLa)
+            {
+                // Perioada începe chiar din luna aleasă: i se schimbă valoarea sau, dacă revine la valoarea de dinainte,
+                // dispare și perioada de dinainte continuă.
+                var dinainte = randuri.LastOrDefault(p => p.ValabilPanaLa == deLa.AddDays(-1));
+                if (dinainte is not null && dinainte.Valoare == valoare)
+                {
+                    dinainte.ValabilPanaLa = curent.ValabilPanaLa;
+                    db.ParametriLegali.Remove(curent);
+                }
+                else
+                {
+                    curent.Valoare = valoare;
+                    curent.AdaugatDeSpital = true;
+                }
+            }
+            else
+            {
+                DateOnly? panaLa = curent is not null
+                    ? curent.ValabilPanaLa
+                    : randuri.FirstOrDefault(p => p.ValabilDeLa > deLa)?.ValabilDeLa.AddDays(-1);
+                if (curent is not null)
+                {
+                    curent.ValabilPanaLa = deLa.AddDays(-1);
+                }
+                db.ParametriLegali.Add(new ParametruLegal
+                {
+                    Cod = cod, ValabilDeLa = deLa, ValabilPanaLa = panaLa, Valoare = valoare, AdaugatDeSpital = true,
+                });
+            }
+            db.SaveChanges();
+        }
+        return ParametriLegali().Grupe.SelectMany(g => g.Parametri).Single(p => p.Cod == cod);
+    }
+
+    /// <summary>„4.325”, „4325”, „2,25”, „2.25” → număr; „4.325” cu exact trei cifre după punct înseamnă mii.</summary>
+    private static decimal? CitesteNumar(string? text)
+    {
+        string t = (text ?? "").Trim().Replace(" ", "");
+        if (t.Length == 0)
+        {
+            return null;
+        }
+        if (System.Text.RegularExpressions.Regex.IsMatch(t, @"^\d{1,3}(\.\d{3})+(,\d+)?$"))
+        {
+            t = t.Replace(".", "");
+        }
+        t = t.Replace(',', '.');
+        return decimal.TryParse(t, System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
+    }
+
+    private static string? VerificaValoareParametru(DefinitieParametru d, decimal n)
+    {
+        bool intreg = n == decimal.Truncate(n);
+        return d.Unitate switch
+        {
+            DefinitiiParametri.DaNu when n is not (0 or 1) => "Alegeți Da sau Nu.",
+            "lei" when n < 0 || n > 1_000_000 => "Scrieți o sumă între 0 și 1.000.000 de lei.",
+            "lei" when decimal.Round(n, 2) != n => "Scrieți suma cu cel mult două zecimale.",
+            "ore" when n <= 0 || n > 24 => "Scrieți un număr de ore între 1 și 24.",
+            "ani" when !intreg || n < 0 || n > 100 => "Scrieți numărul de ani, fără zecimale.",
+            "%" or "% din salariul minim" or "puncte procentuale" when n < 0 || n > 100 => "Scrieți un procent între 0 și 100.",
+            _ when decimal.Round(n, 4) != n => "Scrieți numărul cu cel mult patru zecimale.",
+            _ => null,
+        };
     }
 }

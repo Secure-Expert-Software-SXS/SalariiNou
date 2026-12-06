@@ -45,6 +45,11 @@ export function poateScrie(u: Utilizator | null | undefined): boolean {
   return !!u?.roluri.some((r) => r === Roluri.AdministratorSpital || r === Roluri.Salarizare)
 }
 
+/** Administratorul spitalului (ex. poate adăuga o valoare nouă a unui parametru legal). */
+export function esteAdministratorSpital(u: Utilizator | null | undefined): boolean {
+  return !!u?.roluri.includes(Roluri.AdministratorSpital)
+}
+
 export function useLogare() {
   const qc = useQueryClient()
   return useMutation({

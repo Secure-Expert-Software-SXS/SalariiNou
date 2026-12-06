@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useNomenclatoare } from '@/lib/angajati'
 import { normalizeaza, numeLuna } from '@/lib/format'
-import { poateScrie, useEu } from '@/lib/sesiune'
+import { esteAdministratorSpital, poateScrie, useEu } from '@/lib/sesiune'
 import { useParametriLegali, useSetari } from '@/lib/setari'
 import { cn } from '@/lib/utils'
 import { ParametriLegali } from './setari/ParametriLegali'
@@ -14,13 +14,15 @@ const PARAMETRI = 'parametri-legali'
 const cheie = (titlu: string) => normalizeaza(titlu).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 /**
- * Setările spitalului (pe grupe, se pot schimba din luna de lucru înainte) și parametrii legali (doar de citit).
+ * Setările spitalului (pe grupe, se pot schimba din luna de lucru înainte) și parametrii legali (administratorul spitalului
+ * poate adăuga o valoare nouă).
  * Grupa aleasă stă în adresă: ?grupa=contributii.
  */
 export function Setari() {
   const setari = useSetari()
   const nom = useNomenclatoare()
-  const scrie = poateScrie(useEu().data)
+  const eu = useEu().data
+  const scrie = poateScrie(eu)
   const [parametri, setParametri] = useSearchParams()
   const aleasa = parametri.get('grupa')
   const legali = useParametriLegali()
@@ -80,7 +82,7 @@ export function Setari() {
             <ul className="space-y-0.5">{s.grupe.map((g) => legatura(cheie(g.titlu), g.titlu, g === grupa))}</ul>
           </div>
           <div className="space-y-1">
-            <p className="px-3 text-sm text-muted-foreground">Din lege (doar de citit)</p>
+            <p className="px-3 text-sm text-muted-foreground">Din lege</p>
             <ul className="space-y-0.5">{legatura(PARAMETRI, 'Parametri legali', grupa === null)}</ul>
           </div>
         </nav>
@@ -112,7 +114,8 @@ export function Setari() {
             <header className="space-y-1">
               <h2 id="titlu-grupa" className="text-2xl">Parametri legali</h2>
               <p className="max-w-prose text-sm text-muted-foreground">
-                Valorile din lege folosite la calculul lunii {luna}. Vin din șablonul național și se schimbă odată cu legea, cu data de la care se aplică.
+                Valorile din lege folosite la calculul lunii {luna}. Se actualizează pentru toate spitalele odată cu programul, cu data de la care se aplică.
+                {esteAdministratorSpital(eu) && ' Dacă legea s-a schimbat și actualizarea nu a sosit încă, puteți adăuga singur valoarea nouă.'}
               </p>
             </header>
             {legali.error ? (
@@ -120,7 +123,7 @@ export function Setari() {
             ) : !legali.data ? (
               <Skeleton className="h-96" aria-busy="true" aria-label="Se încarcă" />
             ) : (
-              <ParametriLegali p={legali.data} />
+              <ParametriLegali p={legali.data} poateAdauga={esteAdministratorSpital(eu)} />
             )}
           </section>
         )}

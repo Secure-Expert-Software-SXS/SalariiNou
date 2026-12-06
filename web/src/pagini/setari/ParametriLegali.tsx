@@ -1,5 +1,13 @@
+import { Fragment, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { Alegere, ButoaneFormular, Camp, ProblemeFormular } from '@/components/formular'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatLei, formatNumar, numeLuna } from '@/lib/format'
+import { api } from '@/lib/api'
+import { cheiCalcul } from '@/lib/calcul'
+import { formatData, formatLei, formatNumar, numeLuna } from '@/lib/format'
+import { esteNumar, numar, useTrimitere } from '@/lib/formular'
 import type { Parametru, ParametriLegali as DateParametri } from '@/lib/setari'
 import { Istoric, textPerioada } from './Istoric'
 
@@ -17,15 +25,38 @@ function textParametru(n: number, unitate: string) {
   }
 }
 
-function deLa(p: Parametru, luna: string) {
+const DE_SPITAL = 'adăugată de spital'
+
+/** Perioada valorii din luna de lucru și valorile stabilite deja pentru lunile următoare. */
+function Valabil({ p, luna }: { p: Parametru; luna: string }) {
   const curent = p.istoric.find((x) => x.valabilDeLa <= luna && (!x.valabilPanaLa || x.valabilPanaLa >= luna))
-  return curent ? textPerioada(curent.valabilDeLa, curent.valabilPanaLa) : ''
+  const viitoare = p.istoric.filter((x) => x.valabilDeLa > luna).reverse()
+  return (
+    <>
+      {curent && (
+        <span className="block">
+          {textPerioada(curent.valabilDeLa, curent.valabilPanaLa)}
+          {curent.adaugatDeSpital && `, ${DE_SPITAL}`}
+        </span>
+      )}
+      {viitoare.map((x) => (
+        <span key={x.valabilDeLa} className="block text-foreground">
+          Din {formatData(x.valabilDeLa)}: {textParametru(x.valoare, p.unitate)}
+          {x.adaugatDeSpital && <span className="text-muted-foreground">, {DE_SPITAL}</span>}
+        </span>
+      ))}
+    </>
+  )
 }
 
-/** Parametrii legali din luna de lucru (salariul minim, contribuțiile, deducerea ...), doar de citit. */
-export function ParametriLegali({ p }: { p: DateParametri }) {
+/**
+ * Parametrii legali din luna de lucru (salariul minim, contribuțiile, deducerea ...). Se actualizează odată cu
+ * programul; administratorul spitalului poate adăuga o valoare nouă când legea s-a schimbat și actualizarea nu a sosit.
+ */
+export function ParametriLegali({ p, poateAdauga }: { p: DateParametri; poateAdauga: boolean }) {
   const luna = numeLuna(p.luna)
   const cotaUnica = p.impozit.length === 1 && p.impozit[0].venitDeLa === 0
+  const [deschis, setDeschis] = useState<string | null>(null)
   return (
     <div className="space-y-8">
       {p.grupe.map((g) => (
@@ -37,23 +68,46 @@ export function ParametriLegali({ p }: { p: DateParametri }) {
                 <TableHead className="w-1/2 whitespace-normal">Parametrul</TableHead>
                 <TableHead className="whitespace-normal">În {luna}</TableHead>
                 <TableHead className="whitespace-normal">Valabil</TableHead>
+                {poateAdauga && <TableHead><span className="sr-only">Valoare nouă</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {g.parametri.map((x) => (
-                <TableRow key={x.cod} className="align-top">
-                  <TableCell className="whitespace-normal">
-                    {x.denumire}
-                    <Istoric
-                      id={`istoric-${x.cod}`}
-                      perioade={x.istoric.map((i) => ({ ...i, text: textParametru(i.valoare, x.unitate) }))}
-                    />
-                  </TableCell>
-                  <TableCell className="cifre whitespace-normal font-medium">
-                    {x.valoare === null ? <span className="font-normal text-muted-foreground">Nu se aplică</span> : textParametru(x.valoare, x.unitate)}
-                  </TableCell>
-                  <TableCell className="cifre whitespace-normal text-muted-foreground">{deLa(x, p.luna)}</TableCell>
-                </TableRow>
+                <Fragment key={x.cod}>
+                  <TableRow className="align-top">
+                    <TableCell className="whitespace-normal">
+                      {x.denumire}
+                      <Istoric
+                        id={`istoric-${x.cod}`}
+                        perioade={x.istoric.map((i) => ({
+                          ...i,
+                          text: textParametru(i.valoare, x.unitate) + (i.adaugatDeSpital ? ` (${DE_SPITAL})` : ''),
+                        }))}
+                      />
+                    </TableCell>
+                    <TableCell className="cifre whitespace-normal font-medium">
+                      {x.valoare === null ? <span className="font-normal text-muted-foreground">Nu se aplică</span> : textParametru(x.valoare, x.unitate)}
+                    </TableCell>
+                    <TableCell className="cifre whitespace-normal text-muted-foreground">
+                      <Valabil p={x} luna={p.luna} />
+                    </TableCell>
+                    {poateAdauga && (
+                      <TableCell className="text-right">
+                        <Button variant="outline" size="sm" disabled={deschis !== null} onClick={() => setDeschis(x.cod)}
+                          aria-label={`Valoare nouă: ${x.denumire}`}>
+                          Valoare nouă
+                        </Button>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                  {deschis === x.cod && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={4} className="whitespace-normal bg-muted/40 py-4">
+                        <FormularParametru x={x} luna={p.luna} gata={() => setDeschis(null)} />
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
               ))}
             </TableBody>
           </Table>
@@ -115,5 +169,67 @@ export function ParametriLegali({ p }: { p: DateParametri }) {
         </section>
       )}
     </div>
+  )
+}
+
+/** Luna de lucru și următoarele 12, ca „2026-09-01”. */
+function luniDeschise(luna: string): string[] {
+  const [an, l] = luna.split('-').map(Number)
+  return Array.from({ length: 13 }, (_, i) => {
+    const d = new Date(an, l - 1 + i, 1)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
+  })
+}
+
+interface ValoriParametru {
+  valoare: string
+  dinLuna: string
+}
+
+/** Valoarea nouă a unui parametru legal, dintr-o lună deschisă (doar administratorul spitalului). */
+function FormularParametru({ x, luna, gata }: { x: Parametru; luna: string; gata: () => void }) {
+  const daNu = x.unitate === 'da/nu'
+  const form = useForm<ValoriParametru>({
+    defaultValues: { valoare: daNu ? String(x.valoare ?? 0) : '', dinLuna: luna },
+  })
+  const { trimite, seSalveaza, probleme } = useTrimitere(
+    form,
+    (v) =>
+      api.post(`/api/spital/parametri-legali/${x.cod}`, {
+        // Virgula e mereu separatorul zecimal la server („2,125” nu se citește ca mii).
+        valoare: daNu ? v.valoare : String(numar(v.valoare)).replace('.', ','),
+        dinLuna: v.dinLuna,
+      }),
+    { deReincarcat: [['parametri-legali'], ...cheiCalcul], confirmare: 'Valoarea nouă a fost salvată.', dupa: gata },
+  )
+  const e = form.formState.errors
+
+  return (
+    <form className="space-y-3" onSubmit={trimite} noValidate aria-label={`Valoare nouă: ${x.denumire}`}>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        Folosiți doar când legea s-a schimbat și actualizarea programului nu a sosit încă. Lunile închise nu se schimbă.
+        Când sosește actualizarea, valoarea ei o înlocuiește pe aceasta.
+      </p>
+      <ProblemeFormular probleme={probleme} />
+      <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+        <Camp id="valoare" eticheta={daNu ? x.denumire : `Valoarea nouă (${x.unitate})`} eroare={e.valoare?.message}>
+          {daNu ? (
+            <Alegere id="valoare" autoFocus {...form.register('valoare')}>
+              <option value="1">Da</option>
+              <option value="0">Nu</option>
+            </Alegere>
+          ) : (
+            <Input id="valoare" className="cifre h-9" inputMode="decimal" autoFocus aria-invalid={!!e.valoare}
+              {...form.register('valoare', { required: 'Scrieți valoarea nouă.', validate: esteNumar })} />
+          )}
+        </Camp>
+        <Camp id="dinLuna" eticheta="Se aplică din luna" eroare={e.dinLuna?.message}>
+          <Alegere id="dinLuna" aria-invalid={!!e.dinLuna} {...form.register('dinLuna')}>
+            {luniDeschise(luna).map((l) => <option key={l} value={l}>{numeLuna(l)}</option>)}
+          </Alegere>
+        </Camp>
+      </div>
+      <ButoaneFormular seSalveaza={seSalveaza} laRenunta={gata} />
+    </form>
   )
 }

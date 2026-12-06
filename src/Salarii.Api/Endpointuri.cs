@@ -13,6 +13,8 @@ public static class Politici
     public const string Spital = "Spital";
     /// <summary>Conturile care pot modifica datele spitalului: administratorul spitalului și salarizarea.</summary>
     public const string SpitalScriere = "SpitalScriere";
+    /// <summary>Doar administratorul spitalului (ex. o valoare nouă a unui parametru legal).</summary>
+    public const string SpitalAdministrator = "SpitalAdministrator";
 }
 
 public sealed record CerereLogare(string Email, string Parola);

@@ -48,7 +48,8 @@ export interface Parametru {
   denumire: string
   unitate: string
   valoare: number | null
-  istoric: { valabilDeLa: string; valabilPanaLa: string | null; valoare: number }[]
+  /** Toate perioadele, cea mai nouă prima; adaugatDeSpital: valoarea a pus-o administratorul spitalului. */
+  istoric: { valabilDeLa: string; valabilPanaLa: string | null; valoare: number; adaugatDeSpital: boolean }[]
 }
 
 export interface ParametriLegali {

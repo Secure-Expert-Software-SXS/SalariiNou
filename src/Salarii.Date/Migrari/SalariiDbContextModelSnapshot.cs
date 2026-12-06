@@ -1013,6 +1013,10 @@ namespace Salarii.Date.Migrari
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<bool>("AdaugatDeSpital")
+                        .HasColumnType("boolean")
+                        .HasColumnName("adaugat_de_spital");
+
                     b.Property<string>("Cod")
                         .IsRequired()
                         .HasColumnType("text")

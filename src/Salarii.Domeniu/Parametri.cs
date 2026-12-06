@@ -102,6 +102,11 @@ public class ParametruLegal
     public DateOnly ValabilDeLa { get; set; }
     public DateOnly? ValabilPanaLa { get; set; }
     public decimal Valoare { get; set; }
+    /// <summary>
+    /// Valoarea a fost adăugată de administratorul spitalului (legea s-a schimbat și actualizarea pentru toate
+    /// spitalele nu a sosit încă), nu vine din șablonul național sau din import.
+    /// </summary>
+    public bool AdaugatDeSpital { get; set; }
 }
 
 /// <summary>
