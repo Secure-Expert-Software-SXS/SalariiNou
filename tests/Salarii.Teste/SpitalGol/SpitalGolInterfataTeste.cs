@@ -1,0 +1,335 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+using Salarii.Teste.MultiSpital;
+using static Microsoft.Playwright.Assertions;
+
+namespace Salarii.Teste.SpitalGol;
+
+/// <summary>
+/// Testul „spital gol” prin interfață: aceeași poveste ca <see cref="SpitalGolTeste"/>, dar salarizarea lucrează în
+/// browser, ca un utilizator: completează nomenclatoarele, pornește luna, angajează 4 oameni pas cu pas, introduce
+/// luna, vede problemele, calculează, citește statul de plată, închide septembrie și calculează octombrie. Sumele
+/// așteptate sunt cele socotite de mână în <see cref="SpitalGolTeste"/>.
+/// Spitalul îl pune în funcțiune super-adminul prin API (ecranele de administrare vin în etapa 4b).
+/// </summary>
+[Collection(ColectieMultiSpital.Nume)]
+public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteApi(m)
+{
+    private const string Cod = "spitalgolui";
+    private const string Salarizare = "salarizare@spitalgolui.test.ro";
+
+    [Fact]
+    public async Task De_la_spital_nou_la_statul_de_plata_prin_interfata()
+    {
+        // ---- 1. Super-adminul pune spitalul în funcțiune (prin API, ecranele lui vin în etapa 4b).
+        var admin = await Logat(MediuMultiSpital.SuperAdmin);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/spitale",
+            new { cod = Cod, nume = "Spitalul Municipal de Test", cui = "RO12345678", adresa = "Str. Testului 1" }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/admin/spitale/{Cod}/sablon", null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync($"/api/admin/spitale/{Cod}/utilizatori",
+            new { email = Salarizare, numeComplet = "Salarizare Test", parola = Mediu.ParolaTest, rol = "Salarizare" }, Ct)).StatusCode);
+
+        await using var program = await InterfataPornita.PornesteAsync(Mediu);
+        var pagina = await program.PaginaNouaAsync();
+        try
+        {
+            await Scenariu(pagina);
+        }
+        catch (Exception)
+        {
+            string poza = Path.Combine(Path.GetTempPath(), "salarii_spital_gol_interfata.png");
+            await pagina.ScreenshotAsync(new() { Path = poza, FullPage = true });
+                TestContext.Current.TestOutputHelper?.WriteLine($"Ecranul de la greșeală: {poza} ({pagina.Url})");
+            throw;
+        }
+    }
+
+    private async Task Scenariu(IPage p)
+    {
+        // ---- 2. Logarea: spitalul e gol.
+        await p.GotoAsync("/");
+        await Expect(p).ToHaveURLAsync(new Regex("/logare"));
+        await p.GetByLabel("E-mail").FillAsync(Salarizare);
+        await p.GetByLabel("Parola").FillAsync(Mediu.ParolaTest);
+        await p.GetByRole(AriaRole.Button, new() { Name = "Intră în cont" }).ClickAsync();
+        await Expect(p.GetByText("Spitalul Municipal de Test").First).ToBeVisibleAsync();
+
+        // ---- 3. Nomenclatoarele proprii ale spitalului.
+        await Adauga(p, "functii", "Adaugă o funcție", "Adaugă funcția", "Asistent medical", async () =>
+            await p.GetByLabel("Denumirea", new() { Exact = true }).FillAsync("Asistent medical"));
+        await Adauga(p, "locuri-munca", "Adaugă un loc de muncă", "Adaugă locul de muncă", "Secția Chirurgie", async () =>
+            await p.GetByLabel("Denumirea", new() { Exact = true }).FillAsync("Secția Chirurgie"));
+        await Adauga(p, "banci", "Adaugă o bancă", "Adaugă banca", "Banca de test", async () =>
+        {
+            await p.GetByLabel("Numele băncii").FillAsync("Banca de test");
+            await p.GetByLabel("Salariile se plătesc pe card la această bancă").CheckAsync();
+        });
+        await Adauga(p, "sporuri", "Adaugă un spor", "Adaugă sporul", "Spor pentru condiții deosebit de periculoase", async () =>
+        {
+            await p.GetByLabel("Denumirea", new() { Exact = true }).FillAsync("Spor pentru condiții deosebit de periculoase");
+            await p.GetByLabel("Denumirea scurtă").FillAsync("Spor cond.");
+            await p.GetByLabel("Se calculează ca").SelectOptionAsync("ProcentDinSalariu");
+            await p.GetByLabel("Procentul (%)").FillAsync("15");
+        });
+        await Adauga(p, "sindicate", "Adaugă un sindicat", "Adaugă sindicatul", "Sindicatul de test", async () =>
+        {
+            await p.GetByLabel("Denumirea", new() { Exact = true }).FillAsync("Sindicatul de test");
+            await p.GetByLabel("Cotizația lunară").SelectOptionAsync("baza");
+            await p.GetByLabel("Procentul (%)").FillAsync("1");
+        });
+        await Adauga(p, "tipuri-retinere", "Adaugă un tip de reținere", "Adaugă tipul", "Rată CAR", async () =>
+            await p.GetByLabel("Denumirea", new() { Exact = true }).FillAsync("Rată CAR"));
+
+        // ---- 4. Prima lună de lucru.
+        await p.GotoAsync("/luna");
+        await p.GetByLabel("Luna", new() { Exact = true }).FillAsync("2026-09");
+        await p.GetByRole(AriaRole.Button, new() { Name = "Pornește luna" }).ClickAsync();
+        await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "septembrie 2026" })).ToBeVisibleAsync();
+
+        // ---- 5. Angajările, pas cu pas (aceiași 4 oameni ca în testul prin API).
+        long a = await Angajeaza(p, "1780312400213", "POPESCU", "6000", card: true);
+        long b = await Angajeaza(p, "2850519400221", "IONESCU", "4325", card: false, copil: ("IONESCU", "Copil", "5150904400236"));
+        long cc = await Angajeaza(p, "1821107400247", "GEORGESCU", "5280", card: true, sindicat: "Sindicatul de test",
+            spor: "Spor pentru condiții deosebit de periculoase");
+        long d = await Angajeaza(p, "2900707400258", "DUMITRESCU", "4800", card: true);
+
+        // ---- 6. Datele lunii, în luna de lucru, la fiecare angajat.
+        await InLuna(p, a, "prime", "Adaugă o primă", "Adaugă prima", "25.09.2026", async () =>
+        {
+            await p.GetByLabel("Tipul primei").SelectOptionAsync(new SelectOptionValue { Label = "Primă (sumă brută)" });
+            await p.GetByLabel("Suma (lei)").FillAsync("500");
+            await p.GetByLabel("Data", new() { Exact = true }).FillAsync("2026-09-25");
+        });
+        await InLuna(p, cc, "concedii", "Adaugă un concediu", "Adaugă concediul", "14.09.2026", async () =>
+        {
+            await p.GetByLabel("Tipul concediului").SelectOptionAsync(new SelectOptionValue { Label = "Concediu de odihnă" });
+            await p.GetByLabel("De la").FillAsync("2026-09-14");
+            await p.GetByLabel("Până la (inclusiv)").FillAsync("2026-09-16");
+        });
+        await InLuna(p, cc, "garzi", "Adaugă o gardă", "Adaugă garda", "10.09.2026", async () =>
+        {
+            await p.GetByLabel("Ziua").FillAsync("2026-09-10");
+            await p.GetByLabel("Tipul gărzii").SelectOptionAsync(new SelectOptionValue { Label = "Gardă în zi lucrătoare" });
+            await p.GetByLabel("Ore", new() { Exact = true }).FillAsync("16");
+        });
+        await InLuna(p, cc, "retineri", "Adaugă o reținere", "Adaugă reținerea", "Rată CAR", async () =>
+        {
+            await p.GetByLabel("Tipul reținerii").SelectOptionAsync(new SelectOptionValue { Label = "Rată CAR" });
+            await p.GetByLabel("Suma lunară (lei)").FillAsync("200");
+        });
+        await InLuna(p, d, "medicale", "Adaugă un certificat medical", "Adaugă certificatul", "21.09.2026", async () =>
+        {
+            await p.GetByLabel("Codul de indemnizație").SelectOptionAsync(new SelectOptionValue { Label = "01 – Boală obișnuită" });
+            await p.GetByLabel("Seria").FillAsync("CCMAB");
+            await p.GetByLabel("Numărul").FillAsync("5001");
+            await p.GetByLabel("De la").FillAsync("2026-09-21");
+            await p.GetByLabel("Până la (inclusiv)").FillAsync("2026-09-25");
+            await p.GetByLabel("Codul de diagnostic").FillAsync("J06");
+            await p.GetByLabel("Scriu baza de calcul de mână (din adeverință)").CheckAsync();
+            await p.GetByLabel("Baza de calcul (lei)").FillAsync("28.800");
+            await p.GetByLabel("Zilele bazei de calcul").FillAsync("126");
+            // Calculul indemnizației se vede înainte de salvare: 28800 / 126 = 228,57 pe zi, 55% = 125,71.
+            var calcul = p.GetByRole(AriaRole.Complementary, new() { Name = "Calculul indemnizației" });
+            await Expect(calcul).ToContainTextAsync("228,57 lei");
+            await Expect(calcul).ToContainTextAsync("125,71 lei");
+        });
+
+        // ---- 7. Verificarea dinainte de calcul: singura observație e plata în numerar a lui B.
+        await p.GotoAsync("/calcul");
+        await Expect(p.GetByText("4 angajați de calculat. Toți se pot calcula; mai jos sunt câteva lucruri de verificat.")).ToBeVisibleAsync();
+        var probleme = p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Nu are cont bancar" });
+        await Expect(probleme).ToHaveCountAsync(1);
+        await Expect(probleme.GetByRole(AriaRole.Cell).First).ToHaveTextAsync(b.ToString(Ro));
+
+        // ---- 8. Calculul lunii și statul de plată (sumele socotite de mână în SpitalGolTeste).
+        await p.GetByRole(AriaRole.Button, new() { Name = "Calculează luna", Exact = true }).ClickAsync();
+        await Expect(p.GetByText("Luna a fost calculată pe")).ToBeVisibleAsync();
+        await Expect(p.Locator("dl")).ToContainTextAsync("Venit brut, total" + Lei(6847 + 4672 + 6744 + 4480) + " lei");
+        await Expect(p.Locator("dl")).ToContainTextAsync("De plată, total" + Lei(4005 + 2836 + 3698 + 2699) + " lei");
+        await p.GetByRole(AriaRole.Link, new() { Name = "Vezi statul de plată" }).ClickAsync();
+        await Expect(p.GetByRole(AriaRole.Cell, new() { Name = "Secția Chirurgie", Exact = true })).ToBeVisibleAsync();
+        var stat = await CitesteStat(p);
+        Verifica(stat[a], salariuBaza: 6000, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 500, alte: 347, brut: 6847,
+            cas: 1712, cass: 685, deducere: 0, impozit: 410, retineri: 35, dePlata: 4005, card: 4005);
+        Verifica(stat[b], salariuBaza: 4325, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 4672,
+            cas: 1168, cass: 467, deducere: 1029, impozit: 166, retineri: 35, dePlata: 2836, card: 0);
+        Verifica(stat[cc], salariuBaza: 4560, sporuri: 684, garzi: 480, concediu: 720, cm: 0, prime: 0, alte: 300, brut: 6744,
+            cas: 1686, cass: 674, deducere: 0, impozit: 403, retineri: 283, dePlata: 3698, card: 3698);
+        Verifica(stat[d], salariuBaza: 3709, sporuri: 0, garzi: 0, concediu: 0, cm: 503, prime: 0, alte: 268, brut: 4480,
+            cas: 1120, cass: 448, deducere: 778, impozit: 186, retineri: 27, dePlata: 2699, card: 2699);
+        var total = stat[-1];
+        Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2836 + 3698 + 2699), Lei(2836)),
+            (total["Venit brut"], total["De plată"], total["Rest de plată"]));
+
+        // ---- 9. Închiderea lui septembrie (plata în numerar a lui B nu o oprește).
+        await p.GotoAsync("/inchidere");
+        await p.GetByRole(AriaRole.Button, new() { Name = "Închide luna septembrie 2026" }).ClickAsync();
+        await p.GetByRole(AriaRole.Alertdialog).GetByRole(AriaRole.Button, new() { Name = "Închide luna" }).ClickAsync();
+        await Expect(p.GetByText("Luna septembrie 2026 a fost închisă.").First).ToBeVisibleAsync();
+
+        // ---- 10. Octombrie, fără date noi: prima lui A a fost doar în septembrie; sporul, sindicatul și rata CAR ale
+        // lui C continuă; D nu mai are concediu medical.
+        await p.GotoAsync("/calcul");
+        await Expect(p.GetByText("octombrie 2026", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(p.GetByText("4 angajați de calculat.", new() { Exact = false })).ToBeVisibleAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "Calculează luna", Exact = true }).ClickAsync();
+        await Expect(p.GetByText("Luna a fost calculată pe")).ToBeVisibleAsync();
+        await p.GetByRole(AriaRole.Link, new() { Name = "Vezi statul de plată" }).ClickAsync();
+        await Expect(p).ToHaveURLAsync(new Regex("/stat-de-plata"));
+        await Expect(p.GetByRole(AriaRole.Cell, new() { Name = "Secția Chirurgie", Exact = true })).ToBeVisibleAsync();
+        var oct = await CitesteStat(p);
+        Verifica(oct[a], salariuBaza: 6000, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 6347,
+            cas: 1587, cass: 635, deducere: 0, impozit: 378, retineri: 35, dePlata: 3712, card: 3712);
+        Verifica(oct[b], salariuBaza: 4325, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 4672,
+            cas: 1168, cass: 467, deducere: 1029, impozit: 166, retineri: 35, dePlata: 2836, card: 0);
+        Verifica(oct[cc], salariuBaza: 5280, sporuri: 792, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 6419,
+            cas: 1605, cass: 642, deducere: 0, impozit: 377, retineri: 288, dePlata: 3507, card: 3507);
+        Verifica(oct[d], salariuBaza: 4800, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 5147,
+            cas: 1287, cass: 515, deducere: 497, impozit: 250, retineri: 35, dePlata: 3060, card: 3060);
+
+        // Statul lui septembrie a rămas cum era.
+        await p.GotoAsync("/stat-de-plata?luna=2026-09");
+        await Expect(p.GetByRole(AriaRole.Cell, new() { Name = "Secția Chirurgie", Exact = true })).ToBeVisibleAsync();
+        var sep = (await CitesteStat(p))[-1];
+        Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2836 + 3698 + 2699)), (sep["Venit brut"], sep["De plată"]));
+    }
+
+    private static readonly System.Globalization.CultureInfo Ro = System.Globalization.CultureInfo.GetCultureInfo("ro-RO");
+
+    /// <summary>Suma cum apare pe ecran: „6.847”.</summary>
+    private static string Lei(decimal suma) => suma.ToString("#,0", Ro);
+
+    /// <summary>
+    /// Statul de plată de pe ecran, cu toate coloanele: pentru fiecare marcă, coloana → textul celulei (o sumă 0 e goală
+    /// pe rândurile angajaților). Totalul general are cheia -1.
+    /// </summary>
+    private static async Task<Dictionary<long, Dictionary<string, string>>> CitesteStat(IPage p)
+    {
+        await p.GetByRole(AriaRole.Button, new() { Name = "Toate coloanele" }).ClickAsync();
+        var tabel = await p.EvaluateAsync<string[][]>(@"() => {
+            const t = document.querySelector('table');
+            const antet = [...t.querySelectorAll('thead th')].map(th => th.innerText.trim());
+            const randuri = [...t.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('td')].map(td => td.innerText.trim()));
+            return [antet, ...randuri.filter(r => r.length === antet.length)];
+        }");
+        var antet = tabel[0];
+        var rez = new Dictionary<long, Dictionary<string, string>>();
+        foreach (var r in tabel.Skip(1))
+        {
+            long cheie = r[1] == "Total general" ? -1 : long.TryParse(r[0], out var marca) ? marca : 0;
+            if (cheie != 0)
+            {
+                rez[cheie] = antet.Zip(r).ToDictionary(x => x.First, x => x.Second);
+            }
+        }
+        return rez;
+    }
+
+    private static void Verifica(Dictionary<string, string> r, decimal salariuBaza, decimal sporuri, decimal garzi, decimal concediu,
+        decimal cm, decimal prime, decimal alte, decimal brut, decimal cas, decimal cass, decimal deducere, decimal impozit,
+        decimal retineri, decimal dePlata, decimal card)
+    {
+        string t(decimal v) => v == 0 ? "" : Lei(v);
+        var asteptat = new Dictionary<string, string>
+        {
+            ["Salariul de bază"] = t(salariuBaza), ["Spor de vechime"] = "", ["Alte sporuri"] = t(sporuri),
+            ["Ore suplimentare și de noapte"] = "", ["Gărzi"] = t(garzi), ["Concediu de odihnă"] = t(concediu),
+            ["Concedii medicale"] = t(cm), ["Prime"] = t(prime), ["Alte venituri"] = t(alte), ["Venit brut"] = t(brut),
+            ["CAS"] = t(cas), ["CASS"] = t(cass), ["Deducere personală"] = t(deducere), ["Impozit"] = t(impozit),
+            ["Rețineri"] = t(retineri), ["De plată"] = t(dePlata), ["Pe card"] = t(card), ["Rest de plată"] = t(dePlata - card),
+        };
+        Assert.Equal(asteptat, asteptat.Keys.ToDictionary(k => k, k => r[k]));
+    }
+
+    /// <summary>
+    /// Angajarea ghidată, pas cu pas: CNP, date personale, contract, încadrare, vechime, sporuri, confirmare. Toți sunt
+    /// angajați pe 15.01.2026, asistenți medicali la Chirurgie, normă întreagă, cu 4 ani vechime la 1.09.2026.
+    /// Întoarce marca, din adresa fișei deschise după angajare.
+    /// </summary>
+    private static async Task<long> Angajeaza(IPage p, string cnp, string nume, string salariu, bool card,
+        (string Nume, string Prenume, string Cnp)? copil = null, string? sindicat = null, string? spor = null)
+    {
+        var continua = p.GetByRole(AriaRole.Button, new() { Name = "Continuă" });
+        await p.GotoAsync("/angajati/nou");
+        await p.GetByLabel("CNP").FillAsync(cnp);
+        await continua.ClickAsync();
+
+        await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "Date personale" })).ToBeVisibleAsync();
+        await p.Locator("#persoana-nume").FillAsync(nume);
+        await p.Locator("#persoana-prenume").FillAsync("Test");
+        if (copil is { } c)
+        {
+            await p.GetByRole(AriaRole.Button, new() { Name = "Adaugă o persoană" }).ClickAsync();
+            await p.Locator("#persoana-persoaneIntretinere-0-nume").FillAsync(c.Nume);
+            await p.Locator("#persoana-persoaneIntretinere-0-prenume").FillAsync(c.Prenume);
+            await p.Locator("#persoana-persoaneIntretinere-0-cnp").FillAsync(c.Cnp);
+            await p.Locator("#persoana-persoaneIntretinere-0-scoala").CheckAsync();
+        }
+        await continua.ClickAsync();
+
+        await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "Contract" })).ToBeVisibleAsync();
+        await p.GetByLabel("Data angajării").FillAsync("2026-01-15");
+        if (card)
+        {
+            await p.GetByLabel("Banca", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Banca de test" });
+            await p.GetByLabel("Cont (IBAN) sau card").FillAsync("4000123412349999");
+        }
+        if (sindicat is not null)
+        {
+            await p.GetByLabel("Sindicat", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = sindicat });
+        }
+        await continua.ClickAsync();
+
+        await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "Încadrare și salariu" })).ToBeVisibleAsync();
+        await p.GetByLabel("Salariul de încadrare (lei)").FillAsync(salariu);
+        await p.GetByLabel("Funcția", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Asistent medical" });
+        await p.GetByLabel("Locul de muncă").SelectOptionAsync(new SelectOptionValue { Label = "Secția Chirurgie" });
+        await p.GetByLabel("Programul de lucru").SelectOptionAsync(new SelectOptionValue { Label = "Normă întreagă, 8 ore" });
+        await continua.ClickAsync();
+
+        await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "Vechime" })).ToBeVisibleAsync();
+        await p.GetByLabel("Ani").FillAsync("4");
+        await p.GetByLabel("Luni").FillAsync("0");
+        await p.GetByLabel("Zile").FillAsync("0");
+        await p.GetByLabel("La data").FillAsync("2026-09-01");
+        await continua.ClickAsync();
+
+        await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "Sporuri" })).ToBeVisibleAsync();
+        if (spor is not null)
+        {
+            await p.GetByRole(AriaRole.Button, new() { Name = "Adaugă un spor" }).ClickAsync();
+            await p.GetByLabel("Sporul", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = spor });
+        }
+        await continua.ClickAsync();
+
+        await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "Confirmare" })).ToBeVisibleAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "Angajează" }).ClickAsync();
+        await Expect(p).ToHaveURLAsync(new Regex(@"/angajati/\d+$"));
+        return long.Parse(p.Url[(p.Url.LastIndexOf('/') + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Un rând nou în luna de lucru a unui angajat (prime, concedii, gărzi ...), din formularul secțiunii; după salvare
+    /// rândul apare în tabel (la gărzi formularul rămâne deschis pentru garda următoare).
+    /// </summary>
+    private static async Task InLuna(IPage p, long marca, string sectiune, string deschide, string salveaza, string apare, Func<Task> completeaza)
+    {
+        await p.GotoAsync($"/luna?marca={marca}&sectiune={sectiune}");
+        await p.GetByRole(AriaRole.Button, new() { Name = deschide }).ClickAsync();
+        await completeaza();
+        await p.GetByRole(AriaRole.Button, new() { Name = salveaza }).ClickAsync();
+        await Expect(p.GetByRole(AriaRole.Cell, new() { Name = apare })).ToBeVisibleAsync();
+    }
+
+    /// <summary>Un rând nou într-o listă a nomenclatoarelor, din formularul ei; rândul apare apoi în tabel.</summary>
+    private static async Task Adauga(IPage p, string lista, string deschide, string salveaza, string apare, Func<Task> completeaza)
+    {
+        await p.GotoAsync($"/nomenclatoare?lista={lista}");
+        await p.GetByRole(AriaRole.Button, new() { Name = deschide }).ClickAsync();
+        await completeaza();
+        await p.GetByRole(AriaRole.Button, new() { Name = salveaza }).ClickAsync();
+        await Expect(p.GetByRole(AriaRole.Cell, new() { Name = apare, Exact = true })).ToBeVisibleAsync();
+    }
+}

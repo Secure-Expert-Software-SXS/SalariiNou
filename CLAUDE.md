@@ -114,6 +114,13 @@ Testul este `tests/Salarii.Teste/SpitalGol/SpitalGolTeste.cs` (rulare singur:
 (`DB_CONEXIUNE`); fără bază se sare, deci pe un calculator de livrare baza trebuie să existe. Când o regulă de calcul
 se schimbă intenționat, sumele așteptate și comentariile cu socoteala lor se actualizează împreună.
 
+Aceeași poveste prin interfață: `tests/Salarii.Teste/SpitalGol/SpitalGolInterfataTeste.cs` (Playwright pentru .NET, în
+browserul Edge sau Chrome instalat, fără fereastră; rulare singur: `dotnet test --project tests/Salarii.Teste
+--filter-class "*SpitalGolInterfataTeste"`). Pornește API-ul pe un port liber, care servește interfața din `web/dist`
+(o reconstruiește cu `npm run build` dacă sursele sunt mai noi). Se sare fără bază, fără `npm install` în `web/` sau
+fără browser. Folosește sumele din `SpitalGolTeste`; la o greșeală salvează o poză a ecranului în dosarul temporar
+(`salarii_spital_gol_interfata.png`). Când se schimbă un ecran (etichete, butoane), testul se actualizează odată cu el.
+
 ## Design și interfață
 
 - Pluginul Hallmark (`/hallmark:hallmark`) se folosește **doar** pentru stilul general al aplicației (culori,
@@ -210,6 +217,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Import din programul vechi în baza unui spital | `dotnet run --project src/Salarii.Administrare -- import --spital dezvoltare` (bază goală) sau cu `--reface` |
 | Migrări pentru catalog și toate spitalele | `dotnet run --project src/Salarii.Administrare -- migreaza` |
 | Interfața (după pornirea API-ului) | `cd web`, `npm install` (o dată), `npm run dev` → http://localhost:5173 |
+| Interfața servită de API (ca la spital) | `cd web`, `npm run build`, apoi API-ul cu `INTERFATA_DIR=web/dist` (sau `dist` copiat în `wwwroot`) |
 | Verificarea interfeței | `cd web`, `npm run build` și `npm run lint` |
 | Angajați inventați în spitalul demo (o dată, cu API-ul pornit) | `python tools/demo_spital.py` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
@@ -247,6 +255,8 @@ Note tehnice:
   pentru salariul minim sunt parametri legali cu perioadă (`DeducereDinParametri`), nu cod; testele motorului le iau
   din șablon (`LegeTest`). Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
+- API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
+  adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.
 - Interfața (`web/`): React + TypeScript + Vite + Tailwind + shadcn/ui, React Router, TanStack Query/Table,
   react-hook-form + zod. Cererile în `web/src/lib/api.ts` (mesajele de eroare pentru utilizator, problemele pe câmpuri),
   contul logat în `sesiune.ts`, cadrul cu meniul în `components/Cadru.tsx`, ecranele în `pagini/`. Câmpurile unui angajat

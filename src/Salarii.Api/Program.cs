@@ -57,6 +57,7 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
+app.UseInterfata();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -64,6 +65,7 @@ app.MapGet("/stare", () => Results.Ok(new { stare = "ok" })).AllowAnonymous();
 app.MapAutentificare();
 app.MapAdministrare();
 app.MapSpital();
+app.MapInterfata();
 
 app.Run();
 
