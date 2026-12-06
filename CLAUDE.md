@@ -259,7 +259,9 @@ Note tehnice:
   pentru salariul minim sunt parametri legali cu perioadă (`DeducereDinParametri`), nu cod; testele motorului le iau
   din șablon (`LegeTest`). Listele oficiale ale D112 (case de sănătate, condiții de muncă, obligații de plată, coduri
   CAEN) sunt în `Salarii.Domeniu/NomenclatoareAnaf.cs`, verificate cu schema XSD inclusă în program (`docs/anaf/`, resursa
-  `d112.xsd`); se schimbă odată cu formatul ANAF, nu sunt date ale spitalului. Setările spitalului au nume
+  `d112.xsd`); se schimbă odată cu formatul ANAF, nu sunt date ale spitalului. Cifrele D112 se calculează în `Salarii.Calcul/D112`
+  (`CalculD112.Asigurati` din rezultatele lunii; datele contractului vin din `ConversieMotor.ContractD112`), iar regulile
+  de verificare ANAF sunt în `VerificareD112`; ce s-a stabilit și întrebările deschise: `docs/09-d112.md`. Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.

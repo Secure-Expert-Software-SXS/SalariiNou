@@ -85,6 +85,21 @@ public sealed class ConversieMotor
     private static IncadrareContract Incadrare(Contract c, DateOnly luna) =>
         c.Incadrari.LastOrDefault(i => i.ValabilDeLa <= luna) ?? c.Incadrari.First();
 
+    /// <summary>Contractul cu rezultatul lui, pentru declarația D112 (numele, casa, condițiile, norma întreagă).</summary>
+    public C.D112.ContractD112 ContractD112(Contract c, C.IntrareAngajat intrare, C.RezultatCalcul rezultat)
+    {
+        var persoana = _persoanaContract[c.Marca];
+        var inc = Incadrare(c, _luna);
+        return new C.D112.ContractD112(intrare, rezultat)
+        {
+            Nume = persoana.Nume,
+            Prenume = persoana.Prenume,
+            CasaSanatate = c.CasaAsigurari.Trim(),
+            ConditiiMunca = inc.ConditiiMunca,
+            OreNormaIntreaga = RegimLucru(inc).OreNormaZi,
+        };
+    }
+
     public C.IntrareAngajat Intrare(Contract c)
     {
         var v = ValoriLuna(c) ?? new ValoriLunaContract { Luna = _luna };
