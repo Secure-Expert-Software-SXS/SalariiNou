@@ -47,7 +47,18 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
                 Assert.True(perioade[i - 1].ValabilPanaLa is { } pana && pana < perioade[i].ValabilDeLa, $"{g.Key}: perioade suprapuse");
             }
         }
-        Assert.All(s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)), p => Assert.Equal(s.ValabilDeLa, p.ValabilDeLa));
+        // Parametrii pe care îi are și programul vechi sunt valabili fără goluri din data șablonului încolo (ultima perioadă
+        // nu are sfârșit), ca orice lună de după ea să aibă toate valorile.
+        foreach (var g in s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)).GroupBy(p => p.Cod))
+        {
+            var perioade = g.OrderBy(p => p.ValabilDeLa).ToList();
+            Assert.Equal(s.ValabilDeLa, perioade[0].ValabilDeLa);
+            Assert.Null(perioade[^1].ValabilPanaLa);
+            for (int i = 1; i < perioade.Count; i++)
+            {
+                Assert.Equal(perioade[i - 1].ValabilPanaLa!.Value.AddDays(1), perioade[i].ValabilDeLa);
+            }
+        }
 
         // Fiecare tip de concediu medical are tranșe care încep din prima zi și nu se suprapun.
         var tipuri = s.TipuriConcediuMedical.ToDictionary(t => t.Id);
@@ -102,12 +113,16 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         var s = SablonNational.Incarca();
         var date = new DateSpital();
         s.AdaugaIn(date);
-        var luna = s.ValabilDeLa.AddMonths(3);
+        var luna = new DateOnly(2026, 12, 1);
         var p = new ConversieMotor(date, luna, new ProtectieCnp(ProtectieCnp.DinText(ProtectieCnp.CheieNoua()))).Parametri;
 
         Assert.Equal(25m, p.Fiscal.ProcentCas);
         Assert.Equal(10m, p.Fiscal.ProcentCass);
         Assert.Equal(0.10m, Assert.Single(p.Fiscal.GrilaImpozit).Procent);
+        Assert.Equal(4325m, p.Fiscal.SalariuMinim);
+        // Suma netaxabilă la salariul minim în a doua jumătate a lui 2026: 200 de lei, venit brut până la 4.600 de lei.
+        var suma = Assert.Single(p.Fiscal.DeduceriSalariuMinim);
+        Assert.Equal((200m, 4600m, true), (suma.Suma, suma.PlafonVenitBrut, suma.VenitFaraNormaHrana));
         Assert.Equal(6, p.GrilaVechime.Count);
         Assert.True(new ConversieMotor(date, luna, new ProtectieCnp(ProtectieCnp.DinText(ProtectieCnp.CheieNoua()))).CumulPeCnp);
         Assert.True(p.Setari.SumaCardEgalaCuDePlata);
@@ -128,13 +143,14 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         var (legacy, _) = G.DateSauSari();
         var copie = ImportEntitati.Importa(legacy, new ProtectieCnp(ProtectieCnp.DinText(ProtectieCnp.CheieNoua())), out _);
         var s = SablonNational.Incarca();
-        Assert.Equal(legacy.LunaCurenta, s.ValabilDeLa);
+        var luna = legacy.LunaCurenta;
+        Assert.True(luna >= s.ValabilDeLa);
 
         var diferenteCunoscute = new Dictionary<string, decimal> { [CoduriParametri.ProcentCam] = 0m };
         // Deducerea, suma neimpozabilă și CAS-ul angajatorului pe condiții nu sunt în tabelele vechi: importul le ia tot din
         // șablon, iar calculul lor e verificat de testele golden.
-        var vechi = DeducereDinParametri.ValabiliLa(copie.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)), s.ValabilDeLa);
-        var nou = DeducereDinParametri.ValabiliLa(s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)), s.ValabilDeLa);
+        var vechi = DeducereDinParametri.ValabiliLa(copie.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)), luna);
+        var nou = DeducereDinParametri.ValabiliLa(s.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)), luna);
         Assert.Equal(nou.Keys.Order(), vechi.Keys.Order());
         foreach (var (cod, valoare) in nou)
         {

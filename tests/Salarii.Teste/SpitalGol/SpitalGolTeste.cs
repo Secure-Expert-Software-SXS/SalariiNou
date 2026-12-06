@@ -15,7 +15,7 @@ namespace Salarii.Teste.SpitalGol;
 /// Sumele așteptate sunt socotite de mână, cu regulile scrise în comentarii; CNP-urile și cardurile sunt inventate.
 ///
 /// Septembrie 2026: 22 de zile lucrătoare (1.09 e marți; sâmbetele și duminicile 5–6, 12–13, 19–20, 26–27).
-/// Parametrii din șablon: salariul minim 4325, CAS 25%, CASS 10%, impozit 10%, norma de hrană 347 lei pe lună
+/// Parametrii din șablon: salariul minim 4325 (cu 200 de lei netaxabili la salariul minim, iulie–decembrie 2026), CAS 25%, CASS 10%, impozit 10%, norma de hrană 347 lei pe lună
 /// (proporțional cu zilele lucrate, intră în venitul brut, cu impozit separat de 10%), prima zi de concediu medical
 /// nu se plătește. Din 2018 vechimea e în gradație, deci sporul de vechime separat e 0.
 /// </summary>
@@ -129,14 +129,16 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         Verifica(r[a], salariuBaza: 6000, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 500, alte: 347, brut: 6847,
             cas: 1712, cass: 685, deducere: 0, impozit: 410, retineri: 35, dePlata: 4005, card: 4005);
 
-        // B. Venit brut = 4325 + 347 = 4672. CAS 25% × 4672 = 1168; CASS 467,2 → 467; venit net 4672 − 1168 − 467 = 3037.
+        // B. Venit brut = 4325 + 347 = 4672. Salariul de bază e chiar salariul minim, cu normă întreagă, iar venitul fără
+        //    norma de hrană (4325) nu trece de 4600: din iulie 2026, 200 de lei nu intră în baza CAS, CASS și impozit
+        //    (OUG 89/2025). CAS 25% × (4672 − 200) = 1118; CASS 447,2 → 447; venit net 4672 − 1118 − 447 = 3107.
         //    Deducerea personală: cu o persoană în întreținere 25% din salariul minim până la 4325; peste, scade cu 0,5
         //    puncte la fiecare 50 de lei. 4672 e în a 7-a tranșă (4626–4675) → 25 − 3,5 = 21,5% × 4325 = 929,875 → 929
         //    (trunchiat), plus 100 de lei pentru copilul de 11 ani care merge la școală = 1029.
-        //    Impozit: 10% × (3037 − 1029) = 200,8 → 201, minus 35 pe norma de hrană = 166. Rețineri: impozitul normei 35.
-        //    De plată 3037 − 166 − 35 = 2836, în numerar (fără card).
+        //    Impozit: 10% × (3107 − 1029 − 200) = 187,8 → 188, minus 35 pe norma de hrană = 153. Rețineri: impozitul
+        //    normei 35. De plată 3107 − 153 − 35 = 2919, în numerar (fără card).
         Verifica(r[b], salariuBaza: 4325, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 4672,
-            cas: 1168, cass: 467, deducere: 1029, impozit: 166, retineri: 35, dePlata: 2836, card: 0);
+            cas: 1118, cass: 447, deducere: 1029, impozit: 153, retineri: 35, dePlata: 2919, card: 0);
 
         // C. Salariul pe zi 5280 / 22 = 240. Concediu de odihnă 14–16.09 (3 zile), deci 19 zile lucrate.
         //    Salariul zilelor lucrate 240 × 19 = 4560; sporul 15% doar pe zilele lucrate: 36 × 19 = 684;
@@ -163,8 +165,8 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
 
         // Totalurile: suma rândurilor, aceleași în statul de plată și în rezumatul calculului.
         Assert.Equal(6847 + 4672 + 6744 + 4480, stat.Total.VenitBrut);
-        Assert.Equal(4005 + 2836 + 3698 + 2699, stat.Total.DePlata);
-        Assert.Equal(2836, stat.Total.RestPlata);
+        Assert.Equal(4005 + 2919 + 3698 + 2699, stat.Total.DePlata);
+        Assert.Equal(2919, stat.Total.RestPlata);
         Assert.Equal((stat.Total.VenitBrut, stat.Total.DePlata), (calcul.TotalVenitBrut, calcul.TotalDePlata));
         Assert.Equal((stat.Total.VenitBrut, stat.Total.Impozit, stat.Total.DePlata), (grupa.Total.VenitBrut, grupa.Total.Impozit, grupa.Total.DePlata));
         Assert.Contains(stat.Probleme, p => p.Marca == b && p.Tip == ServiciuCalcul.TipFaraCont);
@@ -194,7 +196,7 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
             cas: 1587, cass: 635, deducere: 0, impozit: 378, retineri: 35, dePlata: 3712, card: 3712);
         // B. La fel ca în septembrie.
         Verifica(oct[b], salariuBaza: 4325, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 4672,
-            cas: 1168, cass: 467, deducere: 1029, impozit: 166, retineri: 35, dePlata: 2836, card: 0);
+            cas: 1118, cass: 447, deducere: 1029, impozit: 153, retineri: 35, dePlata: 2919, card: 0);
         // C. 5280 + spor 36 × 22 = 792 + 347 = 6419. CAS 1604,75 → 1605; CASS 641,9 → 642; net 6419 − 1605 − 642
         //    = 4172; deducere 0. Impozit 10% × (4172 − sindicat 53) = 411,9 → 412, minus 35 = 377.
         //    Rețineri 53 + 200 + 35 = 288. De plată 4172 − 377 − 288 = 3507.
@@ -208,7 +210,7 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
 
         // Septembrie a rămas cum era.
         var sep = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata?luna=2026-09-01", Ct));
-        Assert.Equal((6847m + 4672 + 6744 + 4480, 4005m + 2836 + 3698 + 2699), (sep.Total.VenitBrut, sep.Total.DePlata));
+        Assert.Equal((6847m + 4672 + 6744 + 4480, 4005m + 2919 + 3698 + 2699), (sep.Total.VenitBrut, sep.Total.DePlata));
     }
 
     private static void Verifica(RandStat r, decimal salariuBaza, decimal sporuri, decimal garzi, decimal concediu, decimal cm,

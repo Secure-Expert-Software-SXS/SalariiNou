@@ -53,10 +53,11 @@ public sealed class ApiSetariTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal(SetariSpital.Toate.Count, setari.Grupe.Sum(g => g.Setari.Count));
         Assert.Equal("0", Gaseste(setari, SetariSpital.ValoareTichet).Valoare);
 
-        // În luna de lucru: perioada șablonului începe chiar în septembrie, deci doar i se schimbă valoarea.
+        // Valoarea șablonului e din ianuarie 2026; cea nouă se aplică din luna de lucru (septembrie).
+        var dinSablon = new PerioadaValoareDto(new(2026, 1, 1), new(2026, 8, 31), "0");
         var tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "25,5"));
         Assert.Equal("25.5", tichet.Valoare);
-        Assert.Equal(new PerioadaValoareDto(new(2026, 9, 1), null, "25.5"), Assert.Single(tichet.Istoric));
+        Assert.Equal([new PerioadaValoareDto(new(2026, 9, 1), null, "25.5"), dinSablon], tichet.Istoric);
 
         // Septembrie se închide; din octombrie valoarea nouă, septembrie rămâne cu a lui.
         await using (var scope = Mediu.Scope())
@@ -71,16 +72,16 @@ public sealed class ApiSetariTeste(MediuMultiSpital m) : TesteApi(m)
         tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "30"));
         Assert.Equal("30", tichet.Valoare);
         Assert.Equal(
-            [new PerioadaValoareDto(new(2026, 10, 1), null, "30"), new PerioadaValoareDto(new(2026, 9, 1), new(2026, 9, 30), "25.5")],
+            [new PerioadaValoareDto(new(2026, 10, 1), null, "30"), new PerioadaValoareDto(new(2026, 9, 1), new(2026, 9, 30), "25.5"), dinSablon],
             tichet.Istoric);
 
         // Aceeași valoare din nou: nimic nou.
         tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "30"));
-        Assert.Equal(2, tichet.Istoric.Count);
+        Assert.Equal(3, tichet.Istoric.Count);
 
         // Înapoi la valoarea din septembrie: perioada lui octombrie dispare, iar cea din septembrie continuă.
         tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "25.5"));
-        Assert.Equal(new PerioadaValoareDto(new(2026, 9, 1), null, "25.5"), Assert.Single(tichet.Istoric));
+        Assert.Equal([new PerioadaValoareDto(new(2026, 9, 1), null, "25.5"), dinSablon], tichet.Istoric);
         tichet = await Citeste<SetareDto>(await Schimba(c, SetariSpital.ValoareTichet, "30"));
 
         await using (var scope = Mediu.Scope())
@@ -150,10 +151,10 @@ public sealed class ApiSetariTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal(("Salariul minim brut", "lei"), (minim.Denumire, minim.Unitate));
         Assert.NotNull(minim.Valoare);
         Assert.Equal(10m, Assert.Single(p.Impozit).Procent);
-        // Suma neimpozabilă din 2024 nu se mai aplică în septembrie 2026, dar perioadele ei se văd.
+        // Suma neimpozabilă: 200 de lei în septembrie 2026; se văd și perioadele din 2024, 2025 și începutul lui 2026.
         var neimpozabila = p.Grupe.SelectMany(g => g.Parametri).Single(x => x.Cod == CoduriParametri.SumaNeimpozabilaSalariuMinim);
-        Assert.Null(neimpozabila.Valoare);
-        Assert.Equal(2, neimpozabila.Istoric.Count);
+        Assert.Equal(200m, neimpozabila.Valoare);
+        Assert.Equal(5, neimpozabila.Istoric.Count);
     }
 
     private const string Parametri = "/api/spital/parametri-legali";
@@ -193,10 +194,12 @@ public sealed class ApiSetariTeste(MediuMultiSpital m) : TesteApi(m)
         minim = await Citeste<ParametruDto>(await ValoareNoua(admin, CoduriParametri.SalariuMinim, inainte.Valoare!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), "2027-01-01"));
         Assert.Equal(inainte.Istoric, minim.Istoric);
 
-        // Un parametru care nu se aplică în luna de lucru: valoarea nouă din septembrie, fără sfârșit.
+        // Un parametru cu perioadă stabilită prin lege (suma netaxabilă, iulie–decembrie 2026): valoarea nouă se aplică
+        // din septembrie până la sfârșitul acelei perioade.
         var suma = await Citeste<ParametruDto>(await ValoareNoua(admin, CoduriParametri.SumaNeimpozabilaSalariuMinim, "300", "2026-09-01"));
         Assert.Equal(300m, suma.Valoare);
-        Assert.Equal(new PerioadaParametruDto(new(2026, 9, 1), null, 300m, true), suma.Istoric[0]);
+        Assert.Equal(new PerioadaParametruDto(new(2026, 9, 1), new(2026, 12, 31), 300m, true), suma.Istoric[0]);
+        Assert.Equal(new PerioadaParametruDto(new(2026, 7, 1), new(2026, 8, 31), 200m, false), suma.Istoric[1]);
 
         await using var scope = Mediu.Scope();
         var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();

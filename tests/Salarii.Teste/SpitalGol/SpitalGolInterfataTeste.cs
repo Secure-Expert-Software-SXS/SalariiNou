@@ -147,20 +147,20 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await p.GetByRole(AriaRole.Button, new() { Name = "Calculează luna", Exact = true }).ClickAsync();
         await Expect(p.GetByText("Luna a fost calculată pe")).ToBeVisibleAsync();
         await Expect(p.Locator("dl")).ToContainTextAsync("Venit brut, total" + Lei(6847 + 4672 + 6744 + 4480) + " lei");
-        await Expect(p.Locator("dl")).ToContainTextAsync("De plată, total" + Lei(4005 + 2836 + 3698 + 2699) + " lei");
+        await Expect(p.Locator("dl")).ToContainTextAsync("De plată, total" + Lei(4005 + 2919 + 3698 + 2699) + " lei");
         await p.GetByRole(AriaRole.Link, new() { Name = "Vezi statul de plată" }).ClickAsync();
         await Expect(p.GetByRole(AriaRole.Cell, new() { Name = "Secția Chirurgie", Exact = true })).ToBeVisibleAsync();
         var stat = await CitesteStat(p);
         Verifica(stat[a], salariuBaza: 6000, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 500, alte: 347, brut: 6847,
             cas: 1712, cass: 685, deducere: 0, impozit: 410, retineri: 35, dePlata: 4005, card: 4005);
         Verifica(stat[b], salariuBaza: 4325, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 4672,
-            cas: 1168, cass: 467, deducere: 1029, impozit: 166, retineri: 35, dePlata: 2836, card: 0);
+            cas: 1118, cass: 447, deducere: 1029, impozit: 153, retineri: 35, dePlata: 2919, card: 0);
         Verifica(stat[cc], salariuBaza: 4560, sporuri: 684, garzi: 480, concediu: 720, cm: 0, prime: 0, alte: 300, brut: 6744,
             cas: 1686, cass: 674, deducere: 0, impozit: 403, retineri: 283, dePlata: 3698, card: 3698);
         Verifica(stat[d], salariuBaza: 3709, sporuri: 0, garzi: 0, concediu: 0, cm: 503, prime: 0, alte: 268, brut: 4480,
             cas: 1120, cass: 448, deducere: 778, impozit: 186, retineri: 27, dePlata: 2699, card: 2699);
         var total = stat[-1];
-        Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2836 + 3698 + 2699), Lei(2836)),
+        Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2919 + 3698 + 2699), Lei(2919)),
             (total["Venit brut"], total["De plată"], total["Rest de plată"]));
 
         // ---- 9. Închiderea lui septembrie (plata în numerar a lui B nu o oprește).
@@ -183,7 +183,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         Verifica(oct[a], salariuBaza: 6000, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 6347,
             cas: 1587, cass: 635, deducere: 0, impozit: 378, retineri: 35, dePlata: 3712, card: 3712);
         Verifica(oct[b], salariuBaza: 4325, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 4672,
-            cas: 1168, cass: 467, deducere: 1029, impozit: 166, retineri: 35, dePlata: 2836, card: 0);
+            cas: 1118, cass: 447, deducere: 1029, impozit: 153, retineri: 35, dePlata: 2919, card: 0);
         Verifica(oct[cc], salariuBaza: 5280, sporuri: 792, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 6419,
             cas: 1605, cass: 642, deducere: 0, impozit: 377, retineri: 288, dePlata: 3507, card: 3507);
         Verifica(oct[d], salariuBaza: 4800, sporuri: 0, garzi: 0, concediu: 0, cm: 0, prime: 0, alte: 347, brut: 5147,
@@ -193,7 +193,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await p.GotoAsync("/stat-de-plata?luna=2026-09");
         await Expect(p.GetByRole(AriaRole.Cell, new() { Name = "Secția Chirurgie", Exact = true })).ToBeVisibleAsync();
         var sep = (await CitesteStat(p))[-1];
-        Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2836 + 3698 + 2699)), (sep["Venit brut"], sep["De plată"]));
+        Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2919 + 3698 + 2699)), (sep["Venit brut"], sep["De plată"]));
     }
 
     private static readonly System.Globalization.CultureInfo Ro = System.Globalization.CultureInfo.GetCultureInfo("ro-RO");

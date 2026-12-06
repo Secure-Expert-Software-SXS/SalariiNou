@@ -45,7 +45,12 @@ public static partial class CalculSalariu
         decimal oreReg = a.OreRegimLucru;
         decimal zileGarda = oreReg != 0 ? Rotunjire.LaLeu(s.OreGarda / oreReg) : 0;
         zileGarda += zileGarda == 0 && s.OreGarda != 0 ? 1 : 0;
-        decimal salMinProportional = salariuMinim / s.ZileLunaL
+        // Cât timp există suma netaxabilă la salariul minim, salariul minim folosit ca bază minimă de CAS/CASS scade cu
+        // suma netaxabilă, pentru toți cei la care se aplică baza minimă (OUG 168/2022 art. XXXVII alin. 5, OUG 156/2024
+        // art. LXVI alin. 5; ANAF, structura D112: „sm = sm − 300” la A_13P și A_11P). Programul vechi nu scădea suma.
+        decimal sumaNetaxabilaLuna = fisc.DeduceriSalariuMinim
+            .FirstOrDefault(d => s.Parametri.Luna >= d.DeLa && s.Parametri.Luna <= d.PanaLa)?.Suma ?? 0;
+        decimal salMinProportional = (salariuMinim - sumaNetaxabilaLuna) / s.ZileLunaL
             * (s.ZileLucrate + s.ZileCO + s.ZileCE + s.ZileCoZLCS + zileGarda);
 
         bool nhInVenitBrut = set.NormaHranaInVenitBrut;

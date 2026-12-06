@@ -6,11 +6,26 @@ namespace Salarii.Teste.Golden;
 /// </summary>
 public class ContributiiGoldenTeste(ITestOutputHelper iesire)
 {
+    /// <summary>
+    /// Diferență explicată: din 2023, cât timp există suma netaxabilă la salariul minim, salariul minim folosit ca bază
+    /// minimă de CAS/CASS scade cu acea sumă pentru toți (OUG 156/2024 art. LXVI alin. 5; în 2026, 200 de lei din
+    /// iulie). Programul vechi nu o scădea, așa că punea spitalul să plătească o diferență mai mică decât suma; acum
+    /// diferența nu mai există.
+    /// </summary>
     [Fact]
-    public void Somaj_CAS_si_CASS_identice_cu_programul_vechi() =>
-        Golden.VerificaIdentic(iesire, (d, f, r) =>
+    public void Somaj_CAS_si_CASS_identice_cu_programul_vechi()
+    {
+        var (_, conversie) = Golden.DateSauSari();
+        var p = conversie.Parametri;
+        decimal suma = p.Fiscal.DeduceriSalariuMinim.FirstOrDefault(x => p.Luna >= x.DeLa && p.Luna <= x.PanaLa)?.Suma ?? 0;
+        string[] campuriBazaMinima = ["BAZACASUN", "CASUNIT", "CASSSBSMIN", "BAZACASSUN", "CASSUNIT", "CASSBSMIN"];
+        var explicate = new List<Diferenta>();
+        Golden.VerificaIdentic(iesire, (toate, f, r) =>
         {
             var c = r.Contributii;
+            bool bazaMinimaRedusa = f.BAZACASUN is > 0 && f.BAZACASUN <= suma && c.BazaCasUnitate == 0
+                && f.BAZACASSUN <= suma && c.BazaCassUnitate == 0;
+            var d = new List<Diferenta>();
             Golden.Compara(d, f, "BAZASOM", f.BAZASOM, c.BazaSomaj);
             Golden.Compara(d, f, "SUMA1", f.SUMA1, c.Somaj);
             Golden.Compara(d, f, "SOMAJNH", f.SOMAJNH, c.SomajNormaHrana);
@@ -33,7 +48,14 @@ public class ContributiiGoldenTeste(ITestOutputHelper iesire)
             Golden.Compara(d, f, "CASSUNIT", f.CASSUNIT, c.CassUnitate);
             Golden.Compara(d, f, "CASSBSMIN", f.CASSBSMIN, c.CassSubSalariuMinim);
             Golden.Compara(d, f, "CASSNH", f.CASSNH, c.CassNormaHrana);
+            foreach (var x in d)
+            {
+                (bazaMinimaRedusa && campuriBazaMinima.Contains(x.Camp) ? explicate : toate).Add(x);
+            }
         });
+        iesire.WriteLine($"Diferențe explicate (baza minimă scade cu suma netaxabilă de {suma} lei): {explicate.Count}");
+        iesire.WriteLine(Golden.Raport(explicate, 0));
+    }
 
     [Fact]
     public void Venit_net_deducere_si_impozit_identice_cu_programul_vechi()

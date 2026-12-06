@@ -1,15 +1,23 @@
 // Șablonul național: ce primește un spital nou înainte de orice configurare proprie.
 // Conține doar valori legale și nomenclatoare naționale (nimic dintr-un spital anume). Valorile sunt cele în vigoare
-// pentru luna septembrie 2026, luate din programul vechi și verificate cu testul SablonNationalTeste.
+// în 2026 (de la 1 ianuarie), verificate cu legea, cu structura D112 a ANAF și, pentru septembrie 2026, cu programul
+// vechi (testul SablonNationalTeste). Valorile care s-au schimbat în timpul anului au rânduri cu perioada lor.
 // O lege nouă = un rând nou aici (cu ValabilDeLa), nu cod nou.
 // DE VERIFICAT de un specialist în salarizare: rândurile marcate cu „VERIFICAT?”.
 {
-  "ValabilDeLa": "2026-09-01",
+  "ValabilDeLa": "2026-01-01",
 
   "ParametriLegali": [
-    { "Cod": "SalariuMinim", "Valoare": 4325 },
-    { "Cod": "SalariuMinimStudiiSuperioare", "Valoare": 4325 },
-    { "Cod": "SalariuMediu", "Valoare": 9192 },
+    // Salariul minim brut pe țară: 4.050 lei până la 30 iunie 2026, 4.325 lei de la 1 iulie 2026 (aceleași valori în
+    // structura D112 a ANAF, 07/2026). Salariul minim pentru studii superioare nu mai e diferit de cel general.
+    { "Cod": "SalariuMinim", "Valoare": 4050, "ValabilPanaLa": "2026-06-30" },
+    { "Cod": "SalariuMinim", "Valoare": 4325, "ValabilDeLa": "2026-07-01" },
+    { "Cod": "SalariuMinimStudiiSuperioare", "Valoare": 4050, "ValabilPanaLa": "2026-06-30" },
+    { "Cod": "SalariuMinimStudiiSuperioare", "Valoare": 4325, "ValabilDeLa": "2026-07-01" },
+    // Câștigul salarial mediu brut din legea bugetului asigurărilor sociale: 8.620 lei (legea pe 2025, în vigoare până
+    // la legea pe 2026), 9.192 lei din aprilie 2026 (ANAF, structura D112: „8620 / 01-03.2026, 9192 / 04-12.2026”).
+    { "Cod": "SalariuMediu", "Valoare": 8620, "ValabilPanaLa": "2026-03-31" },
+    { "Cod": "SalariuMediu", "Valoare": 9192, "ValabilDeLa": "2026-04-01" },
     { "Cod": "ProcentCas", "Valoare": 25 },
     { "Cod": "ProcentCass", "Valoare": 10 },
     // Angajatul nu mai plătește șomaj din 2018.
@@ -43,14 +51,28 @@
     { "Cod": "DeducereCopilScoala", "Valoare": 100, "ValabilDeLa": "2023-01-01" },
     { "Cod": "DeducereVarstaCopil", "Valoare": 18, "ValabilDeLa": "2023-01-01" },
 
-    // Suma neimpozabilă pentru salariații cu salariul minim, așa cum era în programul vechi (doar 2024): 200 de lei,
-    // din iulie 300 de lei (atunci venitul se compară fără norma de hrană), pentru venit brut până la 4000 de lei.
-    // VERIFICAT? 2025 și 2026 (programul vechi nu avea nicio perioadă după 2024).
+    // Suma neimpozabilă pentru salariații cu salariul minim (normă întreagă, funcția de bază, salariul de bază egal cu
+    // salariul minim, venit brut până la plafon): nu se plătesc pe ea impozit, CAS și CASS. Aceeași sumă scade și din
+    // salariul minim folosit ca bază minimă de CAS/CASS la timp parțial (vezi docs/09-d112.md).
+    // 2024: ca în programul vechi (200 de lei, din iulie 300 de lei; atunci venitul se compară fără norma de hrană).
     { "Cod": "SumaNeimpozabilaSalariuMinim", "Valoare": 200, "ValabilDeLa": "2024-01-01", "ValabilPanaLa": "2024-06-30" },
     { "Cod": "SumaNeimpozabilaPlafonVenit", "Valoare": 4000, "ValabilDeLa": "2024-01-01", "ValabilPanaLa": "2024-06-30" },
     { "Cod": "SumaNeimpozabilaSalariuMinim", "Valoare": 300, "ValabilDeLa": "2024-07-01", "ValabilPanaLa": "2024-12-31" },
     { "Cod": "SumaNeimpozabilaPlafonVenit", "Valoare": 4000, "ValabilDeLa": "2024-07-01", "ValabilPanaLa": "2024-12-31" },
-    { "Cod": "SumaNeimpozabilaFaraNormaHrana", "Valoare": 1, "ValabilDeLa": "2024-07-01", "ValabilPanaLa": "2024-12-31" }
+    { "Cod": "SumaNeimpozabilaFaraNormaHrana", "Valoare": 1, "ValabilDeLa": "2024-07-01", "ValabilPanaLa": "2024-12-31" },
+    // 2025: OUG 156/2024, art. LXVI: 300 de lei, venit brut până la 4.300 de lei „fără a include contravaloarea
+    // tichetelor de masă, voucherelor de vacanță, respectiv indemnizația de hrană”.
+    { "Cod": "SumaNeimpozabilaSalariuMinim", "Valoare": 300, "ValabilDeLa": "2025-01-01", "ValabilPanaLa": "2025-12-31" },
+    { "Cod": "SumaNeimpozabilaPlafonVenit", "Valoare": 4300, "ValabilDeLa": "2025-01-01", "ValabilPanaLa": "2025-12-31" },
+    { "Cod": "SumaNeimpozabilaFaraNormaHrana", "Valoare": 1, "ValabilDeLa": "2025-01-01", "ValabilPanaLa": "2025-12-31" },
+    // 2026, din structura D112 a ANAF (07/2026): 300 de lei și plafonul de 4.300 de lei în ianuarie–iunie, 200 de lei
+    // (OUG 89/2025) și plafonul de 4.600 de lei în iulie–decembrie. Pentru 2027 se adaugă rânduri când apare legea.
+    { "Cod": "SumaNeimpozabilaSalariuMinim", "Valoare": 300, "ValabilDeLa": "2026-01-01", "ValabilPanaLa": "2026-06-30" },
+    { "Cod": "SumaNeimpozabilaPlafonVenit", "Valoare": 4300, "ValabilDeLa": "2026-01-01", "ValabilPanaLa": "2026-06-30" },
+    { "Cod": "SumaNeimpozabilaFaraNormaHrana", "Valoare": 1, "ValabilDeLa": "2026-01-01", "ValabilPanaLa": "2026-06-30" },
+    { "Cod": "SumaNeimpozabilaSalariuMinim", "Valoare": 200, "ValabilDeLa": "2026-07-01", "ValabilPanaLa": "2026-12-31" },
+    { "Cod": "SumaNeimpozabilaPlafonVenit", "Valoare": 4600, "ValabilDeLa": "2026-07-01", "ValabilPanaLa": "2026-12-31" },
+    { "Cod": "SumaNeimpozabilaFaraNormaHrana", "Valoare": 1, "ValabilDeLa": "2026-07-01", "ValabilPanaLa": "2026-12-31" }
   ],
 
   // Impozitul pe venit: cotă unică 10%.

@@ -243,14 +243,51 @@ public class CalculContributiiTeste
         Assert.Equal(350m, c.Cass);
     }
 
-    [Fact]
-    public void In_2026_nu_mai_exista_suma_neimpozabila()
+    // ---------------------------------------------------------------- 2026: 200 de lei din iulie (OUG 89/2025)
+
+    private static ParametriLuna Septembrie2026CuSumaNetaxabila() => Parametri(fiscal: Fiscal() with
     {
-        Assert.Empty(LegeTest.SumaNeimpozabila(Septembrie));
-        var c = Calculeaza(Angajat(4000));
+        SalariuMinim = 4325,
+        SalariuMinimStudiiSuperioare = 4325,
+        DeduceriSalariuMinim = LegeTest.SumaNeimpozabila(Septembrie),
+    });
+
+    [Fact]
+    public void In_septembrie_2026_salariul_minim_cu_norma_intreaga_are_200_lei_netaxabili()
+    {
+        var c = Calculeaza(Angajat(4325) with { TipLocMunca = "PRINCIPAL" }, Septembrie2026CuSumaNetaxabila());
+
+        Assert.Equal(200m, c.DeducereSalariuMinim);
+        Assert.Equal(4125m, c.BazaCas);
+        Assert.Equal(1031m, c.Cas);       // 25% din 4.125 = 1.031,25
+        Assert.Equal(413m, c.Cass);       // 10% din 4.125 = 412,5
+        // Baza minimă e salariul minim minus suma netaxabilă (4.125): spitalul nu mai are nimic de plătit în plus.
+        Assert.Equal((0m, 0m), (c.BazaCasUnitate, c.CasUnitate));
+        Assert.Equal((0m, 0m), (c.BazaCassUnitate, c.CassUnitate));
+    }
+
+    [Fact]
+    public void Baza_minima_scade_cu_suma_netaxabila_si_pentru_cine_nu_primeste_suma()
+    {
+        // Salariul de 2.000 lei nu e egal cu salariul minim, deci fără sumă netaxabilă; baza minimă de CAS e totuși
+        // 4.325 − 200 = 4.125 lei (OUG 156/2024 art. LXVI alin. 5, cu suma din 2026).
+        var c = Calculeaza(Angajat(2000), Septembrie2026CuSumaNetaxabila());
 
         Assert.Equal(0m, c.DeducereSalariuMinim);
-        Assert.Equal(4000m, c.BazaCas);
+        Assert.Equal(2000m, c.BazaCas);
+        Assert.Equal(2125m, c.BazaCasUnitate);
+        Assert.Equal(1031m - 500m, c.CasUnitate);
+    }
+
+    [Fact]
+    public void Suma_netaxabila_dupa_lege_in_2025_si_2026()
+    {
+        decimal[] Suma(int an, int luna) => LegeTest.SumaNeimpozabila(new DateOnly(an, luna, 1))
+            .Select(d => d.Suma).Concat(LegeTest.SumaNeimpozabila(new DateOnly(an, luna, 1)).Select(d => d.PlafonVenitBrut)).ToArray();
+        Assert.Equal([300m, 4300m], Suma(2025, 1));
+        Assert.Equal([300m, 4300m], Suma(2026, 6));
+        Assert.Equal([200m, 4600m], Suma(2026, 7));
+        Assert.Equal([200m, 4600m], Suma(2026, 12));
     }
 
     // ---------------------------------------------------------------- formule
