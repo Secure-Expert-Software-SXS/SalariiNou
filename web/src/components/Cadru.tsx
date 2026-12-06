@@ -1,4 +1,4 @@
-import { Banknote, CalendarCheck, CalendarDays, Calculator, Home, ListTree, LogOut, Settings, SlidersHorizontal, Users } from 'lucide-react'
+import { Banknote, CalendarCheck, CalendarDays, Calculator, Home, KeyRound, ListTree, LogOut, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -22,9 +22,14 @@ const meniuSpital: Legatura[] = [
   { la: '/nomenclatoare', text: 'Nomenclatoare', icon: ListTree },
   { la: '/setari', text: 'Setări', icon: SlidersHorizontal },
 ]
+// Doar pentru administratorul spitalului.
+const meniuAdministratorSpital: Legatura[] = [{ la: '/utilizatori', text: 'Utilizatori', icon: UserCog }]
 const meniuAdministrare: Legatura[] = [{ la: '/administrare', text: 'Spitale', icon: Settings }]
 
-/** Cadrul ecranelor după logare: meniul din stânga și ecranul ales. Fără cont, duce la logare. */
+/**
+ * Cadrul ecranelor după logare: meniul din stânga și ecranul ales. Fără cont, duce la logare; cu parola provizorie,
+ * doar la schimbarea parolei.
+ */
 export function Cadru() {
   const eu = useEu()
   const iesire = useIesire()
@@ -35,7 +40,14 @@ export function Cadru() {
   if (!eu.data) return <Navigate to="/logare" replace state={{ de: locatie.pathname }} />
 
   const u = eu.data
-  const meniu = u.roluri.includes(Roluri.SuperAdmin) ? meniuAdministrare : meniuSpital
+  if (u.accesProvizoriu && locatie.pathname !== '/parola') return <Navigate to="/parola" replace />
+  const meniu = u.accesProvizoriu
+    ? []
+    : u.roluri.includes(Roluri.SuperAdmin)
+      ? meniuAdministrare
+      : u.roluri.includes(Roluri.AdministratorSpital)
+        ? [...meniuSpital, ...meniuAdministratorSpital]
+        : meniuSpital
   return (
     <div className="flex min-h-svh">
       <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
@@ -66,6 +78,20 @@ export function Cadru() {
             <div className="truncate font-medium">{u.numeComplet ?? u.email}</div>
             <div className="text-sidebar-muted">{u.roluri.map((r) => NumeRol[r] ?? r).join(', ')}</div>
           </div>
+          {!u.accesProvizoriu && (
+            <NavLink
+              to="/parola"
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring',
+                  isActive && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
+                )
+              }
+            >
+              <KeyRound className="size-4" />
+              Parola mea
+            </NavLink>
+          )}
           <Button
             variant="outline"
             className="w-full border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

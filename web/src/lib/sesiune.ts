@@ -22,6 +22,8 @@ export interface Utilizator {
   numeComplet: string | null
   roluri: string[]
   spital: { cod: string; nume: string } | null
+  /** Are parola provizorie dată de administrator: până la o parolă nouă poate doar să și-o schimbe. */
+  accesProvizoriu: boolean
 }
 
 /** Contul logat; null dacă nu e nimeni logat. */

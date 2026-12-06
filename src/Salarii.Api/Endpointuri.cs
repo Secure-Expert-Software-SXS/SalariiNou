@@ -22,6 +22,7 @@ public sealed record CerereSpitalNou(string Cod, string Nume, string? Cui, strin
 /// <param name="InchidereLunaCuProbleme">Spitalul poate închide luna și cu probleme, după o confirmare.</param>
 public sealed record CerereSetariSpital(bool InchidereLunaCuProbleme);
 public sealed record CerereContNou(string Email, string NumeComplet, string Parola, string Rol);
+public sealed record CerereParolaNoua(string? ParolaVeche, string? ParolaNoua);
 
 /// <summary>
 /// Greșelile utilizatorului devin 400 cu mesajul lor: o cerere imposibilă (cod existent, parolă scurtă...) ca mesaj
@@ -67,6 +68,10 @@ public static class Endpointuri
             {
                 return Results.Problem("Spitalul acestui cont nu mai este activ.", statusCode: StatusCodes.Status403Forbidden);
             }
+            if (ServiciuConturiSpital.EsteBlocatDeAdministrator(u))
+            {
+                return Results.Problem("Contul a fost blocat de administratorul spitalului.", statusCode: StatusCodes.Status403Forbidden);
+            }
             var r = await logare.PasswordSignInAsync(u, c.Parola, isPersistent: false, lockoutOnFailure: true);
             if (r.IsLockedOut)
             {
@@ -85,6 +90,47 @@ public static class Endpointuri
             return Results.NoContent();
         });
 
+        // Parola mea: oricine e logat (și cu parola provizorie, care altfel nu poate lucra).
+        g.MapPost("/parola", async (CerereParolaNoua c, ClaimsPrincipal user, UserManager<Utilizator> conturi, SignInManager<Utilizator> logare) =>
+        {
+            var u = await conturi.GetUserAsync(user) ?? throw new CerereInvalidaException("Contul nu mai există. Intrați din nou.");
+            var v = new Validare();
+            v.Verifica(!string.IsNullOrEmpty(c.ParolaVeche), "parolaVeche", "Scrieți parola de acum.");
+            v.Verifica(!string.IsNullOrEmpty(c.ParolaNoua), "parolaNoua", "Scrieți parola nouă.");
+            v.AruncaDacaAreProbleme();
+            if (!await conturi.CheckPasswordAsync(u, c.ParolaVeche!))
+            {
+                v.Adauga("parolaVeche", "Parola de acum nu e corectă.");
+            }
+            else if (c.ParolaNoua == c.ParolaVeche)
+            {
+                v.Adauga("parolaNoua", "Parola nouă trebuie să fie alta decât cea de acum.");
+            }
+            else
+            {
+                foreach (var validator in conturi.PasswordValidators)
+                {
+                    var r = await validator.ValidateAsync(conturi, u, c.ParolaNoua!);
+                    foreach (var e in r.Errors)
+                    {
+                        v.Adauga("parolaNoua", ServiciiCatalog.TraducereEroare(e));
+                    }
+                }
+            }
+            v.AruncaDacaAreProbleme();
+
+            var schimbare = await conturi.ChangePasswordAsync(u, c.ParolaVeche!, c.ParolaNoua!);
+            if (!schimbare.Succeeded)
+            {
+                throw new CerereInvalidaException(string.Join(" ", schimbare.Errors.Select(ServiciiCatalog.TraducereEroare)));
+            }
+            u.AccesProvizoriu = false;
+            await conturi.UpdateAsync(u);
+            // Sesiunea de acum primește datele noi (fără parola provizorie); celelalte sesiuni se închid.
+            await logare.RefreshSignInAsync(u);
+            return Results.NoContent();
+        }).AddEndpointFilter<FiltruCerereInvalida>();
+
         app.MapGet("/api/eu", async (ClaimsPrincipal user, CatalogDbContext catalog) =>
         {
             var spitalId = long.TryParse(user.FindFirstValue(Revendicari.Spital), out var id) ? id : (long?)null;
@@ -94,6 +140,7 @@ public static class Endpointuri
                 email = user.Identity!.Name,
                 numeComplet = user.FindFirstValue(Revendicari.NumeComplet),
                 roluri = user.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList(),
+                accesProvizoriu = user.HasClaim(Revendicari.AccesProvizoriu, "1"),
                 spital = spital is null ? null : new { spital.Cod, spital.Nume },
             });
         });
@@ -165,5 +212,6 @@ public static class Endpointuri
         g.MapLuna();
         g.MapCalcul();
         g.MapSetari();
+        g.MapUtilizatori();
     }
 }

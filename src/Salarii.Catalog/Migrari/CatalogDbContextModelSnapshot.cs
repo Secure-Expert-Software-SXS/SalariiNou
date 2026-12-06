@@ -243,6 +243,10 @@ namespace Salarii.Catalog.Migrari
                         .HasColumnType("text")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AccesProvizoriu")
+                        .HasColumnType("boolean")
+                        .HasColumnName("acces_provizoriu");
+
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer")
                         .HasColumnName("access_failed_count");

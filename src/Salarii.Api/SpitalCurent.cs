@@ -13,6 +13,8 @@ public static class Revendicari
     /// <summary>Id-ul spitalului utilizatorului (lipsește la super-admin).</summary>
     public const string Spital = "salarii:spital";
     public const string NumeComplet = "salarii:nume";
+    /// <summary>„1” cât timp contul are parola provizorie: până la o parolă nouă nu se poate lucra.</summary>
+    public const string AccesProvizoriu = "salarii:acces-provizoriu";
 }
 
 /// <summary>La logare, pune în cookie spitalul și numele complet, pe lângă roluri.</summary>
@@ -27,6 +29,10 @@ public sealed class FabricaRevendicari(UserManager<Utilizator> conturi, RoleMana
             id.AddClaim(new Claim(Revendicari.Spital, spital.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
         id.AddClaim(new Claim(Revendicari.NumeComplet, u.NumeComplet));
+        if (u.AccesProvizoriu)
+        {
+            id.AddClaim(new Claim(Revendicari.AccesProvizoriu, "1"));
+        }
         return id;
     }
 }

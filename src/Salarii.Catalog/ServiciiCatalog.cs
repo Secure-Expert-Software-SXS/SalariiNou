@@ -39,6 +39,7 @@ public static class ServiciiCatalog
             return db;
         });
         s.AddScoped<ServiciuSpitale>();
+        s.AddScoped<ServiciuConturiSpital>();
 
         return s.AddIdentityCore<Utilizator>(o =>
             {
@@ -86,7 +87,7 @@ public static class ServiciiCatalog
         }
     }
 
-    private static string TraducereEroare(IdentityError e) => e.Code switch
+    public static string TraducereEroare(IdentityError e) => e.Code switch
     {
         nameof(IdentityErrorDescriber.PasswordTooShort) => $"Parola trebuie să aibă cel puțin {LungimeMinimaParola} caractere.",
         nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars) => "Parola trebuie să conțină cel puțin 4 caractere diferite.",

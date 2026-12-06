@@ -45,10 +45,10 @@ builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInter
 
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-    .AddPolicy(Politici.SuperAdmin, p => p.RequireRole(Roluri.SuperAdmin))
-    .AddPolicy(Politici.Spital, p => p.RequireRole(Roluri.DeSpital).RequireClaim(Revendicari.Spital))
-    .AddPolicy(Politici.SpitalScriere, p => p.RequireRole(Roluri.AdministratorSpital, Roluri.Salarizare).RequireClaim(Revendicari.Spital))
-    .AddPolicy(Politici.SpitalAdministrator, p => p.RequireRole(Roluri.AdministratorSpital).RequireClaim(Revendicari.Spital));
+    .AddPolicy(Politici.SuperAdmin, p => FaraAccesProvizoriu(p).RequireRole(Roluri.SuperAdmin))
+    .AddPolicy(Politici.Spital, p => FaraAccesProvizoriu(p).RequireRole(Roluri.DeSpital).RequireClaim(Revendicari.Spital))
+    .AddPolicy(Politici.SpitalScriere, p => FaraAccesProvizoriu(p).RequireRole(Roluri.AdministratorSpital, Roluri.Salarizare).RequireClaim(Revendicari.Spital))
+    .AddPolicy(Politici.SpitalAdministrator, p => FaraAccesProvizoriu(p).RequireRole(Roluri.AdministratorSpital).RequireClaim(Revendicari.Spital));
 builder.Services.AddProblemDetails();
 // Alegerile din liste (felul sporului, modul de calcul...) circulă ca text („SumaFixa”), nu ca numere.
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
@@ -68,5 +68,9 @@ app.MapSpital();
 app.MapInterfata();
 
 app.Run();
+
+// Cu parola provizorie, contul poate doar să-și aleagă o parolă nouă (și să vadă cine e, /api/eu).
+static Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder FaraAccesProvizoriu(Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder p) =>
+    p.RequireAssertion(c => !c.User.HasClaim(Revendicari.AccesProvizoriu, "1"));
 
 public partial class Program;

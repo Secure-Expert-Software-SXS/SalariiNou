@@ -272,9 +272,16 @@ Note tehnice:
   doar de citit; formula sindicatului se alcătuiește din procent/bază și se verifică la salvare); setările: `pagini/Setari.tsx`
   (`?grupa=`; rândurile în `pagini/setari/SetareRand.tsx`, parametrii legali în `ParametriLegali.tsx`, unde administratorul spitalului poate adăuga o valoare nouă dintr-o lună deschisă;
   formula sindicatului în `lib/formulaSindicat.ts`); tipurile și cererile lor în `lib/calcul.ts` (folosite și de
-  pagina de start). Spitalul local
+  pagina de start). Conturile colegilor (doar administratorul spitalului): `pagini/Utilizatori.tsx` (`lib/utilizatori.ts`);
+  propria parolă: `pagini/ParolaMea.tsx`, singurul ecran deschis cât contul are parola provizorie (`Cadru` duce acolo).
+  Spitalul local
   `demo` (din șablon, fără date) are un cont de test de salarizare și unul de administrator; datele lor sunt în
   `web/.cont-demo.local` (ignorat de git).
+- Conturile spitalului (`Salarii.Catalog/ServiciuConturiSpital.cs`, API `/api/spital/utilizatori`, politica
+  `SpitalAdministrator`): cont nou cu parolă provizorie generată (arătată o dată), nume și rol, blocare, parolă nouă;
+  nimic nu se șterge, iar administratorul nu se poate schimba sau bloca singur. `Utilizator.AccesProvizoriu` pune în
+  cookie revendicarea `salarii:acces-provizoriu`, iar toate politicile o refuză până la `POST /api/autentificare/parola`.
+  Conturile făcute de super-admin (`/api/admin/...`) și din consolă nu au încă parolă provizorie (etapa 4b).
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),

@@ -35,6 +35,11 @@ public class Utilizator : IdentityUser
 {
     public long? SpitalId { get; set; }
     public string NumeComplet { get; set; } = "";
+    /// <summary>
+    /// Contul are o parolă provizorie, dată de administrator (cont nou sau parolă uitată): până nu își alege una
+    /// nouă, utilizatorul nu poate lucra în program.
+    /// </summary>
+    public bool AccesProvizoriu { get; set; }
 }
 
 /// <summary>Rolurile. Super-adminul administrează spitalele; celelalte roluri lucrează în baza propriului spital.</summary>
