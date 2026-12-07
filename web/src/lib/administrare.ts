@@ -77,3 +77,42 @@ export function esteCuiValid(text: string): boolean {
   for (let i = 0; i < 9; i++) suma += Number(corp[i]) * Number(cheie[i])
   return ((suma * 10) % 11) % 10 === Number(cui[cui.length - 1])
 }
+
+/** Ce ar aduce importul din programul vechi (src/Salarii.Import/ServiciuImportVechi.cs). */
+export interface VerificareImport {
+  lunaCurenta: string
+  numeUnitate: string
+  cuiUnitate: string
+  angajati: number
+  gasite: { ce: string; cate: number }[]
+  observatii: string[]
+  /** Motivele pentru care importul nu se poate face. */
+  opresc: string[]
+}
+
+export interface RezultatImport {
+  spital: StareSpital
+  import: VerificareImport
+}
+
+/** Numele tabelelor importate, pe înțelesul utilizatorului. */
+const numeImportate: Record<string, string> = {
+  persoane: 'Persoane',
+  persoane_intretinere: 'Persoane în întreținere',
+  contracte: 'Contracte de muncă',
+  salarii_tarifare: 'Salarii tarifare',
+  sporuri_acordate: 'Sporuri acordate',
+  retineri_contract: 'Rețineri',
+  concedii: 'Concedii',
+  certificate_medicale: 'Certificate medicale',
+  garzi: 'Gărzi',
+  ore_speciale: 'Ore speciale',
+  prime: 'Prime',
+  ajutoare_deces: 'Ajutoare de deces',
+  valori_luna: 'Valori ale lunii',
+  valori_referinta: 'Valori de referință (pentru concedii)',
+  'rezultate_luna (istoric)': 'Rezultate din lunile trecute',
+  note_contabile_randuri: 'Rânduri ale notei contabile',
+}
+
+export const numeImportat = (ce: string) => numeImportate[ce] ?? ce.replace(/_/g, ' ')

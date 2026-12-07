@@ -342,6 +342,10 @@ Note tehnice:
   `Spital` = fișa), lista de conturi comună în `components/ConturiSpital.tsx`; pagina de start duce super-adminul la
   `/administrare`. Testele „spital gol” pornesc pe acest drum: super-adminul pune spitalul în funcțiune, apoi conturile
   intră prima dată cu parola provizorie (`TesteApi.PrimaIntrare`; un cont fără această poveste: `ContCuParolaTest`).
+  Importul din programul vechi, din fișa unui spital gol: arhiva ZIP a dosarului programului (`application/zip`,
+  `Salarii.Api/ArhivaImport.cs`), citită fără despachetare (`Salarii.Import/SursaDbf.cs`: `ISursaDbf`, `DosarDbf`,
+  `ArhivaDbf`; `DateLegacy.Incarca` primește oricare), verificată și apoi importată de `ServiciuImportVechi` (și consola
+  scrie prin `ServiciuImportVechi.Scrie`). Testele pe arhiva copiei: `ArhivaCopie` (zip temporar, șters la final).
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),

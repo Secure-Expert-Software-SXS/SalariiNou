@@ -32,12 +32,36 @@ Codul: `Salarii.Catalog/ServiciuAdministrare.cs`, API `/api/admin/...` (`Salarii
 `MapAdministrare`), ecranele în `web/src/pagini/administrare/`. Testele: `ApiMultiSpitalTeste` (verificările,
 duplicatele, conturile, izolarea), testul „spital gol” prin API și prin interfață (pornesc de la punerea în funcțiune).
 
-Consola (`src/Salarii.Administrare`) rămâne pentru instalare (primul super-admin, migrările) și pentru dezvoltare.
+**Importul din programul vechi** (în fișa unui spital gol): spitalul dă dosarul programului vechi (cel cu Inchlun.dbf și
+dosarul Data) strâns într-o arhivă ZIP, pe care super-adminul o încarcă. Întâi „Verifică arhiva”: unitatea și CUI-ul ei
+din programul vechi (`date_soc`), luna curentă, câți angajați au contract neîncetat, ce se importă (câte persoane,
+contracte, concedii ...), ce s-a schimbat la conversie (observațiile importului) și ce oprește importul. Apoi „Importă
+datele”, cu aceeași arhivă, care se verifică din nou.
+
+- **Opresc importul:** spitalul are deja date (din șablon sau dintr-un import: importul cere o bază goală), spitalul e
+  dezactivat, sau CUI-ul din programul vechi e valid și e al altei unități (arhiva greșită). Un CUI greșit în programul
+  vechi (cifra de control) nu oprește: se spune doar că verificarea nu s-a putut face.
+- **Arhiva:** dosarul programului se găsește oriunde în arhivă, după Data/Model/fispers.dbf (dacă sunt mai multe copii,
+  de ex. și istoricul, se ia cea mai de sus). Se citesc din ea doar tabelele de care are nevoie importul, direct din
+  arhivă, fără să se despacheteze pe disc (`Salarii.Import/SursaDbf.cs`, `ArhivaDbf`). Pe server, arhiva primită stă
+  într-un fișier temporar care se șterge singur la sfârșitul cererii (`Salarii.Api/ArhivaImport.cs`); limita e de 2 GB
+  de arhivă și 1 GB pe tabel. Se trimite ca `application/zip` (nu ca formular), deci alt site nu o poate trimite în
+  numele super-adminului.
+- **Lunile:** programul vechi nu marchează lunile închise (coloana INCHISA din Inchlun e mereu falsă); luna curentă e
+  ultima. Importul pune toate lunile de dinainte ca închise (până la 7.12.2026 le punea deschise, deci luna de lucru ieșea
+  prima din istoric: spitalul `dezvoltare`, importat înainte, trebuie reimportat).
+- La o instalare locală sub IIS, limita de mărime a cererilor din IIS (`maxAllowedContentLength`, implicit 30 MB) trebuie
+  mărită pentru adresa importului.
+
+Codul: `Salarii.Import/ServiciuImportVechi.cs` (verificarea, importul, scrierea comună cu consola), API
+`/api/admin/spitale/{cod}/import/verificare` și `.../import`. Testele: `ArhivaDbfTeste` (arhive mici, fără date),
+`ApiImportTeste` și `ImportInterfataTeste` (arhiva copiei pseudonimizate; se sar fără `DATA_DIR`).
+
+Consola (`src/Salarii.Administrare`) rămâne pentru instalare (primul super-admin, migrările) și pentru dezvoltare
+(`import --spital <cod>` dintr-un dosar, cu `--reface`).
 
 ## Urmează
 
-2. Importul din programul vechi din ecran: spitalul dă dosarul de date strâns într-o arhivă; programul arată ce a
-   găsit și ce probleme are, apoi scrie la confirmare.
 3. Importul din Excel, după un model descărcabil (angajați, contracte, încadrări).
 4. Prima lună de verificare: calculul și compararea cu ce a plătit spitalul înainte, cu raport de diferențe.
 5. Parametrii legali trimiși central tuturor spitalelor (decizia din 2026-12-06, varianta C).

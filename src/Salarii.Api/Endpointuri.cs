@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Salarii.Catalog;
 using Salarii.Domeniu;
+using Salarii.Import;
 
 namespace Salarii.Api;
 
@@ -168,6 +169,19 @@ public static class Endpointuri
         g.MapPut("/spitale/{cod}", async (string cod, SpitalDate d, ServiciuAdministrare a) => Results.Ok(await a.ModificaAsync(cod, d)));
         g.MapPost("/spitale/{cod}/sablon", async (string cod, ServiciuAdministrare a, ClaimsPrincipal u) =>
             Results.Ok(await a.AplicaSablonAsync(cod, u.Identity!.Name!)));
+
+        // Importul din programul vechi: arhiva ZIP a dosarului programului, trimisă ca atare (application/zip). Întâi
+        // verificarea (nu scrie nimic), apoi importul, cu aceeași arhivă.
+        g.MapPost("/spitale/{cod}/import/verificare", async (string cod, HttpContext ctx, ServiciuImportVechi s) =>
+        {
+            await using var arhiva = await ArhivaImport.DinCerereAsync(ctx);
+            return Results.Ok(ArhivaImport.Ruleaza(() => s.Verifica(cod, arhiva)));
+        });
+        g.MapPost("/spitale/{cod}/import", async (string cod, HttpContext ctx, ServiciuImportVechi s, ClaimsPrincipal u) =>
+        {
+            await using var arhiva = await ArhivaImport.DinCerereAsync(ctx);
+            return Results.Ok(await ArhivaImport.RuleazaAsync(() => s.ImportaAsync(cod, arhiva, u.Identity!.Name!)));
+        });
 
         var c = g.MapGroup("/spitale/{cod}/utilizatori");
         c.MapGet("", async (string cod, ServiciuSpitale s, ServiciuConturiSpital c, ClaimsPrincipal u) =>

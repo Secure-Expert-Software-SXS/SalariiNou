@@ -23,6 +23,7 @@ builder.Services
     .AddSignInManager()
     .AddClaimsPrincipalFactory<FabricaRevendicari>();
 builder.Services.AddScoped<SpitalCurent>();
+builder.Services.AddScoped<Salarii.Import.ServiciuImportVechi>();
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
 builder.Services.ConfigureApplicationCookie(o =>

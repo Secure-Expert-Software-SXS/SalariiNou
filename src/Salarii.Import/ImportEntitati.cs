@@ -280,9 +280,11 @@ public static partial class ImportEntitati
             }
         }
 
+        // Programul vechi nu folosește coloana INCHISA (e mereu falsă): luna curentă e ultima din Inchlun, iar toate cele
+        // de dinaintea ei sunt închise (închiderea adaugă luna următoare). Fără asta luna de lucru ar ieși prima din istoric.
         var luni = d.Inchlun.Where(x => x.DATA is not null)
             .GroupBy(x => new DateOnly(x.DATA!.Value.Year, x.DATA.Value.Month, 1))
-            .Select(g => new LunaCalcul { Luna = g.Key, Inchisa = g.Last().INCHISA })
+            .Select(g => new LunaCalcul { Luna = g.Key, Inchisa = g.Key < luna })
             .OrderBy(x => x.Luna).ToList();
 
         // ------------------------------------------------------------ persoane și contracte

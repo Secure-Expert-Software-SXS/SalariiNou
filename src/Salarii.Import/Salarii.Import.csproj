@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Salarii.Domeniu\Salarii.Domeniu.csproj" />
     <ProjectReference Include="..\Salarii.Calcul\Salarii.Calcul.csproj" />
     <ProjectReference Include="..\Salarii.Date\Salarii.Date.csproj" />
+    <ProjectReference Include="..\Salarii.Catalog\Salarii.Catalog.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

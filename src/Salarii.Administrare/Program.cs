@@ -168,19 +168,7 @@ int Importa(Spital spital, bool reface)
     }
 
     Console.WriteLine("Scriu în baza de date...");
-    db.AuditActiv = false;
-    date.ScrieIn(db);
-    db.AuditActiv = true;
-    db.Jurnal.Add(new JurnalAudit
-    {
-        Data = DateTimeOffset.UtcNow,
-        Utilizator = "import",
-        Tabel = "*",
-        Cheie = $"{legacy.LunaCurenta:yyyy-MM}",
-        Operatie = "Import din programul vechi",
-        ValoriNoi = System.Text.Json.JsonSerializer.Serialize(raport.Importate),
-    });
-    db.SaveChanges();
+    ServiciuImportVechi.Scrie(db, date, legacy.LunaCurenta, raport, "import");
 
     Console.WriteLine();
     Console.WriteLine($"Import încheiat în spitalul „{spital.Nume}” (luna curentă: {legacy.LunaCurenta:MM.yyyy}).");

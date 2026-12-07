@@ -35,8 +35,8 @@ async function cerere<T>(metoda: string, cale: string, corp?: unknown): Promise<
     r = await fetch(cale, {
       method: metoda,
       credentials: 'same-origin',
-      headers: corp === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: corp === undefined ? undefined : JSON.stringify(corp),
+      headers: corp === undefined ? undefined : { 'Content-Type': corp instanceof Blob ? 'application/zip' : 'application/json' },
+      body: corp === undefined ? undefined : corp instanceof Blob ? corp : JSON.stringify(corp),
     })
   } catch {
     throw new EroareApi(0, 'Serverul nu răspunde. Verificați conexiunea la internet sau încercați peste câteva minute.')
@@ -60,6 +60,8 @@ export const api = {
   post: <T>(cale: string, corp?: unknown) => cerere<T>('POST', cale, corp),
   put: <T>(cale: string, corp?: unknown) => cerere<T>('PUT', cale, corp),
   delete: <T>(cale: string) => cerere<T>('DELETE', cale),
+  /** Trimite o arhivă ZIP ca atare (ex. dosarul programului vechi, la import). */
+  trimiteArhiva: <T>(cale: string, arhiva: Blob) => cerere<T>('POST', cale, arhiva),
 }
 
 /** Descarcă un fișier făcut de server (PDF, Excel ...) cu numele dat de server; greșelile vin ca EroareApi. */

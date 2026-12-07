@@ -19,8 +19,19 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cuiFaraRo, esteCuiValid, type StareSpital, textStareSpital, useSpital } from '@/lib/administrare'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import {
+  cuiFaraRo,
+  esteCuiValid,
+  numeImportat,
+  type RezultatImport,
+  type StareSpital,
+  textStareSpital,
+  useSpital,
+  type VerificareImport,
+} from '@/lib/administrare'
 import { api } from '@/lib/api'
 import { formatData, formatNumar, numeLuna } from '@/lib/format'
 import { useTrimitere } from '@/lib/formular'
@@ -56,7 +67,12 @@ export function Spital() {
           <AlertDescription>{s.problemaBaza}</AlertDescription>
         </Alert>
       )}
-      {s.activ && !s.problemaBaza && !s.configurat && <Neconfigurat s={s} />}
+      {s.activ && !s.problemaBaza && !s.configurat && (
+        <>
+          <ImportVechi s={s} />
+          <Neconfigurat s={s} />
+        </>
+      )}
 
       <dl className="grid max-w-4xl gap-x-8 gap-y-4 sm:grid-cols-4">
         <Cifra eticheta="Starea">{textStareSpital(s)}</Cifra>
@@ -154,12 +170,12 @@ function Neconfigurat({ s }: { s: StareSpital }) {
     },
   })
   return (
-    <Alert>
-      <AlertTitle>Spitalul nu e încă configurat</AlertTitle>
+    <Alert className="max-w-4xl">
+      <AlertTitle>Fără programul vechi?</AlertTitle>
       <AlertDescription className="space-y-3">
         <p>
-          Baza lui e goală și așteaptă datele din programul vechi. Dacă spitalul își introduce angajații direct în program,
-          configurați-l din șablonul național (parametrii legali, nomenclatoarele naționale, setările obișnuite).
+          Dacă spitalul își introduce angajații direct în program, configurați-l din șablonul național (parametrii legali,
+          nomenclatoarele naționale, setările obișnuite).
         </p>
         <Button variant="outline" size="sm" onClick={() => setIntreb(true)}>Configurează din șablonul național</Button>
       </AlertDescription>
@@ -180,6 +196,118 @@ function Neconfigurat({ s }: { s: StareSpital }) {
         </AlertDialogContent>
       </AlertDialog>
     </Alert>
+  )
+}
+
+/**
+ * Importul din programul vechi, dintr-o arhivă ZIP a dosarului programului: întâi verificarea (ce s-a găsit, ce s-a
+ * schimbat, ce oprește importul), apoi importul, cu aceeași arhivă. Arhiva nu se păstrează pe server.
+ */
+function ImportVechi({ s }: { s: StareSpital }) {
+  const qc = useQueryClient()
+  const [arhiva, setArhiva] = useState<File | null>(null)
+  const [verificare, setVerificare] = useState<VerificareImport | null>(null)
+  const adresa = `/api/admin/spitale/${s.cod}/import`
+
+  const verifica = useMutation({
+    mutationFn: (f: File) => api.trimiteArhiva<VerificareImport>(`${adresa}/verificare`, f),
+    onSuccess: (v) => setVerificare(v),
+  })
+  const importa = useMutation({
+    mutationFn: (f: File) => api.trimiteArhiva<RezultatImport>(adresa, f),
+    onSuccess: async (r) => {
+      await qc.invalidateQueries({ queryKey: ['admin-spitale'] })
+      toast.success(`Datele au fost importate: ${formatNumar(r.import.angajati)} angajați, luna de lucru ${numeLuna(r.import.lunaCurenta)}.`)
+    },
+  })
+  const lucreaza = verifica.isPending || importa.isPending
+  const eroare = verifica.error ?? importa.error
+
+  return (
+    <section aria-labelledby="import-vechi" className="max-w-4xl space-y-4 rounded-lg border bg-card p-5">
+      <h2 id="import-vechi" className="text-xl">Importul din programul vechi</h2>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        Cereți spitalului dosarul programului vechi (cel care conține fișierul Inchlun.dbf și dosarul Data), strâns într-o
+        arhivă ZIP: clic dreapta pe dosar, „Trimitere la”, „Folder comprimat (arhivat)”. Programul citește din arhivă doar
+        tabelele de care are nevoie și nu o păstrează.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="arhiva">Arhiva ZIP cu dosarul programului vechi</Label>
+          <Input id="arhiva" type="file" accept=".zip,application/zip" className="h-9 max-w-md" disabled={lucreaza}
+            onChange={(e) => {
+              setArhiva(e.target.files?.[0] ?? null)
+              setVerificare(null)
+              verifica.reset()
+              importa.reset()
+            }} />
+        </div>
+        <Button className="h-9" variant={verificare ? 'outline' : 'default'} disabled={!arhiva || lucreaza} onClick={() => arhiva && verifica.mutate(arhiva)}>
+          {verifica.isPending ? 'Se citește arhiva…' : 'Verifică arhiva'}
+        </Button>
+      </div>
+      {verifica.isPending && <p className="text-sm text-muted-foreground">Arhiva se încarcă și se citește. La un spital mare durează un minut sau două.</p>}
+      {eroare && (
+        <Alert variant="destructive">
+          <AlertDescription>{eroare.message}</AlertDescription>
+        </Alert>
+      )}
+
+      {verificare && (
+        <div className="space-y-4 border-t pt-4">
+          <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
+            <Cifra eticheta="Unitatea din programul vechi">
+              {verificare.numeUnitate || 'Fără nume'}
+              {verificare.cuiUnitate && <span className="cifre block font-normal text-muted-foreground">CUI {verificare.cuiUnitate}</span>}
+            </Cifra>
+            <Cifra eticheta="Luna curentă în programul vechi">{numeLuna(verificare.lunaCurenta)}</Cifra>
+            <Cifra eticheta="Angajați">{formatNumar(verificare.angajati)}</Cifra>
+          </dl>
+          {verificare.opresc.length > 0 && (
+            <Alert variant="destructive">
+              <AlertTitle>Importul nu se poate face</AlertTitle>
+              <AlertDescription>
+                <ul className="list-disc space-y-1 pl-4">
+                  {verificare.opresc.map((o) => <li key={o}>{o}</li>)}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          )}
+          <Table aria-label="Ce se importă" className="max-w-md">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Ce se importă</TableHead>
+                <TableHead className="text-right">Câte</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {verificare.gasite.map((g) => (
+                <TableRow key={g.ce}>
+                  <TableCell>{numeImportat(g.ce)}</TableCell>
+                  <TableCell className="cifre text-right">{formatNumar(g.cate)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {verificare.observatii.length > 0 && (
+            <details className="text-sm">
+              <summary className="cursor-pointer font-medium">
+                Ce s-a schimbat sau s-a lăsat deoparte la import ({verificare.observatii.length})
+              </summary>
+              <ul className="mt-2 max-w-prose list-disc space-y-1 pl-5 text-muted-foreground">
+                {verificare.observatii.map((o, i) => <li key={i}>{o}</li>)}
+              </ul>
+            </details>
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button className="h-9" disabled={!arhiva || lucreaza || verificare.opresc.length > 0} onClick={() => arhiva && importa.mutate(arhiva)}>
+              {importa.isPending ? 'Se importă…' : 'Importă datele'}
+            </Button>
+            {importa.isPending && <span className="text-sm text-muted-foreground">Durează câteva minute; nu închideți pagina.</span>}
+          </div>
+        </div>
+      )}
+    </section>
   )
 }
 

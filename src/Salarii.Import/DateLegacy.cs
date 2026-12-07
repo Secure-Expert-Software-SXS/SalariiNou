@@ -70,8 +70,14 @@ public sealed record DateLegacy
         {
             throw new DirectoryNotFoundException($"Nu găsesc dosarul cu date: {dataDir}");
         }
+        return Incarca(new DosarDbf(dataDir));
+    }
 
-        var inchlun = Citeste(dataDir, Tabele.Inchlun.CaleRelativa, Tabele.Inchlun.Din);
+    /// <summary>Încarcă toate tabelele dintr-un dosar sau dintr-o arhivă ZIP a programului vechi.</summary>
+    public static DateLegacy Incarca(ISursaDbf sursa)
+    {
+
+        var inchlun = Citeste(sursa, Tabele.Inchlun.CaleRelativa, Tabele.Inchlun.Din);
         var ultima = inchlun.LastOrDefault()
             ?? throw new DbfException("Inchlun.dbf nu are nicio lună: nu pot stabili luna curentă.");
         var luna = ultima.DATA
@@ -81,83 +87,55 @@ public sealed record DateLegacy
         {
             LunaCurenta = new DateOnly(luna.Year, luna.Month, 1),
             Inchlun = inchlun,
-            Fispers = Citeste(dataDir, Tabele.Fispers.CaleRelativa, Tabele.Fispers.Din),
-            SalariiTarifare = Citeste(dataDir, Tabele.SalariiTarifare.CaleRelativa, Tabele.SalariiTarifare.Din),
-            Spang = Citeste(dataDir, Tabele.Spang.CaleRelativa, Tabele.Spang.Din),
-            Sporuri = Citeste(dataDir, Tabele.Sporuri.CaleRelativa, Tabele.Sporuri.Din),
-            Sporvec = Citeste(dataDir, Tabele.Sporvec.CaleRelativa, Tabele.Sporvec.Din),
-            OreSpeciale = Citeste(dataDir, Tabele.OreSpeciale.CaleRelativa, Tabele.OreSpeciale.Din),
-            Concang = Citeste(dataDir, Tabele.Concang.CaleRelativa, Tabele.Concang.Din),
-            Concmang = Citeste(dataDir, Tabele.Concmang.CaleRelativa, Tabele.Concmang.Din),
-            GarziAng = Citeste(dataDir, Tabele.GarziAng.CaleRelativa, Tabele.GarziAng.Din),
-            Retang = Citeste(dataDir, Tabele.Retang.CaleRelativa, Tabele.Retang.Din),
-            Dedang = Citeste(dataDir, Tabele.Dedang.CaleRelativa, Tabele.Dedang.Din),
-            Parlun = Citeste(dataDir, Tabele.Parlun.CaleRelativa, Tabele.Parlun.Din),
-            Setari = Citeste(dataDir, Tabele.Setari.CaleRelativa, Tabele.Setari.Din),
-            Grilaimp = Citeste(dataDir, Tabele.Grilaimp.CaleRelativa, Tabele.Grilaimp.Din),
-            Zile = Citeste(dataDir, Tabele.Zile.CaleRelativa, Tabele.Zile.Din),
-            Concedii = Citeste(dataDir, Tabele.Concedii.CaleRelativa, Tabele.Concedii.Din),
-            ConcediiTip = Citeste(dataDir, Tabele.ConcediiTip.CaleRelativa, Tabele.ConcediiTip.Din),
-            PrimeAng = Citeste(dataDir, Tabele.PrimeAng.CaleRelativa, Tabele.PrimeAng.Din),
-            Plafonari = Citeste(dataDir, Tabele.Plafonari.CaleRelativa, Tabele.Plafonari.Din),
-            PlafonariCataloage = Citeste(dataDir, Tabele.PlafonariCataloage.CaleRelativa, Tabele.PlafonariCataloage.Din),
-            SporuriConfig = Citeste(dataDir, Tabele.SporuriConfig.CaleRelativa, Tabele.SporuriConfig.Din),
-            Istoric = Citeste(dataDir, Tabele.Istoric.CaleRelativa, Tabele.Istoric.Din),
-            ConfCM = Citeste(dataDir, Tabele.ConfCM.CaleRelativa, Tabele.ConfCM.Din),
-            ConcMed = Citeste(dataDir, Tabele.ConcMed.CaleRelativa, Tabele.ConcMed.Din),
-            Garzi = Citeste(dataDir, Tabele.Garzi.CaleRelativa, Tabele.Garzi.Din),
-            GarziOre = Citeste(dataDir, Tabele.GarziOre.CaleRelativa, Tabele.GarziOre.Din),
-            Functii = Citeste(dataDir, Tabele.Functii.CaleRelativa, Tabele.Functii.Din),
-            ParametriLunari = Citeste(dataDir, Tabele.ParametriLunari.CaleRelativa, Tabele.ParametriLunari.Din),
-            HandicapGrade = Citeste(dataDir, Tabele.HandicapGrade.CaleRelativa, Tabele.HandicapGrade.Din),
-            Sindicate = Citeste(dataDir, Tabele.Sindicate.CaleRelativa, Tabele.Sindicate.Din),
-            Retineri = Citeste(dataDir, Tabele.Retineri.CaleRelativa, Tabele.Retineri.Din),
-            RegLuc = Citeste(dataDir, Tabele.RegLuc.CaleRelativa, Tabele.RegLuc.Din),
-            AjDeces = Citeste(dataDir, Tabele.AjDeces.CaleRelativa, Tabele.AjDeces.Din),
-            BurseTip = Citeste(dataDir, Tabele.BurseTip.CaleRelativa, Tabele.BurseTip.Din),
-            Prime = Citeste(dataDir, Tabele.Prime.CaleRelativa, Tabele.Prime.Din),
-            Banci = Citeste(dataDir, Tabele.Banci.CaleRelativa, Tabele.Banci.Din),
-            BanciCfg = CitesteDacaExista(dataDir, Tabele.BanciCfg.CaleRelativa, Tabele.BanciCfg.Din),
-            Gradatii = Citeste(dataDir, Tabele.Gradatii.CaleRelativa, Tabele.Gradatii.Din),
-            Grade = Citeste(dataDir, Tabele.Grade.CaleRelativa, Tabele.Grade.Din),
-            DateSoc = Citeste(dataDir, Tabele.DateSoc.CaleRelativa, Tabele.DateSoc.Din),
-            CaseAsig = Citeste(dataDir, Tabele.CaseAsig.CaleRelativa, Tabele.CaseAsig.Din),
-            NoteContabileDefinire = CitesteDacaExista(dataDir, Tabele.NoteContabileDefinire.CaleRelativa, Tabele.NoteContabileDefinire.Din),
-            Articole = CitesteDacaExista(dataDir, Tabele.Articol.CaleRelativa, Tabele.Articol.Din),
+            Fispers = Citeste(sursa, Tabele.Fispers.CaleRelativa, Tabele.Fispers.Din),
+            SalariiTarifare = Citeste(sursa, Tabele.SalariiTarifare.CaleRelativa, Tabele.SalariiTarifare.Din),
+            Spang = Citeste(sursa, Tabele.Spang.CaleRelativa, Tabele.Spang.Din),
+            Sporuri = Citeste(sursa, Tabele.Sporuri.CaleRelativa, Tabele.Sporuri.Din),
+            Sporvec = Citeste(sursa, Tabele.Sporvec.CaleRelativa, Tabele.Sporvec.Din),
+            OreSpeciale = Citeste(sursa, Tabele.OreSpeciale.CaleRelativa, Tabele.OreSpeciale.Din),
+            Concang = Citeste(sursa, Tabele.Concang.CaleRelativa, Tabele.Concang.Din),
+            Concmang = Citeste(sursa, Tabele.Concmang.CaleRelativa, Tabele.Concmang.Din),
+            GarziAng = Citeste(sursa, Tabele.GarziAng.CaleRelativa, Tabele.GarziAng.Din),
+            Retang = Citeste(sursa, Tabele.Retang.CaleRelativa, Tabele.Retang.Din),
+            Dedang = Citeste(sursa, Tabele.Dedang.CaleRelativa, Tabele.Dedang.Din),
+            Parlun = Citeste(sursa, Tabele.Parlun.CaleRelativa, Tabele.Parlun.Din),
+            Setari = Citeste(sursa, Tabele.Setari.CaleRelativa, Tabele.Setari.Din),
+            Grilaimp = Citeste(sursa, Tabele.Grilaimp.CaleRelativa, Tabele.Grilaimp.Din),
+            Zile = Citeste(sursa, Tabele.Zile.CaleRelativa, Tabele.Zile.Din),
+            Concedii = Citeste(sursa, Tabele.Concedii.CaleRelativa, Tabele.Concedii.Din),
+            ConcediiTip = Citeste(sursa, Tabele.ConcediiTip.CaleRelativa, Tabele.ConcediiTip.Din),
+            PrimeAng = Citeste(sursa, Tabele.PrimeAng.CaleRelativa, Tabele.PrimeAng.Din),
+            Plafonari = Citeste(sursa, Tabele.Plafonari.CaleRelativa, Tabele.Plafonari.Din),
+            PlafonariCataloage = Citeste(sursa, Tabele.PlafonariCataloage.CaleRelativa, Tabele.PlafonariCataloage.Din),
+            SporuriConfig = Citeste(sursa, Tabele.SporuriConfig.CaleRelativa, Tabele.SporuriConfig.Din),
+            Istoric = Citeste(sursa, Tabele.Istoric.CaleRelativa, Tabele.Istoric.Din),
+            ConfCM = Citeste(sursa, Tabele.ConfCM.CaleRelativa, Tabele.ConfCM.Din),
+            ConcMed = Citeste(sursa, Tabele.ConcMed.CaleRelativa, Tabele.ConcMed.Din),
+            Garzi = Citeste(sursa, Tabele.Garzi.CaleRelativa, Tabele.Garzi.Din),
+            GarziOre = Citeste(sursa, Tabele.GarziOre.CaleRelativa, Tabele.GarziOre.Din),
+            Functii = Citeste(sursa, Tabele.Functii.CaleRelativa, Tabele.Functii.Din),
+            ParametriLunari = Citeste(sursa, Tabele.ParametriLunari.CaleRelativa, Tabele.ParametriLunari.Din),
+            HandicapGrade = Citeste(sursa, Tabele.HandicapGrade.CaleRelativa, Tabele.HandicapGrade.Din),
+            Sindicate = Citeste(sursa, Tabele.Sindicate.CaleRelativa, Tabele.Sindicate.Din),
+            Retineri = Citeste(sursa, Tabele.Retineri.CaleRelativa, Tabele.Retineri.Din),
+            RegLuc = Citeste(sursa, Tabele.RegLuc.CaleRelativa, Tabele.RegLuc.Din),
+            AjDeces = Citeste(sursa, Tabele.AjDeces.CaleRelativa, Tabele.AjDeces.Din),
+            BurseTip = Citeste(sursa, Tabele.BurseTip.CaleRelativa, Tabele.BurseTip.Din),
+            Prime = Citeste(sursa, Tabele.Prime.CaleRelativa, Tabele.Prime.Din),
+            Banci = Citeste(sursa, Tabele.Banci.CaleRelativa, Tabele.Banci.Din),
+            BanciCfg = CitesteDacaExista(sursa, Tabele.BanciCfg.CaleRelativa, Tabele.BanciCfg.Din),
+            Gradatii = Citeste(sursa, Tabele.Gradatii.CaleRelativa, Tabele.Gradatii.Din),
+            Grade = Citeste(sursa, Tabele.Grade.CaleRelativa, Tabele.Grade.Din),
+            DateSoc = Citeste(sursa, Tabele.DateSoc.CaleRelativa, Tabele.DateSoc.Din),
+            CaseAsig = Citeste(sursa, Tabele.CaseAsig.CaleRelativa, Tabele.CaseAsig.Din),
+            NoteContabileDefinire = CitesteDacaExista(sursa, Tabele.NoteContabileDefinire.CaleRelativa, Tabele.NoteContabileDefinire.Din),
+            Articole = CitesteDacaExista(sursa, Tabele.Articol.CaleRelativa, Tabele.Articol.Din),
         };
     }
 
-    private static List<T> Citeste<T>(string dataDir, string caleRelativa, Func<DbfRand, T> conversie)
-    {
-        var cale = GasesteFisier(dataDir, caleRelativa);
-        var tabel = DbfTabel.Citeste(cale);
-        return tabel.Randuri.Select(conversie).ToList();
-    }
+    private static List<T> Citeste<T>(ISursaDbf sursa, string caleRelativa, Func<DbfRand, T> conversie) =>
+        (sursa.Citeste(caleRelativa) ?? throw new FileNotFoundException(sursa.Lipseste(caleRelativa))).Randuri.Select(conversie).ToList();
 
-    private static List<T> CitesteDacaExista<T>(string dataDir, string caleRelativa, Func<DbfRand, T> conversie)
-    {
-        try
-        {
-            return Citeste(dataDir, caleRelativa, conversie);
-        }
-        catch (FileNotFoundException)
-        {
-            return [];
-        }
-    }
-
-    /// <summary>Caută fișierul fără să țină cont de litere mari/mici (în FoxPro numele variază: CONCANG.DBF, spang.dbf).</summary>
-    private static string GasesteFisier(string dataDir, string caleRelativa)
-    {
-        var director = dataDir;
-        var bucati = caleRelativa.Split('/');
-        for (int i = 0; i < bucati.Length; i++)
-        {
-            bool ultima = i == bucati.Length - 1;
-            var gasit = (ultima ? Directory.EnumerateFiles(director) : Directory.EnumerateDirectories(director))
-                .FirstOrDefault(p => string.Equals(Path.GetFileName(p), bucati[i], StringComparison.OrdinalIgnoreCase));
-            director = gasit ?? throw new FileNotFoundException($"Nu găsesc {caleRelativa} în {dataDir}.");
-        }
-        return director;
-    }
+    private static List<T> CitesteDacaExista<T>(ISursaDbf sursa, string caleRelativa, Func<DbfRand, T> conversie) =>
+        sursa.Citeste(caleRelativa)?.Randuri.Select(conversie).ToList() ?? [];
 }
