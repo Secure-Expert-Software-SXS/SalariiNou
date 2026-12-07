@@ -88,6 +88,17 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await p.GetByRole(AriaRole.Button, new() { Name = "Pornește luna" }).ClickAsync();
         await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "septembrie 2026" })).ToBeVisibleAsync();
 
+        // Casa de sănătate a spitalului (pentru D112): fără ea, declarația are greșeli și luna nu se închide.
+        await p.GotoAsync("/setari");
+        await p.GetByRole(AriaRole.Navigation, new() { Name = "Grupele de setări" })
+            .GetByRole(AriaRole.Button, new() { Name = "Datele spitalului pentru declarații" }).ClickAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "Modifică: Casa de sănătate a spitalului" }).ClickAsync();
+        var formCasa = p.GetByRole(AriaRole.Form, new() { Name = "Modifică: Casa de sănătate a spitalului" });
+        await formCasa.GetByLabel("Casa de sănătate").SelectOptionAsync(new SelectOptionValue { Label = "CAS Iași" });
+        await formCasa.GetByRole(AriaRole.Button, new() { Name = "Salvează" }).ClickAsync();
+        await Expect(formCasa).ToHaveCountAsync(0);
+        await Expect(p.GetByText("CAS Iași")).ToBeVisibleAsync();
+
         // ---- 5. Angajările, pas cu pas (aceiași 4 oameni ca în testul prin API).
         long a = await Angajeaza(p, "1780312400213", "POPESCU", "6000", card: true);
         long b = await Angajeaza(p, "2850519400221", "IONESCU", "4325", card: false, copil: ("IONESCU", "Copil", "5150904400236"));
@@ -127,6 +138,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             await p.GetByLabel("De la").FillAsync("2026-09-21");
             await p.GetByLabel("Până la (inclusiv)").FillAsync("2026-09-25");
             await p.GetByLabel("Codul de diagnostic").FillAsync("J06");
+            await p.GetByLabel("Cine l-a eliberat").SelectOptionAsync(new SelectOptionValue { Label = "Medicul de familie" });
             await p.GetByLabel("Scriu baza de calcul de mână (din adeverință)").CheckAsync();
             await p.GetByLabel("Baza de calcul (lei)").FillAsync("28.800");
             await p.GetByLabel("Zilele bazei de calcul").FillAsync("126");

@@ -9,7 +9,7 @@ namespace Salarii.Servicii;
 /// Ce se vede înainte de închiderea lunii.
 /// </summary>
 /// <param name="Probleme">Ce oprește închiderea: luna necalculată, date schimbate după calcul, problemele calculului
-/// (angajați necalculați, rest de plată negativ, salariu sub minim, grad / gradație greșită), lipsa parametrilor legali
+/// (angajați necalculați, rest de plată negativ, salariu sub minim, grad / gradație greșită, greșelile D112), lipsa parametrilor legali
 /// ai lunii următoare. O lună cu probleme nu se închide (decizie decembrie 2026: problemele ar ajunge în D112).</param>
 public sealed record VerificareInchidere(DateOnly Luna, DateOnly LunaUrmatoare, int Angajati, List<string> Probleme)
 {
@@ -31,7 +31,8 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
     /// Problemele calculului care opresc închiderea. Schimbarea sporului de vechime e doar o înștiințare și nu oprește.
     /// </summary>
     public static readonly IReadOnlyList<string> ProblemeCareOpresc =
-        [CalculLuna.Tipuri.Necalculat, CalculLuna.Tipuri.RestPlataNegativ, CalculLuna.Tipuri.SalariuSubMinim, CalculLuna.Tipuri.Gradatie];
+        [CalculLuna.Tipuri.Necalculat, CalculLuna.Tipuri.RestPlataNegativ, CalculLuna.Tipuri.SalariuSubMinim, CalculLuna.Tipuri.Gradatie,
+            Salarii.Calcul.D112.VerificareD112.TipProbleme];
 
     private readonly LuniSpital _luni = new(db);
 
@@ -62,7 +63,12 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
             foreach (var p in db.Probleme.AsNoTracking().Where(p => p.Luna == luna && tipuri.Contains(p.Tip)).OrderBy(p => p.Marca).ThenBy(p => p.Id))
             {
                 // Mesajul angajatului necalculat începe deja cu marca.
-                probleme.Add(p.Tip == CalculLuna.Tipuri.Necalculat ? $"Necalculat: {p.Mesaj}" : $"Marca {p.Marca}: {p.Mesaj}");
+                probleme.Add(p.Tip switch
+                {
+                    CalculLuna.Tipuri.Necalculat => $"Necalculat: {p.Mesaj}",
+                    Salarii.Calcul.D112.VerificareD112.TipProbleme => p.Marca == 0 ? $"D112, spitalul: {p.Mesaj}" : $"D112, marca {p.Marca}: {p.Mesaj}",
+                    _ => $"Marca {p.Marca}: {p.Mesaj}",
+                });
             }
         }
 

@@ -272,7 +272,11 @@ Note tehnice:
   `d112.xsd`); se schimbă odată cu formatul ANAF, nu sunt date ale spitalului. Cifrele D112 se calculează în `Salarii.Calcul/D112`
   (`CalculD112.Asigurati` din rezultatele lunii; datele contractului vin din `ConversieMotor.ContractD112`; partea
   angajatorului, din totalurile asiguraților, cu `CalculD112.Angajator`), iar regulile de verificare ANAF sunt în
-  `VerificareD112` (`Verifica` pe asigurat, `VerificaAngajator`); ce s-a stabilit și întrebările deschise: `docs/09-d112.md`. Setările spitalului au nume
+  `VerificareD112` (`Verifica` pe asigurat, `VerificaAngajator`). Fișierul XML: `FisierD112.Scrie`, verificat cu schema prin
+  `FisierD112.VerificaSchema` (câmpurile unde schema publicată greșește sunt în `AbateriSchema`). `VerificareD112.ProblemeLuna`
+  pune greșelile D112 în lista de la calculul lunii; ele opresc închiderea. Un spital nou are nevoie de setarea „Casa de
+  sănătate a spitalului” (în testele API: `TesteApi.CompleteazaDateDeclaratii`). Ce s-a stabilit și întrebările deschise:
+  `docs/09-d112.md`. Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.

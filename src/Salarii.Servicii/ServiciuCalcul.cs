@@ -216,6 +216,7 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         }
         var rezultat = CalculLuna.Calculeaza(intrari, conversie.Parametri, conversie.CumulPeCnp);
         probleme.AddRange(rezultat.Probleme);
+        probleme.AddRange(ProblemeD112(conversie, active, intrari, rezultat));
         foreach (var c in active.Where(c => string.IsNullOrWhiteSpace(c.NrCard)))
         {
             probleme.Add(new ProblemaCalcul(c.Marca, TipFaraCont, "Nu are cont bancar: salariul se plătește în numerar (pe card 0 lei)."));
@@ -223,6 +224,28 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         var lista = probleme.OrderBy(p => p.Marca).ThenBy(p => p.Tip)
             .Select(p => new ProblemaDto(p.Marca, nume.GetValueOrDefault(p.Marca, ""), p.Tip, p.Mesaj, EsteGrava(p.Tip))).ToList();
         return (rezultat, lista, active.Count, date);
+    }
+
+    /// <summary>
+    /// D112 a lunii din rezultatele calculului, cu regulile ANAF: o greșeală aici ar face ANAF să respingă declarația,
+    /// deci oprește închiderea lunii (<see cref="ServiciuInchidere.ProblemeCareOpresc"/>).
+    /// </summary>
+    private static IEnumerable<ProblemaCalcul> ProblemeD112(ConversieMotor conversie, List<Contract> active, List<IntrareAngajat> intrari,
+        RezultatLuna rezultat)
+    {
+        try
+        {
+            var dupaMarca = rezultat.Rezultate.ToDictionary(r => r.Marca);
+            var intrare = intrari.ToDictionary(i => i.Marca);
+            var contracte = active.Where(c => dupaMarca.ContainsKey(c.Marca))
+                .Select(c => conversie.ContractD112(c, intrare[c.Marca], dupaMarca[c.Marca]))
+                .ToList();
+            return Salarii.Calcul.D112.VerificareD112.ProblemeLuna(contracte, conversie.Parametri);
+        }
+        catch (InvalidOperationException e)
+        {
+            return [new ProblemaCalcul(0, Salarii.Calcul.D112.VerificareD112.TipProbleme, $"Declarația D112 nu s-a putut calcula: {e.Message}")];
+        }
     }
 
     public const string TipFaraCont = "Angajați fără cont bancar";

@@ -52,6 +52,7 @@ public sealed class ApiCalculTeste(MediuMultiSpital m) : TesteApi(m)
                 (await Citeste<BancaDto>(await c.PostAsJsonAsync($"{n}/banci", new BancaDate("Banca de test"), OptiuniJson, Ct))).Id);
             Nomenclatoare[cod] = nom;
             await Citeste<StareLuni>(await c.PostAsJsonAsync("/api/spital/luna/pornire", new { luna = "2026-09-01" }, Ct));
+            await CompleteazaDateDeclaratii(c);
         }
         return (c, nom);
     }

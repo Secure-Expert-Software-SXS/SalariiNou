@@ -536,6 +536,30 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
     }
 
     [Fact]
+    public void Fisierul_XML_trece_schema_ANAF()
+    {
+        Golden.DateSauSari();
+        var (asigurati, parametri, _) = Calcul.Value;
+        var declaratie = new DeclaratieD112
+        {
+            Luna = parametri.Luna,
+            NumeDeclar = "POPESCU",
+            PrenumeDeclar = "ION",
+            FunctieDeclar = "MANAGER",
+            Identitate = new IdentitateAngajator { Cif = "4221306", Den = "SPITAL DE TEST", Caen = "8610", CasaAng = "IS", AdrSoc = "Str. Spitalului 1" },
+            Angajator = CalculD112.Angajator(asigurati, parametri),
+            Asigurati = asigurati,
+        };
+        var probleme = FisierD112.VerificaSchema(FisierD112.Scrie(declaratie), asigurati);
+        foreach (var g in probleme.GroupBy(p => (p.Element, p.Camp, p.AbatereSchema)))
+        {
+            iesire.WriteLine($"{g.Key.Element}.{g.Key.Camp} (abatere a schemei: {g.Key.AbatereSchema}): {g.Count()}, ex. {g.First()}");
+        }
+        // CNP-ul copilului din copia pseudonimizată nu e un CNP (vezi Sectiunea_D_ca_in_D112_veche).
+        Assert.DoesNotContain(probleme, p => !p.AbatereSchema && !(p.Element == "asiguratD" && p.Camp == "D_8"));
+    }
+
+    [Fact]
     public void Cifrele_trec_verificarile_ANAF()
     {
         Golden.DateSauSari();

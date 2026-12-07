@@ -182,6 +182,9 @@ function Probleme({ probleme }: { probleme: ProblemaLuna[] }) {
   )
 }
 
+/** Tipul problemelor D112 (ca `VerificareD112.TipProbleme` pe server): nu opresc calculul, dar opresc închiderea. */
+const tipD112 = 'Greșeli în declarația D112'
+
 function GrupaProbleme({ tip, probleme }: { tip: string; probleme: ProblemaLuna[] }) {
   const [toate, setToate] = useState(false)
   const grava = probleme.some((p) => p.grava)
@@ -191,8 +194,12 @@ function GrupaProbleme({ tip, probleme }: { tip: string; probleme: ProblemaLuna[
       <h3 className="font-medium">
         {tip} <span className="cifre font-normal text-muted-foreground">({probleme.length})</span>
       </h3>
-      <p className={cn('text-sm', grava ? 'text-destructive' : 'text-muted-foreground')}>
-        {grava ? 'Opresc calculul angajatului: reparați datele, apoi calculați din nou.' : 'Nu opresc calculul; verificați că e corect așa.'}
+      <p className={cn('text-sm', grava || tip === tipD112 ? 'text-destructive' : 'text-muted-foreground')}>
+        {grava
+          ? 'Opresc calculul angajatului: reparați datele, apoi calculați din nou.'
+          : tip === tipD112
+            ? 'Nu opresc calculul, dar opresc închiderea lunii: ANAF ar respinge declarația. Reparați datele, apoi calculați din nou.'
+            : 'Nu opresc calculul; verificați că e corect așa.'}
       </p>
       <Table>
         <TableHeader>
@@ -206,14 +213,16 @@ function GrupaProbleme({ tip, probleme }: { tip: string; probleme: ProblemaLuna[
         <TableBody>
           {vizibile.map((p, i) => (
             <TableRow key={`${p.marca}-${i}`}>
-              <TableCell className="cifre text-right">{p.marca}</TableCell>
-              <TableCell>{p.nume}</TableCell>
+              <TableCell className="cifre text-right">{p.marca === 0 ? '' : p.marca}</TableCell>
+              <TableCell>{p.marca === 0 ? 'Spitalul (totaluri)' : p.nume}</TableCell>
               <TableCell className="min-w-72 whitespace-normal">{p.mesaj}</TableCell>
               <TableCell className="text-right">
-                <div className="inline-flex gap-1">
-                  <Link to={`/angajati/${p.marca}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Fișa</Link>
-                  <Link to={`/luna?marca=${p.marca}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Luna</Link>
-                </div>
+                {p.marca !== 0 && (
+                  <div className="inline-flex gap-1">
+                    <Link to={`/angajati/${p.marca}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Fișa</Link>
+                    <Link to={`/luna?marca=${p.marca}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Luna</Link>
+                  </div>
+                )}
               </TableCell>
             </TableRow>
           ))}

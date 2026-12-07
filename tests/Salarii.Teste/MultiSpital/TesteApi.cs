@@ -55,6 +55,14 @@ public abstract class TesteApi(MediuMultiSpital mediu) : IDisposable
         return (await r.Content.ReadFromJsonAsync<T>(OptiuniJson, Ct))!;
     }
 
+    /// <summary>
+    /// Datele spitalului pentru declarații, cât cere D112 la asigurați: casa de sănătate a spitalului (cea a angajaților
+    /// fără altă casă în fișă). Fără ea, greșelile D112 opresc închiderea lunii.
+    /// </summary>
+    protected static async Task CompleteazaDateDeclaratii(HttpClient c) =>
+        await Citeste<JsonElement>(await c.PutAsJsonAsync($"/api/spital/setari/{Salarii.Domeniu.SetariSpital.CasaSanatateSpital}",
+            new { valoare = "IS" }, Ct));
+
     /// <summary>Mesajul de eroare din răspuns (câmpul „detail”).</summary>
     protected static async Task<string> Detaliu(HttpResponseMessage r) =>
         (await r.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("detail").GetString() ?? "";

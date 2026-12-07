@@ -44,6 +44,7 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
             toate.GetProperty("regimuriLucru").EnumerateArray().First(r => r.GetProperty("denumire").GetString()!.EndsWith("8 ore", StringComparison.Ordinal)).GetProperty("id").GetInt64(),
             (await Citeste<BancaDto>(await c.PostAsJsonAsync($"{n}/banci", new BancaDate("Banca de test"), OptiuniJson, Ct))).Id);
         await Citeste<StareLuni>(await c.PostAsJsonAsync("/api/spital/luna/pornire", new { luna = "2026-09-01" }, Ct));
+        await CompleteazaDateDeclaratii(c);
         return (c, nom);
     }
 

@@ -101,7 +101,8 @@ public sealed class ConversieMotor
         {
             Nume = persoana.Nume,
             Prenume = persoana.Prenume,
-            CasaSanatate = c.CasaAsigurari.Trim(),
+            // Casa goală în fișă = casa spitalului (setarea „Casa de sănătate a spitalului”).
+            CasaSanatate = string.IsNullOrWhiteSpace(c.CasaAsigurari) ? _setari.Text(SetariSpital.CasaSanatateSpital).Trim() : c.CasaAsigurari.Trim(),
             ConditiiMunca = inc.ConditiiMunca,
             OreNormaIntreaga = RegimLucru(inc).OreNormaZi,
             Certificate = c.CertificateMedicale.Where(x => x.LunaPlata == _luna).Select(x => CertificatD112(c, x)).ToList(),

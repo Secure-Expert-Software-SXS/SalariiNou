@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Salarii.Calcul;
 using Salarii.Calcul.D112;
 
@@ -544,5 +545,71 @@ public class CalculD112Teste
         Are("(F1_suma)");
         Are("(totalPlata_A)");
         Assert.All(greseli, g => Assert.StartsWith("Spitalul:", g, StringComparison.Ordinal));
+    }
+
+    // ---------------------------------------------------------------- fișierul XML
+
+    private static DeclaratieD112 Declaratie(IReadOnlyList<AsiguratD112> asigurati, ParametriLuna p) => new()
+    {
+        Luna = p.Luna,
+        NumeDeclar = "IONESCU",
+        PrenumeDeclar = "MARIA",
+        FunctieDeclar = "MANAGER",
+        Identitate = new IdentitateAngajator { Cif = "4221306", Den = "SPITALUL DE TEST", Caen = "8610", CasaAng = "IS" },
+        Angajator = CalculD112.Angajator(asigurati, p),
+        Asigurati = asigurati,
+    };
+
+    [Fact]
+    public void Fisierul_XML_are_toate_sectiunile_si_trece_schema_ANAF()
+    {
+        var pCm = PCm with { Fiscal = PAng.Fiscal with { SalariiMinimeUltimele6Luni = PCm.Fiscal.SalariiMinimeUltimele6Luni } };
+        var boala = ContractCuCertificate(Certificat(1, 10, 16, "01"));
+        var deosebite = Contract(2, cnp: "2850315400011", conditii: 19);
+        var asigurati = CalculD112.Asigurati([boala, deosebite], pCm);
+        var doc = FisierD112.Scrie(Declaratie(asigurati, pCm));
+
+        XNamespace ns = FisierD112.SpatiuNume;
+        var radacina = doc.Root!;
+        Assert.Equal(ns + "declaratieUnica", radacina.Name);
+        Assert.Equal(("9", "2026", "0"), (radacina.Attribute("luna_r")!.Value, radacina.Attribute("an_r")!.Value, radacina.Attribute("d_rec")!.Value));
+        var asig = radacina.Elements(ns + "asigurat").ToList();
+        Assert.Equal(["1", "2"], asig.Select(a => a.Attribute("idAsig")!.Value));
+        // Ordinea din schemă: B1, B2, B3, B4, D, apoi E1–E3; datele cu zi.lună.an, sumele în lei întregi, D_19 cu 2 zecimale.
+        Assert.Equal(["asiguratB1", "asiguratB2", "asiguratB3", "asiguratB4", "asiguratD", "asiguratE1", "asiguratE3"],
+            asig[0].Elements().Select(e => e.Name.LocalName));
+        var d = asig[0].Element(ns + "asiguratD")!;
+        Assert.Equal(("10.09.2026", "144.00", "400"), (d.Attribute("D_6")!.Value, d.Attribute("D_19")!.Value, d.Attribute("D_20")!.Value));
+        Assert.Equal(["angajatorA", "angajatorA", "angajatorA", "angajatorA", "angajatorA", "angajatorB", "angajatorC1", "angajatorC2", "angajatorC4", "angajatorF1"],
+            radacina.Element(ns + "angajator")!.Elements().Select(e => e.Name.LocalName));
+
+        // Singurele probleme sunt la câmpurile unde schema publicată contrazice structura ANAF.
+        var probleme = FisierD112.VerificaSchema(doc, asigurati);
+        Assert.All(probleme, p => Assert.True(p.AbatereSchema, p.ToString()));
+        Assert.Contains(probleme, p => p is { Marca: 2, Element: "asiguratB2", Camp: "B2_1", Valoare: "19" });
+    }
+
+    [Fact]
+    public void Schema_ANAF_arata_marca_si_campul_gresit()
+    {
+        var asigurati = CalculD112.Asigurati([Contract(1), Contract(7, cnp: "2850315400011")], PAng);
+        asigurati = [asigurati[0], asigurati[1] with { CasaSn = "XX" }];
+        var probleme = FisierD112.VerificaSchema(FisierD112.Scrie(Declaratie(asigurati, PAng)), asigurati);
+        var p = Assert.Single(probleme, x => !x.AbatereSchema);
+        Assert.Equal((7L, "asigurat", "casaSn", "XX"), (p.Marca, p.Element, p.Camp, p.Valoare));
+        Assert.Equal("Marca 7: valoarea „XX” din câmpul casaSn (asigurat) nu e primită de ANAF.", p.ToString());
+    }
+
+    [Fact]
+    public void Problemele_D112_ale_lunii_au_marca_si_tipul_lor()
+    {
+        var bun = Contract(1);
+        var faraCasa = Contract(2, cnp: "2850315400011") with { CasaSanatate = "" };
+        var probleme = VerificareD112.ProblemeLuna([bun, faraCasa], PAng);
+        Assert.NotEmpty(probleme);
+        Assert.All(probleme, p => Assert.Equal((2L, VerificareD112.TipProbleme), (p.Marca, p.Tip)));
+        // Fără „Marca 2:” la început (lista are coloană pentru marcă), cu literă mare.
+        Assert.Contains(probleme, p => p.Mesaj.StartsWith("Casa de sănătate lipsește sau nu e din lista ANAF; completați-o", StringComparison.Ordinal));
+        Assert.Empty(VerificareD112.ProblemeLuna([bun], PAng));
     }
 }

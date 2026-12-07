@@ -4,6 +4,54 @@ namespace Salarii.Calcul.D112;
 
 public static partial class VerificareD112
 {
+    /// <summary>Tipul problemelor D112 în lista lunii; opresc închiderea lunii (nu și calculul).</summary>
+    public const string TipProbleme = "Greșeli în declarația D112";
+
+    /// <summary>
+    /// Toate problemele D112 ale lunii, după calcul: regulile ANAF pe asigurați și pe spital și schema XSD (fără
+    /// abaterile cunoscute ale schemei). Datele de identificare ale spitalului (CUI, CAEN, declarant) nu se verifică
+    /// aici: le verifică ecranul D112, care le are. Problemele spitalului au marca 0.
+    /// </summary>
+    public static IReadOnlyList<ProblemaCalcul> ProblemeLuna(IEnumerable<ContractD112> contracte, ParametriLuna p)
+    {
+        var asigurati = CalculD112.Asigurati(contracte, p);
+        var angajator = CalculD112.Angajator(asigurati, p);
+        var probleme = new List<ProblemaCalcul>();
+        foreach (var a in asigurati)
+        {
+            probleme.AddRange(Verifica(a, p).Select(m => new ProblemaCalcul(a.Marci[0], TipProbleme, FaraPrefix(m))));
+        }
+        probleme.AddRange(VerificaAngajator(angajator, asigurati, p).Select(m => new ProblemaCalcul(0, TipProbleme, FaraPrefix(m))));
+
+        // Identitatea e doar ca fișierul să se poată scrie; problemele ei (antet, elementul „angajator”) nu se rețin.
+        var doc = FisierD112.Scrie(new DeclaratieD112
+        {
+            Luna = p.Luna,
+            NumeDeclar = "-",
+            PrenumeDeclar = "-",
+            FunctieDeclar = "-",
+            Identitate = new IdentitateAngajator { Cif = "1", Den = "-", Caen = "8610", CasaAng = "_B" },
+            Angajator = angajator,
+            Asigurati = asigurati,
+        });
+        // Un câmp pe care verificările ANAF de mai sus l-au semnalat deja nu se mai spune o dată din schemă.
+        bool Semnalat(ProblemaSchema x) =>
+            probleme.Any(q => q.Marca == (x.Marca ?? 0) && q.Mesaj.Contains($"({x.Camp})", StringComparison.Ordinal));
+        probleme.AddRange(FisierD112.VerificaSchema(doc, asigurati)
+            .Where(x => !x.AbatereSchema && x.Element is not ("declaratieUnica" or "angajator") && !Semnalat(x))
+            .Select(x => new ProblemaCalcul(x.Marca ?? 0, TipProbleme, FaraPrefix(x.ToString()))));
+        return probleme.Distinct().ToList();
+    }
+
+    /// <summary>Mesajul fără „Marca N: ” sau „Spitalul: ” de la început (lista lunii are coloană pentru marcă).</summary>
+    private static string FaraPrefix(string mesaj)
+    {
+        int i = mesaj.IndexOf(": ", StringComparison.Ordinal);
+        return i > 0 && (mesaj.StartsWith("Marca ", StringComparison.Ordinal) || mesaj.StartsWith("Spitalul", StringComparison.Ordinal))
+            ? char.ToUpperInvariant(mesaj[i + 2]) + mesaj[(i + 3)..]
+            : mesaj;
+    }
+
     /// <summary>
     /// Regulile ANAF pentru partea angajatorului: fiecare total se compară cu suma din secțiunile asiguraților
     /// („corelație dublă”), iar obligațiile de plată cu formulele lor. Mesajele încep cu „Spitalul:”.

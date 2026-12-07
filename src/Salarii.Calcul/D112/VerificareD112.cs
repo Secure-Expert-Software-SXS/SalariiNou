@@ -34,7 +34,7 @@ public static partial class VerificareD112
         string cine = $"Marca {a.Marci[0]}";
         if (!Salarii.Domeniu.NomenclatoareAnaf.EsteCasaSanatate(a.CasaSn))
         {
-            yield return $"{cine}: casa de sănătate lipsește sau nu e din lista ANAF (casaSn).";
+            yield return $"{cine}: casa de sănătate lipsește sau nu e din lista ANAF; completați-o în fișă sau „Casa de sănătate a spitalului” în Setări (casaSn).";
         }
         if (a.DataSf is { } sf && (sf < a.DataAng || sf > p.Luna.AddMonths(1).AddDays(-1)))
         {

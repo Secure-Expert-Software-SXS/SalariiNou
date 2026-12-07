@@ -53,7 +53,7 @@ const motive: [MotivPlataPrimaZi, string][] = [
 ]
 
 const locuri: [LocPrescriere, string][] = [
-  ['Nespecificat', 'Nu e trecut'],
+  ['Nespecificat', 'Alegeți'],
   ['MedicFamilie', 'Medicul de familie'],
   ['Spital', 'Spitalul'],
   ['Ambulatoriu', 'Ambulatoriul de specialitate'],
@@ -164,12 +164,12 @@ function valoriInitiale(rand?: ConcediuMedical): Valori {
   }
 }
 
-const alteDate: (keyof Valori)[] = ['locPrescriere', 'prescris', 'sectieSpital', 'numeMedic', 'nrAvizMedicExpert']
+const alteDate: (keyof Valori)[] = ['prescris', 'sectieSpital', 'numeMedic', 'nrAvizMedicExpert']
 
 function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomenclatoare; rand?: ConcediuMedical; gata: () => void }) {
   const form = useForm<Valori>({ defaultValues: valoriInitiale(rand) })
   const [alteDeschise, setAlteDeschise] = useState(
-    !!rand && (rand.locPrescriere !== 'Nespecificat' || rand.ambulatoriu || rand.spitalizare || !!rand.numeMedic || !!rand.nrAvizMedicExpert),
+    !!rand && (rand.ambulatoriu || rand.spitalizare || !!rand.numeMedic || !!rand.nrAvizMedicExpert),
   )
   const cale = `/api/spital/angajati/${l.marca}/concedii-medicale`
   const { trimite, seSalveaza, probleme } = useTrimitere(
@@ -224,6 +224,17 @@ function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomen
               </Camp>
               <Camp id="codDiagnostic" eticheta="Codul de diagnostic" eroare={e.codDiagnostic?.message}>
                 <Input id="codDiagnostic" className="h-9 uppercase" autoComplete="off" aria-invalid={!!e.codDiagnostic} {...form.register('codDiagnostic')} />
+              </Camp>
+              <Camp id="locPrescriere" eticheta="Cine l-a eliberat" eroare={e.locPrescriere?.message}>
+                <Alegere
+                  id="locPrescriere"
+                  aria-invalid={!!e.locPrescriere}
+                  {...form.register('locPrescriere', {
+                    validate: (x) => x !== 'Nespecificat' || 'Alegeți cine a eliberat certificatul (e cerut în D112).',
+                  })}
+                >
+                  {locuri.map(([loc, text]) => <option key={loc} value={loc}>{text}</option>)}
+                </Alegere>
               </Camp>
               <Camp id="dataCertificat" eticheta="Data eliberării" eroare={e.dataCertificat?.message} explicatie="Goală: prima zi a concediului.">
                 <Input id="dataCertificat" type="date" className="h-9" aria-invalid={!!e.dataCertificat} {...form.register('dataCertificat')} />
@@ -317,11 +328,6 @@ function AlteDate({ form, deschis, schimba, spitalizare }: {
       </summary>
       <div className="mt-4">
         <GrilaCampuri>
-          <Camp id="locPrescriere" eticheta="Cine l-a eliberat">
-            <Alegere id="locPrescriere" {...form.register('locPrescriere')}>
-              {locuri.map(([loc, text]) => <option key={loc} value={loc}>{text}</option>)}
-            </Alegere>
-          </Camp>
           <Camp id="prescris" eticheta="Prescris în" eroare={e.prescris?.message}>
             <Alegere id="prescris" {...form.register('prescris')}>
               <option value="">Nu e trecut</option>

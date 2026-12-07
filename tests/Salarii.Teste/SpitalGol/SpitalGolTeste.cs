@@ -67,6 +67,8 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         // ---- 4. Prima lună de lucru.
         var stare = await Citeste<StareLuni>(await c.PostAsJsonAsync("/api/spital/luna/pornire", new { luna = "2026-09-01" }, Ct));
         Assert.Equal((Septembrie, true), (stare.LunaDeLucru, stare.Pornita));
+        // Datele spitalului pentru declarații (Setări): casa de sănătate, de care are nevoie D112.
+        await CompleteazaDateDeclaratii(c);
 
         // ---- 5. Angajările.
         async Task<long> Angajeaza(string cnp, string nume, decimal salariu, string? card = Card, long? sindicatId = null,
@@ -101,6 +103,7 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         {
             TipConcediuMedicalId = cm01, Seria = "CCMAB", Numar = "5001", DeLa = new(2026, 9, 21), PanaLa = new(2026, 9, 25),
             CodDiagnostic = "J06", BazaCalcul = 28800, ZileBazaCalcul = 126,
+            LocPrescriere = LocPrescriere.MedicFamilie, // cerut în D112
         }, OptiuniJson, Ct));
         // Media zilnică 28800 / 126 = 228,571… → 228,57; 5 zile de boală obișnuită: 55% → 228,57 × 0,55 = 125,7135 → 125,71.
         var certificat = Assert.Single(lunaD.ConcediiMedicale);
