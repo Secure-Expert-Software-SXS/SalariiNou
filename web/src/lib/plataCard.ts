@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { api, EroareApi } from './api'
+import { api, descarca } from './api'
 import type { FormatFisierBanca } from './angajati'
 import type { ProblemaLuna } from './calcul'
 
@@ -38,32 +38,6 @@ export function usePlataCard(luna: string | undefined) {
   })
 }
 
-/**
- * Descarcă un fișier de la server (cu cookie-ul sesiunii). Greșelile vin ca mesaje, ca la celelalte cereri: o dată
- * a plății în trecut, un text cu semne nepermise.
- */
-export async function descarca(cale: string): Promise<void> {
-  const r = await fetch(cale, { credentials: 'same-origin' })
-  if (!r.ok) {
-    let mesaj = 'Fișierul nu s-a putut face. Încercați din nou.'
-    let campuri: Record<string, string[]> = {}
-    try {
-      const p = (await r.json()) as { title?: string; detail?: string; errors?: Record<string, string[]> }
-      campuri = p.errors ?? {}
-      mesaj = p.errors ? Object.values(p.errors).flat().join(' ') : (p.detail ?? p.title ?? mesaj)
-    } catch {
-      // fără detalii
-    }
-    if (r.status === 403) mesaj = 'Contul dumneavoastră nu are dreptul să descarce fișierele pentru bancă.'
-    throw new EroareApi(r.status, mesaj, campuri)
-  }
-  const nume = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'fisier'
-  const url = URL.createObjectURL(await r.blob())
-  const a = document.createElement('a')
-  a.href = url
-  a.download = decodeURIComponent(nume)
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
+/** Fișierul pentru bancă (lista Excel sau fișierul BCR). */
+export const descarcaFisierBanca = (cale: string) =>
+  descarca(cale, 'Contul dumneavoastră nu are dreptul să descarce fișierele pentru bancă.')

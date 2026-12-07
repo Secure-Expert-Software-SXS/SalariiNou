@@ -17,6 +17,27 @@ public static class EndpointuriCalcul
             .RequireAuthorization(Politici.SpitalScriere);
         spital.MapGet("/luna/stat-de-plata", (DateOnly? luna, SpitalCurent s) => Results.Ok(Serviciu(s).Stat(luna)));
 
+        // Documentele lunii calculate (aceleași sume ca statul de pe ecran, fără CNP-uri): oricine din spital.
+        static ServiciuDocumente Documente(SpitalCurent s) =>
+            new(s.Baza, s.Cnp, new SpitalCatalogD112(s.Spital!.Cui, s.Spital.Nume, s.Spital.Adresa));
+        spital.MapGet("/luna/stat-de-plata/pdf", (DateOnly? luna, SpitalCurent s) =>
+        {
+            var (nume, continut) = Documente(s).StatPdf(luna);
+            return Results.File(continut, "application/pdf", nume);
+        });
+        spital.MapGet("/luna/stat-de-plata/excel", (DateOnly? luna, SpitalCurent s) =>
+        {
+            var (nume, continut) = Documente(s).StatExcel(luna);
+            return Results.File(continut, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nume);
+        });
+        spital.MapGet("/luna/fluturasi/date", (DateOnly? luna, long? marca, SpitalCurent s) =>
+            Results.Ok(Documente(s).Fluturasi(luna, marca)));
+        spital.MapGet("/luna/fluturasi", (DateOnly? luna, long? marca, SpitalCurent s) =>
+        {
+            var (nume, continut) = Documente(s).FluturasiPdf(luna, marca);
+            return Results.File(continut, "application/pdf", nume);
+        });
+
         // Închiderea lunii de lucru: ce o oprește (oricine din spital) și închiderea (administratorul și salarizarea).
         spital.MapGet("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Verifica()));
         spital.MapPost("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Inchide()))

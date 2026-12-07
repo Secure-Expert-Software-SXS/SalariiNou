@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { numeFormatFisierBanca } from '@/lib/angajati'
 import { poateDescarcaDeclaratii } from '@/lib/d112'
 import { formatDataOra, formatLei, numeLuna } from '@/lib/format'
-import { type BancaPlata, descarca, usePlataCard } from '@/lib/plataCard'
+import { type BancaPlata, descarcaFisierBanca, usePlataCard } from '@/lib/plataCard'
 import { useEu } from '@/lib/sesiune'
 
 const legatura = 'font-medium text-primary underline-offset-4 hover:underline'
@@ -177,7 +177,7 @@ function DescarcaLista({ luna, banca }: { luna: string; banca: BancaPlata }) {
           setEroare(null)
           setLucreaza(true)
           try {
-            await descarca(`/api/spital/plata-card/lista?luna=${luna}&banca=${banca.bancaId}`)
+            await descarcaFisierBanca(`/api/spital/plata-card/lista?luna=${luna}&banca=${banca.bancaId}`)
           } catch (e) {
             setEroare(e instanceof Error ? e.message : 'Fișierul nu s-a putut face.')
           } finally {
@@ -226,7 +226,7 @@ function FisierBcr({ luna, banca, detaliiImplicite, poateDescarca }: { luna: str
               setEroare(null)
               setLucreaza(true)
               try {
-                await descarca(`/api/spital/plata-card/bcr?luna=${luna}&banca=${banca.bancaId}&dataPlata=${data}&detalii=${encodeURIComponent(detalii)}`)
+                await descarcaFisierBanca(`/api/spital/plata-card/bcr?luna=${luna}&banca=${banca.bancaId}&dataPlata=${data}&detalii=${encodeURIComponent(detalii)}`)
               } catch (e) {
                 setEroare(e instanceof Error ? e.message : 'Fișierul nu s-a putut face.')
               } finally {

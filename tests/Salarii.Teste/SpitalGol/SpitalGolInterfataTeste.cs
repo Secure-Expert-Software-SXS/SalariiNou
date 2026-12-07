@@ -175,6 +175,14 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2919 + 3698 + 2699), Lei(2919)),
             (total["Venit brut"], total["De plată"], total["Rest de plată"]));
 
+        // ---- 8a. Statul tipărit, în Excel și fluturașii se descarcă din ecranul statului.
+        foreach (var (buton, fisier) in new[] { ("Statul în PDF", "Stat_plata_2026_09.pdf"), ("Statul în Excel", "Stat_plata_2026_09.xlsx"),
+            ("Fluturașii", "Fluturasi_2026_09.pdf") })
+        {
+            var document = await p.RunAndWaitForDownloadAsync(() => p.GetByRole(AriaRole.Button, new() { Name = buton }).ClickAsync());
+            Assert.Equal(fisier, document.SuggestedFilename);
+        }
+
         // ---- 9. Închiderea lui septembrie (plata în numerar a lui B nu o oprește).
         await p.GotoAsync("/inchidere");
         await p.GetByRole(AriaRole.Button, new() { Name = "Închide luna septembrie 2026" }).ClickAsync();

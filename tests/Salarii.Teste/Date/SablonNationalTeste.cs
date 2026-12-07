@@ -97,8 +97,9 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         Assert.Equal(vechi.Count, vechi.Select(d => d.NumarVechi).Distinct().Count());
         Assert.All(toate, d => Assert.Null(SetariSpital.Verifica(d.Cod, d.ValoareImplicita)));
         Assert.All(toate, d => Assert.False(string.IsNullOrWhiteSpace(d.Denumire)));
-        // Toate constantele au definiție.
-        var constante = typeof(SetariSpital).GetFields().Where(f => f.IsLiteral).Select(f => (string)f.GetValue(null)!);
+        // Toate constantele (și semnăturile statului, numerotate) au definiție, și nimic altceva.
+        var constante = typeof(SetariSpital).GetFields().Where(f => f.IsLiteral).Select(f => (string)f.GetValue(null)!)
+            .Concat(SetariSpital.SemnaturiStat.SelectMany(x => new[] { x.Functie, x.Nume }));
         Assert.Equal(constante.Order(), toate.Select(d => d.Cod).Order());
 
         Assert.NotNull(SetariSpital.Verifica(SetariSpital.CumulPeCnp, "da"));

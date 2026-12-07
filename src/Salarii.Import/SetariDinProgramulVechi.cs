@@ -81,6 +81,13 @@ public static class SetariDinProgramulVechi
             [DeclarantPrenume] = prima(soc?.SPRENUME),
             [DeclarantFunctie] = prima(soc?.SFUNCTIE),
         };
+        string[] functii = [prima(soc?.FUNC_SEMNA), prima(soc?.FUNC_SEMN2), prima(soc?.FUNC_SEMN3), prima(soc?.FUNC_SEMN4)];
+        string[] nume = [prima(soc?.NUME_SEMNA), prima(soc?.NUME_SEMN2), prima(soc?.NUME_SEMN3), prima(soc?.NUME_SEMN4)];
+        for (int i = 0; i < SemnaturiStat.Count; i++)
+        {
+            valori[SemnaturiStat[i].Functie] = functii[i];
+            valori[SemnaturiStat[i].Nume] = nume[i];
+        }
         // O valoare veche pe care noul program n-o primește (ex. un cod CAEN greșit) se lasă goală, de completat în setări.
         foreach (var cod in valori.Keys.ToList().Where(c => Verifica(c, valori[c]) is not null && Definitie(c).NumarVechi is null))
         {

@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { Download, Search } from 'lucide-react'
 import { Fragment, type ReactNode, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Alegere, Camp } from '@/components/formular'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useLuna } from '@/lib/angajati'
+import { descarca } from '@/lib/api'
 import { type RandStat, schimbatDupaCalcul, useStatDePlata, useVerificareInchidere } from '@/lib/calcul'
 import { formatDataOra, formatLei, normalizeaza, numeLuna } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -130,6 +131,7 @@ export function StatPlata() {
             Calculat pe <span className="cifre">{formatDataOra(s.dataCalcul)}</span>.
           </p>
         )}
+        {s.dataCalcul && <Documente luna={luna} />}
       </div>
 
       {!s.dataCalcul ? (
@@ -226,12 +228,44 @@ export function StatPlata() {
               )}
             </TableBody>
           </Table>
-          <p className="text-sm text-muted-foreground">
-            Tipărirea statului și exportul în Excel vin odată cu rapoartele.
-          </p>
         </>
       )}
     </Ecran>
+  )
+}
+
+/** Statul tipărit (PDF), statul în Excel și fluturașii, din același calcul ca tabelul. */
+function Documente({ luna }: { luna: string }) {
+  const [lucreaza, setLucreaza] = useState<string | null>(null)
+  const [eroare, setEroare] = useState<string | null>(null)
+  const fisiere: [string, string][] = [
+    ['stat-de-plata/pdf', 'Statul în PDF'],
+    ['stat-de-plata/excel', 'Statul în Excel'],
+    ['fluturasi', 'Fluturașii'],
+  ]
+  return (
+    <div className="ml-auto flex flex-col items-end gap-1">
+      <div role="group" aria-label="Documentele lunii" className="flex flex-wrap gap-2">
+        {fisiere.map(([cale, text]) => (
+          <Button key={cale} variant="outline" className="h-9" disabled={lucreaza !== null}
+            onClick={async () => {
+              setEroare(null)
+              setLucreaza(cale)
+              try {
+                await descarca(`/api/spital/luna/${cale}?luna=${luna}`)
+              } catch (e) {
+                setEroare(e instanceof Error ? e.message : 'Fișierul nu s-a putut face.')
+              } finally {
+                setLucreaza(null)
+              }
+            }}>
+            <Download />
+            {lucreaza === cale ? 'Se pregătește…' : text}
+          </Button>
+        ))}
+      </div>
+      {eroare && <p role="alert" className="text-sm text-destructive">{eroare}</p>}
+    </div>
   )
 }
 

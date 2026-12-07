@@ -95,6 +95,10 @@ public static class SetariSpital
     public const string DeclarantPrenume = "DeclarantPrenume";
     public const string DeclarantFunctie = "DeclarantFunctie";
 
+    /// <summary>Semnăturile de la sfârșitul statului de plată (funcția și numele), în ordine; ca Date_Soc.Func_Semnat1..4.</summary>
+    public static readonly IReadOnlyList<(string Functie, string Nume)> SemnaturiStat =
+        [.. Enumerable.Range(1, 4).Select(i => ($"SemnaturaStat{i}Functie", $"SemnaturaStat{i}Nume"))];
+
     public static readonly IReadOnlyList<DefinitieSetare> Toate =
     [
         new(CumulPeCnp, "Contribuțiile la cumul de funcții se calculează pe persoană (CNP)", TipSetare.DaNu, "1",
@@ -160,17 +164,24 @@ public static class SetariSpital
         new(DeclarantNume, "Numele celui care semnează declarațiile", TipSetare.Text, "", "De obicei managerul sau directorul financiar-contabil.", null, 75),
         new(DeclarantPrenume, "Prenumele celui care semnează declarațiile", TipSetare.Text, "", "", null, 75),
         new(DeclarantFunctie, "Funcția celui care semnează declarațiile", TipSetare.Text, "", "", null, 50),
+
+        // Semnăturile de pe statul de plată (în programul vechi, Date_Soc.dbf).
+        .. SemnaturiStat.SelectMany((x, i) => new DefinitieSetare[]
+        {
+            new(x.Functie, $"Semnătura {i + 1}: funcția", TipSetare.Text, "",
+                (i == 0 ? "Ex.: Manager, Director financiar-contabil, Întocmit. " : "") + "Gol = fără această semnătură.", null, 60),
+            new(x.Nume, $"Semnătura {i + 1}: numele", TipSetare.Text, "", "", null, 60),
+        }),
     ];
 
     /// <summary>
-    /// Setările folosite doar la scrierea declarațiilor (identificarea spitalului și declarantul): nu schimbă nici sumele,
-    /// nici problemele lunii, deci o schimbare a lor după calcul nu cere un calcul nou. Casa de sănătate nu e aici: intră
-    /// în verificările D112 ale lunii.
+    /// Setările folosite doar la scrierea declarațiilor și a documentelor (identificarea spitalului, declarantul, semnăturile
+    /// statului): nu schimbă nici sumele, nici problemele lunii, deci o schimbare a lor după calcul nu cere un calcul nou și
+    /// se folosește valoarea de acum. Casa de sănătate nu e aici: intră în verificările D112 ale lunii.
     /// </summary>
-    public static readonly IReadOnlySet<string> DoarPentruDeclaratii = new HashSet<string>
-    {
-        CodCaen, RegistrulComertului, AdresaSediu, AdresaFiscala, Telefon, Fax, Email, DeclarantNume, DeclarantPrenume, DeclarantFunctie,
-    };
+    public static readonly IReadOnlySet<string> DoarPentruDeclaratii = new HashSet<string>(
+        new[] { CodCaen, RegistrulComertului, AdresaSediu, AdresaFiscala, Telefon, Fax, Email, DeclarantNume, DeclarantPrenume, DeclarantFunctie }
+            .Concat(SemnaturiStat.SelectMany(x => new[] { x.Functie, x.Nume })));
 
     /// <summary>Setările pe grupe, în ordinea din ecranul de setări (fiecare setare e într-o singură grupă).</summary>
     public static readonly IReadOnlyList<(string Titlu, string[] Coduri)> Grupe =
@@ -188,6 +199,7 @@ public static class SetariSpital
         ("Plata și altele", [TipRetinereAvans, SumaCardEgalaCuDePlata, ValoareBursaRezident, PlafonBursaRezident, AvertizareGradatieEronata]),
         ("Datele spitalului pentru declarații", [CodCaen, CasaSanatateSpital, RegistrulComertului, AdresaSediu, AdresaFiscala, Telefon, Fax, Email,
             DeclarantNume, DeclarantPrenume, DeclarantFunctie]),
+        ("Semnăturile de pe statul de plată", [.. SemnaturiStat.SelectMany(x => new[] { x.Functie, x.Nume })]),
     ];
 
     /// <summary>

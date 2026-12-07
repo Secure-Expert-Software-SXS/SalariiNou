@@ -168,6 +168,7 @@ Tot codul e în `legacy/`, ca text UTF-8 (ferestrele `.scx`, rapoartele `.frx` �
 | Note contabile | `legacy/progs/notecontabile_*.prg.txt` |
 | Declarații | `legacy/forms/expd112.scx.txt`, `expd205`, `expd100`, `expl153`, `expm500` |
 | Fișierele pentru bănci | `legacy/forms/expbanca.scx.txt`, coloanele pe bancă în `banci_cfg.dbf` |
+| Statul de plată și fluturașii | `legacy/reports/stat_salarii_a4.frx.txt`, `legacy/forms/rap_fluturasi.scx.txt` |
 | Structura tuturor tabelelor | `legacy/schema_tabele.txt` |
 | Meniu → ferestre | `docs/05-meniu-si-ecrane.md` |
 | Setări | `docs/04-setari.md` |
@@ -288,7 +289,13 @@ Note tehnice:
   pe CNP, împărțite pe bănci după codul din IBAN (`Banca.CodIban`, `Salarii.Domeniu/CoduriBanci.cs`); fiecare bancă are lista
   Excel cu coloanele ei (`Banca.ColoaneLista`, jsonb; ClosedXML) sau fișierul de salarii BCR (`FormatFisierBanca.Bcr`, cu
   `ContPlatitor` și `Conventie`). O bancă modificată nu cere calcul nou (tabelul „banci” e scos din verificarea de la
-  închidere). Detalii și ce urmează: `docs/11-plata-card.md`. Setările spitalului au nume
+  închidere). Detalii și ce urmează: `docs/11-plata-card.md`. Statul de plată în PDF și Excel și fluturașii (`ServiciuDocumente`,
+  `Salarii.Servicii/Documente/`; API `/api/spital/luna/stat-de-plata/pdf`, `.../excel`, `/api/spital/luna/fluturasi`, cu `?marca=`,
+  și `.../fluturasi/date`): PDF cu PDFsharp/MigraDoc fixat la 6.2.4 (ultima versiune MIT; de la 6.5 e AGPL, nu se actualizează),
+  fontul luat de pe server (`FonturiPdf`: Arial, Liberation Sans sau DejaVu Sans, ori `FONTURI_PDF_DIR`); semnăturile statului sunt
+  setările `SetariSpital.SemnaturiStat` (cu valoarea de acum, ca datele pentru declarații). Testul „spital gol” lasă statul și
+  fluturașii în dosarul temporar (`salarii_spital_gol_stat.pdf`, `salarii_spital_gol_fluturasi.pdf`). Detalii:
+  `docs/12-stat-si-fluturasi.md`. Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.

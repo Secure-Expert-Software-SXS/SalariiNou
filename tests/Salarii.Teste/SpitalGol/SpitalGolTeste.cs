@@ -5,6 +5,7 @@ using System.Xml.Linq;
 using Salarii.Calcul.D112;
 using Salarii.Domeniu;
 using Salarii.Servicii;
+using Salarii.Servicii.Documente;
 using Salarii.Teste.MultiSpital;
 
 namespace Salarii.Teste.SpitalGol;
@@ -176,6 +177,67 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal((stat.Total.VenitBrut, stat.Total.DePlata), (calcul.TotalVenitBrut, calcul.TotalDePlata));
         Assert.Equal((stat.Total.VenitBrut, stat.Total.Impozit, stat.Total.DePlata), (grupa.Total.VenitBrut, grupa.Total.Impozit, grupa.Total.DePlata));
         Assert.Contains(stat.Probleme, p => p.Marca == b && p.Tip == ServiciuCalcul.TipFaraCont);
+
+        // ---- 8a. Statul de plată tipărit (PDF, Excel) și fluturașii, cu aceleași sume.
+        // Fluturașul lui C: veniturile adunate dau venitul brut (6744), iar venitul brut minus contribuții, impozit și
+        // rețineri dă totalul de plată: 6744 − 1686 − 674 − 403 − 30 − 200 − 53 = 3698.
+        var fluturasC = Assert.Single(await Citeste<List<FluturasSalariu>>(await c.GetAsync($"/api/spital/luna/fluturasi/date?marca={cc}", Ct)));
+        Assert.Equal([("Salariul de bază", "19 zile", 4560m), ("Sporuri", "", 684m), ("Gărzi", "16 ore", 480m),
+            ("Concediu de odihnă", "3 zile", 720m), ("Indemnizația de hrană", "", 300m)],
+            fluturasC.Venituri.Select(x => (x.Denumire, x.Detaliu, x.Suma!.Value)));
+        Assert.Equal([("CAS (pensie)", 1686m), ("CASS (sănătate)", 674m), ("Impozitul pe venit", 403m),
+            ("Impozitul pe indemnizația de hrană", 30m), ("Rată CAR", 200m), ("Cotizația de sindicat", 53m)],
+            fluturasC.Retineri.Select(x => (x.Denumire, x.Suma!.Value)));
+        Assert.Equal((6744m, 3698m, 3698m, 0m), (fluturasC.VenitBrut, fluturasC.DePlata, fluturasC.Card, fluturasC.Numerar));
+        // B: deducerea personală apare doar ca informație; plata e în numerar.
+        var fluturasi = await Citeste<List<FluturasSalariu>>(await c.GetAsync("/api/spital/luna/fluturasi/date", Ct));
+        Assert.Equal(4, fluturasi.Count);
+        var fluturasB = fluturasi.Single(x => x.Marca == b);
+        Assert.Contains(new LinieFluturas("Deducerea personală", "1.029", null), fluturasB.Retineri);
+        Assert.Equal((2919m, 0m, 2919m), (fluturasB.DePlata, fluturasB.Card, fluturasB.Numerar));
+        Assert.All(fluturasi, f =>
+        {
+            Assert.Equal(f.VenitBrut, f.Venituri.Sum(x => x.Suma!.Value));
+            Assert.Equal(f.DePlata, f.VenitBrut - f.Retineri.Sum(x => x.Suma ?? 0));
+        });
+
+        async Task<HttpResponseMessage> Document(string adresa, string tip, string numeFisier)
+        {
+            var raspuns = await c.GetAsync(adresa, Ct);
+            Assert.Equal(HttpStatusCode.OK, raspuns.StatusCode);
+            Assert.Equal((tip, numeFisier), (raspuns.Content.Headers.ContentType?.MediaType, raspuns.Content.Headers.ContentDisposition?.FileName));
+            return raspuns;
+        }
+        int Pagini(byte[] pdf)
+        {
+            using var flux = new MemoryStream(pdf);
+            return PdfSharp.Pdf.IO.PdfReader.Open(flux, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import).PageCount;
+        }
+        // Semnăturile statului (Setări); nu schimbă sumele, deci nu cer un calcul nou (închiderea de la pasul 9 o arată).
+        foreach (var (setare, valoare) in new[] { (SetariSpital.SemnaturiStat[0].Functie, "Manager"), (SetariSpital.SemnaturiStat[0].Nume, "Ion Pavel"),
+            (SetariSpital.SemnaturiStat[1].Functie, "Director financiar-contabil"), (SetariSpital.SemnaturiStat[1].Nume, "Maria Popa") })
+        {
+            await Citeste<JsonElement>(await c.PutAsJsonAsync($"/api/spital/setari/{setare}", new { valoare }, Ct));
+        }
+        var pdfStat = await (await Document("/api/spital/luna/stat-de-plata/pdf", "application/pdf", "Stat_plata_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
+        Assert.Equal(1, Pagini(pdfStat));
+        var pdfFluturasi = await (await Document("/api/spital/luna/fluturasi", "application/pdf", "Fluturasi_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
+        Assert.InRange(Pagini(pdfFluturasi), 1, 2);
+        // Ca să poată fi văzute de om: în dosarul temporar.
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_stat.pdf"), pdfStat, Ct);
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_fluturasi.pdf"), pdfFluturasi, Ct);
+        await Document($"/api/spital/luna/fluturasi?marca={cc}", "application/pdf", $"Fluturas_{cc}_2026_09.pdf");
+        var excel = await Document("/api/spital/luna/stat-de-plata/excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Stat_plata_2026_09.xlsx");
+        using (var wb = new ClosedXML.Excel.XLWorkbook(await excel.Content.ReadAsStreamAsync(Ct)))
+        {
+            var ws = wb.Worksheet(1);
+            Assert.Equal("Stat de plată pentru luna septembrie 2026", ws.Cell(2, 1).GetString());
+            // Rândul 5 e primul angajat (A, cea mai mică marcă); coloana 17 e venitul brut, 23 totalul de plată.
+            Assert.Equal(("Venit brut", "Total de plată"), (ws.Cell(4, 17).GetString(), ws.Cell(4, 23).GetString()));
+            Assert.Equal((a, 6847m, 4005m), (ws.Cell(5, 2).GetValue<long>(), ws.Cell(5, 17).GetValue<decimal>(), ws.Cell(5, 23).GetValue<decimal>()));
+            Assert.Equal(("Total general", stat.Total.DePlata), (ws.Cell(10, 3).GetString(), ws.Cell(10, 23).GetValue<decimal>()));
+        }
 
         // ---- 8b. Declarația D112 pe septembrie. Lipsesc încă datele spitalului: codul CAEN și cine semnează.
         const string adresaD112 = "/api/spital/declaratii/d112";

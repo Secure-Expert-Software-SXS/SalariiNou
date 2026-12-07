@@ -6,6 +6,10 @@
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <!-- 6.2.4 e ultima versiune cu licența MIT; de la 6.5 licența e AGPL (sau comercială): nu se actualizează. -->
+    <PackageReference Include="PDFsharp-MigraDoc" Version="[6.2.4]" />
+    <!-- PDFsharp cere versiunea 8.0.1, cu vulnerabilități cunoscute; se folosește una reparată. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
   </ItemGroup>
 
   <PropertyGroup>
