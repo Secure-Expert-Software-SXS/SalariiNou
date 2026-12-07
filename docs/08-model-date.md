@@ -104,8 +104,8 @@ ia tot din șablon (programul vechi le avea în cod). Rămân încă în cod cod
 - **Izolarea**: spitalul unei cereri vine numai din contul logat (nu din adresă sau din datele trimise). API-ul
   deschide doar baza și cheia acelui spital; un spital dezactivat pierde accesul imediat, și la sesiunile deschise.
   Testele (`tests/Salarii.Teste/MultiSpital`) verifică asta pe un mediu separat, șters la final.
-- Până la modulul de administrare din interfață (etapa 4b), aceleași operații se fac din consola
-  `src/Salarii.Administrare` (vezi comenzile din `CLAUDE.md`).
+- Super-adminul face aceste operații din ecranele de administrare (`docs/14-administrare.md`); consola
+  `src/Salarii.Administrare` rămâne pentru instalare și întreținere (vezi comenzile din `CLAUDE.md`).
 
 ## Șablonul național (făcut, decembrie 2026)
 

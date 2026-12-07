@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { api, EroareApi } from '@/lib/api'
 import { type StatDePlata, type VerificareInchidere, schimbatDupaCalcul, useStatDePlata, useVerificareInchidere } from '@/lib/calcul'
 import { formatDataOra, formatLei, numeLuna } from '@/lib/format'
+import { Roluri, useEu } from '@/lib/sesiune'
 import { cn } from '@/lib/utils'
 
 interface Rezumat {
@@ -79,8 +80,15 @@ function pasii(stat: StatDePlata, inchidere: VerificareInchidere | undefined): P
 
 const textStare: Record<StarePas, string> = { gata: 'Făcut', acum: 'De făcut acum', urmeaza: 'Urmează' }
 
-/** Pagina de start a unui spital: luna de lucru și cei patru pași ai ei. */
+/** Pagina de start: a spitalului sau, pentru super-admin, lista spitalelor. */
 export function Start() {
+  const eu = useEu()
+  if (eu.data?.roluri.includes(Roluri.SuperAdmin)) return <Navigate to="/administrare" replace />
+  return <StartSpital />
+}
+
+/** Pagina de start a unui spital: luna de lucru și cei patru pași ai ei. */
+function StartSpital() {
   const rezumat = useQuery({ queryKey: ['rezumat'], queryFn: () => api.get<Rezumat>('/api/spital/rezumat') })
   const luna = useQuery({ queryKey: ['luna'], queryFn: () => api.get<StareLuni>('/api/spital/luna') })
   const pornita = luna.data?.pornita === true

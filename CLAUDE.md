@@ -333,7 +333,15 @@ Note tehnice:
   `SpitalAdministrator`): cont nou cu parolă provizorie generată (arătată o dată), nume și rol, blocare, parolă nouă;
   nimic nu se șterge, iar administratorul nu se poate schimba sau bloca singur. `Utilizator.AccesProvizoriu` pune în
   cookie revendicarea `salarii:acces-provizoriu`, iar toate politicile o refuză până la `POST /api/autentificare/parola`.
-  Conturile făcute de super-admin (`/api/admin/...`) și din consolă nu au încă parolă provizorie (etapa 4b).
+  Conturile făcute din consolă au parola tastată, fără parolă provizorie.
+- Modulul de administrare (super-admin, etapa 4b; detalii și pașii următori în `docs/14-administrare.md`):
+  `Salarii.Catalog/ServiciuAdministrare.cs` (lista spitalelor cu starea lor; `PuneInFunctiuneAsync`: baza și cheia CNP,
+  șablonul național dacă s-a cerut, primul administrator cu parolă provizorie, totul verificat înainte; numele, CUI-ul
+  (cifra de control, unic) și adresa), API `/api/admin/spitale[/{cod}]`, `.../sablon` și `.../utilizatori` (aceleași
+  operații ca `ServiciuConturiSpital`). Ecranele: `web/src/pagini/administrare/` (`Spitale`, `SpitalNou` pas cu pas,
+  `Spital` = fișa), lista de conturi comună în `components/ConturiSpital.tsx`; pagina de start duce super-adminul la
+  `/administrare`. Testele „spital gol” pornesc pe acest drum: super-adminul pune spitalul în funcțiune, apoi conturile
+  intră prima dată cu parola provizorie (`TesteApi.PrimaIntrare`; un cont fără această poveste: `ContCuParolaTest`).
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),

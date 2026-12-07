@@ -31,6 +31,13 @@ public static partial class VerificareD112
         return control == cui[^1] - '0';
     }
 
+    /// <summary>CUI-ul fără „RO” în față și fără spații (în D112 se trece doar cu cifre).</summary>
+    public static string CuiFaraRo(string cui)
+    {
+        string c = string.Concat(cui.Where(ch => !char.IsWhiteSpace(ch)));
+        return c.StartsWith("RO", StringComparison.OrdinalIgnoreCase) ? c[2..] : c;
+    }
+
     /// <summary>
     /// Datele din antet și din identificarea spitalului, cu mesaje pentru contabil (câmpul D112 în paranteză). Cele cerute de
     /// schemă: CUI-ul, denumirea, codul CAEN, casa de sănătate și declarantul (nume, prenume, funcție).

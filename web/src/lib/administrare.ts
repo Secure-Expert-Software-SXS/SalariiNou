@@ -1,0 +1,79 @@
+import { useQuery } from '@tanstack/react-query'
+import { api } from './api'
+import { normalizeaza } from './format'
+import type { ContCuParola } from './utilizatori'
+
+// Modulul de administrare (super-admin): spitalele și punerea lor în funcțiune
+// (src/Salarii.Catalog/ServiciuAdministrare.cs, /api/admin/...).
+
+export interface StareSpital {
+  cod: string
+  nume: string
+  cui: string
+  adresa: string
+  activ: boolean
+  dataCreare: string
+  dataDezactivare: string | null
+  /** Are parametrii legali și nomenclatoarele (din șablon sau din import). */
+  configurat: boolean
+  /** Persoanele cu contract neîncetat în luna de lucru. */
+  angajati: number
+  lunaDeLucru: string | null
+  ultimaLunaInchisa: string | null
+  conturi: number
+  /** Baza spitalului nu se poate citi (mesajul pentru super-admin). */
+  problemaBaza: string | null
+}
+
+export interface SpitalPusInFunctiune {
+  spital: StareSpital
+  administrator: ContCuParola
+}
+
+export function useSpitale() {
+  return useQuery({ queryKey: ['admin-spitale'], queryFn: () => api.get<StareSpital[]>('/api/admin/spitale') })
+}
+
+export function useSpital(cod: string) {
+  return useQuery({ queryKey: ['admin-spitale', cod], queryFn: () => api.get<StareSpital>(`/api/admin/spitale/${cod}`) })
+}
+
+/** Starea pe scurt, pentru listă și fișă. */
+export function textStareSpital(s: StareSpital): string {
+  if (!s.activ) return 'Dezactivat'
+  if (s.problemaBaza) return 'Baza nu se poate citi'
+  if (!s.configurat) return 'Neconfigurat: așteaptă importul sau șablonul'
+  if (!s.lunaDeLucru) return 'Configurat, luna de lucru nepornită'
+  return 'În lucru'
+}
+
+const cuvinteMici = new Set(['de', 'si', 'din', 'al', 'a', 'la', 'cu', 'pentru'])
+
+/**
+ * Codul propus din numele spitalului: inițialele cuvintelor și ultimul cuvânt întreg, fără diacritice
+ * („Spitalul Municipal de Test” → „sm_test”). Se poate schimba înainte de salvare; după, nu se mai schimbă.
+ */
+export function codDinNume(nume: string): string {
+  const cuvinte = normalizeaza(nume).split(/[^a-z0-9]+/).filter((c) => c !== '' && !cuvinteMici.has(c))
+  if (cuvinte.length === 0) return ''
+  const ultimul = cuvinte[cuvinte.length - 1]
+  let cod = cuvinte.length === 1 ? ultimul : `${cuvinte.slice(0, -1).map((c) => c[0]).join('')}_${ultimul}`
+  if (!/^[a-z]/.test(cod)) cod = `s${cod}`
+  return cod.slice(0, 30).replace(/_+$/, '')
+}
+
+export const esteCodValid = (cod: string) => /^[a-z][a-z0-9_]{1,29}$/.test(cod)
+
+/** CUI-ul fără „RO” și spații, ca în D112. */
+export const cuiFaraRo = (cui: string) => cui.replace(/\s/g, '').replace(/^ro/i, '')
+
+/** Cifra de control a CUI-ului (cheia 753217532), aceeași regulă ca pe server (`VerificareD112.EsteCuiValid`). */
+export function esteCuiValid(text: string): boolean {
+  const cui = cuiFaraRo(text)
+  if (!/^[1-9]\d{1,9}$/.test(cui)) return false
+  const corp = cui.slice(0, -1).padStart(9, '0')
+  const cheie = '753217532'
+  let suma = 0
+  for (let i = 0; i < 9; i++) suma += Number(corp[i]) * Number(cheie[i])
+  return ((suma * 10) % 11) % 10 === Number(cui[cui.length - 1])
+}

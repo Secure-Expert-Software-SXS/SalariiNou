@@ -8,13 +8,14 @@ using Salarii.Servicii;
 using Salarii.Servicii.Contabilitate;
 using Salarii.Servicii.Documente;
 using Salarii.Teste.MultiSpital;
+using Cat = Salarii.Catalog;
 
 namespace Salarii.Teste.SpitalGol;
 
 /// <summary>
 /// Testul „spital gol” (vezi CLAUDE.md): de la un spital nou, fără niciun dat importat, până la statul de plată,
-/// numai prin API, așa cum ar lucra interfața. Super-adminul creează spitalul, îl configurează din șablonul național
-/// și îi face un cont de salarizare; salarizarea completează nomenclatoarele, angajează 4 oameni, introduce luna
+/// numai prin API, așa cum ar lucra interfața. Super-adminul pune spitalul în funcțiune (din șablonul național, cu
+/// primul administrator), administratorul spitalului face contul salarizării; salarizarea completează nomenclatoarele, angajează 4 oameni, introduce luna
 /// septembrie 2026, vede problemele înainte de calcul, calculează luna și citește statul de plată, apoi închide
 /// septembrie și calculează octombrie.
 /// Sumele așteptate sunt socotite de mână, cu regulile scrise în comentarii; CNP-urile și cardurile sunt inventate.
@@ -29,6 +30,7 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
 {
     private const string Cod = "spitalgol";
     private const string Salarizare = "salarizare@spitalgol.test.ro";
+    private const string Administrator = "administrator@spitalgol.test.ro";
     private const string Card = "4000123412349999";
     private static readonly DateOnly Septembrie = new(2026, 9, 1);
     private static readonly DateOnly Octombrie = new(2026, 10, 1);
@@ -36,13 +38,19 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
     [Fact]
     public async Task De_la_spital_nou_la_statul_de_plata()
     {
-        // ---- 1. Super-adminul pune spitalul în funcțiune, din interfața de administrare.
+        // ---- 1. Super-adminul pune spitalul în funcțiune, ca în ecranul „Spital nou”: datele spitalului, configurarea din
+        //         șablonul național și primul administrator, cu parolă provizorie.
         var admin = await Logat(MediuMultiSpital.SuperAdmin);
-        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/spitale",
-            new { cod = Cod, nume = "Spitalul Municipal de Test", cui = "RO12345674", adresa = "Str. Testului 1" }, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/admin/spitale/{Cod}/sablon", null, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync($"/api/admin/spitale/{Cod}/utilizatori",
-            new { email = Salarizare, numeComplet = "Salarizare Test", parola = Mediu.ParolaTest, rol = "Salarizare" }, Ct)).StatusCode);
+        var pus = await Citeste<Cat.SpitalPusInFunctiuneDto>(await admin.PostAsJsonAsync("/api/admin/spitale",
+            new Cat.SpitalNouDate(Cod, "Spitalul Municipal de Test", "RO12345674", "Str. Testului 1", DinSablon: true,
+                new Cat.AdministratorNouDate(Administrator, "Administrator Test")), Ct));
+        Assert.Equal((true, 0, 1), (pus.Spital.Configurat, pus.Spital.Angajati, pus.Spital.Conturi));
+
+        // ---- 1'. Administratorul spitalului intră cu parola provizorie, își alege una și face contul salarizării.
+        var adminSpital = await PrimaIntrare(Administrator, pus.Administrator.ParolaProvizorie);
+        var contSalarizare = await Citeste<Cat.ContCuParolaDto>(await adminSpital.PostAsJsonAsync("/api/spital/utilizatori",
+            new Cat.ContNouDate(Salarizare, "Salarizare Test", Cat.Roluri.Salarizare), Ct));
+        await PrimaIntrare(Salarizare, contSalarizare.ParolaProvizorie);
 
         // ---- 2. Salarizarea intră în spitalul ei: e gol.
         var c = await Logat(Salarizare);

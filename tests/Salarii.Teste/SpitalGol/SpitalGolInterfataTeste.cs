@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Salarii.Teste.MultiSpital;
@@ -12,48 +10,112 @@ namespace Salarii.Teste.SpitalGol;
 /// browser, ca un utilizator: completează nomenclatoarele, pornește luna, angajează 4 oameni pas cu pas, introduce
 /// luna, vede problemele, calculează, citește statul de plată, închide septembrie, descarcă D112 și lista pentru bancă, apoi calculează octombrie. Sumele
 /// așteptate sunt cele socotite de mână în <see cref="SpitalGolTeste"/>.
-/// Spitalul îl pune în funcțiune super-adminul prin API (ecranele de administrare vin în etapa 4b).
+/// Spitalul îl pune în funcțiune super-adminul, din ecranele de administrare.
 /// </summary>
 [Collection(ColectieMultiSpital.Nume)]
 public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteApi(m)
 {
     private const string Cod = "spitalgolui";
     private const string Salarizare = "salarizare@spitalgolui.test.ro";
+    private const string Administrator = "administrator@spitalgolui.test.ro";
 
     [Fact]
     public async Task De_la_spital_nou_la_statul_de_plata_prin_interfata()
     {
-        // ---- 1. Super-adminul pune spitalul în funcțiune (prin API, ecranele lui vin în etapa 4b).
-        var admin = await Logat(MediuMultiSpital.SuperAdmin);
-        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/spitale",
-            new { cod = Cod, nume = "Spitalul Municipal de Test", cui = "RO12345674", adresa = "Str. Testului 1" }, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/admin/spitale/{Cod}/sablon", null, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync($"/api/admin/spitale/{Cod}/utilizatori",
-            new { email = Salarizare, numeComplet = "Salarizare Test", parola = Mediu.ParolaTest, rol = "Salarizare" }, Ct)).StatusCode);
-
+        Mediu.SariDacaLipseste();
         await using var program = await InterfataPornita.PornesteAsync(Mediu);
+        var admin = await program.PaginaNouaAsync();
         var pagina = await program.PaginaNouaAsync();
         try
         {
-            await Scenariu(pagina);
+            string provizorie = await PuneInFunctiune(admin);
+            await Scenariu(pagina, provizorie);
         }
         catch (Exception)
         {
-            string poza = Path.Combine(Path.GetTempPath(), "salarii_spital_gol_interfata.png");
-            await pagina.ScreenshotAsync(new() { Path = poza, FullPage = true });
-                TestContext.Current.TestOutputHelper?.WriteLine($"Ecranul de la greșeală: {poza} ({pagina.Url})");
+            foreach (var (p, nume) in new[] { (pagina, "salarii_spital_gol_interfata.png"), (admin, "salarii_spital_gol_administrare.png") })
+            {
+                string poza = Path.Combine(Path.GetTempPath(), nume);
+                await p.ScreenshotAsync(new() { Path = poza, FullPage = true });
+                TestContext.Current.TestOutputHelper?.WriteLine($"Ecranul de la greșeală: {poza} ({p.Url})");
+            }
             throw;
         }
     }
 
-    private async Task Scenariu(IPage p)
+    /// <summary>
+    /// ---- 1. Super-adminul pune spitalul în funcțiune din ecranul „Spital nou” (datele, șablonul național, primul
+    /// administrator), apoi face din fișa spitalului contul salarizării. Întoarce parola provizorie a salarizării.
+    /// </summary>
+    private async Task<string> PuneInFunctiune(IPage a)
     {
-        // ---- 2. Logarea: spitalul e gol.
+        await a.GotoAsync("/");
+        await a.GetByLabel("E-mail").FillAsync(MediuMultiSpital.SuperAdmin);
+        await a.GetByLabel("Parola").FillAsync(Mediu.ParolaTest);
+        await a.GetByRole(AriaRole.Button, new() { Name = "Intră în cont" }).ClickAsync();
+        await Expect(a).ToHaveURLAsync(new Regex("/administrare$"));
+        await a.GetByRole(AriaRole.Link, new() { Name = "Spital nou" }).ClickAsync();
+
+        // Pasul 1: codul se propune din nume; CUI-ul greșit se vede pe loc.
+        await a.GetByLabel("Numele spitalului").FillAsync("Spitalul Municipal de Test");
+        await Expect(a.GetByLabel("Codul spitalului în program")).ToHaveValueAsync("sm_test");
+        await a.GetByLabel("Codul spitalului în program").FillAsync(Cod);
+        await a.GetByLabel("Codul fiscal (CUI)").FillAsync("RO23456780");
+        await a.GetByRole(AriaRole.Button, new() { Name = "Continuă" }).ClickAsync();
+        await Expect(a.GetByText("cifra de control nu se potrivește")).ToBeVisibleAsync();
+        await a.GetByLabel("Codul fiscal (CUI)").FillAsync("RO23456783");
+        await a.GetByLabel("Adresa").FillAsync("Str. Testului 1");
+        await a.GetByRole(AriaRole.Button, new() { Name = "Continuă" }).ClickAsync();
+
+        // Pasul 2: din șablonul național (alegerea de la început).
+        await Expect(a.GetByLabel("Din șablonul național")).ToBeCheckedAsync();
+        await a.GetByRole(AriaRole.Button, new() { Name = "Continuă" }).ClickAsync();
+
+        // Pasul 3: primul administrator; pasul 4: confirmarea.
+        await a.GetByLabel("E-mail").FillAsync(Administrator);
+        await a.GetByLabel("Numele și prenumele").FillAsync("Administrator Test");
+        await a.GetByRole(AriaRole.Button, new() { Name = "Continuă" }).ClickAsync();
+        await Expect(a.GetByText("CUI 23456783, cod în program spitalgolui")).ToBeVisibleAsync();
+        await a.GetByRole(AriaRole.Button, new() { Name = "Pune spitalul în funcțiune" }).ClickAsync();
+
+        var mesaj = a.GetByRole(AriaRole.Status).Filter(new() { HasText = "Parola provizorie pentru Administrator Test" });
+        await Expect(mesaj).ToBeVisibleAsync();
+        Assert.Matches("^[a-z2-9]{4}(-[a-z2-9]{4}){3}$", (await mesaj.Locator("p").First.InnerTextAsync()).Trim());
+        await a.GetByRole(AriaRole.Button, new() { Name = "Am notat-o" }).ClickAsync();
+
+        // Fișa spitalului: configurat, fără angajați; contul salarizării.
+        await Expect(a.GetByRole(AriaRole.Heading, new() { Name = "Spitalul Municipal de Test" })).ToBeVisibleAsync();
+        await Expect(a.GetByText("Configurat, luna de lucru nepornită")).ToBeVisibleAsync();
+        await a.GetByRole(AriaRole.Button, new() { Name = "Adaugă un cont" }).ClickAsync();
+        await a.GetByLabel("E-mail").FillAsync(Salarizare);
+        await a.GetByLabel("Numele și prenumele").FillAsync("Salarizare Test");
+        await a.GetByLabel("Rolul").SelectOptionAsync(new SelectOptionValue { Label = "Salarizare" });
+        await a.GetByRole(AriaRole.Button, new() { Name = "Creează contul" }).ClickAsync();
+        mesaj = a.GetByRole(AriaRole.Status).Filter(new() { HasText = "Parola provizorie pentru Salarizare Test" });
+        await Expect(mesaj).ToBeVisibleAsync();
+        string provizorie = (await mesaj.Locator("p").First.InnerTextAsync()).Trim();
+
+        // Lista spitalelor îl arată (după CUI: testul prin API face un spital cu același nume).
+        await a.GetByRole(AriaRole.Link, new() { Name = "Spitale" }).First.ClickAsync();
+        await Expect(a.GetByRole(AriaRole.Row).Filter(new() { HasText = "23456783" }))
+            .ToContainTextAsync("Spitalul Municipal de Test", new() { UseInnerText = true });
+        return provizorie;
+    }
+
+    private async Task Scenariu(IPage p, string provizorie)
+    {
+        // ---- 2. Salarizarea intră prima dată, cu parola provizorie, și își alege una; spitalul e gol.
         await p.GotoAsync("/");
         await Expect(p).ToHaveURLAsync(new Regex("/logare"));
         await p.GetByLabel("E-mail").FillAsync(Salarizare);
-        await p.GetByLabel("Parola").FillAsync(Mediu.ParolaTest);
+        await p.GetByLabel("Parola").FillAsync(provizorie);
         await p.GetByRole(AriaRole.Button, new() { Name = "Intră în cont" }).ClickAsync();
+        await Expect(p).ToHaveURLAsync(new Regex("/parola$"));
+        await p.GetByLabel("Parola provizorie").FillAsync(provizorie);
+        await p.GetByLabel("Parola nouă", new() { Exact = true }).FillAsync(Mediu.ParolaTest);
+        await p.GetByLabel("Parola nouă, încă o dată").FillAsync(Mediu.ParolaTest);
+        await p.GetByRole(AriaRole.Button, new() { Name = "Schimbă parola" }).ClickAsync();
+        await Expect(p).ToHaveURLAsync(new Regex("/$"));
         await Expect(p.GetByText("Spitalul Municipal de Test").First).ToBeVisibleAsync();
 
         // ---- 3. Nomenclatoarele proprii ale spitalului.
@@ -231,7 +293,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await Expect(p.GetByRole(AriaRole.Row, new() { Name = "Total de plată" })).ToContainTextAsync(Lei(1279 + 5636 + 2254 + 507) + " lei");
         var descarcare = await p.RunAndWaitForDownloadAsync(() =>
             p.GetByRole(AriaRole.Link, new() { Name = "Descarcă fișierul D112" }).ClickAsync());
-        Assert.Equal("D112_12345674_2026_09.xml", descarcare.SuggestedFilename);
+        Assert.Equal("D112_23456783_2026_09.xml", descarcare.SuggestedFilename);
         var xml = System.Xml.Linq.XDocument.Load(await descarcare.PathAsync());
         Assert.Equal(4, xml.Descendants().Count(e => e.Name.LocalName == "asigurat"));
 

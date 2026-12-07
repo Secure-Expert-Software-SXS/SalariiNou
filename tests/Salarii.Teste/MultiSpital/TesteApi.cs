@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Salarii.Catalog;
 
 namespace Salarii.Teste.MultiSpital;
 
@@ -40,6 +43,26 @@ public abstract class TesteApi(MediuMultiSpital mediu) : IDisposable
         var r = await client.PostAsJsonAsync("/api/autentificare/logare", new { email, parola = parola ?? mediu.ParolaTest }, Ct);
         Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
         return client;
+    }
+
+    /// <summary>
+    /// Prima intrare cu parola provizorie: parola se schimbă cu cea de test, iar sesiunea poate lucra (ca la
+    /// <see cref="Logat"/>).
+    /// </summary>
+    protected async Task<HttpClient> PrimaIntrare(string email, string parolaProvizorie)
+    {
+        var c = await Logat(email, parolaProvizorie);
+        var r = await c.PostAsJsonAsync("/api/autentificare/parola", new { parolaVeche = parolaProvizorie, parolaNoua = mediu.ParolaTest }, Ct);
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
+        return c;
+    }
+
+    /// <summary>Un cont de spital cu parola de test, făcut direct (pentru testele care nu sunt despre conturi).</summary>
+    protected async Task ContCuParolaTest(string codSpital, string email, string rol)
+    {
+        await using var scope = mediu.Scope();
+        var spital = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>().Gaseste(codSpital);
+        await scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>().CreeazaContAsync(email, email, mediu.ParolaTest, rol, spital);
     }
 
     protected static async Task<JsonElement> Json(HttpResponseMessage r)

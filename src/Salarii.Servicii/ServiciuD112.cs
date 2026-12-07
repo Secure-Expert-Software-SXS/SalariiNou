@@ -33,13 +33,7 @@ public sealed record D112Dto(DateOnly? Luna, List<DateOnly> LuniCalculate, DateT
 public sealed class ServiciuD112(SalariiDbContext db, ProtectieCnp protectie, SpitalCatalogD112 spital)
 {
     /// <summary>CUI-ul fără „RO” (atributul plătitorilor de TVA) și fără spații: în D112 se scriu doar cifrele.</summary>
-    private readonly string _cui = CuiFaraRo(spital.Cui);
-
-    public static string CuiFaraRo(string cui)
-    {
-        string c = string.Concat(cui.Where(ch => !char.IsWhiteSpace(ch)));
-        return c.StartsWith("RO", StringComparison.OrdinalIgnoreCase) ? c[2..] : c;
-    }
+    private readonly string _cui = VerificareD112.CuiFaraRo(spital.Cui);
 
     /// <summary>Tipul problemelor „calculul păstrat nu mai e la zi”.</summary>
     public const string TipCalculVechi = "Luna nu e calculată la zi";

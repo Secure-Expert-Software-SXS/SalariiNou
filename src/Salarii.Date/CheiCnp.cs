@@ -25,6 +25,8 @@ public static partial class CodSpital
     [GeneratedRegex("^[a-z][a-z0-9_]{1,29}$")]
     private static partial Regex Format();
 
+    public static bool EsteValid(string cod) => Format().IsMatch(cod);
+
     public static string Valideaza(string cod) => Format().IsMatch(cod)
         ? cod
         : throw new ArgumentException($"Codul spitalului „{cod}” nu e valid: 2–30 de caractere, litere mici, cifre și „_”, începând cu o literă.");

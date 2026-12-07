@@ -21,6 +21,9 @@ import { Setari } from '@/pagini/Setari'
 import { Start } from '@/pagini/Start'
 import { StatPlata } from '@/pagini/StatPlata'
 import { Utilizatori } from '@/pagini/Utilizatori'
+import { Spital } from '@/pagini/administrare/Spital'
+import { Spitale } from '@/pagini/administrare/Spitale'
+import { SpitalNou } from '@/pagini/administrare/SpitalNou'
 
 // Sesiunea expirată (401) la orice cerere: se reîncarcă contul, iar cadrul duce la logare.
 function laEroare(e: Error) {
@@ -55,7 +58,9 @@ const rute = createBrowserRouter([
       { path: 'setari', element: <Setari /> },
       { path: 'utilizatori', element: <Utilizatori /> },
       { path: 'parola', element: <ParolaMea /> },
-      { path: 'administrare', element: <InLucru titlu="Spitale" /> },
+      { path: 'administrare', element: <Spitale /> },
+      { path: 'administrare/spital-nou', element: <SpitalNou /> },
+      { path: 'administrare/spitale/:cod', element: <Spital /> },
       { path: '*', element: <InLucru titlu="Pagina nu există" /> },
     ],
   },

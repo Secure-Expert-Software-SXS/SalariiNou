@@ -25,8 +25,6 @@ public static class Politici
 }
 
 public sealed record CerereLogare(string Email, string Parola);
-public sealed record CerereSpitalNou(string Cod, string Nume, string? Cui, string? Adresa);
-public sealed record CerereContNou(string Email, string NumeComplet, string Parola, string Rol);
 public sealed record CerereParolaNoua(string? ParolaVeche, string? ParolaNoua);
 
 /// <summary>
@@ -151,36 +149,39 @@ public static class Endpointuri
         });
     }
 
+    /// <summary>
+    /// Modulul de administrare (super-admin): spitalele cu starea lor, punerea în funcțiune a unui spital nou (cu șablonul și
+    /// primul administrator), datele spitalului și conturile lui (aceleași operații ca la administratorul spitalului).
+    /// </summary>
     public static void MapAdministrare(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/admin").RequireAuthorization(Politici.SuperAdmin).AddEndpointFilter<FiltruCerereInvalida>();
+        static string Eu(ClaimsPrincipal u) => u.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        g.MapGet("/spitale", async (CatalogDbContext catalog) =>
-            Results.Ok(await catalog.Spitale.AsNoTracking().OrderBy(s => s.Cod)
-                .Select(s => new { s.Cod, s.Nume, s.Cui, s.Adresa, s.Activ, s.DataCreare })
-                .ToListAsync()));
-
-        g.MapPost("/spitale", (CerereSpitalNou c, ServiciuSpitale spitale) =>
+        g.MapGet("/spitale", async (ServiciuAdministrare a) => Results.Ok(await a.SpitaleAsync()));
+        g.MapPost("/spitale", async (SpitalNouDate d, ServiciuAdministrare a, ClaimsPrincipal u) =>
         {
-            var s = spitale.Creeaza(new SpitalNou(c.Cod, c.Nume, c.Cui ?? "", c.Adresa ?? ""));
-            return Results.Created($"/api/admin/spitale/{s.Cod}", new { s.Cod, s.Nume, s.Cui, s.Adresa, s.Activ, s.DataCreare });
+            var r = await a.PuneInFunctiuneAsync(d, Eu(u), u.Identity!.Name!);
+            return Results.Created($"/api/admin/spitale/{r.Spital.Cod}", r);
         });
+        g.MapGet("/spitale/{cod}", async (string cod, ServiciuAdministrare a) => Results.Ok(await a.SpitalAsync(cod)));
+        g.MapPut("/spitale/{cod}", async (string cod, SpitalDate d, ServiciuAdministrare a) => Results.Ok(await a.ModificaAsync(cod, d)));
+        g.MapPost("/spitale/{cod}/sablon", async (string cod, ServiciuAdministrare a, ClaimsPrincipal u) =>
+            Results.Ok(await a.AplicaSablonAsync(cod, u.Identity!.Name!)));
 
-        g.MapPost("/spitale/{cod}/sablon", (string cod, ServiciuSpitale spitale, ClaimsPrincipal user) =>
-        {
-            spitale.AplicaSablonNational(spitale.Gaseste(cod), user.Identity!.Name!);
-            return Results.NoContent();
-        });
-
-        g.MapPost("/spitale/{cod}/utilizatori", async (string cod, CerereContNou c, ServiciuSpitale spitale, UserManager<Utilizator> conturi) =>
-        {
-            if (c.Rol == Roluri.SuperAdmin)
-            {
-                throw new CerereInvalidaException("Super-adminul nu se creează dintr-un spital.");
-            }
-            var u = await conturi.CreeazaContAsync(c.Email, c.NumeComplet, c.Parola, c.Rol, spitale.Gaseste(cod));
-            return Results.Created($"/api/admin/spitale/{cod}/utilizatori/{u.Id}", new { u.Email, u.NumeComplet, c.Rol });
-        });
+        var c = g.MapGroup("/spitale/{cod}/utilizatori");
+        c.MapGet("", async (string cod, ServiciuSpitale s, ServiciuConturiSpital c, ClaimsPrincipal u) =>
+            Results.Ok(await c.ListaAsync(s.Gaseste(cod), Eu(u))));
+        c.MapPost("", async (string cod, ContNouDate d, ServiciuSpitale s, ServiciuConturiSpital c, ClaimsPrincipal u) =>
+            Results.Ok(await c.AdaugaAsync(s.Gaseste(cod), Eu(u), d)));
+        c.MapPut("/{id}", async (string cod, string id, ContDate d, ServiciuSpitale s, ServiciuConturiSpital c, ClaimsPrincipal u) =>
+            Results.Ok(await c.ModificaAsync(s.Gaseste(cod), Eu(u), id, d)));
+        c.MapPost("/{id}/blocare", async (string cod, string id, ServiciuSpitale s, ServiciuConturiSpital c, ClaimsPrincipal u) =>
+            Results.Ok(await c.BlocheazaAsync(s.Gaseste(cod), Eu(u), id)));
+        c.MapPost("/{id}/deblocare", async (string cod, string id, ServiciuSpitale s, ServiciuConturiSpital c, ClaimsPrincipal u) =>
+            Results.Ok(await c.DeblocheazaAsync(s.Gaseste(cod), Eu(u), id)));
+        c.MapPost("/{id}/parola-noua", async (string cod, string id, ServiciuSpitale s, ServiciuConturiSpital c, ClaimsPrincipal u) =>
+            Results.Ok(await c.ParolaNouaAsync(s.Gaseste(cod), Eu(u), id)));
     }
 
     public static void MapSpital(this IEndpointRouteBuilder app)
