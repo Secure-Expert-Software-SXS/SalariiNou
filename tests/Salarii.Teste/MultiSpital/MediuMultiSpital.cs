@@ -101,6 +101,7 @@ public sealed class MediuMultiSpital : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
+        ArhivaCopie.Sterge();
         if (_server.Length == 0)
         {
             return;

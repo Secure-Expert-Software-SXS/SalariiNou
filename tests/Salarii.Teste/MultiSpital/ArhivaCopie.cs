@@ -12,13 +12,16 @@ internal static class ArhivaCopie
 {
     private static readonly Lazy<string?> Implicita = new(() => CaleDate.Gaseste() is { } d && Directory.Exists(d) ? Construieste(d) : null);
 
-    static ArhivaCopie() => AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+    static ArhivaCopie() => AppDomain.CurrentDomain.ProcessExit += (_, _) => Sterge();
+
+    /// <summary>Șterge arhiva copiei (la sfârșitul testelor pe mai multe spitale și, de siguranță, la ieșire).</summary>
+    public static void Sterge()
     {
-        if (Implicita.IsValueCreated && Implicita.Value is { } c)
+        if (Implicita.IsValueCreated && Implicita.Value is { } c && File.Exists(c))
         {
             File.Delete(c);
         }
-    };
+    }
 
     public static string SauSari()
     {
