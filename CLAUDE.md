@@ -165,7 +165,7 @@ Tot codul e în `legacy/`, ca text UTF-8 (ferestrele `.scx`, rapoartele `.frx` �
 | OUG 63/2023 | `fispers.scx.txt`, `calculsume_oug632023` (~3890) |
 | Contribuții angajat (CAS, CASS, șomaj, impozit) | `legacy/progs/proced.prg.txt`, `Calcul_Contributie_Angajat` (~2155) |
 | Contribuții unitate (CAM etc.) | `legacy/progs/proced.prg.txt`, `SumeUnitate` (~1367) |
-| Note contabile | `legacy/progs/notecontabile_*.prg.txt` |
+| Note contabile | `legacy/progs/notecontabile_*.prg.txt`; sumele pe angajat în `legacy/forms/generare_state_plata.scx.txt` (~225–310) |
 | Declarații | `legacy/forms/expd112.scx.txt`, `expd205`, `expd100`, `expl153`, `expm500` |
 | Fișierele pentru bănci | `legacy/forms/expbanca.scx.txt`, coloanele pe bancă în `banci_cfg.dbf` |
 | Statul de plată și fluturașii | `legacy/reports/stat_salarii_a4.frx.txt`, `legacy/forms/rap_fluturasi.scx.txt` |
@@ -242,7 +242,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 
 Note tehnice:
 - .NET 10 SDK, fixat în `global.json`; testele folosesc xUnit v3 cu Microsoft.Testing.Platform.
-- Importul DBF (`src/Salarii.Import`): cititor propriu (`Dbf/DbfTabel.cs`), clase generate în `Tabele/Tabele.g.cs`
+- Importul DBF (`src/Salarii.Import`): cititor propriu (`Dbf/DbfTabel.cs`, cu memo-urile din fișierul .fpt alăturat), clase generate în `Tabele/Tabele.g.cs`
   (nu se editează de mână), încărcarea lunii în `DateLegacy.Incarca(dataDir)`.
 - Textul din DBF e Windows-1250: diacriticele apar cu sedilă (Ş, Ţ), nu cu virgulă (Ș, Ț).
 - Motorul de calcul (`src/Salarii.Calcul`): `CalculSalariu.Calculeaza(IntrareAngajat, ParametriLuna)` →
@@ -300,7 +300,11 @@ Note tehnice:
   `/api/spital/luna/recapitulatie`, `.../pdf`, `.../excel`, cu `?luna=&loc=&sursa=`) și nota contabilă pornesc de la
   `Salarii.Servicii/Contabilitate/SumeLuna.cs`: rezultatele păstrate ale lunii (nu se recalculează), pe contracte, plus
   contribuțiile spitalului socotite cu regulile D112 și împărțite pe contracte (`SumeLuna.Imparte`, totalul exact ca în D112).
-  Motorul păstrează valoarea fiecărui spor (`RezultatCalcul.SporuriCalculate`). Detalii: `docs/13-recapitulatie-si-nota-contabila.md`.
+  Motorul păstrează valoarea fiecărui spor (`RezultatCalcul.SporuriCalculate`). Nota contabilă (`Contabilitate/NotaContabila.cs`,
+  sumele în `SumeNota.cs`, rândurile `RandNotaContabila` modificate cu `ServiciuNotaContabila`, ecranul `pagini/NotaContabila.tsx`,
+  `lib/notaContabila.ts`; API `/api/spital/luna/nota-contabila` și `/api/spital/nota-contabila/randuri`, politica
+  `SpitalContabilitate`): fiecare sumă a lunii într-un singur rând, altfel apare ca problemă; rândurile vin din șablon sau din
+  importul vechi (`ImportEntitati.NotaContabila.cs`). Detalii: `docs/13-recapitulatie-si-nota-contabila.md`.
   Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice

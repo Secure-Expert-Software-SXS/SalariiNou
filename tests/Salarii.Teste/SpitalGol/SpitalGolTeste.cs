@@ -5,6 +5,7 @@ using System.Xml.Linq;
 using Salarii.Calcul.D112;
 using Salarii.Domeniu;
 using Salarii.Servicii;
+using Salarii.Servicii.Contabilitate;
 using Salarii.Servicii.Documente;
 using Salarii.Teste.MultiSpital;
 
@@ -278,6 +279,69 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         {
             var randTotal = wb.Worksheet(1).RowsUsed().Single(x => x.Cell(2).GetString() == "TOTAL DE PLATĂ");
             Assert.Equal(13321m, randTotal.Cell(3).GetValue<decimal>());
+        }
+
+        // ---- 8a''. Nota contabilă: spitalul nou are rândurile din șablon (conturile instituțiilor publice). Aceleași sume ca
+        // în recapitulație, pe conturi; ce rămâne în 421 și 423 (credit − debit) e exact totalul de plată.
+        const string adresaNota = "/api/spital/luna/nota-contabila";
+        var definitie = await Citeste<DefinitieNotaDto>(await c.GetAsync("/api/spital/nota-contabila/randuri", Ct));
+        Assert.Contains(definitie.Sume, x => x.Cod == $"{SumeNota.PrefixSpor}{spor}");
+        var nota = (await Citeste<NotaContabilaDto>(await c.GetAsync(adresaNota, Ct))).Nota;
+        Assert.Empty(nota.Probleme);
+        const string ch = "641.00.00", d421 = "421.00.00.00";
+        Assert.Equal([
+            ("Personal – salarii de bază", ch, d421, "10.01.01", 18594m), ("Personal – sporuri", ch, d421, "10.01.05", 684m),
+            ("Personal – gărzi", ch, d421, "10.01.01", 480m), ("Personal – concedii de odihnă și zile libere plătite", ch, d421, "10.01.01", 720m),
+            ("Personal – prime și premii", ch, d421, "10.01.08", 500m), ("Personal – indemnizația de hrană", ch, d421, "10.01.17", 1262m),
+            ("Personal – concedii medicale suportate de unitate", "645.08.00.01", "423.00.00", "10.01.30", 503m),
+            ("Personal – impozit pe veniturile din salarii", d421, "444.00.00.01", "", 1152m),
+            ("Personal – impozit pe indemnizația de hrană", d421, "444.00.00.03", "", 127m),
+            ("Personal – contribuția de asigurări sociale (CAS)", d421, "431.02.00", "", 5636m),
+            ("Personal – contribuția de asigurări sociale de sănătate (CASS)", d421, "431.04.00", "", 2254m),
+            ("Personal – cotizații de sindicat", d421, "427.01.00.01", "", 53m),
+            ("Personal – rețineri datorate terților", d421, "427.01.00.01", "", 200m),
+            ("Angajator – contribuția asiguratorie pentru muncă", "645.07.00", "431.06.00", "10.03.07", 507m)],
+            nota.Total.Linii.Select(l => (l.Explicatie, l.ContDebit, l.ContCredit, l.ArticolBugetar, l.Suma)));
+        // Venitul brut 22743 + contribuțiile, impozitul și reținerile 9422 + CAM 507.
+        Assert.Equal(32672m, nota.Total.Total);
+        // Credit 421: 22240, credit 423: 503; debit 421: 9422 → 13321, totalul de plată din recapitulație.
+        static bool Datorat(string cont) => cont.StartsWith("421", StringComparison.Ordinal) || cont.StartsWith("423", StringComparison.Ordinal);
+        Assert.Equal(13321m, nota.Total.Linii.Where(l => Datorat(l.ContCredit)).Sum(l => l.Suma) - nota.Total.Linii.Where(l => Datorat(l.ContDebit)).Sum(l => l.Suma));
+        Assert.Equal(nota.Total.Linii, Assert.Single(nota.PeLocuri).Linii);
+
+        // Contabilul mută sindicatul în rândul reținerilor datorate terților: întâi trebuie scos din rândul lui (o sumă se
+        // înregistrează o singură dată); cât timp nu e în niciun rând, nota îl arată ca problemă.
+        var randSindicat = definitie.Randuri.Single(x => x.Sume.SequenceEqual(["Sindicat"]));
+        var randTerti = definitie.Randuri.Single(x => x.Sume.Contains(SumeNota.ToateRetinerile));
+        RandNotaDate DateRand(RandNotaDto x, List<string> sume, bool activ = true) =>
+            new(x.Explicatie, x.ContDebit, x.ContCredit, x.ArticolBugetar, sume, activ);
+        var greseli = await Probleme(await c.PutAsJsonAsync($"/api/spital/nota-contabila/randuri/{randTerti.Id}",
+            DateRand(randTerti, [.. randTerti.Sume, "Sindicat"]), OptiuniJson, Ct));
+        Assert.Contains("e deja în rândul „Personal – cotizații de sindicat”", Assert.Single(greseli["sume"]));
+        await Citeste<RandNotaDto>(await c.PutAsJsonAsync($"/api/spital/nota-contabila/randuri/{randSindicat.Id}",
+            DateRand(randSindicat, randSindicat.Sume, activ: false), OptiuniJson, Ct));
+        nota = (await Citeste<NotaContabilaDto>(await c.GetAsync(adresaNota, Ct))).Nota;
+        Assert.Equal("Suma „Cotizațiile de sindicat” (53 lei) nu e în niciun rând al notei: adăugați-o la rândul potrivit.", Assert.Single(nota.Probleme));
+        await Citeste<RandNotaDto>(await c.PutAsJsonAsync($"/api/spital/nota-contabila/randuri/{randTerti.Id}",
+            DateRand(randTerti, [.. randTerti.Sume, "Sindicat"]), OptiuniJson, Ct));
+        nota = (await Citeste<NotaContabilaDto>(await c.GetAsync(adresaNota, Ct))).Nota;
+        Assert.Empty(nota.Probleme);
+        Assert.Equal(253m, nota.Total.Linii.Single(l => l.Explicatie == "Personal – rețineri datorate terților").Suma);
+        Assert.DoesNotContain(nota.Total.Linii, l => l.Explicatie == "Personal – cotizații de sindicat");
+        // Un cont greșit se spune lângă câmp.
+        greseli = await Probleme(await c.PutAsJsonAsync($"/api/spital/nota-contabila/randuri/{randTerti.Id}",
+            new RandNotaDate(randTerti.Explicatie, "421 00", randTerti.ContCredit, "", randTerti.Sume), OptiuniJson, Ct));
+        Assert.Equal(["contDebit"], greseli.Keys);
+        var pdfNota = await (await Document($"{adresaNota}/pdf", "application/pdf", "Nota_contabila_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
+        Assert.Equal(1, Pagini(pdfNota));
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_nota_contabila.pdf"), pdfNota, Ct);
+        var excelNota = await Document($"{adresaNota}/excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Nota_contabila_2026_09.xlsx");
+        using (var wb = new ClosedXML.Excel.XLWorkbook(await excelNota.Content.ReadAsStreamAsync(Ct)))
+        {
+            // Coloanele: locul de muncă, nr., explicația, contul debitor, creditor, articolul, suma.
+            var randCam = wb.Worksheet(1).RowsUsed().Single(x => x.Cell(4).GetString() == "645.07.00");
+            Assert.Equal(("Tot spitalul", 507m), (randCam.Cell(1).GetString(), randCam.Cell(7).GetValue<decimal>()));
         }
 
         // ---- 8b. Declarația D112 pe septembrie. Lipsesc încă datele spitalului: codul CAEN și cine semnează.

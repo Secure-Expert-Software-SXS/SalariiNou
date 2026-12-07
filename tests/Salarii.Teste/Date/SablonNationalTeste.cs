@@ -135,6 +135,28 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
     }
 
     /// <summary>
+    /// Nota contabilă din șablon: fiecare sumă a lunii e într-un singur rând (altfel s-ar înregistra de două ori sau
+    /// deloc), toate codurile există, iar conturile CAS și CASS ale salariaților nu sunt inversate (ca în setările vechi).
+    /// </summary>
+    [Fact]
+    public void Nota_contabila_din_sablon_acopera_fiecare_suma_o_data()
+    {
+        var randuri = SablonNational.Incarca().NotaContabila;
+        Assert.NotEmpty(randuri);
+        Assert.Equal(randuri.Count, randuri.Select(r => r.Id).Distinct().Count());
+        Assert.All(randuri, r => Assert.True(r.Explicatie.Length > 0 && r.ContDebit.Length > 0 && r.ContCredit.Length > 0, r.Explicatie));
+        var fara = new Dictionary<long, string>();
+        Assert.All(randuri.SelectMany(r => r.Sume), c => Assert.True(Salarii.Servicii.Contabilitate.SumeNota.Exista(c, fara, fara), c));
+        foreach (var s in Salarii.Servicii.Contabilitate.SumeNota.Fixe.Where(s => s.Cod is not ("Somaj" or "AlteSumeScazute")))
+        {
+            Assert.True(randuri.Count(r => r.Sume.Contains(s.Cod)) == 1, $"„{s.Denumire}” trebuie să fie într-un singur rând.");
+        }
+        Assert.Equal("431.02.00", Assert.Single(randuri, r => r.Sume.Contains("Cas")).ContCredit);
+        Assert.Equal("431.04.00", Assert.Single(randuri, r => r.Sume.Contains("Cass")).ContCredit);
+        Assert.Equal(("645.07.00", "431.06.00"), randuri.Single(r => r.Sume.Contains("Cam")) is var cam ? (cam.ContDebit, cam.ContCredit) : default);
+    }
+
+    /// <summary>
     /// Valorile legale din șablon = cele din programul vechi pentru luna curentă din copie. Diferențe cunoscute:
     /// procentul CAM (programul vechi avea 0 în parametrii lunii, nefolosit; legea spune 2,25%).
     /// </summary>

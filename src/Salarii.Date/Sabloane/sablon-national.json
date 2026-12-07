@@ -235,6 +235,41 @@
   // Băncile, cu codul din IBAN (caracterele 5–8, ca la începutul codului BIC). Lista Excel are coloanele obișnuite
   // (IBAN, nume, prenume, CNP, sumă); BCR primește fișierul ei de salarii (instrucțiunile BCR pentru fișierele de plăți
   // salarii; convenția din exemplul lor, „OPM”). Contul spitalului la fiecare bancă se completează în spital.
+  // Nota contabilă de salarii: conturile din planul de conturi al instituțiilor publice (OMFP 1917/2005, CAM: OMFP 1176/2018),
+  // ca în programul vechi; contabilul spitalului le verifică și le modifică (ecranul „Notă contabilă”).
+  "NotaContabila": [
+    {"Id": 1, "Ordine": 10, "Explicatie": "Personal – salarii de bază", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.01", "Sume": ["SalariiTarifare"]},
+    {"Id": 2, "Ordine": 20, "Explicatie": "Personal – salarii de merit", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.02", "Sume": ["SalariiMerit"]},
+    {"Id": 3, "Ordine": 30, "Explicatie": "Personal – indemnizații de conducere", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.03", "Sume": ["IndemnizatiiConducere"]},
+    {"Id": 4, "Ordine": 40, "Explicatie": "Personal – spor de vechime", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.04", "Sume": ["SporVechime"]},
+    {"Id": 5, "Ordine": 50, "Explicatie": "Personal – sporuri", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.05", "Sume": ["spor:*", "SporuriAlte"]},
+    {"Id": 6, "Ordine": 60, "Explicatie": "Personal – ore suplimentare", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.07", "Sume": ["OreSuplimentare"]},
+    {"Id": 7, "Ordine": 70, "Explicatie": "Personal – ore plătite dublu", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.30", "Sume": ["OreDublu"]},
+    {"Id": 8, "Ordine": 80, "Explicatie": "Personal – spor de noapte", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.06", "Sume": ["OreNoapte"]},
+    {"Id": 9, "Ordine": 90, "Explicatie": "Personal – gărzi", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.01", "Sume": ["Garzi"]},
+    {"Id": 10, "Ordine": 100, "Explicatie": "Personal – concedii de odihnă și zile libere plătite", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.01", "Sume": ["ConcediiOdihna", "ZileLiberePlatite"]},
+    {"Id": 11, "Ordine": 110, "Explicatie": "Personal – prime și premii", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.08", "Sume": ["Prime", "Premii"]},
+    {"Id": 12, "Ordine": 120, "Explicatie": "Personal – diferențe de salarii", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.06", "Sume": ["Diferente"]},
+    {"Id": 13, "Ordine": 130, "Explicatie": "Personal – sume acordate potrivit OUG 63/2023", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.06", "Sume": ["Oug63Garzi", "Oug63Asistenti", "Oug63ZileRepaus"]},
+    {"Id": 14, "Ordine": 140, "Explicatie": "Personal – indemnizația de hrană", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.17", "Sume": ["IndemnizatieHrana"]},
+    {"Id": 15, "Ordine": 150, "Explicatie": "Personal – alte drepturi salariale", "ContDebit": "641.00.00", "ContCredit": "421.00.00.00", "ArticolBugetar": "10.01.30", "Sume": ["AlteVenituri", "SumeAdaugate"]},
+    {"Id": 16, "Ordine": 160, "Explicatie": "Personal – concedii medicale suportate de unitate", "ContDebit": "645.08.00.01", "ContCredit": "423.00.00", "ArticolBugetar": "10.01.30", "Sume": ["CmSpital"]},
+    {"Id": 17, "Ordine": 170, "Explicatie": "Concedii medicale suportate din FNUASS", "ContDebit": "438.00.00.01", "ContCredit": "423.00.00", "ArticolBugetar": "", "Sume": ["CmFnuass"]},
+    {"Id": 18, "Ordine": 180, "Explicatie": "Concedii medicale suportate din FAAMBP", "ContDebit": "438.00.00.01", "ContCredit": "423.00.00", "ArticolBugetar": "", "Sume": ["CmFaambp"]},
+    {"Id": 19, "Ordine": 190, "Explicatie": "Personal – impozit pe veniturile din salarii", "ContDebit": "421.00.00.00", "ContCredit": "444.00.00.01", "ArticolBugetar": "", "Sume": ["Impozit"]},
+    {"Id": 20, "Ordine": 200, "Explicatie": "Personal – impozit pe tichete și vouchere", "ContDebit": "421.00.00.00", "ContCredit": "444.00.00.02", "ArticolBugetar": "", "Sume": ["ImpozitTichete"]},
+    {"Id": 21, "Ordine": 210, "Explicatie": "Personal – impozit pe indemnizația de hrană", "ContDebit": "421.00.00.00", "ContCredit": "444.00.00.03", "ArticolBugetar": "", "Sume": ["ImpozitHrana"]},
+    {"Id": 22, "Ordine": 220, "Explicatie": "Personal – contribuția de asigurări sociale (CAS)", "ContDebit": "421.00.00.00", "ContCredit": "431.02.00", "ArticolBugetar": "", "Sume": ["Cas"]},
+    {"Id": 23, "Ordine": 230, "Explicatie": "Personal – contribuția de asigurări sociale de sănătate (CASS)", "ContDebit": "421.00.00.00", "ContCredit": "431.04.00", "ArticolBugetar": "", "Sume": ["Cass"]},
+    {"Id": 24, "Ordine": 240, "Explicatie": "Personal – cotizații de sindicat", "ContDebit": "421.00.00.00", "ContCredit": "427.01.00.01", "ArticolBugetar": "", "Sume": ["Sindicat"]},
+    {"Id": 25, "Ordine": 250, "Explicatie": "Personal – rețineri datorate terților", "ContDebit": "421.00.00.00", "ContCredit": "427.01.00.01", "ArticolBugetar": "", "Sume": ["retinere:*", "AlteRetineri"]},
+    {"Id": 26, "Ordine": 260, "Explicatie": "Angajator – contribuția asiguratorie pentru muncă", "ContDebit": "645.07.00", "ContCredit": "431.06.00", "ArticolBugetar": "10.03.07", "Sume": ["Cam"]},
+    {"Id": 27, "Ordine": 270, "Explicatie": "Angajator – CAS pentru condiții deosebite de muncă", "ContDebit": "645.01.00", "ContCredit": "431.01.00", "ArticolBugetar": "10.03.01", "Sume": ["CasConditiiDeosebite"]},
+    {"Id": 28, "Ordine": 280, "Explicatie": "Angajator – CAS pentru condiții speciale de muncă", "ContDebit": "645.01.00", "ContCredit": "431.01.00", "ArticolBugetar": "10.03.01", "Sume": ["CasConditiiSpeciale"]},
+    {"Id": 29, "Ordine": 290, "Explicatie": "Angajator – CAS plătit în numele salariaților", "ContDebit": "645.08.00.02", "ContCredit": "431.01.00", "ArticolBugetar": "10.03.08", "Sume": ["CasPlatitDeSpital"]},
+    {"Id": 30, "Ordine": 300, "Explicatie": "Angajator – CASS plătit în numele salariaților", "ContDebit": "645.08.00.02", "ContCredit": "431.03.00", "ArticolBugetar": "10.03.08", "Sume": ["CassPlatitDeSpital"]},
+    {"Id": 31, "Ordine": 310, "Explicatie": "Tichete și vouchere de vacanță", "ContDebit": "642.00.00", "ContCredit": "532.08.00", "ArticolBugetar": "10.02.06", "Sume": ["TicheteVouchere"]}
+  ],
   "Banci": [
     { "Id": 1, "Nume": "BCR", "Card": true, "CodIban": "RNCB", "FormatFisier": "Bcr", "Conventie": "OPM" },
     { "Id": 2, "Nume": "BRD", "Card": true, "CodIban": "BRDE" },

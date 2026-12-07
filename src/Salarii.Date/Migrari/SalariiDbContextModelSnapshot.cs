@@ -1398,6 +1398,50 @@ namespace Salarii.Date.Migrari
                     b.ToTable("procente_concediu_medical", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.RandNotaContabila", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activ")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activ");
+
+                    b.Property<string>("ArticolBugetar")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("articol_bugetar");
+
+                    b.Property<string>("ContCredit")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cont_credit");
+
+                    b.Property<string>("ContDebit")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cont_debit");
+
+                    b.Property<string>("Explicatie")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("explicatie");
+
+                    b.Property<int>("Ordine")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordine");
+
+                    b.Property<string>("Sume")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("sume");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("note_contabile_randuri", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.RegimLucru", b =>
                 {
                     b.Property<long>("Id")

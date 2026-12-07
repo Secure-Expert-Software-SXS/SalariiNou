@@ -66,6 +66,8 @@ TABELE = [
     ("Grade", "Data/Model/grade.DBF", "Gradele (funcții de conducere)."),
     ("DateSoc", "Data/Model/date_soc.dbf", "Datele unității: CUI, adrese, telefon, casa de sănătate, cine semnează declarațiile."),
     ("CaseAsig", "Data/Model/case_asig.dbf", "Casele de asigurări de sănătate folosite în fișă, cu codul lor din D112."),
+    ("NoteContabileDefinire", "Data/Model/notecontabile_definire.dbf", "Rândurile notei contabile: explicația, conturile, articolul, sumele adunate (FORMULA)."),
+    ("Articol", "Data/Model/articol.dbf", "Clasificația bugetară (articolele folosite în nota contabilă)."),
 ]
 
 # Numele lungi din luna.dbc, folosite în codul FoxPro (în DBF sunt tăiate la 10 caractere).
@@ -90,7 +92,7 @@ TIPURI = {
     "F": ("decimal", "Numar", None),
     "Y": ("decimal", "Numar", None),
     "B": ("decimal", "Numar", None),
-    "M": ("string", "Memo", '""'),  # memo: textul e în .fpt, necitit (vezi DbfRand.Memo)
+    "M": ("string", "Memo", '""'),  # memo: textul e în fișierul .fpt alăturat
 }
 
 

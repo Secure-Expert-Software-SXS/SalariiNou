@@ -52,6 +52,33 @@ public static class EndpointuriCalcul
             return Results.File(continut, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nume);
         });
 
+        // Nota contabilă de salarii a unei luni calculate (fără CNP-uri): oricine din spital.
+        spital.MapGet("/luna/nota-contabila", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
+            Results.Ok(Documente(s).NotaContabila(luna, loc, sursa)));
+        spital.MapGet("/luna/nota-contabila/pdf", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
+        {
+            var (nume, continut) = Documente(s).NotaContabilaPdf(luna, loc, sursa);
+            return Results.File(continut, "application/pdf", nume);
+        });
+        spital.MapGet("/luna/nota-contabila/excel", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
+        {
+            var (nume, continut) = Documente(s).NotaContabilaExcel(luna, loc, sursa);
+            return Results.File(continut, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nume);
+        });
+
+        // Rândurile notei (conturile și sumele adunate): le vede oricine din spital, le modifică administratorul,
+        // salarizarea și contabilitatea.
+        static ServiciuNotaContabila Nota(SpitalCurent s) => new(s.Baza);
+        spital.MapGet("/nota-contabila/randuri", (SpitalCurent s) => Results.Ok(Nota(s).Definitie()));
+        spital.MapPost("/nota-contabila/randuri", (RandNotaDate d, SpitalCurent s) => Results.Ok(Nota(s).Salveaza(null, d)))
+            .RequireAuthorization(Politici.SpitalContabilitate);
+        spital.MapPut("/nota-contabila/randuri/{id:long}", (long id, RandNotaDate d, SpitalCurent s) => Results.Ok(Nota(s).Salveaza(id, d)))
+            .RequireAuthorization(Politici.SpitalContabilitate);
+        spital.MapPost("/nota-contabila/randuri/{id:long}/muta", (long id, bool sus, SpitalCurent s) => Results.Ok(Nota(s).Muta(id, sus)))
+            .RequireAuthorization(Politici.SpitalContabilitate);
+        spital.MapPost("/nota-contabila/sablon", (SpitalCurent s) => Results.Ok(Nota(s).PornesteDinSablon()))
+            .RequireAuthorization(Politici.SpitalContabilitate);
+
         // Închiderea lunii de lucru: ce o oprește (oricine din spital) și închiderea (administratorul și salarizarea).
         spital.MapGet("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Verifica()));
         spital.MapPost("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Inchide()))

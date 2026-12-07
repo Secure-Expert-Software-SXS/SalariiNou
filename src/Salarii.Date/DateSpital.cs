@@ -25,6 +25,7 @@ public sealed class DateSpital
     public List<GradHandicap> GradeHandicap { get; init; } = [];
     public List<TipBursa> TipuriBursa { get; init; } = [];
     public List<Banca> Banci { get; init; } = [];
+    public List<RandNotaContabila> RanduriNotaContabila { get; init; } = [];
     public List<Gradatie> Gradatii { get; init; } = [];
     public List<Grad> Grade { get; init; } = [];
     public List<TipPrima> TipuriPrima { get; init; } = [];
@@ -60,6 +61,7 @@ public sealed class DateSpital
         db.GradeHandicap.AddRange(GradeHandicap);
         db.TipuriBursa.AddRange(TipuriBursa);
         db.Banci.AddRange(Banci);
+        db.RanduriNotaContabila.AddRange(RanduriNotaContabila);
         db.Gradatii.AddRange(Gradatii);
         db.Grade.AddRange(Grade);
         db.TipuriPrima.AddRange(TipuriPrima);
@@ -137,6 +139,7 @@ public sealed class DateSpital
             GradeHandicap = db.GradeHandicap.AsNoTracking().OrderBy(x => x.Id).ToList(),
             TipuriBursa = db.TipuriBursa.AsNoTracking().OrderBy(x => x.Id).ToList(),
             Banci = db.Banci.AsNoTracking().OrderBy(x => x.Id).ToList(),
+            RanduriNotaContabila = db.RanduriNotaContabila.AsNoTracking().OrderBy(x => x.Id).ToList(),
             Gradatii = db.Gradatii.AsNoTracking().OrderBy(x => x.Id).ToList(),
             Grade = db.Grade.AsNoTracking().OrderBy(x => x.Id).ToList(),
             TipuriPrima = db.TipuriPrima.AsNoTracking().OrderBy(x => x.Id).ToList(),

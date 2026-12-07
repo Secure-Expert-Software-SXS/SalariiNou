@@ -50,6 +50,8 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Politici.SpitalScriere, p => FaraAccesProvizoriu(p).RequireRole(Roluri.AdministratorSpital, Roluri.Salarizare).RequireClaim(Revendicari.Spital))
     .AddPolicy(Politici.SpitalAdministrator, p => FaraAccesProvizoriu(p).RequireRole(Roluri.AdministratorSpital).RequireClaim(Revendicari.Spital))
     .AddPolicy(Politici.SpitalDeclaratii, p => FaraAccesProvizoriu(p)
+        .RequireRole(Roluri.AdministratorSpital, Roluri.Salarizare, Roluri.Contabilitate).RequireClaim(Revendicari.Spital))
+    .AddPolicy(Politici.SpitalContabilitate, p => FaraAccesProvizoriu(p)
         .RequireRole(Roluri.AdministratorSpital, Roluri.Salarizare, Roluri.Contabilitate).RequireClaim(Revendicari.Spital));
 builder.Services.AddProblemDetails();
 // Alegerile din liste (felul sporului, modul de calcul...) circulă ca text („SumaFixa”), nu ca numere.

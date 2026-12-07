@@ -12,7 +12,7 @@ public sealed record DbfCamp(string Nume, char Tip, int Lungime, int Zecimale, b
 /// Înregistrările marcate ca șterse sunt ignorate, ca în programul vechi (SET DELETED ON).
 /// Textul se decodează din Windows-1250.
 /// </summary>
-public sealed class DbfTabel
+public sealed partial class DbfTabel
 {
     private readonly Dictionary<string, int> _indexCampuri;
 
@@ -52,10 +52,15 @@ public sealed class DbfTabel
         {
             throw new DbfException($"Nu găsesc fișierul {cale}.");
         }
-        return Citeste(File.ReadAllBytes(cale), Path.GetFileNameWithoutExtension(cale));
+        // Textul câmpurilor memo e în fișierul .fpt cu același nume (literele mari/mici pot diferi).
+        string baza = Path.GetFileNameWithoutExtension(cale);
+        string? fpt = Directory.EnumerateFiles(Path.GetDirectoryName(Path.GetFullPath(cale))!)
+            .FirstOrDefault(f => string.Equals(Path.GetFileName(f), baza + ".fpt", StringComparison.OrdinalIgnoreCase));
+        return Citeste(File.ReadAllBytes(cale), baza, fpt is null ? null : File.ReadAllBytes(fpt));
     }
 
-    public static DbfTabel Citeste(ReadOnlySpan<byte> octeti, string nume)
+    /// <param name="memo">Conținutul fișierului .fpt (pentru câmpurile memo); fără el, memo-urile sunt goale.</param>
+    public static DbfTabel Citeste(ReadOnlySpan<byte> octeti, string nume, byte[]? memo = null)
     {
         if (octeti.Length < 32)
         {
@@ -141,7 +146,7 @@ public sealed class DbfTabel
                 }
                 try
                 {
-                    valori[i] = Decodeaza(camp, rand.Slice(pozitie, camp.Lungime), enc);
+                    valori[i] = Decodeaza(camp, rand.Slice(pozitie, camp.Lungime), enc, memo);
                 }
                 catch (Exception ex)
                 {
@@ -154,7 +159,7 @@ public sealed class DbfTabel
         return tabel;
     }
 
-    private static object? Decodeaza(DbfCamp camp, ReadOnlySpan<byte> b, Encoding enc)
+    private static object? Decodeaza(DbfCamp camp, ReadOnlySpan<byte> b, Encoding enc, byte[]? memo)
     {
         switch (camp.Tip)
         {
@@ -209,12 +214,45 @@ public sealed class DbfTabel
                 return new DateTime(1, 1, 1).AddDays(ziIuliana - 1721426).AddMilliseconds(ms);
             }
 
-            case 'M': // memo: aici e doar numărul blocului din .fpt; textul nu se citește (vezi DbfRand.Memo)
-                return null;
+            case 'M': // memo: aici e numărul blocului din .fpt
+                return Memo(b, memo, enc);
 
             default:
                 throw new NotSupportedException($"tipul de coloană '{camp.Tip}' nu e suportat de import");
         }
+    }
+}
+
+public sealed partial class DbfTabel
+{
+    /// <summary>
+    /// Textul unui câmp memo: numărul blocului (4 octeți în Visual FoxPro, sau cifre în formatul vechi de 10 caractere)
+    /// trimite în fișierul .fpt, unde blocul are tipul și lungimea (big-endian), apoi textul. Mărimea blocului e în antet.
+    /// </summary>
+    private static string? Memo(ReadOnlySpan<byte> b, byte[]? memo, Encoding enc)
+    {
+        if (memo is null || memo.Length < 8)
+        {
+            return null;
+        }
+        long bloc = b.Length == 4 ? BinaryPrimitives.ReadUInt32LittleEndian(b)
+            : long.TryParse(Encoding.ASCII.GetString(b).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out long n) ? n : 0;
+        if (bloc == 0)
+        {
+            return "";
+        }
+        int marimeBloc = BinaryPrimitives.ReadUInt16BigEndian(memo.AsSpan(6));
+        long pozitie = bloc * marimeBloc;
+        if (marimeBloc == 0 || pozitie + 8 > memo.Length)
+        {
+            throw new DbfException($"blocul memo {bloc} e în afara fișierului .fpt");
+        }
+        long lungime = BinaryPrimitives.ReadUInt32BigEndian(memo.AsSpan((int)pozitie + 4));
+        if (pozitie + 8 + lungime > memo.Length)
+        {
+            throw new DbfException($"textul memo din blocul {bloc} depășește fișierul .fpt");
+        }
+        return enc.GetString(memo, (int)pozitie + 8, (int)lungime).TrimEnd(' ');
     }
 }
 

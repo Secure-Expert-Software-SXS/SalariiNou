@@ -3452,3 +3452,64 @@ public sealed partial record CaseAsig
         COD_FNUASS = r.Text("COD_FNUASS"),
     };
 }
+
+/// <summary>Rândurile notei contabile: explicația, conturile, articolul, sumele adunate (FORMULA). Fișier: <c>Data/Model/notecontabile_definire.dbf</c>.</summary>
+public sealed partial record NoteContabileDefinire
+{
+    public const string CaleRelativa = "Data/Model/notecontabile_definire.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C100</summary>
+    public string EXPLICATII { get; init; } = "";
+    /// <summary>C50</summary>
+    public string CONT_DB { get; init; } = "";
+    /// <summary>C50</summary>
+    public string CONT_CR { get; init; } = "";
+    /// <summary>I4</summary>
+    public int ARTICOLID { get; init; }
+    /// <summary>M4</summary>
+    public string FORMULA { get; init; } = "";
+    /// <summary>I4</summary>
+    public int ORDINE { get; init; }
+
+    public static NoteContabileDefinire Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        EXPLICATII = r.Text("EXPLICATII"),
+        CONT_DB = r.Text("CONT_DB"),
+        CONT_CR = r.Text("CONT_CR"),
+        ARTICOLID = r.Intreg("ARTICOLID"),
+        FORMULA = r.Memo("FORMULA"),
+        ORDINE = r.Intreg("ORDINE"),
+    };
+}
+
+/// <summary>Clasificația bugetară (articolele folosite în nota contabilă). Fișier: <c>Data/Model/articol.dbf</c>.</summary>
+public sealed partial record Articol
+{
+    public const string CaleRelativa = "Data/Model/articol.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>C15</summary>
+    public string ARTICOL { get; init; } = "";
+    /// <summary>C75</summary>
+    public string DENUMIRE { get; init; } = "";
+    /// <summary>L1</summary>
+    public bool ANALITICE { get; init; }
+    /// <summary>M4</summary>
+    public string FORMULA { get; init; } = "";
+    /// <summary>I4</summary>
+    public int TIPID { get; init; }
+
+    public static Articol Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        ARTICOL = r.Text("ARTICOL"),
+        DENUMIRE = r.Text("DENUMIRE"),
+        ANALITICE = r.Logic("ANALITICE"),
+        FORMULA = r.Memo("FORMULA"),
+        TIPID = r.Intreg("TIPID"),
+    };
+}

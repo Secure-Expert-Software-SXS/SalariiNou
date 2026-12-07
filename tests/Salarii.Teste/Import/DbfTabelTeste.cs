@@ -19,6 +19,27 @@ public class DbfTabelTeste
             .Construieste(),
         "exemplu");
 
+    /// <summary>
+    /// Câmpurile memo: numărul blocului e în rând, textul în fișierul .fpt (antet de 512 octeți, blocuri de 64; fiecare
+    /// bloc începe cu tipul și lungimea, scrise big-endian). Blocul 0 = memo gol; fără .fpt, memo-ul e gol.
+    /// </summary>
+    [Fact]
+    public void Citeste_textul_memo_din_fisierul_fpt()
+    {
+        var dbf = new DbfConstructor().Camp("IID", 'I', 4).Camp("FORMULA", 'M', 4)
+            .Rand(false, 1, 8).Rand(false, 2, 0).Construieste();
+        var fpt = new byte[512 + 64];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(fpt.AsSpan(6), 64);
+        var text = System.Text.Encoding.GetEncoding(1250).GetBytes("AvansAngajat+AvansCo");
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(fpt.AsSpan(512), 1);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(fpt.AsSpan(516), (uint)text.Length);
+        text.CopyTo(fpt, 520);
+
+        var t = DbfTabel.Citeste(dbf, "note", fpt);
+        Assert.Equal(["AvansAngajat+AvansCo", ""], t.Randuri.Select(r => r.Memo("FORMULA")));
+        Assert.Equal(["", ""], DbfTabel.Citeste(dbf, "note").Randuri.Select(r => r.Memo("FORMULA")));
+    }
+
     [Fact]
     public void Citeste_coloanele_cu_tipurile_lor()
     {

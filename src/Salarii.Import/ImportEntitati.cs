@@ -523,6 +523,7 @@ public static partial class ImportEntitati
             Calendar = calendar,
             Luni = luni,
             Persoane = persoane,
+            RanduriNotaContabila = NotaContabila(d, sporuri, tipuriRetinere, r),
         };
     }
 

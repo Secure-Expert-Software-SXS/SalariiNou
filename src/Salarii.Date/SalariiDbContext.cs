@@ -26,6 +26,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
     public DbSet<GradHandicap> GradeHandicap => Set<GradHandicap>();
     public DbSet<TipBursa> TipuriBursa => Set<TipBursa>();
     public DbSet<Banca> Banci => Set<Banca>();
+    public DbSet<RandNotaContabila> RanduriNotaContabila => Set<RandNotaContabila>();
     public DbSet<Gradatie> Gradatii => Set<Gradatie>();
     public DbSet<Grad> Grade => Set<Grad>();
 
@@ -95,6 +96,13 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
                 new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<ColoanaListaBanca>>(
                     (a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, x) => HashCode.Combine(h, x)), v => v.ToList()));
         });
+        Nomenclator<RandNotaContabila>(m, "note_contabile_randuri");
+        // Codurile sumelor unui rând: o listă scurtă, citită și schimbată mereu împreună cu rândul.
+        m.Entity<RandNotaContabila>().Property(x => x.Sume).HasColumnType("jsonb").HasConversion(
+            v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+            v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>(),
+            new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>(
+                (a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, x) => HashCode.Combine(h, x)), v => v.ToList()));
         m.Entity<PlafonareSpor>().ToTable("plafonari_sporuri");
         m.Entity<PlafonareSpor>().HasOne<Spor>().WithMany().HasForeignKey(x => x.SporId);
         m.Entity<TransaConcediuMedical>().ToTable("transe_concediu_medical");

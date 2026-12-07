@@ -73,25 +73,74 @@ public sealed class ServiciuDocumente(SalariiDbContext db, ProtectieCnp protecti
     public RecapitulatieDto Recapitulatie(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
     {
         var date = SumeLuna.Citeste(db, protectie, luna);
-        return new RecapitulatieDto(Filtreaza(date, locMunca, sursa), SumeLuna.LuniCalculate(db),
-            date.Contracte.Select(c => (c.OrdineLoc, c.LocMunca)).Distinct().OrderBy(x => x.OrdineLoc, StringComparer.Ordinal)
-                .ThenBy(x => x.LocMunca, StringComparer.CurrentCulture).Select(x => x.LocMunca).Distinct().ToList(),
-            date.Contracte.Select(c => c.SursaFinantare).Where(x => x.Length > 0).Distinct().Order(StringComparer.CurrentCulture).ToList());
+        var (lista, text) = Filtreaza(date, locMunca, sursa);
+        var (locuri, surse) = Alegeri(date);
+        return new RecapitulatieDto(Documente.Recapitulatie.Din(date, lista, text), SumeLuna.LuniCalculate(db), locuri, surse);
     }
 
     public (string Nume, byte[] Continut) RecapitulatiePdf(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
     {
-        var r = Filtreaza(SumeLuna.Citeste(db, protectie, luna), locMunca, sursa);
+        var r = RecapitulatieFiltrata(luna, locMunca, sursa);
         return ($"Recapitulatie_{r.Luna:yyyy}_{r.Luna:MM}.pdf", Documente.RecapitulatiePdf.Scrie(r, Antet()));
     }
 
     public (string Nume, byte[] Continut) RecapitulatieExcel(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
     {
-        var r = Filtreaza(SumeLuna.Citeste(db, protectie, luna), locMunca, sursa);
+        var r = RecapitulatieFiltrata(luna, locMunca, sursa);
         return ($"Recapitulatie_{r.Luna:yyyy}_{r.Luna:MM}.xlsx", Documente.RecapitulatieExcel.Scrie(r, spital.Denumire));
     }
 
-    private static RecapitulatieLuna Filtreaza(LunaContabila date, string? locMunca, string? sursa)
+    private RecapitulatieLuna RecapitulatieFiltrata(DateOnly? luna, string? locMunca, string? sursa)
+    {
+        var date = SumeLuna.Citeste(db, protectie, luna);
+        var (lista, text) = Filtreaza(date, locMunca, sursa);
+        return Documente.Recapitulatie.Din(date, lista, text);
+    }
+
+    // ------------------------------------------------------------------ nota contabilă
+
+    /// <summary>
+    /// Nota contabilă de salarii a unei luni calculate (implicit cea mai nouă), din rândurile definite de spital: pentru
+    /// tot spitalul (sau un loc de muncă, o sursă de finanțare) și pe fiecare loc de muncă.
+    /// </summary>
+    public NotaContabilaDto NotaContabila(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
+    {
+        var date = SumeLuna.Citeste(db, protectie, luna);
+        var (locuri, surse) = Alegeri(date);
+        return new NotaContabilaDto(NotaFiltrata(date, locMunca, sursa), SumeLuna.LuniCalculate(db), locuri, surse);
+    }
+
+    public (string Nume, byte[] Continut) NotaContabilaPdf(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
+    {
+        var n = NotaFiltrata(SumeLuna.Citeste(db, protectie, luna), locMunca, sursa);
+        return ($"Nota_contabila_{n.Luna:yyyy}_{n.Luna:MM}.pdf", Contabilitate.NotaContabilaPdf.Scrie(n, Antet()));
+    }
+
+    public (string Nume, byte[] Continut) NotaContabilaExcel(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
+    {
+        var n = NotaFiltrata(SumeLuna.Citeste(db, protectie, luna), locMunca, sursa);
+        return ($"Nota_contabila_{n.Luna:yyyy}_{n.Luna:MM}.xlsx", Contabilitate.NotaContabilaExcel.Scrie(n, spital.Denumire));
+    }
+
+    private NotaContabilaLuna NotaFiltrata(LunaContabila date, string? locMunca, string? sursa)
+    {
+        var definitie = db.RanduriNotaContabila.AsNoTracking().ToList();
+        if (!definitie.Any(r => r.Activ))
+        {
+            throw new CerereInvalidaException(
+                "Nota contabilă nu are încă rânduri. Deschideți „Rândurile notei” și porniți de la șablon (conturile uzuale), apoi verificați-le.");
+        }
+        var (lista, text) = Filtreaza(date, locMunca, sursa);
+        return Contabilitate.NotaContabila.Din(date, definitie, lista, text);
+    }
+
+    /// <summary>Locurile de muncă și sursele de finanțare cu angajați calculați în lună, pentru alegere.</summary>
+    private static (List<string> Locuri, List<string> Surse) Alegeri(LunaContabila date) =>
+        (date.Contracte.Select(c => (c.OrdineLoc, c.LocMunca)).Distinct().OrderBy(x => x.OrdineLoc, StringComparer.Ordinal)
+             .ThenBy(x => x.LocMunca, StringComparer.CurrentCulture).Select(x => x.LocMunca).Distinct().ToList(),
+         date.Contracte.Select(c => c.SursaFinantare).Where(x => x.Length > 0).Distinct().Order(StringComparer.CurrentCulture).ToList());
+
+    private static (List<ContractLuna> Contracte, string Text) Filtreaza(LunaContabila date, string? locMunca, string? sursa)
     {
         var contracte = date.Contracte.AsEnumerable();
         var filtru = new List<string>();
@@ -110,8 +159,7 @@ public sealed class ServiciuDocumente(SalariiDbContext db, ProtectieCnp protecti
         {
             throw new CerereInvalidaException($"Nu e niciun angajat calculat în {date.Luna:MM.yyyy} pentru {string.Join(" și ", filtru)}.");
         }
-        string text = filtru.Count == 0 ? "Tot spitalul" : "Doar " + string.Join(", ", filtru);
-        return Documente.Recapitulatie.Din(date, lista, text);
+        return (lista, filtru.Count == 0 ? "Tot spitalul" : "Doar " + string.Join(", ", filtru));
     }
 
     private StatDePlata Stat(DateOnly? luna)
@@ -243,4 +291,8 @@ public sealed class ServiciuDocumente(SalariiDbContext db, ProtectieCnp protecti
 /// <param name="LocuriMunca">Locurile de muncă cu angajați calculați în lună, pentru alegere.</param>
 /// <param name="SurseFinantare">Sursele de finanțare ale angajaților calculați.</param>
 public sealed record RecapitulatieDto(RecapitulatieLuna Recapitulatie, List<DateOnly> LuniCalculate, List<string> LocuriMunca,
+    List<string> SurseFinantare);
+
+/// <param name="LocuriMunca">Locurile de muncă cu angajați calculați în lună, pentru alegere.</param>
+public sealed record NotaContabilaDto(NotaContabilaLuna Nota, List<DateOnly> LuniCalculate, List<string> LocuriMunca,
     List<string> SurseFinantare);

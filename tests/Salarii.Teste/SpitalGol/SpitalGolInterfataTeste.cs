@@ -192,6 +192,24 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         var recapPdf = await p.RunAndWaitForDownloadAsync(() => p.GetByRole(AriaRole.Button, new() { Name = "Recapitulația în PDF" }).ClickAsync());
         Assert.Equal("Recapitulatie_2026_09.pdf", recapPdf.SuggestedFilename);
 
+        // ---- 8a''. Nota contabilă, din meniu: rândurile din șablon, CAM-ul pe contul lui; contabilul mută rândul CAM mai sus,
+        // apoi descarcă nota în Excel.
+        await p.GetByRole(AriaRole.Link, new() { Name = "Notă contabilă" }).ClickAsync();
+        var nota = p.GetByRole(AriaRole.Table, new() { Name = "Nota contabilă" });
+        await Expect(nota.GetByRole(AriaRole.Row, new() { Name = "Personal – salarii de bază" })).ToContainTextAsync(Lei(18594));
+        await Expect(nota.GetByRole(AriaRole.Row, new() { Name = "Angajator – contribuția asiguratorie pentru muncă" })).ToContainTextAsync("431.06.00");
+        await Expect(p.GetByText("Nota nu cuprinde corect toate sumele lunii")).ToHaveCountAsync(0);
+        await p.GetByRole(AriaRole.Tab, new() { Name = "Rândurile notei" }).ClickAsync();
+        var sus = p.GetByRole(AriaRole.Button, new() { Name = "Mută mai sus: Angajator – contribuția asiguratorie pentru muncă" });
+        await sus.ClickAsync();
+        await Expect(sus).ToBeEnabledAsync();
+        await p.GetByRole(AriaRole.Tab, new() { Name = "Nota lunii" }).ClickAsync();
+        // CAM-ul era ultimul rând cu sume (după reținerile terților); acum e înaintea lor (ultimul rând e totalul).
+        await Expect(nota.GetByRole(AriaRole.Row).Nth(-2)).ToContainTextAsync("Personal – rețineri datorate terților");
+        await Expect(nota.GetByRole(AriaRole.Row).Nth(-3)).ToContainTextAsync("Angajator – contribuția asiguratorie pentru muncă");
+        var notaExcel = await p.RunAndWaitForDownloadAsync(() => p.GetByRole(AriaRole.Button, new() { Name = "În Excel" }).ClickAsync());
+        Assert.Equal("Nota_contabila_2026_09.xlsx", notaExcel.SuggestedFilename);
+
         // ---- 9. Închiderea lui septembrie (plata în numerar a lui B nu o oprește).
         await p.GotoAsync("/inchidere");
         await p.GetByRole(AriaRole.Button, new() { Name = "Închide luna septembrie 2026" }).ClickAsync();

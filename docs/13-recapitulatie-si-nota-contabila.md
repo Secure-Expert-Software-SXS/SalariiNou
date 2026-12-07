@@ -46,14 +46,51 @@ capitolele se adună, contribuțiile împărțite dau totalurile D112).
 - Sindicatele apar pe numele lor (programul vechi avea rânduri fixe pentru SANITAS și TESA, setările 75–76).
 - Contribuția la **fondul de handicap** (Legea 448/2006 art. 78) nu e încă în program; vezi întrebările deschise.
 
-## Nota contabilă
+## Nota contabilă (`Contabilitate/NotaContabila.cs`, `SumeNota.cs`, ecranul „Notă contabilă”)
 
 Decizie (7 decembrie 2026): rândurile notei (explicație, cont debitor, cont creditor, articol bugetar, ce sume adună) vin
 dintr-un șablon cu conturile uzuale și se pot modifica din ecran de contabil, alegând sumele dintr-o listă, fără formule.
-Setările vechi se pot importa; nota se face pentru tot spitalul și pe fiecare loc de muncă.
+Setările vechi se importă; nota se face pentru tot spitalul și pe fiecare loc de muncă.
 
-Ce am găsit în setările vechi ale spitalului din copie (`notecontabile_definire.dbf`):
+- **Sumele** (`SumeNota`): fiecare leu al lunii e într-o singură sumă. Veniturile (salariile tarifare, conducerea, meritul,
+  vechimea, fiecare spor pe numele lui, orele, gărzile, concediile, primele, OUG 63, hrana, concediile medicale pe
+  plătitori, restul) adunate dau venitul brut; reținerile (CAS, CASS, impozitele, sindicatul, fiecare tip de reținere,
+  restul) și sumele adăugate la plată duc până la totalul de plată; apoi contribuțiile spitalului și tichetele. Codurile
+  „toate sporurile / toate reținerile” iau ce nu e ales explicit în alt rând.
+- **Verificarea**: o sumă a lunii care nu e în niciun rând sau e în mai multe apare ca problemă la nota lunii (pe ecran și
+  ca avertisment în PDF). La salvarea unui rând, o sumă aflată deja în alt rând activ e refuzată.
+- **Rândurile** (`RandNotaContabila`, tabelul `note_contabile_randuri`; `ServiciuNotaContabila`; API
+  `/api/spital/nota-contabila/randuri`, `.../randuri/{id}/muta?sus=`, `.../sablon`): le modifică administratorul,
+  salarizarea și contabilitatea (politica `SpitalContabilitate`); nu se șterg, se scot din notă. Un spital nou le primește
+  din șablonul național (`sablon-national.json`, „NotaContabila”); un spital făcut înainte de notă pornește din șablon din
+  ecran.
+- **Nota lunii**: API `/api/spital/luna/nota-contabila`, `.../pdf`, `.../excel` (`?luna=&loc=&sursa=`), din aceleași sume
+  păstrate ca recapitulația. PDF-ul și Excelul au nota spitalului și a fiecărui loc de muncă.
+- **Șablonul**: conturile programului vechi, din planul de conturi al instituțiilor publice (OMFP 1917/2005; CAM
+  645.07 / 431.06 după OMFP 1176/2018), cu CAS-ul salariaților la 431.02 și CASS-ul la 431.04. Articolele: ca în programul
+  vechi (gărzile și concediile de odihnă la 10.01.01, orele de noapte la 10.01.06, concediile medicale ale spitalului la
+  10.01.30), cu excepția primelor și premiilor, puse la 10.01.08 („fond de premii”; programul vechi avea 10.01.01) și a
+  sporurilor, toate la 10.01.05 (contabilul le poate despărți pe rânduri). Contabilul spitalului le verifică.
+- Verificare automată: în șablon și în nota importată, pe copia de date, fiecare sumă e într-un singur rând, iar ce rămâne
+  în conturile 421 și 423 (credit − debit) e exact totalul de plată (`RecapitulatieGoldenTeste`, „spital gol”).
 
-- CAS-ul și CASS-ul salariaților sunt inversate între conturi: rândul „asigurări sociale” (431.02) adună CASS-ul, iar
-  rândul „asigurări sociale de sănătate” (431.04) adună CAS-ul.
-- Rânduri pentru contribuții desființate din 2018 (șomaj, CAS și CASS ale unității, fondul de garantare), care ies cu 0.
+### Importul din programul vechi (`ImportEntitati.NotaContabila.cs`)
+
+`notecontabile_definire.dbf` (formula e un câmp memo, din fișierul .fpt) → rândurile noi, cu explicația, conturile și
+articolul spitalului. Sumele vechi (`UniqueId` din `notecontabile_struct.dbf`) se traduc în codurile noi; sporurile cu rând
+propriu (Sp8a, Sp8b, titlul științific, handicap, Covid 75%, indemnizația clinică) prin setările 54, 55, 56, 134, 136,
+137, 142, care dau **tipul** sporurilor (coloana TIP din sporuri.dbf); reținerile (OAMR, CMR, FSMAPR, CAR, popriri,
+pensii, chirii, rate, CEC...) prin setările vechi cu codul reținerii, ca în `generare_state_plata`. Raportul importului
+spune ce s-a schimbat:
+
+- CAS-ul și CASS-ul salariaților erau inversate între conturi (rândul 431.02 aduna CASS-ul, rândul 431.04 CAS-ul): fiecare e
+  pus pe contul lui.
+- Rândurile pentru contribuții desființate din 2018 (șomaj, CAS și CASS ale unității, fondul de garantare, FNUASS, fondul
+  de accidente), suma compensatorie din 2018, CAS-ul separat pe norma de hrană (acum e în CAS) și fondul de handicap (încă
+  nesocotit) se lasă deoparte.
+
+### De făcut mai târziu
+
+- Nota unei luni închise se reface cu rândurile de acum (programul vechi păstra valorile în `NoteContabile_Valori`). Dacă
+  contabilii schimbă rândurile des, nota se poate păstra la închiderea lunii.
+- Fondul de handicap (Legea 448/2006 art. 78), când îl socotește programul.

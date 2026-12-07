@@ -32,6 +32,11 @@ public sealed class SablonNational
     public List<TipPrima> TipuriPrima { get; init; } = [];
     /// <summary>Băncile din România, cu codul din IBAN; contul spitalului la fiecare se completează în spital.</summary>
     public List<Banca> Banci { get; init; } = [];
+    /// <summary>
+    /// Rândurile notei contabile de salarii, cu conturile din planul de conturi al instituțiilor publice (OMFP 1917/2005,
+    /// cu modificările din OMFP 1176/2018) și articolele bugetare uzuale; contabilul spitalului le verifică și le modifică.
+    /// </summary>
+    public List<RandNotaContabila> NotaContabila { get; init; } = [];
     /// <summary>Valorile legale ale unor setări (cod → valoare); restul setărilor au valoarea implicită.</summary>
     public Dictionary<string, string> Setari { get; init; } = [];
 
@@ -118,6 +123,7 @@ public sealed class SablonNational
         date.TipuriBursa.AddRange(TipuriBursa);
         date.TipuriPrima.AddRange(TipuriPrima);
         date.Banci.AddRange(Banci);
+        date.RanduriNotaContabila.AddRange(NotaContabila);
         date.Setari.AddRange(SetariSpitalNou());
         date.Calendar.AddRange(Calendar());
     }

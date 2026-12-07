@@ -20,6 +20,8 @@ public static class Politici
     /// salarizarea și contabilitatea.
     /// </summary>
     public const string SpitalDeclaratii = "SpitalDeclaratii";
+    /// <summary>Cine poate modifica rândurile notei contabile: administratorul, salarizarea și contabilitatea.</summary>
+    public const string SpitalContabilitate = "SpitalContabilitate";
 }
 
 public sealed record CerereLogare(string Email, string Parola);

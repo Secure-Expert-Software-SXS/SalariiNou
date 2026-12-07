@@ -19,16 +19,8 @@ public class RecapitulatieGoldenTeste(ITestOutputHelper iesire)
     [Fact]
     public void Capitolele_se_aduna_si_contributiile_spitalului_sunt_cele_din_D112()
     {
-        var (legacy, _) = Golden.DateSauSari();
-        var date = ImportEntitati.Importa(legacy, Protectie, out _);
-        var conversie = new ConversieMotor(date, legacy.LunaCurenta, Protectie);
-        var contracte = conversie.ContracteActive.ToList();
-        var intrari = contracte.Select(conversie.Intrare).ToList();
-        var rezultate = CalculLuna.Calculeaza(intrari, conversie.Parametri, conversie.CumulPeCnp).Rezultate.ToDictionary(r => r.Marca);
-        var d112 = contracte.Zip(intrari).Where(x => rezultate.ContainsKey(x.First.Marca))
-            .Select(x => conversie.ContractD112(x.First, x.Second, rezultate[x.First.Marca])).ToList();
-        var angajator = CalculD112.Angajator(CalculD112.Asigurati(d112, conversie.Parametri), conversie.Parametri);
-        var peMarca = SumeLuna.ImparteContributii(d112, angajator);
+        var (luna, d112, angajator, peMarca, _, _) = LunaDinCopie();
+        var lista = luna.Contracte;
 
         decimal Datorat(string cod) => angajator.A.Where(o => o.A_codOblig == cod).Sum(o => o.A_datorat);
         Assert.Equal(Datorat("480"), peMarca.Values.Sum(x => x.Cam));
@@ -37,11 +29,6 @@ public class RecapitulatieGoldenTeste(ITestOutputHelper iesire)
         Assert.Equal(Datorat("458"), peMarca.Values.Sum(x => x.CasPlatitDeSpital));
         Assert.Equal(Datorat("459"), peMarca.Values.Sum(x => x.CassPlatitDeSpital));
 
-        var lista = d112.Select(c => new ContractLuna(c.Intrare.Marca, 0, "", "", "", "", "", c.Rezultat, peMarca[c.Intrare.Marca])).ToList();
-        var f = conversie.Parametri.Fiscal;
-        var luna = new LunaContabila(legacy.LunaCurenta, DateTimeOffset.Now,
-            new ProcenteLuna(f.ProcentCas, f.ProcentCass, f.ProcentCam, f.ProcentCasAngajatorDeosebite, f.ProcentCasAngajatorSpeciale), lista,
-            date.Sporuri.ToDictionary(s => s.Id, s => s.Denumire.Trim()), date.TipuriRetinere.ToDictionary(t => t.Id, t => t.Denumire.Trim()));
         var rec = Recapitulatie.Din(luna, lista, "Tot spitalul");
         foreach (var r in rec.Randuri)
         {
@@ -69,6 +56,90 @@ public class RecapitulatieGoldenTeste(ITestOutputHelper iesire)
         Assert.Equal(Suma("TOTAL CONTRIBUȚII ALE SPITALULUI"), peMarca.Values.Sum(x => x.Total));
         // Sporurile apar pe numele lor (spitalul are sporuri pentru condiții, ture etc.).
         Assert.True(rec.Randuri.Count(x => x.Detaliu) > 5);
+    }
+
+    /// <summary>
+    /// Nota contabilă din șablonul național, pe luna din copie: fiecare sumă a lunii e într-un singur rând, iar soldul
+    /// conturilor 421 și 423 (ce se datorează salariaților) e exact totalul de plată al lunii.
+    /// </summary>
+    [Fact]
+    public void Nota_contabila_din_sablon_inregistreaza_fiecare_suma_o_data()
+    {
+        var (luna, _, _, _, _, _) = LunaDinCopie();
+        var nota = NotaContabila.Din(luna, SablonNational.Incarca().NotaContabila, luna.Contracte, "Tot spitalul");
+        foreach (var l in nota.Total.Linii)
+        {
+            iesire.WriteLine($"{l.Nr,3} {l.Explicatie,-70} {l.ContDebit,-13} {l.ContCredit,-13} {l.ArticolBugetar,-9} {l.Suma:#,##0}");
+        }
+        foreach (var p in nota.Probleme)
+        {
+            iesire.WriteLine(p);
+        }
+        Assert.Empty(nota.Probleme);
+
+        static bool Datorat(string cont) => cont.StartsWith("421", StringComparison.Ordinal) || cont.StartsWith("423", StringComparison.Ordinal);
+        decimal SoldDatorat(NotaParte parte) =>
+            parte.Linii.Where(l => Datorat(l.ContCredit)).Sum(l => l.Suma) - parte.Linii.Where(l => Datorat(l.ContDebit)).Sum(l => l.Suma);
+        Assert.Equal(luna.Contracte.Sum(c => c.Rezultat.Plata.DePlata), SoldDatorat(nota.Total));
+        // Locurile de muncă adunate dau nota spitalului, rând cu rând.
+        Assert.Equal(nota.Total.Total, nota.PeLocuri.Sum(x => x.Total));
+    }
+
+    /// <summary>
+    /// Rândurile notei aduse din programul vechi: sumele se traduc toate (fiecare sumă a lunii într-un singur rând), iar
+    /// CAS-ul și CASS-ul, inversate în setările vechi, ajung pe conturile lor.
+    /// </summary>
+    [Fact]
+    public void Nota_contabila_importata_din_programul_vechi_inregistreaza_fiecare_suma_o_data()
+    {
+        var (luna, _, _, _, date, raport) = LunaDinCopie();
+        foreach (var o in raport.Observatii.Where(o => o.StartsWith("Nota contabilă", StringComparison.Ordinal)))
+        {
+            iesire.WriteLine(o);
+        }
+        var randuri = date.RanduriNotaContabila;
+        Assert.NotEmpty(randuri);
+        Assert.All(randuri.SelectMany(r => r.Sume), c => Assert.True(SumeNota.Exista(c, luna.Sporuri, luna.Retineri), c));
+        Assert.Equal("431.02.00", Assert.Single(randuri, r => r.Sume.Contains("Cas")).ContCredit);
+        Assert.Equal("431.04.00", Assert.Single(randuri, r => r.Sume.Contains("Cass")).ContCredit);
+
+        var nota = NotaContabila.Din(luna, randuri, luna.Contracte, "Tot spitalul");
+        foreach (var l in nota.Total.Linii)
+        {
+            iesire.WriteLine($"{l.Nr,3} {l.Explicatie,-60} {l.ContDebit,-13} {l.ContCredit,-13} {l.ArticolBugetar,-9} {l.Suma:#,##0}");
+        }
+        foreach (var p in nota.Probleme)
+        {
+            iesire.WriteLine(p);
+        }
+        Assert.Empty(nota.Probleme);
+    }
+
+    private static (LunaContabila Luna, List<ContractD112> D112, AngajatorD112 Angajator, Dictionary<long, SumeAngajator> PeMarca, DateSpital Date,
+        RaportImport Raport) LunaDinCopie()
+    {
+        var (legacy, _) = Golden.DateSauSari();
+        var date = ImportEntitati.Importa(legacy, Protectie, out var raport);
+        var conversie = new ConversieMotor(date, legacy.LunaCurenta, Protectie);
+        var contracte = conversie.ContracteActive.ToList();
+        var intrari = contracte.Select(conversie.Intrare).ToList();
+        var rezultate = CalculLuna.Calculeaza(intrari, conversie.Parametri, conversie.CumulPeCnp).Rezultate.ToDictionary(r => r.Marca);
+        var d112 = contracte.Zip(intrari).Where(x => rezultate.ContainsKey(x.First.Marca))
+            .Select(x => conversie.ContractD112(x.First, x.Second, rezultate[x.First.Marca])).ToList();
+        var angajator = CalculD112.Angajator(CalculD112.Asigurati(d112, conversie.Parametri), conversie.Parametri);
+        var peMarca = SumeLuna.ImparteContributii(d112, angajator);
+        var locuri = date.LocuriMunca.ToDictionary(l => l.Id);
+        var lista = d112.Select(c =>
+        {
+            var contract = contracte.Single(x => x.Marca == c.Intrare.Marca);
+            string loc = locuri.TryGetValue(Salarii.Servicii.LuniSpital.IncadrareLa(contract, legacy.LunaCurenta)?.LocMuncaId ?? 0, out var l) ? l.Denumire.Trim() : "";
+            return new ContractLuna(c.Intrare.Marca, 0, "", loc, loc, "", "", c.Rezultat, peMarca[c.Intrare.Marca]);
+        }).ToList();
+        var f = conversie.Parametri.Fiscal;
+        var luna = new LunaContabila(legacy.LunaCurenta, DateTimeOffset.Now,
+            new ProcenteLuna(f.ProcentCas, f.ProcentCass, f.ProcentCam, f.ProcentCasAngajatorDeosebite, f.ProcentCasAngajatorSpeciale), lista,
+            date.Sporuri.ToDictionary(s => s.Id, s => s.Denumire.Trim()), date.TipuriRetinere.ToDictionary(t => t.Id, t => t.Denumire.Trim()));
+        return (luna, d112, angajator, peMarca, date, raport);
     }
 
     [Theory]
