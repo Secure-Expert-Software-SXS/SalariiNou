@@ -7,6 +7,7 @@ import { Angajati } from '@/pagini/Angajati'
 import { FisaAngajat } from '@/pagini/FisaAngajat'
 import { Angajare } from '@/pagini/Angajare'
 import { Calcul } from '@/pagini/Calcul'
+import { D112 } from '@/pagini/D112'
 import { Inchidere } from '@/pagini/Inchidere'
 import { InLucru } from '@/pagini/InLucru'
 import { Logare } from '@/pagini/Logare'
@@ -43,6 +44,7 @@ const rute = createBrowserRouter([
       { path: 'calcul', element: <Calcul /> },
       { path: 'stat-de-plata', element: <StatPlata /> },
       { path: 'inchidere', element: <Inchidere /> },
+      { path: 'declaratii/d112', element: <D112 /> },
       { path: 'nomenclatoare', element: <Nomenclatoare /> },
       { path: 'setari', element: <Setari /> },
       { path: 'utilizatori', element: <Utilizatori /> },

@@ -20,6 +20,12 @@ public sealed class SetariLuna
             .ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.ValabilDeLa).First().Valoare.Trim());
     }
 
+    private SetariLuna(Dictionary<string, string> valori) => _valori = valori;
+
+    /// <summary>Valorile de acum (cel mai nou rând al fiecărei setări), indiferent de lună.</summary>
+    public static SetariLuna Curente(IEnumerable<Setare> setari) =>
+        new(setari.GroupBy(s => s.Cod).ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.ValabilDeLa).First().Valoare.Trim()));
+
     public string Text(string cod) => _valori.TryGetValue(cod, out var v) ? v : SetariSpital.Definitie(cod).ValoareImplicita;
 
     public bool DaNu(string cod) => Text(cod) == "1";

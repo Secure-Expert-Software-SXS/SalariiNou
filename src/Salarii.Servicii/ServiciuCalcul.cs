@@ -44,8 +44,8 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
     public VerificareLuna Verifica(DateOnly? luna = null)
     {
         var l = LunaDeCalcul(luna);
-        var (_, probleme, angajati, _) = Ruleaza(l);
-        return new VerificareLuna(l, angajati, probleme.Count(p => p.Grava), probleme);
+        var r = Ruleaza(l);
+        return new VerificareLuna(l, r.Active.Count, r.Probleme.Count(p => p.Grava), r.Probleme);
     }
 
     /// <summary>
@@ -55,7 +55,8 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
     public CalculLunaDto Calculeaza(DateOnly? luna = null)
     {
         var l = LunaDeCalcul(luna);
-        var (rezultat, probleme, _, date) = Ruleaza(l);
+        var rulare = Ruleaza(l);
+        var (rezultat, probleme, date) = (rulare.Rezultat, rulare.Probleme, rulare.Date);
         // Trunchiat la microsecunde, cât păstrează PostgreSQL: răspunsul și statul arată aceeași oră.
         var acum = DateTimeOffset.UtcNow;
         acum = acum.AddTicks(-(acum.Ticks % 10));
@@ -190,8 +191,12 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         return l;
     }
 
-    /// <summary>Verificările de date și calculul motorului, în memorie.</summary>
-    private (RezultatLuna Rezultat, List<ProblemaDto> Probleme, int Angajati, DateSpital Date) Ruleaza(DateOnly luna)
+    /// <summary>Un calcul al lunii făcut în memorie, cu tot ce trebuie pentru D112.</summary>
+    internal sealed record Rulare(DateSpital Date, ConversieMotor Conversie, List<Contract> Active, List<IntrareAngajat> Intrari,
+        RezultatLuna Rezultat, List<ProblemaDto> Probleme);
+
+    /// <summary>Verificările de date și calculul motorului, în memorie (nu verifică dacă luna e deschisă).</summary>
+    internal Rulare Ruleaza(DateOnly luna)
     {
         var date = DateSpital.CitesteDin(db);
         var conversie = new ConversieMotor(date, luna, protectie);
@@ -223,7 +228,7 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         }
         var lista = probleme.OrderBy(p => p.Marca).ThenBy(p => p.Tip)
             .Select(p => new ProblemaDto(p.Marca, nume.GetValueOrDefault(p.Marca, ""), p.Tip, p.Mesaj, EsteGrava(p.Tip))).ToList();
-        return (rezultat, lista, active.Count, date);
+        return new Rulare(date, conversie, active, intrari, rezultat, lista);
     }
 
     /// <summary>
@@ -235,12 +240,7 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
     {
         try
         {
-            var dupaMarca = rezultat.Rezultate.ToDictionary(r => r.Marca);
-            var intrare = intrari.ToDictionary(i => i.Marca);
-            var contracte = active.Where(c => dupaMarca.ContainsKey(c.Marca))
-                .Select(c => conversie.ContractD112(c, intrare[c.Marca], dupaMarca[c.Marca]))
-                .ToList();
-            return Salarii.Calcul.D112.VerificareD112.ProblemeLuna(contracte, conversie.Parametri);
+            return Salarii.Calcul.D112.VerificareD112.ProblemeLuna(ContracteD112(conversie, active, intrari, rezultat), conversie.Parametri);
         }
         catch (InvalidOperationException e)
         {
@@ -248,9 +248,20 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         }
     }
 
+    /// <summary>Datele D112 ale contractelor calculate (cele cu rezultat).</summary>
+    internal static List<Salarii.Calcul.D112.ContractD112> ContracteD112(ConversieMotor conversie, List<Contract> active,
+        List<IntrareAngajat> intrari, RezultatLuna rezultat)
+    {
+        var dupaMarca = rezultat.Rezultate.ToDictionary(r => r.Marca);
+        var intrare = intrari.ToDictionary(i => i.Marca);
+        return active.Where(c => dupaMarca.ContainsKey(c.Marca))
+            .Select(c => conversie.ContractD112(c, intrare[c.Marca], dupaMarca[c.Marca]))
+            .ToList();
+    }
+
     public const string TipFaraCont = "Angajați fără cont bancar";
 
-    private static bool EsteGrava(string tip) => tip == CalculLuna.Tipuri.Necalculat;
+    internal static bool EsteGrava(string tip) => tip == CalculLuna.Tipuri.Necalculat;
 
     /// <summary>Lipsurile care fac calculul unui angajat imposibil sau sigur greșit.</summary>
     private static List<string> VerificaDate(Contract c, DateOnly luna)
@@ -269,7 +280,7 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         return lipsuri;
     }
 
-    private Dictionary<long, string> Nume()
+    internal Dictionary<long, string> Nume()
     {
         var persoane = db.Persoane.AsNoTracking().Select(p => new { p.Id, p.Nume, p.Prenume }).ToDictionary(p => p.Id);
         return db.Contracte.AsNoTracking().Select(c => new { c.Marca, c.PersoanaId }).AsEnumerable()

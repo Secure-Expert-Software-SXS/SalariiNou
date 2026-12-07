@@ -589,6 +589,33 @@ public class CalculD112Teste
         Assert.Contains(probleme, p => p is { Marca: 2, Element: "asiguratB2", Camp: "B2_1", Valoare: "19" });
     }
 
+    [Theory]
+    [InlineData("4221306", true)]
+    [InlineData("12345674", true)]
+    [InlineData("12345678", false)]
+    [InlineData("RO4221306", false)]
+    [InlineData("0221306", false)]
+    [InlineData("", false)]
+    public void CUI_ul_se_verifica_cu_cifra_de_control(string cui, bool corect) =>
+        Assert.Equal(corect, VerificareD112.EsteCuiValid(cui));
+
+    [Fact]
+    public void Datele_spitalului_care_lipsesc_se_spun_o_data_cu_campul_lor()
+    {
+        var asigurati = CalculD112.Asigurati([Contract(1)], PAng);
+        Assert.Empty(VerificareD112.ProblemeIdentitate(Declaratie(asigurati, PAng)));
+
+        // CUI cu cifra de control greșită, CAEN care nu e în lista ANAF, fără casă și fără numele declarantului. Schema le
+        // găsește și ea (casaAng lipsă, caen în afara listei), dar fiecare câmp apare o singură dată.
+        var d = Declaratie(asigurati, PAng) with
+        {
+            NumeDeclar = "",
+            Identitate = new IdentitateAngajator { Cif = "12345678", Den = "SPITALUL DE TEST", Caen = "9999", CasaAng = "" },
+        };
+        Assert.Equal(["(cif)", "(caen)", "(casaAng)", "(nume_declar)"],
+            VerificareD112.ProblemeIdentitate(d).Select(m => System.Text.RegularExpressions.Regex.Match(m, @"\([a-zA-Z_]+\)").Value));
+    }
+
     [Fact]
     public void Schema_ANAF_arata_marca_si_campul_gresit()
     {

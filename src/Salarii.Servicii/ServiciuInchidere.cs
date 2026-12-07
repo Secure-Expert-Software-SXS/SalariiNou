@@ -51,7 +51,11 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
         }
         else
         {
-            var dupa = db.Jurnal.AsNoTracking().Where(j => j.Id > calcul.Id);
+            // Datele spitalului din declarații (CAEN, declarantul...) nu schimbă calculul.
+            var coduri = SetariSpital.DoarPentruDeclaratii.ToList();
+            var setariDeclaratii = db.Setari.AsNoTracking().Where(x => coduri.Contains(x.Cod)).Select(x => x.Id).AsEnumerable()
+                .Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            var dupa = db.Jurnal.AsNoTracking().Where(j => j.Id > calcul.Id && !(j.Tabel == "setari" && setariDeclaratii.Contains(j.Cheie)));
             int modificari = dupa.Count();
             if (modificari > 0)
             {

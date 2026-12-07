@@ -400,8 +400,8 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
         {
             v.Verifica(d.SalariuTarifar > 0, p + "salariuTarifar", "Scrieți salariul tarifar (de încadrare).");
         }
-        v.Verifica(d.SalariuTarifar < 1_000_000 && decimal.Round(d.SalariuTarifar, 2) == d.SalariuTarifar, p + "salariuTarifar",
-            "Salariul tarifar nu pare corect (cel mult 2 zecimale).");
+        v.Verifica(d.SalariuTarifar < 1_000_000, p + "salariuTarifar", "Salariul tarifar nu pare corect.");
+        v.Verifica(Lei.SuntIntregi(d.SalariuTarifar), p + "salariuTarifar", Lei.MesajIntregi);
         return (functie, regim);
     }
 
@@ -448,7 +448,8 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
     {
         if (EsteSumaFixa(spor))
         {
-            v.Verifica(valoare > 0 && decimal.Round(valoare, 2) == valoare, camp, $"Scrieți suma sporului „{spor.Denumire.Trim()}”.");
+            v.Verifica(valoare > 0, camp, $"Scrieți suma sporului „{spor.Denumire.Trim()}”.");
+            v.Verifica(valoare <= 0 || Lei.SuntIntregi(valoare), camp, Lei.MesajIntregi);
         }
     }
 

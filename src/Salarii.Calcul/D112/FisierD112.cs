@@ -54,6 +54,7 @@ public sealed record ProblemaSchema(long? Marca, string Element, string Camp, st
     public override string ToString() =>
         $"{(Marca is { } m ? $"Marca {m}" : "Spitalul")}: " + (Camp == ""
             ? $"partea {Element} a declarației nu e completă sau nu e la locul ei; ANAF n-ar primi fișierul."
+            : Valoare == "" ? $"câmpul {Camp} ({Element}) lipsește; ANAF n-ar primi fișierul."
             : $"valoarea „{Valoare}” din câmpul {Camp} ({Element}) nu e primită de ANAF.");
 }
 
@@ -61,7 +62,7 @@ public sealed record ProblemaSchema(long? Marca, string Element, string Camp, st
 /// Fișierul XML al D112 (schema ANAF v7, de la 07/2026, din <c>docs/anaf/</c>). Numele câmpurilor din programul nou sunt
 /// cele din structură, deci se scriu direct; elementele se scriu în ordinea din schemă.
 /// </summary>
-public static class FisierD112
+public static partial class FisierD112
 {
     public const string SpatiuNume = "mfp:anaf:dgti:declaratie_unica:declaratie:v7";
     private static readonly XNamespace Ns = SpatiuNume;
@@ -343,6 +344,9 @@ public static class FisierD112
     /// Verifică fișierul cu schema XSD a ANAF. Fiecare greșeală spune marca, elementul și câmpul; cele de la câmpurile din
     /// <see cref="AbateriSchema"/> sunt marcate ca abateri ale schemei.
     /// </summary>
+    [System.Text.RegularExpressions.GeneratedRegex("required attribute '([^']+)' is missing")]
+    private static partial System.Text.RegularExpressions.Regex LipsaAtribut();
+
     public static IReadOnlyList<ProblemaSchema> VerificaSchema(XDocument doc, IReadOnlyList<AsiguratD112> asigurati)
     {
         var greseli = new List<ProblemaSchema>();
@@ -352,6 +356,8 @@ public static class FisierD112
             var (element, camp, valoare) = sursa switch
             {
                 XAttribute at => (at.Parent?.Name.LocalName ?? "", at.Name.LocalName, at.Value),
+                // Un atribut obligatoriu lipsă e semnalat pe element; câmpul e în mesaj.
+                XElement el when LipsaAtribut().Match(ev.Message) is { Success: true } m => (el.Name.LocalName, m.Groups[1].Value, ""),
                 XElement el => (el.Name.LocalName, "", ""),
                 _ => ("", "", ""),
             };

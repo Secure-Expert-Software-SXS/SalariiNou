@@ -1,4 +1,4 @@
-import { Banknote, CalendarCheck, CalendarDays, Calculator, Home, KeyRound, ListTree, LogOut, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
+import { Banknote, CalendarCheck, CalendarDays, Calculator, FileText, Home, KeyRound, ListTree, LogOut, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,7 @@ interface Legatura {
   icon: ComponentType<{ className?: string }>
 }
 
-// Ordinea din meniu urmează luna de lucru: angajații, datele lunii, calculul, statul, închiderea.
+// Ordinea din meniu urmează luna de lucru: angajații, datele lunii, calculul, statul, închiderea, declarațiile.
 const meniuSpital: Legatura[] = [
   { la: '/', text: 'Pagina de start', icon: Home },
   { la: '/angajati', text: 'Angajați', icon: Users },
@@ -19,6 +19,7 @@ const meniuSpital: Legatura[] = [
   { la: '/calcul', text: 'Calculul lunii', icon: Calculator },
   { la: '/stat-de-plata', text: 'Stat de plată', icon: Banknote },
   { la: '/inchidere', text: 'Închiderea lunii', icon: CalendarCheck },
+  { la: '/declaratii/d112', text: 'Declarația D112', icon: FileText },
   { la: '/nomenclatoare', text: 'Nomenclatoare', icon: ListTree },
   { la: '/setari', text: 'Setări', icon: SlidersHorizontal },
 ]

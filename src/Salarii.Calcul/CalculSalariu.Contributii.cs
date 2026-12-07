@@ -24,6 +24,9 @@ public static partial class CalculSalariu
 
         // FoxPro ~9633: suma neimpozabilă pentru salariul minim (doar în perioadele din lege).
         decimal deducereSalMin = a.SalariuIncadrare == salariuMinim ? DeducereSalariuMinimLuna(s, salariuMinim) : 0;
+        // Suma nu intră nici în baza CAM: OUG 89/2025 art. III alin. (1) face derogare și de la art. 220^4 alin. (1) din
+        // Codul fiscal („nu se datorează impozit pe venit şi contribuţii sociale obligatorii”). Programul vechi o lăsa în baza CAM.
+        s.BazaCam = Math.Max(0, s.BazaCam - deducereSalMin);
 
         // Concediile medicale care ating luna: partea plătită de unitate (scade din baza CAS pe CM) și baza CASS pe CM.
         var cmLuna = ConcediiMedicaleSuprapuse(s);

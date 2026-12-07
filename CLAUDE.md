@@ -198,6 +198,7 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
   legea (art. 78 alin. 2 CF) le permite doar la funcția de bază.
 - În D112, `B_sanatate` și `B_brutSalarii` (partea angajatorului) rămâneau 0, iar contractele suspendate toată luna nu se
   declarau. CAM-ul unității e `parlun.PR_CAMUNIT`; `CAMMUNCA` e „camera de muncă” (desființată), nu CAM.
+- Suma netaxabilă la salariul minim (OUG 89/2025 art. III) rămânea în baza CAM; legea o scoate și din CAM (art. 220^4).
 - În secțiunea D a D112, `Data_CMI` era data acordării certificatului inițial (ANAF cere data lui de început), iar data
   acordării (D_5) era mutată în prima sau a doua zi a certificatului; noul program le trece pe cele reale.
 
@@ -274,7 +275,12 @@ Note tehnice:
   angajatorului, din totalurile asiguraților, cu `CalculD112.Angajator`), iar regulile de verificare ANAF sunt în
   `VerificareD112` (`Verifica` pe asigurat, `VerificaAngajator`). Fișierul XML: `FisierD112.Scrie`, verificat cu schema prin
   `FisierD112.VerificaSchema` (câmpurile unde schema publicată greșește sunt în `AbateriSchema`). `VerificareD112.ProblemeLuna`
-  pune greșelile D112 în lista de la calculul lunii; ele opresc închiderea. Un spital nou are nevoie de setarea „Casa de
+  pune greșelile D112 în lista de la calculul lunii; ele opresc închiderea. Ecranul D112 (`web/src/pagini/D112.tsx`, `lib/d112.ts`)
+  folosește `ServiciuD112` (`/api/spital/declaratii/d112` și `.../fisier`; fișierul cu politica `SpitalDeclaratii`): reface
+  calculul lunii, cere un calcul nou dacă datele s-au schimbat și verifică datele spitalului (`VerificareD112.ProblemeIdentitate`,
+  CUI cu cifra de control). Setările `SetariSpital.DoarPentruDeclaratii` (CAEN, declarantul, adresele) se iau cu valoarea de
+  acum, nu a lunii (D112 se depune după închidere). Sumele de venit introduse (salariul tarifar, sporurile în sumă fixă, primele,
+  suma suplimentară a gărzii) se cer în lei întregi (`Salarii.Servicii/Lei.cs`), ca în D112. Un spital nou are nevoie de setarea „Casa de
   sănătate a spitalului” (în testele API: `TesteApi.CompleteazaDateDeclaratii`). Ce s-a stabilit și întrebările deschise:
   `docs/09-d112.md`. Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.

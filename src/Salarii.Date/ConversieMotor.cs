@@ -33,6 +33,7 @@ public sealed class ConversieMotor
     private readonly Dictionary<long, GradHandicap> _handicap;
     private readonly Dictionary<long, TipBursa> _burse;
     private readonly SetariLuna _setari;
+    private readonly SetariLuna _setariCurente;
     private readonly Dictionary<string, decimal> _parametri;
     private readonly Dictionary<long, string> _cnpContract = [];
     private readonly Dictionary<long, Persoana> _persoanaContract = [];
@@ -54,6 +55,7 @@ public sealed class ConversieMotor
         _handicap = date.GradeHandicap.ToDictionary(t => t.Id);
         _burse = date.TipuriBursa.ToDictionary(t => t.Id);
         _setari = new SetariLuna(date.Setari, luna);
+        _setariCurente = SetariLuna.Curente(date.Setari);
         _parametri = date.ParametriLegali.Where(p => ValabilLa(p.ValabilDeLa, p.ValabilPanaLa))
             .GroupBy(p => p.Cod).ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.ValabilDeLa).First().Valoare);
         foreach (var p in date.Persoane)
@@ -73,6 +75,42 @@ public sealed class ConversieMotor
 
     /// <summary>La cumulul de funcții contribuțiile se calculează pe CNP.</summary>
     public bool CumulPeCnp => _setari.DaNu(SetariSpital.CumulPeCnp);
+
+    /// <summary>
+    /// Declarația D112 a lunii: CUI-ul, denumirea și adresa (dacă lipsește din setări) vin din catalogul spitalelor, restul
+    /// identificării și declarantul din „Datele spitalului pentru declarații”. Acestea (<see cref="SetariSpital.DoarPentruDeclaratii"/>)
+    /// se iau cu valoarea de acum: D112 se depune după închiderea lunii, iar cine semnează, codul CAEN sau adresa sunt cele de la
+    /// depunere; o lună închisă nu se mai poate modifica, deci o greșeală aici s-ar putea repara doar așa. Casa de sănătate a
+    /// spitalului rămâne a lunii (e și casa asiguraților fără casă în fișă).
+    /// </summary>
+    public C.D112.DeclaratieD112 DeclaratieD112(string cui, string denumire, string adresaCatalog, C.D112.AngajatorD112 angajator,
+        IReadOnlyList<C.D112.AsiguratD112> asigurati)
+    {
+        string T(string cod) => (SetariSpital.DoarPentruDeclaratii.Contains(cod) ? _setariCurente : _setari).Text(cod).Trim();
+        string adresa = T(SetariSpital.AdresaSediu) is { Length: > 0 } a ? a : adresaCatalog.Trim();
+        return new C.D112.DeclaratieD112
+        {
+            Luna = _luna,
+            NumeDeclar = T(SetariSpital.DeclarantNume),
+            PrenumeDeclar = T(SetariSpital.DeclarantPrenume),
+            FunctieDeclar = T(SetariSpital.DeclarantFunctie),
+            Identitate = new C.D112.IdentitateAngajator
+            {
+                Cif = cui.Trim(),
+                Den = denumire.Trim(),
+                Caen = T(SetariSpital.CodCaen),
+                CasaAng = T(SetariSpital.CasaSanatateSpital),
+                RgCom = T(SetariSpital.RegistrulComertului),
+                AdrSoc = adresa,
+                TelSoc = T(SetariSpital.Telefon),
+                FaxSoc = T(SetariSpital.Fax),
+                MailSoc = T(SetariSpital.Email),
+                AdrFisc = T(SetariSpital.AdresaFiscala),
+            },
+            Angajator = angajator,
+            Asigurati = asigurati,
+        };
+    }
 
     /// <summary>Contractele active în luna de calcul (cu rând în valori_luna și bifa Activ).</summary>
     public IEnumerable<Contract> ContracteActive =>

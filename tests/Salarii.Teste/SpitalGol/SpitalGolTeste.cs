@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Xml.Linq;
+using Salarii.Calcul.D112;
+using Salarii.Domeniu;
 using Salarii.Servicii;
 using Salarii.Teste.MultiSpital;
 
@@ -34,7 +37,7 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         // ---- 1. Super-adminul pune spitalul în funcțiune, din interfața de administrare.
         var admin = await Logat(MediuMultiSpital.SuperAdmin);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/spitale",
-            new { cod = Cod, nume = "Spitalul Municipal de Test", cui = "RO12345678", adresa = "Str. Testului 1" }, Ct)).StatusCode);
+            new { cod = Cod, nume = "Spitalul Municipal de Test", cui = "RO12345674", adresa = "Str. Testului 1" }, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/admin/spitale/{Cod}/sablon", null, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync($"/api/admin/spitale/{Cod}/utilizatori",
             new { email = Salarizare, numeComplet = "Salarizare Test", parola = Mediu.ParolaTest, rol = "Salarizare" }, Ct)).StatusCode);
@@ -174,9 +177,50 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal((stat.Total.VenitBrut, stat.Total.Impozit, stat.Total.DePlata), (grupa.Total.VenitBrut, grupa.Total.Impozit, grupa.Total.DePlata));
         Assert.Contains(stat.Probleme, p => p.Marca == b && p.Tip == ServiciuCalcul.TipFaraCont);
 
+        // ---- 8b. Declarația D112 pe septembrie. Lipsesc încă datele spitalului: codul CAEN și cine semnează.
+        const string adresaD112 = "/api/spital/declaratii/d112";
+        var d112 = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));
+        Assert.Equal((Septembrie, false), (d112.Luna, d112.SePoateDescarca));
+        Assert.Equal(["(caen)", "(nume_declar)", "(prenume_declar)", "(functie_declar)"],
+            d112.Probleme.Select(p => System.Text.RegularExpressions.Regex.Match(p.Mesaj, @"\([a-z_]+\)").Value));
+        Assert.All(d112.Probleme, p => Assert.Equal((0L, VerificareD112.TipIdentitate), (p.Marca, p.Tip)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{adresaD112}/fisier", Ct)).StatusCode);
+        foreach (var (setare, valoare) in new[] { (SetariSpital.CodCaen, "8610"), (SetariSpital.DeclarantNume, "Popa"),
+            (SetariSpital.DeclarantPrenume, "Maria"), (SetariSpital.DeclarantFunctie, "Director financiar-contabil") })
+        {
+            await Citeste<JsonElement>(await c.PutAsJsonAsync($"/api/spital/setari/{setare}", new { valoare }, Ct));
+        }
+
+        d112 = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));
+        Assert.True(d112.SePoateDescarca, string.Join("; ", d112.Probleme.Select(p => p.Mesaj)));
+        // CUI-ul se scrie fără „RO”.
+        Assert.Equal(("12345674", "D112_12345674_2026_09.xml", "Popa Maria"), (d112.Spital!.Cui, d112.NumeFisier, d112.Spital.Declarant));
+        Assert.Equal((4, 4), (d112.Asigurati, d112.Salariati));
+        var datorat = d112.Obligatii.ToDictionary(o => o.Cod, o => o.Datorat);
+        // Impozitul reținut: cel din stat plus cel pe norma de hrană (trecut la rețineri): 445 + 188 + 433 + 213 = 1279.
+        Assert.Equal(410 + 35 + 153 + 35 + 403 + 30 + 186 + 27, datorat["602"]);
+        // CAS și CASS: ce s-a reținut în stat (1712 + 1118 + 1686 + 1120, 685 + 447 + 674 + 448).
+        Assert.Equal((5636m, 2254m), (datorat["412"], datorat["432"]));
+        Assert.Equal((stat.Total.Cas, stat.Total.Cass), (datorat["412"], datorat["432"]));
+        // CAM 2,25%, o singură rotunjire pe spital: baza = veniturile brute fără cei 200 de lei netaxabili ai lui B
+        // (OUG 89/2025 art. III: nici CAM nu se datorează pe ei; 6847 + 4472 + 6744 + 4480 = 22543) → 507,2175 → 507.
+        Assert.Equal(507, datorat["480"]);
+        Assert.Equal(1279 + 5636 + 2254 + 507, d112.TotalPlata);
+
+        var fisier = await c.GetAsync($"{adresaD112}/fisier", Ct);
+        Assert.Equal(HttpStatusCode.OK, fisier.StatusCode);
+        Assert.Equal(("application/xml", "D112_12345674_2026_09.xml"),
+            (fisier.Content.Headers.ContentType?.MediaType, fisier.Content.Headers.ContentDisposition?.FileName));
+        var xml = XDocument.Load(await fisier.Content.ReadAsStreamAsync(Ct));
+        XNamespace ns = FisierD112.SpatiuNume;
+        Assert.Equal(("12345674", "8610", "IS"), ((string?)xml.Root!.Element(ns + "angajator")?.Attribute("cif"),
+            (string?)xml.Root.Element(ns + "angajator")?.Attribute("caen"), (string?)xml.Root.Element(ns + "angajator")?.Attribute("casaAng")));
+        Assert.Equal(4, xml.Root.Elements(ns + "asigurat").Count());
+        Assert.DoesNotContain(FisierD112.VerificaSchema(xml, []), p => !p.AbatereSchema);
+
         // ---- 9. Închiderea lui septembrie. Plata în numerar a lui B nu oprește închiderea.
         var inchidere = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
-        Assert.True(inchidere.SePoateInchide);
+        Assert.True(inchidere.SePoateInchide, string.Join("; ", inchidere.Probleme));
         var inchisa = await Citeste<InchidereLunaDto>(await c.PostAsync("/api/spital/luna/inchidere", null, Ct));
         Assert.Equal((Septembrie, Octombrie, 4), (inchisa.LunaInchisa, inchisa.LunaNoua, inchisa.Contracte));
 
@@ -214,6 +258,20 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         // Septembrie a rămas cum era.
         var sep = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata?luna=2026-09-01", Ct));
         Assert.Equal((6847m + 4672 + 6744 + 4480, 4005m + 2919 + 3698 + 2699), (sep.Total.VenitBrut, sep.Total.DePlata));
+
+        // ---- 11. D112 pe septembrie se face și după închidere, cu aceleași sume (luna se calculează cu datele ei).
+        var d112Sep = await Citeste<D112Dto>(await c.GetAsync($"{adresaD112}?luna=2026-09-01", Ct));
+        Assert.True(d112Sep.SePoateDescarca, string.Join("; ", d112Sep.Probleme.Select(p => p.Mesaj)));
+        Assert.Equal((d112.TotalPlata, d112.Asigurati), (d112Sep.TotalPlata, d112Sep.Asigurati));
+        // Fără lună aleasă: cea mai nouă lună calculată. O primă adăugată după calcul cere un calcul nou, altfel declarația
+        // n-ar fi la fel cu statul de plată.
+        var d112Oct = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));
+        Assert.Equal((Octombrie, true), (d112Oct.Luna, d112Oct.SePoateDescarca));
+        Assert.Equal([Octombrie, Septembrie], d112Oct.LuniCalculate);
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"{L(a)}/prime", new PrimaDate(prima, new(2026, 10, 20), 100), OptiuniJson, Ct));
+        d112Oct = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));
+        var schimbat = Assert.Single(d112Oct.Probleme);
+        Assert.Equal((a, ServiciuD112.TipCalculVechi, false), (schimbat.Marca, schimbat.Tip, d112Oct.SePoateDescarca));
     }
 
     private static void Verifica(RandStat r, decimal salariuBaza, decimal sporuri, decimal garzi, decimal concediu, decimal cm,

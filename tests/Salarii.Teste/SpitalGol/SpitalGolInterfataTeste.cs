@@ -10,7 +10,7 @@ namespace Salarii.Teste.SpitalGol;
 /// <summary>
 /// Testul „spital gol” prin interfață: aceeași poveste ca <see cref="SpitalGolTeste"/>, dar salarizarea lucrează în
 /// browser, ca un utilizator: completează nomenclatoarele, pornește luna, angajează 4 oameni pas cu pas, introduce
-/// luna, vede problemele, calculează, citește statul de plată, închide septembrie și calculează octombrie. Sumele
+/// luna, vede problemele, calculează, citește statul de plată, închide septembrie, descarcă D112 și calculează octombrie. Sumele
 /// așteptate sunt cele socotite de mână în <see cref="SpitalGolTeste"/>.
 /// Spitalul îl pune în funcțiune super-adminul prin API (ecranele de administrare vin în etapa 4b).
 /// </summary>
@@ -26,7 +26,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         // ---- 1. Super-adminul pune spitalul în funcțiune (prin API, ecranele lui vin în etapa 4b).
         var admin = await Logat(MediuMultiSpital.SuperAdmin);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/admin/spitale",
-            new { cod = Cod, nume = "Spitalul Municipal de Test", cui = "RO12345678", adresa = "Str. Testului 1" }, Ct)).StatusCode);
+            new { cod = Cod, nume = "Spitalul Municipal de Test", cui = "RO12345674", adresa = "Str. Testului 1" }, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/admin/spitale/{Cod}/sablon", null, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync($"/api/admin/spitale/{Cod}/utilizatori",
             new { email = Salarizare, numeComplet = "Salarizare Test", parola = Mediu.ParolaTest, rol = "Salarizare" }, Ct)).StatusCode);
@@ -181,6 +181,25 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await p.GetByRole(AriaRole.Alertdialog).GetByRole(AriaRole.Button, new() { Name = "Închide luna" }).ClickAsync();
         await Expect(p.GetByText("Luna septembrie 2026 a fost închisă.").First).ToBeVisibleAsync();
 
+        // ---- 9b. Declarația D112 pe septembrie: lipsesc codul CAEN și cine semnează. Se completează în Setări (de la
+        // trimiterea din lista de greșeli), apoi fișierul se descarcă (aceleași sume de plată ca în SpitalGolTeste).
+        await p.GetByRole(AriaRole.Link, new() { Name = "Declarația D112" }).ClickAsync();
+        await Expect(p.GetByText("Codul CAEN lipsește (caen)", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(p.GetByRole(AriaRole.Button, new() { Name = "Descarcă fișierul D112" })).ToBeDisabledAsync();
+        await p.GetByRole(AriaRole.Main).GetByRole(AriaRole.Link, new() { Name = "Setări", Exact = true }).First.ClickAsync();
+        await SeteazaText(p, "Codul CAEN", "Codul CAEN", "8610");
+        await SeteazaText(p, "Numele celui care semnează declarațiile", null, "Popa");
+        await SeteazaText(p, "Prenumele celui care semnează declarațiile", null, "Maria");
+        await SeteazaText(p, "Funcția celui care semnează declarațiile", null, "Director financiar-contabil");
+        await p.GetByRole(AriaRole.Link, new() { Name = "Declarația D112" }).ClickAsync();
+        await Expect(p.GetByText("Declarația e completă și a trecut verificările ANAF.")).ToBeVisibleAsync();
+        await Expect(p.GetByRole(AriaRole.Row, new() { Name = "Total de plată" })).ToContainTextAsync(Lei(1279 + 5636 + 2254 + 507) + " lei");
+        var descarcare = await p.RunAndWaitForDownloadAsync(() =>
+            p.GetByRole(AriaRole.Link, new() { Name = "Descarcă fișierul D112" }).ClickAsync());
+        Assert.Equal("D112_12345674_2026_09.xml", descarcare.SuggestedFilename);
+        var xml = System.Xml.Linq.XDocument.Load(await descarcare.PathAsync());
+        Assert.Equal(4, xml.Descendants().Count(e => e.Name.LocalName == "asigurat"));
+
         // ---- 10. Octombrie, fără date noi: prima lui A a fost doar în septembrie; sporul, sindicatul și rata CAR ale
         // lui C continuă; D nu mai are concediu medical.
         await p.GotoAsync("/calcul");
@@ -333,6 +352,16 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await completeaza();
         await p.GetByRole(AriaRole.Button, new() { Name = salveaza }).ClickAsync();
         await Expect(p.GetByRole(AriaRole.Cell, new() { Name = apare })).ToBeVisibleAsync();
+    }
+
+    /// <summary>O setare cu text, din ecranul Setări deschis la grupa ei (eticheta câmpului e denumirea setării, dacă nu se dă).</summary>
+    private static async Task SeteazaText(IPage p, string denumire, string? eticheta, string valoare)
+    {
+        await p.GetByRole(AriaRole.Button, new() { Name = $"Modifică: {denumire}" }).ClickAsync();
+        var form = p.GetByRole(AriaRole.Form, new() { Name = $"Modifică: {denumire}" });
+        await form.GetByLabel(eticheta ?? denumire, new() { Exact = true }).FillAsync(valoare);
+        await form.GetByRole(AriaRole.Button, new() { Name = "Salvează" }).ClickAsync();
+        await Expect(form).ToHaveCountAsync(0);
     }
 
     /// <summary>Un rând nou într-o listă a nomenclatoarelor, din formularul ei; rândul apare apoi în tabel.</summary>

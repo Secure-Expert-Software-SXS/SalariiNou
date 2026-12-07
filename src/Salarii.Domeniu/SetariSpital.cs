@@ -162,6 +162,16 @@ public static class SetariSpital
         new(DeclarantFunctie, "Funcția celui care semnează declarațiile", TipSetare.Text, "", "", null, 50),
     ];
 
+    /// <summary>
+    /// Setările folosite doar la scrierea declarațiilor (identificarea spitalului și declarantul): nu schimbă nici sumele,
+    /// nici problemele lunii, deci o schimbare a lor după calcul nu cere un calcul nou. Casa de sănătate nu e aici: intră
+    /// în verificările D112 ale lunii.
+    /// </summary>
+    public static readonly IReadOnlySet<string> DoarPentruDeclaratii = new HashSet<string>
+    {
+        CodCaen, RegistrulComertului, AdresaSediu, AdresaFiscala, Telefon, Fax, Email, DeclarantNume, DeclarantPrenume, DeclarantFunctie,
+    };
+
     /// <summary>Setările pe grupe, în ordinea din ecranul de setări (fiecare setare e într-o singură grupă).</summary>
     public static readonly IReadOnlyList<(string Titlu, string[] Coduri)> Grupe =
     [

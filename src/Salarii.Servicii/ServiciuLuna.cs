@@ -207,6 +207,7 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
         v.Verifica(d.NrOre <= 0 || alteOre + d.NrOre <= 24, "nrOre",
             $"Marca {marca}: pe {d.Data:dd.MM.yyyy} are deja {alteOre:0.##} ore de gardă; împreună depășesc 24 de ore.");
         v.Verifica(d.ValoareSuplimentara >= 0, "valoareSuplimentara", "Suma suplimentară nu poate fi negativă.");
+        v.Verifica(d.ValoareSuplimentara < 0 || Lei.SuntIntregi(d.ValoareSuplimentara), "valoareSuplimentara", Lei.MesajIntregi);
         v.Verifica(d.NrLiniiOug63 is >= 0 and <= 10, "nrLiniiOug63", "Numărul de linii de gardă trebuie să fie între 0 și 10.");
         v.AruncaDacaAreProbleme();
 
@@ -306,7 +307,8 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
         }
         v.Verifica(db.TipuriPrima.Any(t => t.Id == d.TipPrimaId), "tipPrimaId", "Alegeți tipul primei din listă.");
         VerificaLunaDeschisa(v, d.Data, "data");
-        v.Verifica(d.Valoare > 0 && decimal.Round(d.Valoare, 2) == d.Valoare, "valoare", "Scrieți suma primei.");
+        v.Verifica(d.Valoare > 0, "valoare", "Scrieți suma primei.");
+        v.Verifica(d.Valoare <= 0 || Lei.SuntIntregi(d.Valoare), "valoare", Lei.MesajIntregi);
         v.AruncaDacaAreProbleme();
 
         if (existent is null)

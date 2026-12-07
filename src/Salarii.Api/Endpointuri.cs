@@ -15,6 +15,8 @@ public static class Politici
     public const string SpitalScriere = "SpitalScriere";
     /// <summary>Doar administratorul spitalului (ex. o valoare nouă a unui parametru legal).</summary>
     public const string SpitalAdministrator = "SpitalAdministrator";
+    /// <summary>Cine poate descărca declarațiile (au CNP-urile tuturor): administratorul, salarizarea și contabilitatea.</summary>
+    public const string SpitalDeclaratii = "SpitalDeclaratii";
 }
 
 public sealed record CerereLogare(string Email, string Parola);

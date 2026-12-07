@@ -142,6 +142,11 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Contains("depășesc 24 de ore", p["nrOre"][0]);
         p = await Probleme(await c.PostAsJsonAsync($"{a}/prime", new PrimaDate(Prima, new(2026, 10, 5), 500), OptiuniJson, Ct));
         Assert.Contains("Luna 10.2026 nu e pornită", p["data"][0]);
+        // Venitul brut se declară în D112 în lei întregi: o primă cu bani nu se primește.
+        p = await Probleme(await c.PostAsJsonAsync($"{a}/prime", new PrimaDate(Prima, new(2026, 9, 20), 500.50m), OptiuniJson, Ct));
+        Assert.Contains("lei întregi", p["valoare"][0]);
+        p = await Probleme(await c.PostAsJsonAsync($"{a}/garzi", new GardaDate(GardaZiLucratoare, new(2026, 9, 15), 8, 100.25m), OptiuniJson, Ct));
+        Assert.Contains("lei întregi", p["valoareSuplimentara"][0]);
         var luna = await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"{a}/prime", new PrimaDate(Prima, new(2026, 9, 20), 500), OptiuniJson, Ct));
         Assert.Equal(500, Assert.Single(luna.Prime).Valoare);
 
