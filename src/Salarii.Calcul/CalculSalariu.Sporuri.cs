@@ -142,6 +142,8 @@ public static partial class CalculSalariu
 
         s.ZileSporuriIntregi = randuri.Sum(r => r.NrZileSpor);
         s.SporuriIntregi = randuri.Sum(r => r.ValoareSpor);
+        s.SporuriCalculate = randuri.GroupBy(r => r.Spor.SporId)
+            .Select(g => new SporCalculat(g.Key, g.Sum(r => r.ValLc))).Where(x => x.Valoare != 0).ToList();
 
         // FoxPro ~3590: pe fișă; la contractele de gărzi totul e 0.
         if (!s.ContractGarzi)

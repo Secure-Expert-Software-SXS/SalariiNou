@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Salarii.Calcul;
 using Salarii.Date;
 using Salarii.Domeniu;
+using Salarii.Servicii.Contabilitate;
 using Salarii.Servicii.Documente;
 
 namespace Salarii.Servicii;
@@ -52,7 +53,7 @@ public sealed class ServiciuDocumente(SalariiDbContext db, ProtectieCnp protecti
             .Where(r => marci.ContainsKey(r.ContractId))
             .ToDictionary(r => marci[r.ContractId], r => r.RezultatComplet);
         var retineri = db.TipuriRetinere.AsNoTracking().ToDictionary(t => t.Id, t => t.Denumire.Trim());
-        string NumeRetinere(long id) => retineri.TryGetValue(id, out var d) && d.Length > 0 ? Prima(d) : "Reținere";
+        string NumeRetinere(long id) => retineri.TryGetValue(id, out var d) && d.Length > 0 ? Text.Prima(d) : "Reținere";
 
         return stat.Grupe
             .SelectMany(g => g.Randuri.Select(r => (Loc: g.LocMunca, Rand: r)))
@@ -63,9 +64,55 @@ public sealed class ServiciuDocumente(SalariiDbContext db, ProtectieCnp protecti
             .ToList();
     }
 
-    /// <summary>„POPRIRE” → „Poprire”: denumirile vechi sunt cu litere mari.</summary>
-    private static string Prima(string text) =>
-        text.Any(char.IsLower) ? text : text[..1] + text[1..].ToLower(Ro);
+    // ------------------------------------------------------------------ recapitulația
+
+    /// <summary>
+    /// Recapitulația unei luni calculate (implicit cea mai nouă), pentru tot spitalul, un loc de muncă sau o sursă de
+    /// finanțare (numele lor, ca în listele din răspuns).
+    /// </summary>
+    public RecapitulatieDto Recapitulatie(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
+    {
+        var date = SumeLuna.Citeste(db, protectie, luna);
+        return new RecapitulatieDto(Filtreaza(date, locMunca, sursa), SumeLuna.LuniCalculate(db),
+            date.Contracte.Select(c => (c.OrdineLoc, c.LocMunca)).Distinct().OrderBy(x => x.OrdineLoc, StringComparer.Ordinal)
+                .ThenBy(x => x.LocMunca, StringComparer.CurrentCulture).Select(x => x.LocMunca).Distinct().ToList(),
+            date.Contracte.Select(c => c.SursaFinantare).Where(x => x.Length > 0).Distinct().Order(StringComparer.CurrentCulture).ToList());
+    }
+
+    public (string Nume, byte[] Continut) RecapitulatiePdf(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
+    {
+        var r = Filtreaza(SumeLuna.Citeste(db, protectie, luna), locMunca, sursa);
+        return ($"Recapitulatie_{r.Luna:yyyy}_{r.Luna:MM}.pdf", Documente.RecapitulatiePdf.Scrie(r, Antet()));
+    }
+
+    public (string Nume, byte[] Continut) RecapitulatieExcel(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
+    {
+        var r = Filtreaza(SumeLuna.Citeste(db, protectie, luna), locMunca, sursa);
+        return ($"Recapitulatie_{r.Luna:yyyy}_{r.Luna:MM}.xlsx", Documente.RecapitulatieExcel.Scrie(r, spital.Denumire));
+    }
+
+    private static RecapitulatieLuna Filtreaza(LunaContabila date, string? locMunca, string? sursa)
+    {
+        var contracte = date.Contracte.AsEnumerable();
+        var filtru = new List<string>();
+        if (!string.IsNullOrWhiteSpace(locMunca))
+        {
+            contracte = contracte.Where(c => c.LocMunca == locMunca.Trim());
+            filtru.Add($"locul de muncă {locMunca.Trim()}");
+        }
+        if (!string.IsNullOrWhiteSpace(sursa))
+        {
+            contracte = contracte.Where(c => c.SursaFinantare == sursa.Trim());
+            filtru.Add($"sursa de finanțare {sursa.Trim()}");
+        }
+        var lista = contracte.ToList();
+        if (lista.Count == 0)
+        {
+            throw new CerereInvalidaException($"Nu e niciun angajat calculat în {date.Luna:MM.yyyy} pentru {string.Join(" și ", filtru)}.");
+        }
+        string text = filtru.Count == 0 ? "Tot spitalul" : "Doar " + string.Join(", ", filtru);
+        return Documente.Recapitulatie.Din(date, lista, text);
+    }
 
     private StatDePlata Stat(DateOnly? luna)
     {
@@ -192,3 +239,8 @@ public sealed class ServiciuDocumente(SalariiDbContext db, ProtectieCnp protecti
         return flux.ToArray();
     }
 }
+
+/// <param name="LocuriMunca">Locurile de muncă cu angajați calculați în lună, pentru alegere.</param>
+/// <param name="SurseFinantare">Sursele de finanțare ale angajaților calculați.</param>
+public sealed record RecapitulatieDto(RecapitulatieLuna Recapitulatie, List<DateOnly> LuniCalculate, List<string> LocuriMunca,
+    List<string> SurseFinantare);

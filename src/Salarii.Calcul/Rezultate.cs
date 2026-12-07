@@ -287,7 +287,17 @@ public sealed record RezultatCalcul
     /// <summary>Pentru concediul medical cu codul 10: zilele și valoarea sporurilor întregi (parCm_Cod10).</summary>
     public decimal ZileSporuriIntregi { get; init; }
     public decimal SporuriIntregi { get; init; }
+
+    /// <summary>
+    /// Valoarea fiecărui spor pentru zilele lucrate (spang.Val_lc), pentru recapitulație și nota contabilă. Partea plătită
+    /// în zilele de concediu e în indemnizația de concediu; suma lor poate diferi cu câțiva lei de <see cref="Spor2"/>
+    /// + <see cref="SporCFP"/>, rotunjite pe sub-perioade.
+    /// </summary>
+    public IReadOnlyList<SporCalculat> SporuriCalculate { get; init; } = [];
 }
+
+/// <summary>Un spor din nomenclator și valoarea lui în lună (spang.Val_lc).</summary>
+public sealed record SporCalculat(long SporId, decimal Valoare);
 
 /// <summary>Reținerile, restul de plată și ce se mai stabilește la sfârșitul calculului (FoxPro ~10187–10381).</summary>
 public sealed record RezultatPlata

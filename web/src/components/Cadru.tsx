@@ -1,4 +1,4 @@
-import { Banknote, CalendarCheck, CalendarDays, Calculator, CreditCard, FileText, Home, KeyRound, ListTree, LogOut, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
+import { Banknote, CalendarCheck, CalendarDays, Calculator, ClipboardList, CreditCard, FileText, Home, KeyRound, ListTree, LogOut, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ const meniuSpital: Legatura[] = [
   { la: '/luna', text: 'Luna de lucru', icon: CalendarDays },
   { la: '/calcul', text: 'Calculul lunii', icon: Calculator },
   { la: '/stat-de-plata', text: 'Stat de plată', icon: Banknote },
+  { la: '/recapitulatie', text: 'Recapitulație', icon: ClipboardList },
   { la: '/plata-card', text: 'Plata pe card', icon: CreditCard },
   { la: '/inchidere', text: 'Închiderea lunii', icon: CalendarCheck },
   { la: '/declaratii/d112', text: 'Declarația D112', icon: FileText },

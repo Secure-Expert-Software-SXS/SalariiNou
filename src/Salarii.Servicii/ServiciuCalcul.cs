@@ -259,6 +259,24 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
             .ToList();
     }
 
+    /// <summary>
+    /// Mărcile la care calculul de acum nu mai dă sumele păstrate la ultimul calcul al lunii (statul de plată). Într-o
+    /// lună deschisă înseamnă date schimbate după calcul; într-una închisă nu ar trebui să existe. Declarațiile și
+    /// documentele contabile trebuie să fie la fel cu statul de plată.
+    /// </summary>
+    internal List<long> MarciSchimbate(DateOnly l, Rulare rulare)
+    {
+        var marci = rulare.Date.Contracte.ToDictionary(c => c.Id, c => c.Marca);
+        var pastrate = db.Rezultate.AsNoTracking().Where(r => r.Luna == l).AsEnumerable()
+            .Where(r => marci.ContainsKey(r.ContractId))
+            .ToDictionary(r => marci[r.ContractId], r => (r.VenitBrut, r.Cas, r.Cass, r.Impozit, r.DePlata));
+        var acum = rulare.Rezultat.Rezultate.ToDictionary(r => r.Marca,
+            r => (r.VenitBrut, r.Contributii.Cas, r.Contributii.Cass, r.Contributii.Impozit, r.Plata.DePlata));
+        return pastrate.Keys.Union(acum.Keys).Order()
+            .Where(m => !pastrate.TryGetValue(m, out var vechi) || !acum.TryGetValue(m, out var nou) || vechi != nou)
+            .ToList();
+    }
+
     public const string TipFaraCont = "Angajați fără cont bancar";
 
     internal static bool EsteGrava(string tip) => tip == CalculLuna.Tipuri.Necalculat;

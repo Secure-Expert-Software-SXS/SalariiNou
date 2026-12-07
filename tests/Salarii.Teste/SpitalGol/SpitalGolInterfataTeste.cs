@@ -183,6 +183,15 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             Assert.Equal(fisier, document.SuggestedFilename);
         }
 
+        // ---- 8a'. Recapitulația lunii, din meniu: aceleași totaluri ca statul (SpitalGolTeste), apoi PDF-ul.
+        await p.GetByRole(AriaRole.Link, new() { Name = "Recapitulație" }).ClickAsync();
+        var recapitulatie = p.GetByRole(AriaRole.Table, new() { Name = "Recapitulația salariilor" });
+        await Expect(recapitulatie.GetByRole(AriaRole.Row, new() { Name = "TOTAL VENIT BRUT" })).ToContainTextAsync(Lei(22743));
+        await Expect(recapitulatie.GetByRole(AriaRole.Row, new() { Name = "TOTAL DE PLATĂ" })).ToContainTextAsync(Lei(13321));
+        await Expect(recapitulatie.GetByRole(AriaRole.Row, new() { Name = "Contribuția asiguratorie pentru muncă" })).ToContainTextAsync("507");
+        var recapPdf = await p.RunAndWaitForDownloadAsync(() => p.GetByRole(AriaRole.Button, new() { Name = "Recapitulația în PDF" }).ClickAsync());
+        Assert.Equal("Recapitulatie_2026_09.pdf", recapPdf.SuggestedFilename);
+
         // ---- 9. Închiderea lui septembrie (plata în numerar a lui B nu o oprește).
         await p.GotoAsync("/inchidere");
         await p.GetByRole(AriaRole.Button, new() { Name = "Închide luna septembrie 2026" }).ClickAsync();

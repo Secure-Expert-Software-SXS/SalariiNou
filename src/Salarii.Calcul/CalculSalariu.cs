@@ -564,6 +564,7 @@ public static partial class CalculSalariu
         public bool IndCODinIstoric { get; set; }
         public decimal ZileSporuriIntregi { get; set; }
         public decimal SporuriIntregi { get; set; }
+        public List<SporCalculat> SporuriCalculate { get; set; } = [];
         /// <summary>Primele din PrimeAng (fără Prima2); intră în venitul brut.</summary>
         public decimal PrimeAngajat { get; set; }
         public List<RandCM> RanduriCM { get; set; } = [];
@@ -642,6 +643,7 @@ public static partial class CalculSalariu
             Diferente = Intrare.Diferente,
             ZileSporuriIntregi = ZileSporuriIntregi,
             SporuriIntregi = SporuriIntregi,
+            SporuriCalculate = SporuriCalculate,
 
             ConcediiMedicale = RanduriCM.Select(r => r.CaRezultat()).ToList(),
             ZileCMUnitate = CM.ZileUnitate,

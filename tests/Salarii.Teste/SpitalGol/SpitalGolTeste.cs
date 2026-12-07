@@ -239,6 +239,47 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
             Assert.Equal(("Total general", stat.Total.DePlata), (ws.Cell(10, 3).GetString(), ws.Cell(10, 23).GetValue<decimal>()));
         }
 
+        // ---- 8a'. Recapitulația lunii: veniturile adunate dau venitul brut, iar venitul brut minus contribuții, impozit și
+        // rețineri dă totalul de plată; contribuția spitalului e CAM-ul din D112.
+        var recap = (await Citeste<RecapitulatieDto>(await c.GetAsync("/api/spital/luna/recapitulatie", Ct))).Recapitulatie;
+        Assert.Equal((Septembrie, "Tot spitalul"), (recap.Luna, recap.Filtru));
+        Assert.Equal([("Numărul de posturi (contracte calculate)", 4m), ("Numărul de persoane", 4m)],
+            recap.Randuri.Where(x => x.Numar).Select(x => (x.Explicatie, x.Suma!.Value)));
+        Assert.Equal([
+            // Salariile de bază 6000 + 4325 + 4560 + 3709; sporul lui C; garda, concediul de odihnă și sporul lui C;
+            // prima lui A; norma de hrană 347 + 347 + 300 + 268.
+            ("1", "Salarii de bază", 18594m), ("2", "Sporuri", 684m), ("3", "Gărzi", 480m),
+            ("4", "Indemnizații de concediu de odihnă", 720m), ("5", "Prime", 500m), ("6", "Indemnizația de hrană", 1262m),
+            ("7", "TOTAL SALARII BRUTE (fără concediile medicale)", 22240m),
+            ("8", "Indemnizații de concediu medical suportate de spital", 503m), ("9", "TOTAL VENIT BRUT", 22743m),
+            // CAS și CASS ca în stat; impozitul 410 + 153 + 403 + 186; impozitul normei de hrană 35 + 35 + 30 + 27.
+            ("10", "CAS reținut salariaților (25%)", 5636m), ("11", "CASS reținut salariaților (10%)", 2254m),
+            ("12", "Impozitul pe salarii", 1152m), ("13", "Impozitul pe indemnizația de hrană", 127m),
+            ("14", "Cotizații de sindicat", 53m), ("15", "Rată CAR", 200m),
+            // 22743 − venitul net 14853 + impozitul 1152 + reținerile 380 = 9422; 22743 − 9422 = 13321 de plată.
+            ("16", "TOTAL CONTRIBUȚII, IMPOZIT ȘI REȚINERI", 9422m), ("17", "TOTAL DE PLATĂ", 13321m),
+            ("18", "Contribuția asiguratorie pentru muncă (2,25%)", 507m), ("19", "TOTAL CONTRIBUȚII ALE SPITALULUI", 507m)],
+            recap.Randuri.Where(x => x.Nr.Length > 0).Select(x => (x.Nr, x.Explicatie, x.Suma!.Value)));
+        // Defalcările: sporul pe numele lui, plata pe card și în numerar.
+        Assert.Equal([("Spor pentru condiții deosebit de periculoase", 684m), ("pe card", 4005m + 3698 + 2699), ("în numerar", 2919m)],
+            recap.Randuri.Where(x => x.Detaliu && x.Explicatie is not ("Venitul net" or "Deduceri personale" or "Baza de calcul a impozitului"))
+                .Select(x => (x.Explicatie, x.Suma!.Value)));
+        // Un loc de muncă (aici e unul singur): aceleași sume; un loc fără angajați calculați nu are recapitulație.
+        var recapLoc = (await Citeste<RecapitulatieDto>(await c.GetAsync("/api/spital/luna/recapitulatie?loc=Secția Chirurgie", Ct))).Recapitulatie;
+        Assert.Equal("Doar locul de muncă Secția Chirurgie", recapLoc.Filtru);
+        Assert.Equal(recap.Randuri, recapLoc.Randuri);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/spital/luna/recapitulatie?loc=Nicăieri", Ct)).StatusCode);
+        var pdfRecap = await (await Document("/api/spital/luna/recapitulatie/pdf", "application/pdf", "Recapitulatie_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
+        Assert.Equal(1, Pagini(pdfRecap));
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_recapitulatie.pdf"), pdfRecap, Ct);
+        var excelRecap = await Document("/api/spital/luna/recapitulatie/excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Recapitulatie_2026_09.xlsx");
+        using (var wb = new ClosedXML.Excel.XLWorkbook(await excelRecap.Content.ReadAsStreamAsync(Ct)))
+        {
+            var randTotal = wb.Worksheet(1).RowsUsed().Single(x => x.Cell(2).GetString() == "TOTAL DE PLATĂ");
+            Assert.Equal(13321m, randTotal.Cell(3).GetValue<decimal>());
+        }
+
         // ---- 8b. Declarația D112 pe septembrie. Lipsesc încă datele spitalului: codul CAEN și cine semnează.
         const string adresaD112 = "/api/spital/declaratii/d112";
         var d112 = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));

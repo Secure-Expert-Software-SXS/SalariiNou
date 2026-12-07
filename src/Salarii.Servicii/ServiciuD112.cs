@@ -45,7 +45,7 @@ public sealed class ServiciuD112(SalariiDbContext db, ProtectieCnp protectie, Sp
     public const string TipCalculVechi = "Luna nu e calculată la zi";
 
     /// <summary>Rezultatele aduse din programul vechi (istoric) nu au datele din care se face D112.</summary>
-    private const string VersiuneProgramVechi = "program vechi";
+    internal const string VersiuneProgramVechi = "program vechi";
 
     public D112Dto Rezumat(DateOnly? luna = null)
     {
@@ -134,22 +134,11 @@ public sealed class ServiciuD112(SalariiDbContext db, ProtectieCnp protectie, Sp
     /// </summary>
     private IEnumerable<ProblemaDto> CalculVechi(DateOnly l, ServiciuCalcul.Rulare rulare, Dictionary<long, string> nume)
     {
-        var marci = rulare.Date.Contracte.ToDictionary(c => c.Id, c => c.Marca);
-        var pastrate = db.Rezultate.AsNoTracking().Where(r => r.Luna == l).AsEnumerable()
-            .Where(r => marci.ContainsKey(r.ContractId))
-            .ToDictionary(r => marci[r.ContractId], r => (r.VenitBrut, r.Cas, r.Cass, r.Impozit, r.DePlata));
-        var acum = rulare.Rezultat.Rezultate.ToDictionary(r => r.Marca,
-            r => (r.VenitBrut, r.Contributii.Cas, r.Contributii.Cass, r.Contributii.Impozit, r.Plata.DePlata));
         bool inchisa = db.Luni.AsNoTracking().Any(x => x.Luna == l && x.Inchisa);
         string mesaj = inchisa
             ? "Luna e închisă, dar calculul de acum nu mai dă aceleași sume ca la închidere. Anunțați administratorul programului."
             : "Datele s-au schimbat după ultimul calcul al lunii. Calculați luna din nou, ca declarația să fie la fel cu statul de plată.";
-        foreach (long marca in pastrate.Keys.Union(acum.Keys).Order())
-        {
-            if (!pastrate.TryGetValue(marca, out var vechi) || !acum.TryGetValue(marca, out var nou) || vechi != nou)
-            {
-                yield return new ProblemaDto(marca, nume.GetValueOrDefault(marca, ""), TipCalculVechi, mesaj, false);
-            }
-        }
+        return new ServiciuCalcul(db, protectie).MarciSchimbate(l, rulare)
+            .Select(marca => new ProblemaDto(marca, nume.GetValueOrDefault(marca, ""), TipCalculVechi, mesaj, false));
     }
 }

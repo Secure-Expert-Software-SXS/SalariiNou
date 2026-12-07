@@ -169,6 +169,7 @@ Tot codul e în `legacy/`, ca text UTF-8 (ferestrele `.scx`, rapoartele `.frx` �
 | Declarații | `legacy/forms/expd112.scx.txt`, `expd205`, `expd100`, `expl153`, `expm500` |
 | Fișierele pentru bănci | `legacy/forms/expbanca.scx.txt`, coloanele pe bancă în `banci_cfg.dbf` |
 | Statul de plată și fluturașii | `legacy/reports/stat_salarii_a4.frx.txt`, `legacy/forms/rap_fluturasi.scx.txt` |
+| Recapitulația | `legacy/forms/rap_recapitulatie.scx.txt` (`recapitulatie_75`, rândurile în `Recapitulatie_Institut.dbf`) |
 | Structura tuturor tabelelor | `legacy/schema_tabele.txt` |
 | Meniu → ferestre | `docs/05-meniu-si-ecrane.md` |
 | Setări | `docs/04-setari.md` |
@@ -295,7 +296,12 @@ Note tehnice:
   fontul luat de pe server (`FonturiPdf`: Arial, Liberation Sans sau DejaVu Sans, ori `FONTURI_PDF_DIR`); semnăturile statului sunt
   setările `SetariSpital.SemnaturiStat` (cu valoarea de acum, ca datele pentru declarații). Testul „spital gol” lasă statul și
   fluturașii în dosarul temporar (`salarii_spital_gol_stat.pdf`, `salarii_spital_gol_fluturasi.pdf`). Detalii:
-  `docs/12-stat-si-fluturasi.md`. Setările spitalului au nume
+  `docs/12-stat-si-fluturasi.md`. Recapitulația (`Documente/Recapitulatie.cs`, ecranul `pagini/Recapitulatie.tsx`, API
+  `/api/spital/luna/recapitulatie`, `.../pdf`, `.../excel`, cu `?luna=&loc=&sursa=`) și nota contabilă pornesc de la
+  `Salarii.Servicii/Contabilitate/SumeLuna.cs`: rezultatele păstrate ale lunii (nu se recalculează), pe contracte, plus
+  contribuțiile spitalului socotite cu regulile D112 și împărțite pe contracte (`SumeLuna.Imparte`, totalul exact ca în D112).
+  Motorul păstrează valoarea fiecărui spor (`RezultatCalcul.SporuriCalculate`). Detalii: `docs/13-recapitulatie-si-nota-contabila.md`.
+  Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.

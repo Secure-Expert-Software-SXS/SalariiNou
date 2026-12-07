@@ -38,6 +38,20 @@ public static class EndpointuriCalcul
             return Results.File(continut, "application/pdf", nume);
         });
 
+        // Recapitulația unei luni calculate: tot spitalul, un loc de muncă sau o sursă de finanțare (fără CNP-uri).
+        spital.MapGet("/luna/recapitulatie", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
+            Results.Ok(Documente(s).Recapitulatie(luna, loc, sursa)));
+        spital.MapGet("/luna/recapitulatie/pdf", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
+        {
+            var (nume, continut) = Documente(s).RecapitulatiePdf(luna, loc, sursa);
+            return Results.File(continut, "application/pdf", nume);
+        });
+        spital.MapGet("/luna/recapitulatie/excel", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
+        {
+            var (nume, continut) = Documente(s).RecapitulatieExcel(luna, loc, sursa);
+            return Results.File(continut, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nume);
+        });
+
         // Închiderea lunii de lucru: ce o oprește (oricine din spital) și închiderea (administratorul și salarizarea).
         spital.MapGet("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Verifica()));
         spital.MapPost("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Inchide()))
