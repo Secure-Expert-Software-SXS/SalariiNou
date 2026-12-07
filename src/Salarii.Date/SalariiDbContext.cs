@@ -85,6 +85,16 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         Nomenclator<Grad>(m, "grade");
         Nomenclator<TipPrima>(m, "tipuri_prima");
 
+        m.Entity<Banca>(e =>
+        {
+            e.Property(x => x.FormatFisier).HasConversion<string>().HasMaxLength(20);
+            // Coloanele listei se țin într-un singur câmp (jsonb): se schimbă și se citesc mereu împreună cu banca.
+            e.Property(x => x.ColoaneLista).HasColumnType("jsonb").HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, OptiuniJsonColoane),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ColoanaListaBanca>>(v, OptiuniJsonColoane) ?? new List<ColoanaListaBanca>(),
+                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<ColoanaListaBanca>>(
+                    (a, b) => a!.SequenceEqual(b!), v => v.Aggregate(0, (h, x) => HashCode.Combine(h, x)), v => v.ToList()));
+        });
         m.Entity<PlafonareSpor>().ToTable("plafonari_sporuri");
         m.Entity<PlafonareSpor>().HasOne<Spor>().WithMany().HasForeignKey(x => x.SporId);
         m.Entity<TransaConcediuMedical>().ToTable("transe_concediu_medical");
@@ -295,6 +305,11 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
             }
         }
     }
+
+    private static readonly System.Text.Json.JsonSerializerOptions OptiuniJsonColoane = new()
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+    };
 
     private static void Nomenclator<T>(ModelBuilder m, string tabel) where T : class
     {

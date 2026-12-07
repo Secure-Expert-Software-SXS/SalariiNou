@@ -204,7 +204,7 @@ public static partial class ImportEntitati
             Plafon = b.PLAFBURSA,
             SeAcorda = b.ACORDBURSA,
         }).ToList();
-        var banci = PrimulPeId(d.Banci, b => (long)b.IID).Select(b => new Banca { Id = b.IID, Nume = b.NUME.Trim(), Card = b.CARD }).ToList();
+        var banci = PrimulPeId(d.Banci, b => (long)b.IID).Select(b => Banca(d, b)).ToList();
         var gradatii = PrimulPeId(d.Gradatii, g => (long)g.IID)
             .Select(g => new Gradatie { Id = g.IID, Denumire = g.DENUMIRE.Trim(), Tip = g.TIP, Numar = g.NGRADATIE }).ToList();
         var gradeConducere = PrimulPeId(d.Grade, g => (long)g.IID)
@@ -755,6 +755,54 @@ public static partial class ImportEntitati
     private static readonly PropertyInfo[] CampuriNumericeIstoric = typeof(Istoric).GetProperties()
         .Where(p => p.PropertyType == typeof(decimal) || p.PropertyType == typeof(int) || p.PropertyType == typeof(long))
         .ToArray();
+
+    /// <summary>
+    /// Banca din programul vechi: codul din IBAN după nume, coloanele listei Excel din banci_cfg (expresiile FoxPro
+    /// cunoscute; constantele vechiului fișier DBF al BCR nu se mai folosesc). BCR primește fișierul ei de salarii, cu
+    /// contul spitalului din setarea 106 (sau 98) și convenția „OPM” din instrucțiunile BCR.
+    /// </summary>
+    private static Banca Banca(DateLegacy d, Tabele.Banci b)
+    {
+        var coloane = d.BanciCfg.Where(c => c.IID_BANCA == b.IID).OrderBy(c => c.ORDINE)
+            .Select(c => CampDinExpresie(c.VALOARE) is { } camp ? new ColoanaListaBanca(c.NUME.Trim(), camp) : null)
+            .OfType<ColoanaListaBanca>().ToList();
+        string cod = CoduriBanci.DupaNume(b.NUME);
+        bool bcr = cod == "RNCB";
+        string cont = bcr ? new[] { 106, 98 }.Select(id => ContBancarVechi(d.Setare(id)?.VAL_C)).FirstOrDefault(x => x != "") ?? "" : "";
+        return new Banca
+        {
+            Id = b.IID,
+            Nume = b.NUME.Trim(),
+            Card = b.CARD,
+            CodIban = cod,
+            FormatFisier = bcr ? FormatFisierBanca.Bcr : FormatFisierBanca.ListaExcel,
+            ContPlatitor = cont,
+            Conventie = bcr ? "OPM" : "",
+            ColoaneLista = bcr || coloane.Count == 0 ? ColoanaListaBanca.Implicite() : coloane,
+        };
+    }
+
+    private static string ContBancarVechi(string? text) =>
+        new((text ?? "").Where(c => !char.IsWhiteSpace(c) && c != '-').Select(char.ToUpperInvariant).ToArray());
+
+    /// <summary>Coloana listei din expresia FoxPro a programului vechi (ex. „alltrim(str(cnp,13,0))” → CNP).</summary>
+    public static CampListaBanca? CampDinExpresie(string expresie)
+    {
+        string e = new(expresie.Where(c => !char.IsWhiteSpace(c)).Select(char.ToUpperInvariant).ToArray());
+        return e switch
+        {
+            _ when e.Contains("NRCARD", StringComparison.Ordinal) => CampListaBanca.Iban,
+            _ when e.Contains("CNP", StringComparison.Ordinal) => CampListaBanca.Cnp,
+            _ when e.Contains("RECNO()", StringComparison.Ordinal) => CampListaBanca.NrCrt,
+            "SUMA" => CampListaBanca.Suma,
+            "MARCA" => CampListaBanca.Marca,
+            "NUME" => CampListaBanca.Nume,
+            "PRENUME" => CampListaBanca.Prenume,
+            _ when e.Contains("PRENUME", StringComparison.Ordinal) && e.Replace("PRENUME", "", StringComparison.Ordinal).Contains("NUME", StringComparison.Ordinal)
+                => CampListaBanca.NumeComplet,
+            _ => null,
+        };
+    }
 
     /// <summary>
     /// Numele câmpurilor fișei care apar în formulele programului vechi: setările 51, 52, 78, 79, 80, formulele

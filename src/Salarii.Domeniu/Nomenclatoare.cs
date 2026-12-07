@@ -201,6 +201,57 @@ public class Banca
     public long Id { get; set; }
     public string Nume { get; set; } = "";
     public bool Card { get; set; }
+    /// <summary>
+    /// Codul băncii din IBAN (caracterele 5–8, ex. RNCB = BCR): după el se recunoaște banca unui cont. Gol: banca se ia
+    /// doar din fișa angajatului.
+    /// </summary>
+    public string CodIban { get; set; } = "";
+    /// <summary>Fișierul cu plățile salariilor trimis băncii.</summary>
+    public FormatFisierBanca FormatFisier { get; set; }
+    /// <summary>Contul (IBAN) spitalului la această bancă, din care se plătesc salariile (cerut de fișierul BCR).</summary>
+    public string ContPlatitor { get; set; } = "";
+    /// <summary>Numele convenției de plată a salariilor încheiate cu banca (primul câmp al fișierului BCR, ex. „OPM”).</summary>
+    public string Conventie { get; set; } = "";
+    /// <summary>Coloanele listei Excel, în ordine (banci_cfg.dbf).</summary>
+    public List<ColoanaListaBanca> ColoaneLista { get; set; } = ColoanaListaBanca.Implicite();
+}
+
+/// <summary>Fișierul trimis băncii pentru plata salariilor.</summary>
+public enum FormatFisierBanca
+{
+    /// <summary>Listă Excel cu coloanele alese (merge la orice bancă).</summary>
+    ListaExcel = 0,
+    /// <summary>Fișierul de plăți salarii BCR (text cu „|”, primul rând cu contul spitalului și data).</summary>
+    Bcr = 1,
+}
+
+/// <summary>Ce se scrie într-o coloană a listei pentru bancă.</summary>
+public enum CampListaBanca
+{
+    Iban,
+    Nume,
+    Prenume,
+    /// <summary>Numele și prenumele, într-o singură coloană.</summary>
+    NumeComplet,
+    Cnp,
+    Suma,
+    Marca,
+    /// <summary>Numărul curent al rândului (1, 2, 3 ...).</summary>
+    NrCrt,
+}
+
+/// <summary>O coloană a listei Excel pentru bancă: titlul din capul tabelului și ce conține.</summary>
+public sealed record ColoanaListaBanca(string Titlu, CampListaBanca Camp)
+{
+    /// <summary>Lista folosită de cele mai multe bănci în programul vechi.</summary>
+    public static List<ColoanaListaBanca> Implicite() =>
+    [
+        new("Cont IBAN", CampListaBanca.Iban),
+        new("Nume", CampListaBanca.Nume),
+        new("Prenume", CampListaBanca.Prenume),
+        new("CNP", CampListaBanca.Cnp),
+        new("Suma", CampListaBanca.Suma),
+    ];
 }
 
 /// <summary>O gradație (gradatii.dbf), pentru funcțiile de execuție.</summary>

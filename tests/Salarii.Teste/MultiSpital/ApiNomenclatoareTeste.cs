@@ -138,14 +138,16 @@ public sealed class ApiNomenclatoareTeste(MediuMultiSpital m) : TesteApi(m)
         }
         var client = await Logat("salarizare@nomenclator.test.ro");
         var toate = await Json(await client.GetAsync(Baza, Ct));
-        foreach (var lista in new[] { "regimuriLucru", "tipuriConcediu", "tipuriConcediuMedical", "tipuriGarda", "gradeHandicap", "gradatii", "grade", "tipuriPrima" })
+        foreach (var lista in new[] { "regimuriLucru", "tipuriConcediu", "tipuriConcediuMedical", "tipuriGarda", "gradeHandicap", "gradatii", "grade", "tipuriPrima", "banci" })
         {
             Assert.True(toate.GetProperty(lista).GetArrayLength() > 0, $"Lista {lista} e goală.");
         }
         // Ce e al spitalului pornește gol.
-        foreach (var lista in new[] { "functii", "locuriMunca", "sporuri", "tipuriRetinere", "sindicate", "banci" })
+        foreach (var lista in new[] { "functii", "locuriMunca", "sporuri", "tipuriRetinere", "sindicate" })
         {
             Assert.Equal(0, toate.GetProperty(lista).GetArrayLength());
         }
+        // Băncile vin din șablon (spitalul le poate modifica), fiecare cu codul din IBAN după care se recunoaște contul.
+        Assert.All(toate.GetProperty("banci").EnumerateArray(), b => Assert.Equal(4, b.GetProperty("codIban").GetString()!.Length));
     }
 }

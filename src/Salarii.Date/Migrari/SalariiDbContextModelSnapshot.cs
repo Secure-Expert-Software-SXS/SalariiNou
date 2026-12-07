@@ -79,6 +79,32 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("boolean")
                         .HasColumnName("card");
 
+                    b.Property<string>("CodIban")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cod_iban");
+
+                    b.Property<string>("ColoaneLista")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("coloane_lista");
+
+                    b.Property<string>("ContPlatitor")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cont_platitor");
+
+                    b.Property<string>("Conventie")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("conventie");
+
+                    b.Property<string>("FormatFisier")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("format_fisier");
+
                     b.Property<string>("Nume")
                         .IsRequired()
                         .HasColumnType("text")

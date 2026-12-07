@@ -3152,6 +3152,32 @@ public sealed partial record Banci
     };
 }
 
+/// <summary>Coloanele listei Excel trimise fiecărei bănci. Fișier: <c>Data/Model/banci_cfg.dbf</c>.</summary>
+public sealed partial record BanciCfg
+{
+    public const string CaleRelativa = "Data/Model/banci_cfg.dbf";
+
+    /// <summary>I4</summary>
+    public int IID { get; init; }
+    /// <summary>I4</summary>
+    public int IID_BANCA { get; init; }
+    /// <summary>I4</summary>
+    public int ORDINE { get; init; }
+    /// <summary>C30</summary>
+    public string NUME { get; init; } = "";
+    /// <summary>C100</summary>
+    public string VALOARE { get; init; } = "";
+
+    public static BanciCfg Din(DbfRand r) => new()
+    {
+        IID = r.Intreg("IID"),
+        IID_BANCA = r.Intreg("IID_BANCA"),
+        ORDINE = r.Intreg("ORDINE"),
+        NUME = r.Text("NUME"),
+        VALOARE = r.Text("VALOARE"),
+    };
+}
+
 /// <summary>Gradațiile (funcții de execuție). Fișier: <c>Data/Model/gradatii.dbf</c>.</summary>
 public sealed partial record Gradatii
 {

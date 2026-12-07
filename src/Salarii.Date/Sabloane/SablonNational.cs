@@ -30,6 +30,8 @@ public sealed class SablonNational
     public List<OreLunareGarda> OreLunareGarda { get; init; } = [];
     public List<TipBursa> TipuriBursa { get; init; } = [];
     public List<TipPrima> TipuriPrima { get; init; } = [];
+    /// <summary>Băncile din România, cu codul din IBAN; contul spitalului la fiecare se completează în spital.</summary>
+    public List<Banca> Banci { get; init; } = [];
     /// <summary>Valorile legale ale unor setări (cod → valoare); restul setărilor au valoarea implicită.</summary>
     public Dictionary<string, string> Setari { get; init; } = [];
 
@@ -115,6 +117,7 @@ public sealed class SablonNational
         date.OreLunareGarda.AddRange(OreLunareGarda);
         date.TipuriBursa.AddRange(TipuriBursa);
         date.TipuriPrima.AddRange(TipuriPrima);
+        date.Banci.AddRange(Banci);
         date.Setari.AddRange(SetariSpitalNou());
         date.Calendar.AddRange(Calendar());
     }

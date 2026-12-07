@@ -232,6 +232,27 @@
     { "Id": 1, "Denumire": "Primă (sumă brută)", "SumaBruta": true }
   ],
 
+  // Băncile, cu codul din IBAN (caracterele 5–8, ca la începutul codului BIC). Lista Excel are coloanele obișnuite
+  // (IBAN, nume, prenume, CNP, sumă); BCR primește fișierul ei de salarii (instrucțiunile BCR pentru fișierele de plăți
+  // salarii; convenția din exemplul lor, „OPM”). Contul spitalului la fiecare bancă se completează în spital.
+  "Banci": [
+    { "Id": 1, "Nume": "BCR", "Card": true, "CodIban": "RNCB", "FormatFisier": "Bcr", "Conventie": "OPM" },
+    { "Id": 2, "Nume": "BRD", "Card": true, "CodIban": "BRDE" },
+    { "Id": 3, "Nume": "Banca Transilvania", "Card": true, "CodIban": "BTRL" },
+    { "Id": 4, "Nume": "ING Bank", "Card": true, "CodIban": "INGB" },
+    { "Id": 5, "Nume": "Raiffeisen Bank", "Card": true, "CodIban": "RZBR" },
+    { "Id": 6, "Nume": "CEC Bank", "Card": true, "CodIban": "CECE" },
+    { "Id": 7, "Nume": "UniCredit Bank", "Card": true, "CodIban": "BACX" },
+    { "Id": 8, "Nume": "First Bank", "Card": true, "CodIban": "PIRB" },
+    { "Id": 9, "Nume": "Alpha Bank", "Card": true, "CodIban": "BUCU" },
+    { "Id": 10, "Nume": "Garanti BBVA", "Card": true, "CodIban": "UGBI" },
+    { "Id": 11, "Nume": "Libra Internet Bank", "Card": true, "CodIban": "BREL" },
+    { "Id": 12, "Nume": "OTP Bank", "Card": true, "CodIban": "OTPV" },
+    { "Id": 13, "Nume": "Credit Europe Bank", "Card": true, "CodIban": "FNNB" },
+    { "Id": 14, "Nume": "Banca Românească", "Card": true, "CodIban": "BRMA" },
+    { "Id": 15, "Nume": "Trezoreria Statului", "Card": true, "CodIban": "TREZ" }
+  ],
+
   // Setările spitalului care țin de lege. Celelalte setări primesc valoarea implicită a unui spital nou
   // (lista completă, cu explicații: src/Salarii.Domeniu/SetariSpital.cs). Valorile, ca în programul vechi. VERIFICAT?
   "Setari": {

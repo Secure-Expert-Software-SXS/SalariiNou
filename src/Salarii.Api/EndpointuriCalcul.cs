@@ -31,5 +31,20 @@ public static class EndpointuriCalcul
             var (nume, continut) = D112(s).Fisier(luna);
             return Results.File(continut, "application/xml", nume);
         }).RequireAuthorization(Politici.SpitalDeclaratii);
+
+        // Plata pe card a unei luni calculate: pe bănci (oricine din spital); fișierele, cu IBAN-urile și CNP-urile, doar
+        // pentru cei care fac și declarațiile.
+        spital.MapGet("/plata-card", (DateOnly? luna, SpitalCurent s) => Results.Ok(new ServiciuPlataCard(s.Baza, s.Cnp).Rezumat(luna)));
+        spital.MapGet("/plata-card/lista", (DateOnly luna, long banca, SpitalCurent s) =>
+        {
+            var (nume, continut) = new ServiciuPlataCard(s.Baza, s.Cnp).ListaExcel(luna, banca);
+            return Results.File(continut, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nume);
+        }).RequireAuthorization(Politici.SpitalDeclaratii);
+        spital.MapGet("/plata-card/bcr", (DateOnly luna, long banca, DateOnly dataPlata, string? detalii, SpitalCurent s) =>
+        {
+            var (nume, continut) = new ServiciuPlataCard(s.Baza, s.Cnp)
+                .FisierBcr(luna, banca, new FisierBcrDate(dataPlata, detalii ?? ""), DateTime.Now);
+            return Results.File(continut, "text/csv", nume);
+        }).RequireAuthorization(Politici.SpitalDeclaratii);
     }
 }

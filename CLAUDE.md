@@ -167,6 +167,7 @@ Tot codul e în `legacy/`, ca text UTF-8 (ferestrele `.scx`, rapoartele `.frx` �
 | Contribuții unitate (CAM etc.) | `legacy/progs/proced.prg.txt`, `SumeUnitate` (~1367) |
 | Note contabile | `legacy/progs/notecontabile_*.prg.txt` |
 | Declarații | `legacy/forms/expd112.scx.txt`, `expd205`, `expd100`, `expl153`, `expm500` |
+| Fișierele pentru bănci | `legacy/forms/expbanca.scx.txt`, coloanele pe bancă în `banci_cfg.dbf` |
 | Structura tuturor tabelelor | `legacy/schema_tabele.txt` |
 | Meniu → ferestre | `docs/05-meniu-si-ecrane.md` |
 | Setări | `docs/04-setari.md` |
@@ -282,7 +283,12 @@ Note tehnice:
   acum, nu a lunii (D112 se depune după închidere). Sumele de venit introduse (salariul tarifar, sporurile în sumă fixă, primele,
   suma suplimentară a gărzii) se cer în lei întregi (`Salarii.Servicii/Lei.cs`), ca în D112. Un spital nou are nevoie de setarea „Casa de
   sănătate a spitalului” (în testele API: `TesteApi.CompleteazaDateDeclaratii`). Ce s-a stabilit și întrebările deschise:
-  `docs/09-d112.md`. Setările spitalului au nume
+  `docs/09-d112.md`. Plata pe card (`Salarii.Servicii/ServiciuPlataCard.cs`, ecranul `pagini/PlataCard.tsx`, `lib/plataCard.ts`;
+  API `/api/spital/plata-card`, `.../lista` și `.../bcr`, fișierele cu politica `SpitalDeclaratii`): sumele din ultimul calcul,
+  pe CNP, împărțite pe bănci după codul din IBAN (`Banca.CodIban`, `Salarii.Domeniu/CoduriBanci.cs`); fiecare bancă are lista
+  Excel cu coloanele ei (`Banca.ColoaneLista`, jsonb; ClosedXML) sau fișierul de salarii BCR (`FormatFisierBanca.Bcr`, cu
+  `ContPlatitor` și `Conventie`). O bancă modificată nu cere calcul nou (tabelul „banci” e scos din verificarea de la
+  închidere). Detalii și ce urmează: `docs/11-plata-card.md`. Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.

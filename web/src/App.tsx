@@ -14,6 +14,7 @@ import { Logare } from '@/pagini/Logare'
 import { Luna } from '@/pagini/Luna'
 import { Nomenclatoare } from '@/pagini/Nomenclatoare'
 import { ParolaMea } from '@/pagini/ParolaMea'
+import { PlataCard } from '@/pagini/PlataCard'
 import { Setari } from '@/pagini/Setari'
 import { Start } from '@/pagini/Start'
 import { StatPlata } from '@/pagini/StatPlata'
@@ -43,6 +44,7 @@ const rute = createBrowserRouter([
       { path: 'luna', element: <Luna /> },
       { path: 'calcul', element: <Calcul /> },
       { path: 'stat-de-plata', element: <StatPlata /> },
+      { path: 'plata-card', element: <PlataCard /> },
       { path: 'inchidere', element: <Inchidere /> },
       { path: 'declaratii/d112', element: <D112 /> },
       { path: 'nomenclatoare', element: <Nomenclatoare /> },

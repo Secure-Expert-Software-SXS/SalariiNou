@@ -71,6 +71,12 @@ Ultima actualizare: 7 decembrie 2026.
 25. **D112:** spitalul depune o singură declarație sau și pentru sucursale? Cine e declarantul (nume, funcție)? Cât de
     des depuneți rectificative?
 
+34. **Plata pe card:** la ce bănci plătește spitalul salariile și în ce fel (lista Excel trimisă băncii, fișierul de
+    salarii BCR, altceva)? Pentru fiecare bancă cu listă: ce coloane cere (modelul ei, dacă îl aveți)? Programul nou
+    recunoaște banca după contul IBAN; în programul vechi banca se alegea din fișă (detalii: `11-plata-card.md`).
+35. **Fișierul BCR:** ce convenție și ce valută cere BCR în primul rând al fișierului (exemplul BCR are „OPM” și „ROL”)?
+    Spitalul plătește salariile din trezorerie sau dintr-un cont BCR („cont curent de virare salarii”)?
+
 ## D. Ce ar trebui adus de la spital
 
 26. **Copiile lunare din programul vechi** (dosarul de istoric, setarea 138), măcar pentru 2025 și 2026: cu ele se

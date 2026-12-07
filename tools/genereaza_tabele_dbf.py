@@ -61,6 +61,7 @@ TABELE = [
     ("BurseTip", "Data/Model/BurseRezidenti_TipBurse.dbf", "Tipurile de burse pentru medicii rezidenți: valoare, plafon."),
     ("Prime", "Data/Model/prime.dbf", "Nomenclatorul tipurilor de prime."),
     ("Banci", "Data/Model/banci.dbf", "Băncile pentru plata pe card."),
+    ("BanciCfg", "Data/Model/banci_cfg.dbf", "Coloanele listei Excel trimise fiecărei bănci."),
     ("Gradatii", "Data/Model/gradatii.dbf", "Gradațiile (funcții de execuție)."),
     ("Grade", "Data/Model/grade.DBF", "Gradele (funcții de conducere)."),
     ("DateSoc", "Data/Model/date_soc.dbf", "Datele unității: CUI, adrese, telefon, casa de sănătate, cine semnează declarațiile."),

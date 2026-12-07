@@ -49,6 +49,8 @@ public sealed record DateLegacy
     public required IReadOnlyList<BurseTip> BurseTip { get; init; }
     public required IReadOnlyList<Prime> Prime { get; init; }
     public required IReadOnlyList<Banci> Banci { get; init; }
+    /// <summary>Coloanele listei Excel a fiecărei bănci (lipsă în copiile vechi: atunci lista obișnuită).</summary>
+    public IReadOnlyList<BanciCfg> BanciCfg { get; init; } = [];
     public required IReadOnlyList<Gradatii> Gradatii { get; init; }
     public required IReadOnlyList<Grade> Grade { get; init; }
     /// <summary>Datele unității (un rând): adrese, casa de sănătate, cine semnează declarațiile.</summary>
@@ -112,6 +114,7 @@ public sealed record DateLegacy
             BurseTip = Citeste(dataDir, Tabele.BurseTip.CaleRelativa, Tabele.BurseTip.Din),
             Prime = Citeste(dataDir, Tabele.Prime.CaleRelativa, Tabele.Prime.Din),
             Banci = Citeste(dataDir, Tabele.Banci.CaleRelativa, Tabele.Banci.Din),
+            BanciCfg = CitesteDacaExista(dataDir, Tabele.BanciCfg.CaleRelativa, Tabele.BanciCfg.Din),
             Gradatii = Citeste(dataDir, Tabele.Gradatii.CaleRelativa, Tabele.Gradatii.Din),
             Grade = Citeste(dataDir, Tabele.Grade.CaleRelativa, Tabele.Grade.Din),
             DateSoc = Citeste(dataDir, Tabele.DateSoc.CaleRelativa, Tabele.DateSoc.Din),
@@ -124,6 +127,18 @@ public sealed record DateLegacy
         var cale = GasesteFisier(dataDir, caleRelativa);
         var tabel = DbfTabel.Citeste(cale);
         return tabel.Randuri.Select(conversie).ToList();
+    }
+
+    private static List<T> CitesteDacaExista<T>(string dataDir, string caleRelativa, Func<DbfRand, T> conversie)
+    {
+        try
+        {
+            return Citeste(dataDir, caleRelativa, conversie);
+        }
+        catch (FileNotFoundException)
+        {
+            return [];
+        }
     }
 
     /// <summary>Caută fișierul fără să țină cont de litere mari/mici (în FoxPro numele variază: CONCANG.DBF, spang.dbf).</summary>

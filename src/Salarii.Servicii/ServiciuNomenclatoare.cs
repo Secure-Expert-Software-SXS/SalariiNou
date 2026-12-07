@@ -29,8 +29,10 @@ public sealed record TipRetinereDate(string Denumire, ModCalculRetinere ModCalcu
 public sealed record SindicatDto(long Id, string Denumire, string Formula, decimal Plafon);
 public sealed record SindicatDate(string Denumire, string Formula, decimal Plafon = 0);
 
-public sealed record BancaDto(long Id, string Nume, bool Card);
-public sealed record BancaDate(string Nume, bool Card = true);
+public sealed record BancaDto(long Id, string Nume, bool Card, string CodIban, FormatFisierBanca FormatFisier, string ContPlatitor,
+    string Conventie, List<ColoanaListaBanca> ColoaneLista);
+public sealed record BancaDate(string Nume, bool Card = true, string CodIban = "", FormatFisierBanca FormatFisier = FormatFisierBanca.ListaExcel,
+    string ContPlatitor = "", string Conventie = "", List<ColoanaListaBanca>? ColoaneLista = null);
 
 public sealed record TipPrimaDto(long Id, string Denumire, bool SumaBruta);
 public sealed record TipPrimaDate(string Denumire, bool SumaBruta = true);
@@ -64,7 +66,9 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
     public List<SindicatDto> Sindicate() => db.Sindicate.AsNoTracking().OrderBy(s => s.Denumire)
         .Select(s => new SindicatDto(s.Id, s.Denumire, s.Formula, s.Plafon)).ToList();
 
-    public List<BancaDto> Banci() => db.Banci.AsNoTracking().OrderBy(b => b.Nume).Select(b => new BancaDto(b.Id, b.Nume, b.Card)).ToList();
+    public List<BancaDto> Banci() => db.Banci.AsNoTracking().OrderBy(b => b.Nume).AsEnumerable().Select(Dto).ToList();
+
+    private static BancaDto Dto(Banca b) => new(b.Id, b.Nume, b.Card, b.CodIban, b.FormatFisier, b.ContPlatitor, b.Conventie, b.ColoaneLista);
 
     public List<TipPrimaDto> TipuriPrima() => db.TipuriPrima.AsNoTracking().OrderBy(p => p.Denumire)
         .Select(p => new TipPrimaDto(p.Id, p.Denumire, p.SumaBruta)).ToList();
@@ -195,12 +199,34 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
     {
         var v = new Validare();
         string nume = Denumire(v, d.Nume, db.Banci.Where(b => b.Id != id).Select(b => b.Nume), "bancă", "nume");
+        string cod = (d.CodIban ?? "").Trim().ToUpperInvariant();
+        v.Verifica(cod.Length == 0 || (cod.Length == 4 && cod.All(char.IsAsciiLetter)), "codIban",
+            "Codul băncii din IBAN are 4 litere (caracterele 5–8 ale IBAN-ului, ex. RNCB la BCR).");
+        string cont = ContBancar.Normalizeaza(d.ContPlatitor);
+        if (cont.Length > 0)
+        {
+            v.Verifica(cont.StartsWith("RO", StringComparison.Ordinal) && ContBancar.Verifica(cont) is null, "contPlatitor",
+                ContBancar.Verifica(cont) ?? "Contul spitalului trebuie să fie un IBAN românesc (RO...).");
+        }
+        v.Verifica(Enum.IsDefined(d.FormatFisier), "formatFisier", "Alegeți fișierul pentru bancă din listă.");
+        string conventie = (d.Conventie ?? "").Trim();
+        v.Verifica(conventie.Length <= 20 && !conventie.Contains('|'), "conventie", "Numele convenției are cel mult 20 de caractere, fără „|”.");
+        var coloane = (d.ColoaneLista ?? ColoanaListaBanca.Implicite()).Select(c => c with { Titlu = (c.Titlu ?? "").Trim() }).ToList();
+        v.Verifica(coloane.All(c => c.Titlu.Length is > 0 and <= 50), "coloaneLista", "Fiecare coloană are nevoie de un titlu (cel mult 50 de caractere).");
+        v.Verifica(coloane.All(c => Enum.IsDefined(c.Camp)), "coloaneLista", "Alegeți ce conține fiecare coloană din listă.");
+        v.Verifica(coloane.Any(c => c.Camp == CampListaBanca.Iban) && coloane.Any(c => c.Camp == CampListaBanca.Suma), "coloaneLista",
+            "Lista pentru bancă trebuie să aibă cel puțin contul (IBAN) și suma.");
         v.AruncaDacaAreProbleme();
         var b = id is { } x ? Gaseste(db.Banci, x, "Banca") : Nou(db.Banci, new Banca());
         b.Nume = nume;
         b.Card = d.Card;
+        b.CodIban = cod;
+        b.FormatFisier = d.FormatFisier;
+        b.ContPlatitor = cont;
+        b.Conventie = conventie;
+        b.ColoaneLista = coloane;
         db.SaveChanges();
-        return new BancaDto(b.Id, b.Nume, b.Card);
+        return Dto(b);
     }
 
     public TipPrimaDto SalveazaTipPrima(long? id, TipPrimaDate d)

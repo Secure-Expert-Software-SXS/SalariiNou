@@ -187,10 +187,42 @@ export interface Sindicat {
   plafon: number
 }
 
+export type FormatFisierBanca = 'ListaExcel' | 'Bcr'
+export type CampListaBanca = 'Iban' | 'Nume' | 'Prenume' | 'NumeComplet' | 'Cnp' | 'Suma' | 'Marca' | 'NrCrt'
+
+export const numeFormatFisierBanca: Record<FormatFisierBanca, string> = {
+  ListaExcel: 'Listă Excel',
+  Bcr: 'Fișierul de salarii BCR',
+}
+
+export const numeCampListaBanca: Record<CampListaBanca, string> = {
+  Iban: 'Contul (IBAN sau card)',
+  Nume: 'Numele',
+  Prenume: 'Prenumele',
+  NumeComplet: 'Numele și prenumele',
+  Cnp: 'CNP',
+  Suma: 'Suma',
+  Marca: 'Marca',
+  NrCrt: 'Numărul curent',
+}
+
+/** O coloană a listei Excel pentru bancă: titlul din capul tabelului și ce conține. */
+export interface ColoanaListaBanca {
+  titlu: string
+  camp: CampListaBanca
+}
+
 export interface Banca {
   id: number
   nume: string
   card: boolean
+  /** Codul băncii din IBAN (caracterele 5–8, ex. RNCB la BCR). */
+  codIban: string
+  formatFisier: FormatFisierBanca
+  /** Contul spitalului la această bancă (cerut de fișierul BCR). */
+  contPlatitor: string
+  conventie: string
+  coloaneLista: ColoanaListaBanca[]
 }
 
 export type FelSpor = 'Obisnuit' | 'IndemnizatieConducere' | 'SalariuMerit' | 'ControlFinanciarPreventiv' | 'Doctorat' | 'DinProgramulVechi'

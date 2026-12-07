@@ -1,9 +1,14 @@
-import { useForm, useWatch } from 'react-hook-form'
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { Alegere, Bifa, ButoaneFormular, Camp, GrilaCampuri, ProblemeFormular } from '@/components/formular'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   type Banca,
+  type CampListaBanca,
   type CategorieOug63,
+  type ColoanaListaBanca,
+  type FormatFisierBanca,
   type FelSpor,
   type Functie,
   type LocMunca,
@@ -14,7 +19,9 @@ import {
   type Spor,
   type TipPrima,
   type TipRetinere,
+  numeCampListaBanca,
   numeCategorieOug63,
+  numeFormatFisierBanca,
 } from '@/lib/angajati'
 import { formatLei } from '@/lib/format'
 import { esteNumar, numar } from '@/lib/formular'
@@ -410,6 +417,9 @@ export function Banci({ nom, poateModifica }: Props) {
       randuri={nom.banci}
       coloane={[
         { antet: 'Numele', valoare: (r) => r.nume },
+        { antet: 'Codul din IBAN', valoare: (r) => r.codIban, cifre: true },
+        { antet: 'Fișierul pentru bancă', valoare: (r) => numeFormatFisierBanca[r.formatFisier] },
+        { antet: 'Contul spitalului', valoare: (r) => r.contPlatitor, cifre: true },
         { antet: 'Plata pe card', valoare: (r) => da(r.card) },
       ]}
       gol="Nicio bancă încă."
@@ -420,22 +430,106 @@ export function Banci({ nom, poateModifica }: Props) {
   )
 }
 
+const coloaneImplicite: ColoanaListaBanca[] = [
+  { titlu: 'Cont IBAN', camp: 'Iban' },
+  { titlu: 'Nume', camp: 'Nume' },
+  { titlu: 'Prenume', camp: 'Prenume' },
+  { titlu: 'CNP', camp: 'Cnp' },
+  { titlu: 'Suma', camp: 'Suma' },
+]
+
+interface ValoriBanca {
+  nume: string
+  card: boolean
+  codIban: string
+  formatFisier: FormatFisierBanca
+  contPlatitor: string
+  conventie: string
+  coloaneLista: ColoanaListaBanca[]
+}
+
 function FormularBanca({ rand, gata }: { rand?: Banca; gata: () => void }) {
-  const form = useForm({ defaultValues: { nume: rand?.nume ?? '', card: rand?.card ?? true } })
+  const form = useForm<ValoriBanca>({
+    defaultValues: {
+      nume: rand?.nume ?? '',
+      card: rand?.card ?? true,
+      codIban: rand?.codIban ?? '',
+      formatFisier: rand?.formatFisier ?? 'ListaExcel',
+      contPlatitor: rand?.contPlatitor ?? '',
+      conventie: rand?.conventie ?? '',
+      coloaneLista: rand?.coloaneLista.length ? rand.coloaneLista : coloaneImplicite,
+    },
+  })
+  const coloane = useFieldArray({ control: form.control, name: 'coloaneLista' })
+  const format = useWatch({ control: form.control, name: 'formatFisier' })
   const { trimite, seSalveaza, probleme } = useSalvareNomenclator(form, 'banci', rand?.id, (v) => v, gata,
     { adaugat: 'Banca a fost adăugată.', modificat: 'Banca a fost modificată.' })
   const e = form.formState.errors
   return (
     <form className="space-y-4" onSubmit={trimite} noValidate>
       <ProblemeFormular probleme={probleme} />
-      <GrilaCampuri>
+      {/* Două coloane: în panoul îngust de lângă listă, patru ar înghesui explicațiile. */}
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         <Camp id="nume" eticheta="Numele băncii" eroare={e.nume?.message} lat>
           <Input id="nume" className="h-9" autoFocus aria-invalid={!!e.nume} {...form.register('nume', { required: 'Scrieți numele băncii.' })} />
         </Camp>
+        <Camp id="codIban" eticheta="Codul băncii din IBAN" eroare={e.codIban?.message}
+          explicatie="Literele 5–8 din IBAN (ex. RNCB la BCR): după ele programul recunoaște banca fiecărui cont.">
+          <Input id="codIban" className="cifre h-9 w-32 uppercase" maxLength={4} aria-invalid={!!e.codIban} {...form.register('codIban')} />
+        </Camp>
+        <Camp id="formatFisier" eticheta="Fișierul pentru bancă" eroare={e.formatFisier?.message}>
+          <Alegere id="formatFisier" {...form.register('formatFisier')}>
+            {(Object.keys(numeFormatFisierBanca) as FormatFisierBanca[]).map((f) => (
+              <option key={f} value={f}>{numeFormatFisierBanca[f]}</option>
+            ))}
+          </Alegere>
+        </Camp>
+        <Camp id="contPlatitor" eticheta="Contul spitalului la această bancă (IBAN)" eroare={e.contPlatitor?.message} lat
+          explicatie={format === 'Bcr' ? 'Contul curent de virare a salariilor; e cerut de fișierul BCR.' : 'Contul din care se plătesc salariile (opțional).'}>
+          <Input id="contPlatitor" className="cifre h-9" aria-invalid={!!e.contPlatitor} {...form.register('contPlatitor')} />
+        </Camp>
+        {format === 'Bcr' && (
+          <Camp id="conventie" eticheta="Convenția cu banca" eroare={e.conventie?.message}
+            explicatie="Primul câmp al fișierului BCR (în instrucțiunile BCR: OPM).">
+            <Input id="conventie" className="h-9 w-40" maxLength={20} aria-invalid={!!e.conventie} {...form.register('conventie')} />
+          </Camp>
+        )}
         <div className="flex items-end sm:col-span-2">
           <Bifa id="card" text="Salariile se plătesc pe card la această bancă" {...form.register('card')} />
         </div>
-      </GrilaCampuri>
+      </div>
+
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Coloanele listei Excel</legend>
+        <p className="text-sm text-muted-foreground">
+          În ordinea din listă. Lista trebuie să aibă cel puțin contul și suma.
+        </p>
+        <ProblemeFormular probleme={e.coloaneLista?.message ? [e.coloaneLista.message] : []} />
+        <ol className="space-y-2">
+          {coloane.fields.map((f, i) => (
+            <li key={f.id} className="flex items-center gap-2">
+              <span className="cifre w-6 text-right text-sm text-muted-foreground">{i + 1}.</span>
+              <Input aria-label={`Titlul coloanei ${i + 1}`} className="h-9 min-w-0 flex-1"
+                {...form.register(`coloaneLista.${i}.titlu`, { required: 'Scrieți titlul coloanei.' })} />
+              <Alegere aria-label={`Ce conține coloana ${i + 1}`} className="min-w-0 flex-1" {...form.register(`coloaneLista.${i}.camp`)}>
+                {(Object.keys(numeCampListaBanca) as CampListaBanca[]).map((c) => (
+                  <option key={c} value={c}>{numeCampListaBanca[c]}</option>
+                ))}
+              </Alegere>
+              <Button type="button" variant="ghost" size="icon" aria-label={`Mută coloana ${i + 1} mai sus`} disabled={i === 0}
+                onClick={() => coloane.move(i, i - 1)}><ArrowUp /></Button>
+              <Button type="button" variant="ghost" size="icon" aria-label={`Mută coloana ${i + 1} mai jos`} disabled={i === coloane.fields.length - 1}
+                onClick={() => coloane.move(i, i + 1)}><ArrowDown /></Button>
+              <Button type="button" variant="ghost" size="icon" aria-label={`Scoate coloana ${i + 1}`} disabled={coloane.fields.length === 1}
+                onClick={() => coloane.remove(i)}><Trash2 /></Button>
+            </li>
+          ))}
+        </ol>
+        <Button type="button" variant="outline" size="sm" onClick={() => coloane.append({ titlu: '', camp: 'Nume' })}>
+          <Plus />
+          Adaugă o coloană
+        </Button>
+      </fieldset>
       <ButoaneFormular seSalveaza={seSalveaza} laRenunta={gata} text={rand ? 'Salvează banca' : 'Adaugă banca'} />
     </form>
   )

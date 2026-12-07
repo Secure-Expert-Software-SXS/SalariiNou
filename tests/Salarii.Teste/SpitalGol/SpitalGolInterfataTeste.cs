@@ -10,7 +10,7 @@ namespace Salarii.Teste.SpitalGol;
 /// <summary>
 /// Testul „spital gol” prin interfață: aceeași poveste ca <see cref="SpitalGolTeste"/>, dar salarizarea lucrează în
 /// browser, ca un utilizator: completează nomenclatoarele, pornește luna, angajează 4 oameni pas cu pas, introduce
-/// luna, vede problemele, calculează, citește statul de plată, închide septembrie, descarcă D112 și calculează octombrie. Sumele
+/// luna, vede problemele, calculează, citește statul de plată, închide septembrie, descarcă D112 și lista pentru bancă, apoi calculează octombrie. Sumele
 /// așteptate sunt cele socotite de mână în <see cref="SpitalGolTeste"/>.
 /// Spitalul îl pune în funcțiune super-adminul prin API (ecranele de administrare vin în etapa 4b).
 /// </summary>
@@ -199,6 +199,21 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         Assert.Equal("D112_12345674_2026_09.xml", descarcare.SuggestedFilename);
         var xml = System.Xml.Linq.XDocument.Load(await descarcare.PathAsync());
         Assert.Equal(4, xml.Descendants().Count(e => e.Name.LocalName == "asigurat"));
+
+        // ---- 9c. Plata pe card pe septembrie: A, C și D la „Banca de test” (B e plătit în numerar), lista Excel.
+        await p.GetByRole(AriaRole.Link, new() { Name = "Plata pe card" }).ClickAsync();
+        var randBanca = p.GetByRole(AriaRole.Row, new() { Name = "Banca de test" });
+        await Expect(randBanca).ToContainTextAsync("3" + Lei(4005 + 3698 + 2699));
+        var lista = await p.RunAndWaitForDownloadAsync(() =>
+            p.GetByRole(AriaRole.Button, new() { Name = "Descarcă lista Excel pentru Banca de test" }).ClickAsync());
+        Assert.Equal("Salarii_Banca_de_test_2026_09.xlsx", lista.SuggestedFilename);
+        await using (var flux = File.OpenRead(await lista.PathAsync()))
+        using (var wb = new ClosedXML.Excel.XLWorkbook(flux))
+        {
+            var ws = wb.Worksheet(1);
+            Assert.Equal(["DUMITRESCU", "GEORGESCU", "POPESCU"], Enumerable.Range(6, 3).Select(r => ws.Cell(r, 2).GetString()));
+            Assert.Equal(4005 + 3698 + 2699, ws.Cell(9, 5).GetValue<decimal>());
+        }
 
         // ---- 10. Octombrie, fără date noi: prima lui A a fost doar în septembrie; sporul, sindicatul și rata CAR ale
         // lui C continuă; D nu mai are concediu medical.
