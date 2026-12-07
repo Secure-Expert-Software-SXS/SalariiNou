@@ -154,4 +154,9 @@ public sealed record ParametriFiscali
     /// suma veniturilor din ultimele 6 luni a certificatelor medicale (D_17 ≤ 12 × suma lor). Gol = salariul lunii.
     /// </summary>
     public IReadOnlyList<decimal> SalariiMinimeUltimele6Luni { get; init; } = [];
+    /// <summary>Contribuția asiguratorie pentru muncă (CAM), plătită de unitate, în procente (2,25%).</summary>
+    public decimal ProcentCam { get; init; }
+    /// <summary>CAS plătit de unitate pentru condiții deosebite (4%) și speciale (8%) de muncă (Codul fiscal, art. 138).</summary>
+    public decimal ProcentCasAngajatorDeosebite { get; init; }
+    public decimal ProcentCasAngajatorSpeciale { get; init; }
 }

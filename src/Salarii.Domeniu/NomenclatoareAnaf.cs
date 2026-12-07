@@ -71,8 +71,8 @@ public static class NomenclatoareAnaf
 
     /// <summary>
     /// Nomenclatorul 3 – obligațiile de plată din secțiunea A a angajatorului (<c>A_codOblig</c>, <c>A_codBugetar</c>),
-    /// doar cele care privesc salariile unui spital public; celelalte coduri din schemă sunt pentru venituri din drepturi
-    /// de autor, asocieri, arendă, activități sportive și facilitățile din construcții. Codul bugetar se scrie cu X-urile
+    /// doar cele care privesc salariile unui spital public, în ordinea din nomenclator; celelalte coduri sunt pentru
+    /// venituri din drepturi de autor, asocieri, arendă, activități sportive și facilitățile din construcții. Codul bugetar se scrie cu X-urile
     /// din nomenclator (îl completează ANAF). Un test verifică codurile cu listele din schema XSD.
     /// </summary>
     public static readonly IReadOnlyList<ObligatiePlata> ObligatiiPlata =
@@ -83,7 +83,15 @@ public static class NomenclatoareAnaf
         new("482", "5503XXXXXX", "CAS datorată de angajator pentru condiții speciale de muncă (8%)"),
         new("432", "5503XXXXXX", "CASS datorată de asigurați"),
         new("480", "20470300XX", "CAM (contribuția asiguratorie pentru muncă)"),
+        new("458", "5503XXXXXX", "CAS suportată de angajator până la salariul minim (art. 146 alin. 5^6 din Codul fiscal)"),
+        new("459", "5503XXXXXX", "CASS suportată de angajator până la salariul minim (art. 168 alin. 6^1 din Codul fiscal)"),
     ];
+
+    /// <summary>
+    /// Coduri din Nomenclatorul 3 al structurii ANAF (07/2026) pe care schema XSD publicată nu le are încă în listă (ca
+    /// nici 486–488, ale facilităților). Structura le cere când spitalul plătește diferența până la salariul minim.
+    /// </summary>
+    public static readonly IReadOnlySet<string> ObligatiiLipsaDinSchema = new HashSet<string> { "458", "459" };
 
     public static bool EsteCasaSanatate(string? cod) => CaseSanatate.Any(c => c.Cod == cod);
 

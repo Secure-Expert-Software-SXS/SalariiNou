@@ -422,4 +422,127 @@ public class CalculD112Teste
         Are("(E1, E2)");
         Assert.All(greseli, g => Assert.StartsWith("Marca 1:", g, StringComparison.Ordinal));
     }
+
+    // ---------------------------------------------------------------- partea angajatorului
+
+    /// <summary>Ca P, cu CAM 2,25% și CAS-ul angajatorului 4% (condiții deosebite) și 8% (speciale).</summary>
+    private static readonly ParametriLuna PAng = P with
+    {
+        Fiscal = P.Fiscal with { ProcentCam = 2.25m, ProcentCasAngajatorDeosebite = 4, ProcentCasAngajatorSpeciale = 8 },
+    };
+
+    [Fact]
+    public void Obligatiile_de_plata_ale_spitalului_sunt_totalurile_asiguratilor()
+    {
+        // Trei salariați cu 5.000 lei, unul în condiții deosebite: CAS 3 × 1.250, CASS 3 × 500, CAS-ul spitalului
+        // pentru condiții deosebite 4% × 5.000 = 200, CAM 2,25% × 15.000 = 337,5 → 338 (rotunjit o dată, pe total).
+        var contracte = new[] { Contract(1), Contract(2, cnp: "2850315400011"), Contract(3, cnp: "1900101400012", conditii: 19) };
+        var asigurati = CalculD112.Asigurati(contracte, PAng);
+        var ang = CalculD112.Angajator(asigurati, PAng);
+        decimal impozit = contracte.Sum(c => c.Rezultat.Contributii.Impozit + c.Rezultat.Contributii.ImpozitNormaHranaTotal);
+
+        Assert.Equal(["602", "412", "481", "432", "480"], ang.A.Select(o => o.A_codOblig));
+        Assert.Equal([impozit, 3750m, 200m, 1500m, 338m], ang.A.Select(o => o.A_datorat));
+        Assert.All(ang.A, o => Assert.Equal(o.A_datorat, o.A_plata));
+        Assert.Equal(impozit + 3750 + 200 + 1500 + 338, ang.TotalPlata_A);
+        Assert.Equal((15000m, 338m, 1), (ang.C4.C4_baza, ang.C4.C4_ct, ang.DatCAM));
+
+        var c1 = Assert.IsType<AngajatorC1>(ang.C1);
+        Assert.Equal((10000m, 5000m, 0m, 0m), (c1.C1_11, c1.C1_21, c1.C1_31, c1.C1_T2));
+        Assert.Equal((15000m, 200m), (c1.C1_T1, c1.C1_T3));
+        Assert.Equal((impozit, impozit), (ang.F1!.F1_suma, ang.F1.F1_deplata));
+        Assert.Equal((3, 3, 3, 3, 15000m), (ang.B.B_cnp, ang.B.B_sanatate, ang.B.B_pensie, ang.B.B_sal, ang.B.B_brutSalarii));
+        Assert.Null(ang.C2);
+        Assert.Null(ang.C3);
+        Assert.Empty(VerificareD112.VerificaAngajator(ang, asigurati, PAng));
+    }
+
+    [Fact]
+    public void Pensionarul_nu_se_numara_la_somaj_dar_e_salariat()
+    {
+        var asigurati = CalculD112.Asigurati([Contract(1), Contract(2, cnp: "2850315400011", pensionar: true)], PAng);
+        var ang = CalculD112.Angajator(asigurati, PAng);
+        Assert.Equal((1, 2, 2), (ang.B.B_cnp, ang.B.B_sal, ang.B.B_pensie));
+        Assert.Empty(VerificareD112.VerificaAngajator(ang, asigurati, PAng));
+    }
+
+    [Fact]
+    public void Concediile_medicale_ale_lunii_in_C2_pe_randuri()
+    {
+        // Boală 01 la 75% (4 zile ale angajatorului, 400 lei) și îngrijirea copilului internat (5 zile din FNUASS, 500 lei).
+        var pCm = PCm with { Fiscal = PAng.Fiscal with { SalariiMinimeUltimele6Luni = PCm.Fiscal.SalariiMinimeUltimele6Luni } };
+        var boala = ContractCuCertificate(Certificat(1, 10, 16, "01"));
+        var copil = ContractCuCertificate(Certificat(2, 10, 16, "09", IngrijireCopil, motivPrimaZi: "S", loc: 2, cnpCopil: "5200101400015"));
+        copil = copil with { Intrare = copil.Intrare with { Marca = 2, Cnp = "2850315400011" } };
+        var asigurati = CalculD112.Asigurati([boala, copil], pCm);
+        var ang = CalculD112.Angajator(asigurati, pCm);
+
+        var c2 = Assert.IsType<AngajatorC2>(ang.C2);
+        Assert.Equal(new RandConcediu { Cazuri = 1, Zile = 4, ZileAngajator = 4, SumaAngajator = 400 }, c2.Rd1);
+        Assert.Equal(c2.Rd1, c2.Rd1_4);
+        Assert.Equal((0, 0), (c2.Rd1_2.Cazuri, c2.Rd1_3.Cazuri));
+        Assert.Equal(new RandConcediu { Cazuri = 1, Zile = 5, ZileFnuass = 5, SumaFnuass = 500 }, c2.Rd4);
+        Assert.Equal((500m, 500m, 500m), (c2.C2_T6, c2.C2_10, c2.C2_140));
+        // Baza CAS a indemnizațiilor (900 lei) e în condiții normale.
+        Assert.Equal(900m, ang.C1!.C1_12);
+        Assert.Empty(VerificareD112.VerificaAngajator(ang, asigurati, pCm));
+    }
+
+    [Fact]
+    public void Accidentul_de_munca_in_C3_si_in_fondul_de_salarii()
+    {
+        var pCm = PCm with { Fiscal = PAng.Fiscal with { SalariiMinimeUltimele6Luni = PCm.Fiscal.SalariiMinimeUltimele6Luni } };
+        var asigurati = CalculD112.Asigurati([ContractCuCertificate(Certificat(1, 10, 16, "02", Accident))], pCm);
+        var ang = CalculD112.Angajator(asigurati, pCm);
+        var b3 = asigurati[0].B!.B3!;
+
+        var c3 = Assert.IsType<AngajatorC3>(ang.C3);
+        Assert.Equal(new RandAccident { Cazuri = 1, Zile = b3.B3_8, SumaTotala = b3.B3_9 + b3.B3_10, SumaBas = b3.B3_9 }, c3.Rd1);
+        Assert.True(c3.C3_suma > 0);
+        Assert.Equal(c3.C3_suma, ang.C1!.C1_7);
+        // Fondul de salarii are și partea plătită de spital din indemnizația de accident (C3_13 − C3_14).
+        Assert.Equal(asigurati[0].B!.B4.B4_5 + b3.B3_10, ang.B.B_brutSalarii);
+        Assert.Null(ang.C2);
+        Assert.Empty(VerificareD112.VerificaAngajator(ang, asigurati, pCm));
+    }
+
+    [Fact]
+    public void CAS_si_CASS_platite_de_spital_pana_la_salariul_minim_au_obligatiile_458_si_459()
+    {
+        // Timp parțial 4 ore cu 2.000 lei: baza minimă e salariul minim (4.000), spitalul plătește diferența.
+        var asigurati = CalculD112.Asigurati([Contract(1, salariu: 2000, normaIntreaga: false, orePeZi: 4)], PAng);
+        var a = asigurati[0].A!;
+        Assert.True(a.A_14D > 0);
+        var ang = CalculD112.Angajator(asigurati, PAng);
+        Assert.Equal((a.A_14D, a.A_12D), (ang.A.Single(o => o.A_codOblig == "458").A_datorat, ang.A.Single(o => o.A_codOblig == "459").A_datorat));
+        Assert.Equal(a.A_14, ang.A.Single(o => o.A_codOblig == "412").A_datorat);
+        Assert.Empty(VerificareD112.VerificaAngajator(ang, asigurati, PAng));
+    }
+
+    [Fact]
+    public void Verificarea_ANAF_la_angajator()
+    {
+        var asigurati = CalculD112.Asigurati([Contract(1), Contract(2, cnp: "2850315400011", conditii: 19)], PAng);
+        var ang = CalculD112.Angajator(asigurati, PAng);
+        var gresit = ang with
+        {
+            A = [.. ang.A.Select(o => o.A_codOblig == "412" ? o with { A_datorat = o.A_datorat - 1 } : o),
+                 new ObligatieD112 { A_codOblig = "999", A_codBugetar = "5503XXXXXX", A_datorat = 5 }],
+            B = ang.B with { B_cnp = 5, B_brutSalarii = 1 },
+            C1 = ang.C1! with { C1_T3 = ang.C1.C1_T3 + 10 },
+            C4 = ang.C4 with { C4_ct = ang.C4.C4_ct + 1 },
+            F1 = ang.F1! with { F1_suma = 1 },
+        };
+        var greseli = VerificareD112.VerificaAngajator(gresit, asigurati, PAng).ToList();
+        void Are(string text) => Assert.Contains(greseli, g => g.Contains(text, StringComparison.Ordinal));
+        Are("obligația 412 (CAS datorată de asigurați) trebuie să fie 2500, e 2499 (A_datorat)");
+        Are("obligația 999 nu e o obligație");
+        Are("(B_cnp)");
+        Are("(B_brutSalarii)");
+        Are("(C1_T3)");
+        Are("(C4_ct)");
+        Are("(F1_suma)");
+        Are("(totalPlata_A)");
+        Assert.All(greseli, g => Assert.StartsWith("Spitalul:", g, StringComparison.Ordinal));
+    }
 }

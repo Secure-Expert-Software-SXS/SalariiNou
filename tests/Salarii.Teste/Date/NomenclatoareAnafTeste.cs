@@ -31,7 +31,7 @@ public class NomenclatoareAnafTeste
         var bugetare = NomenclatoareAnaf.ListaDinSchema("Str_A_codBugetarV7SType");
         Assert.All(NomenclatoareAnaf.ObligatiiPlata, o =>
         {
-            Assert.Contains(o.Cod, coduri);
+            Assert.True(coduri.Contains(o.Cod) != NomenclatoareAnaf.ObligatiiLipsaDinSchema.Contains(o.Cod), o.Cod);
             Assert.Contains(o.CodBugetar, bugetare);
         });
         Assert.Equal(NomenclatoareAnaf.ObligatiiPlata.Count, NomenclatoareAnaf.ObligatiiPlata.Select(o => o.Cod).Distinct().Count());

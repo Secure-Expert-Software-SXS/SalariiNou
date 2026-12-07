@@ -2,10 +2,10 @@ namespace Salarii.Calcul.D112;
 
 /// <summary>
 /// Regulile de verificare ANAF (structura D112 de la 07/2026, coloana „verificări”) aplicate cifrelor calculate,
-/// înainte de depunere. Fiecare mesaj spune marca, câmpul și ce e greșit. Deocamdată: antetul asiguratului și
-/// secțiunile A, B, D și E.
+/// înainte de depunere. Fiecare mesaj spune marca (sau „Spitalul”), câmpul și ce e greșit: asigurații aici, partea
+/// angajatorului în <c>VerificareD112.Angajator.cs</c>.
 /// </summary>
-public static class VerificareD112
+public static partial class VerificareD112
 {
     /// <summary>
     /// Tipurile de asigurat primite de ANAF în secțiunea A (A_1) și în B1 (B1_1), din structura de la 07/2026. Tipul 26

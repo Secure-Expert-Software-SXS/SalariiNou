@@ -22,7 +22,7 @@ Aici sunt tabelele importante pentru calcul și rolul lor.
 | `concmed` / `CONCMANG` | – / 3.897 | Tipuri de CM / certificate medicale cu bază de calcul și indemnizații |
 | `retineri` / `retang` | 35 / 2.696 | Tipuri de reținere / reținerile angajaților |
 | `dedang` | – | Persoane în întreținere (câmpul `PI`) |
-| `parlun` | 1 | Parametrii lunii: SALMIN, SALMED, PENSSAL (CAS), CASSSAL, SOMAJSAL, CAMMUNCA, SPORNOAPTE etc. |
+| `parlun` | 1 | Parametrii lunii: SALMIN, SALMED, PENSSAL (CAS), CASSSAL, SOMAJSAL, PR_CAMUNIT (CAM-ul unității; CAMMUNCA e „camera de muncă”, desființată), SPORNOAPTE etc. |
 | `ParametriLunari` | – | Parametri lunari suplimentari (citiți în `oApp.ParametriLuna`, vezi `GetParametriLuna` în `proced.prg`) |
 | `grilaimp` | 1 | Cota de impozit (10%) |
 | `setari` | 120 | Setări de calcul (vezi `04-setari.md`) |

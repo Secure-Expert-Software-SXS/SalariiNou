@@ -460,6 +460,11 @@ public sealed class ConversieCalcul
                 DeduceriSalariuMinim = Salarii.Date.DeducereDinParametri.SalariuMinim(ParametriDeducere(date.LunaCurenta), date.LunaCurenta),
                 // Programul vechi ține doar salariul minim al lunii (parlun), ca importul în baza spitalului.
                 SalariiMinimeUltimele6Luni = Enumerable.Repeat(parlun.SALMIN, 6).ToList(),
+                // CAM-ul unității e în PR_CAMUNIT (CAMMUNCA era „camera de muncă”, o contribuție desființată). CAS-ul
+                // angajatorului pe condiții nu era în tabele: valorile legii vin din șablon, ca la import.
+                ProcentCam = parlun.PR_CAMUNIT,
+                ProcentCasAngajatorDeosebite = ParametruSablon(Salarii.Domeniu.CoduriParametri.ProcentCasAngajatorDeosebite, date.LunaCurenta),
+                ProcentCasAngajatorSpeciale = ParametruSablon(Salarii.Domeniu.CoduriParametri.ProcentCasAngajatorSpeciale, date.LunaCurenta),
             },
             Setari = new SetariCalcul
             {
@@ -529,6 +534,9 @@ public sealed class ConversieCalcul
     /// <summary>Parametrii legali ai deducerii (și ai sumei neimpozabile) din șablonul național, valabili în lună.</summary>
     private static Dictionary<string, decimal> ParametriDeducere(DateOnly luna) =>
         Salarii.Date.DeducereDinParametri.ValabiliLa(Salarii.Date.SablonNational.Incarca().ParametriLegali.Where(ImportEntitati.EsteParametruDeducere), luna);
+
+    private static decimal ParametruSablon(string cod, DateOnly luna) =>
+        Salarii.Date.DeducereDinParametri.ValabiliLa(Salarii.Date.SablonNational.Incarca().ParametriLegali.Where(p => p.Cod == cod), luna)[cod];
 
     private static decimal SetareNumar(DateLegacy date, int id) => ValoareSetare(date, id) is decimal d ? d : 0;
 

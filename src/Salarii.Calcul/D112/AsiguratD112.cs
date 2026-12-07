@@ -246,6 +246,8 @@ public sealed record SectiuneB3
     public required int B3_8 { get; init; }
     /// <summary>Indemnizațiile de accident de muncă plătite din FAAMBP.</summary>
     public required decimal B3_9 { get; init; }
+    /// <summary>Câte certificate de accident de muncă sau boală profesională (nu se scrie; e pentru C3_11 al angajatorului).</summary>
+    public int CazuriAccident { get; init; }
     /// <summary>Indemnizațiile de accident de muncă plătite de angajator (primele 3 zile, Legea 346/2002).</summary>
     public required decimal B3_10 { get; init; }
     /// <summary>B3_9 + B3_10.</summary>

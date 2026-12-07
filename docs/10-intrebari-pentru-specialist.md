@@ -6,8 +6,8 @@ Ultima actualizare: 7 decembrie 2026.
 
 ## A. Valori din lege (de confirmat)
 
-1. **CAM (contribuția asiguratorie pentru muncă):** spitalul plătește 2,25% din totalul salariilor brute? Programul
-   vechi avea 0 la acest procent.
+1. ~~**CAM:** spitalul plătește 2,25%?~~ Lămurit (7 decembrie 2026): da, 2,25% (structura D112 a ANAF); programul vechi
+   îl avea în `PR_CAMUNIT`, iar D112 veche are aceeași sumă ca programul nou.
 2. **Suma netaxabilă la salariul minim:** din iulie 2026 sunt 200 de lei, pentru cine are salariul de bază egal cu
    salariul minim (4.325 lei), normă întreagă, funcția de bază și venit brut de cel mult 4.600 de lei. Venitul se
    compară fără indemnizația de hrană. E corect? Câți salariați cu salariul minim are spitalul?
@@ -52,6 +52,11 @@ Ultima actualizare: 7 decembrie 2026.
     secțiunea E3 ca „venit din altă perioadă”, cu lunile la care se referă? Programul vechi le punea la luna curentă.
 31. **Reținerile SMSR și FSMAPR:** ce sunt exact? Le scădeați din baza de impozit ca sindicatul; după lege, asta se face
     doar la funcția de bază, nu și la contractele secundare.
+32. **CAS și CASS plătite de spital până la salariul minim** (la timp parțial, fără excepție): în D112 le declarați pe
+    rânduri separate, cu codurile 458 și 459 („suportat de angajator”)? Structura ANAF le cere, dar schema XSD nu le are
+    încă. Ați avut astfel de cazuri în 2025–2026?
+33. **Accidentele de muncă:** suma de recuperat de la casa de pensii (C1_7) o completați cu indemnizațiile plătite din
+    bugetul de accidente? Câte accidente de muncă are spitalul pe an?
 
 ## C. Cum preferați să lucreze programul
 
@@ -84,5 +89,7 @@ Ultima actualizare: 7 decembrie 2026.
   fiscal, art. 78 alin. 2); la funcția de bază se scade ca înainte.
 - În D112, la certificatele în continuare se trece data de început a certificatului inițial (programul vechi trecea
   data acordării lui) și data acordării reală (programul vechi o muta în prima zi a certificatului).
+- În D112, numărul asiguraților pentru concedii și indemnizații (B_sanatate) și fondul de salarii brute (B_brutSalarii)
+  se completează (programul vechi le lăsa 0); salariații cu contractul suspendat toată luna se numără și ei.
 - Grila deducerii personale avea două valori greșite (0,12 în loc de 12 și 0,07 în loc de 7).
 - Gărzile de după o schimbare de salariu în timpul lunii intrau de două ori în venitul brut.

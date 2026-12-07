@@ -430,11 +430,118 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
     }
 
     [Fact]
+    public void Partea_angajatorului_ca_in_D112_veche()
+    {
+        Golden.DateSauSari();
+        var (asigurati, parametri, dosar) = Calcul.Value;
+        var ang = CalculD112.Angajator(asigurati, parametri);
+        DbfRand? Rand(string nume) => File.Exists(Path.Combine(dosar, nume)) ? DbfTabel.Citeste(Path.Combine(dosar, nume)).Randuri.FirstOrDefault() : null;
+        var vechi = new Dictionary<string, decimal>();
+        foreach (var r in DbfTabel.Citeste(Path.Combine(dosar, "ANGAJATORA.DBF")).Randuri)
+        {
+            vechi[$"A_datorat {N(r, "A_CODOBLIG")}"] = N(r, "A_DATORAT");
+        }
+        vechi["totalPlata_A"] = N(Rand("ANGAJATOR.DBF")!, "TOTALPLATA");
+        foreach (var (tabel, campuri) in new[]
+        {
+            ("ANGAJATORB.DBF", new[] { "B_CNP", "B_SANATATE", "B_PENSIE", "B_SAL", "B_BRUTSALA" }),
+            ("ANGAJATORC1.DBF", new[] { "C1_11", "C1_12", "C1_21", "C1_22", "C1_31", "C1_32", "C1_T1", "C1_T2", "C1_T3", "C1_7" }),
+            ("ANGAJATORC2.DBF", new[] { "C2_11", "C2_12", "C2_13", "C2_14", "C2_15", "C2_16", "C2_111", "C2_121", "C2_131", "C2_141",
+                "C2_142", "C2_143", "C2_144", "C2_145", "C2_146", "C2_21", "C2_31", "C2_41", "C2_42", "C2_44", "C2_46", "C2_51", "C2_T6", "C2_10", "C2_140" }),
+            ("ANGAJATORC3.DBF", new[] { "C3_11", "C3_12", "C3_13", "C3_14", "C3_TOTAL", "C3_SUMA" }),
+            ("ANGAJATORC4.DBF", new[] { "C4_BAZA", "C4_CT" }),
+            ("ANGAJATORF1.DBF", new[] { "F1_SUMA", "F1_DEPLATA" }),
+        })
+        {
+            var r = Rand(tabel);
+            foreach (var c in campuri)
+            {
+                vechi[c] = r is null ? 0 : N(r, c);
+            }
+        }
+        var c2 = ang.C2;
+        var c3 = ang.C3;
+        var nou = new Dictionary<string, decimal>
+        {
+            ["totalPlata_A"] = ang.TotalPlata_A,
+            ["B_CNP"] = ang.B.B_cnp, ["B_SANATATE"] = ang.B.B_sanatate, ["B_PENSIE"] = ang.B.B_pensie, ["B_SAL"] = ang.B.B_sal,
+            ["B_BRUTSALA"] = ang.B.B_brutSalarii,
+            ["C1_11"] = ang.C1?.C1_11 ?? 0, ["C1_12"] = ang.C1?.C1_12 ?? 0, ["C1_21"] = ang.C1?.C1_21 ?? 0, ["C1_22"] = ang.C1?.C1_22 ?? 0,
+            ["C1_31"] = ang.C1?.C1_31 ?? 0, ["C1_32"] = ang.C1?.C1_32 ?? 0, ["C1_T1"] = ang.C1?.C1_T1 ?? 0, ["C1_T2"] = ang.C1?.C1_T2 ?? 0,
+            ["C1_T3"] = ang.C1?.C1_T3 ?? 0, ["C1_7"] = ang.C1?.C1_7 ?? 0,
+            ["C2_11"] = c2?.Rd1.Cazuri ?? 0, ["C2_12"] = c2?.Rd1.Zile ?? 0, ["C2_13"] = c2?.Rd1.ZileAngajator ?? 0, ["C2_14"] = c2?.Rd1.ZileFnuass ?? 0,
+            ["C2_15"] = c2?.Rd1.SumaAngajator ?? 0, ["C2_16"] = c2?.Rd1.SumaFnuass ?? 0, ["C2_111"] = c2?.Rd1_1.Cazuri ?? 0,
+            ["C2_121"] = c2?.Rd1_2.Cazuri ?? 0, ["C2_131"] = c2?.Rd1_3.Cazuri ?? 0, ["C2_141"] = c2?.Rd1_4.Cazuri ?? 0,
+            ["C2_142"] = c2?.Rd1_4.Zile ?? 0, ["C2_143"] = c2?.Rd1_4.ZileAngajator ?? 0, ["C2_144"] = c2?.Rd1_4.ZileFnuass ?? 0,
+            ["C2_145"] = c2?.Rd1_4.SumaAngajator ?? 0, ["C2_146"] = c2?.Rd1_4.SumaFnuass ?? 0,
+            ["C2_21"] = c2?.Rd2.Cazuri ?? 0, ["C2_31"] = c2?.Rd3.Cazuri ?? 0, ["C2_41"] = c2?.Rd4.Cazuri ?? 0, ["C2_42"] = c2?.Rd4.Zile ?? 0,
+            ["C2_44"] = c2?.Rd4.ZileFnuass ?? 0, ["C2_46"] = c2?.Rd4.SumaFnuass ?? 0, ["C2_51"] = c2?.Rd5.Cazuri ?? 0,
+            ["C2_T6"] = c2?.C2_T6 ?? 0, ["C2_10"] = c2?.C2_10 ?? 0, ["C2_140"] = c2?.C2_140 ?? 0,
+            ["C3_11"] = c3?.Rd1.Cazuri ?? 0, ["C3_12"] = c3?.Rd1.Zile ?? 0, ["C3_13"] = c3?.Rd1.SumaTotala ?? 0, ["C3_14"] = c3?.Rd1.SumaBas ?? 0,
+            ["C3_TOTAL"] = c3?.C3_total ?? 0, ["C3_SUMA"] = c3?.C3_suma ?? 0,
+            ["C4_BAZA"] = ang.C4.C4_baza, ["C4_CT"] = ang.C4.C4_ct,
+            ["F1_SUMA"] = ang.F1?.F1_suma ?? 0, ["F1_DEPLATA"] = ang.F1?.F1_deplata ?? 0,
+        };
+        foreach (var o in ang.A)
+        {
+            nou[$"A_datorat {o.A_codOblig}"] = o.A_datorat;
+        }
+        var diferente = vechi.Keys.Union(nou.Keys)
+            .Select(camp => new Diferenta(0, camp, vechi.GetValueOrDefault(camp), nou.GetValueOrDefault(camp)))
+            .Where(d => d.Vechi != d.Nou)
+            .ToList();
+
+        // Diferențele asiguraților care ajung în totaluri (fiecare e explicată la secțiunea ei):
+        // - impozitul: reținerile deductibile (SMSR, FSMAPR) se scad doar la funcția de bază (art. 78 CF);
+        // - CAS-ul asiguraților: CAS-ul pe concediile medicale, rotunjit acum o singură dată (±1 leu de persoană);
+        // - asigurați la șomaj: cel în concediu medical toată luna rămâne asigurat;
+        // - salariați: cei cu contractul suspendat toată luna se declară în continuare (programul vechi nu-i declara).
+        // Câmpuri pe care programul vechi nu le completa (0): B_sanatate (toți salariații sunt asigurați pentru concedii)
+        // și B_brutSalarii (fondul de salarii brute).
+        List<DbfRand> Tabel(string nume) => DbfTabel.Citeste(Path.Combine(dosar, nume)).Randuri.ToList();
+        var idDupaMarca = Tabel("ASIGURAT.DBF").ToDictionary(r => (long)N(r, "IDASIG"), r => N(r, "ASIG_ID"));
+        var impozitVechi = Tabel("ASIGURATE3.DBF").GroupBy(r => N(r, "ASIG_ID")).ToDictionary(g => g.Key, g => g.Sum(r => N(r, "E3_15")));
+        var casVechi = Tabel("ASIGURATA.DBF").Select(r => (Id: N(r, "ASIG_ID"), Cas: N(r, "A_14")))
+            .Concat(Tabel("ASIGURATB4.DBF").Select(r => (Id: N(r, "ASIG_ID"), Cas: N(r, "B4_8"))))
+            .ToDictionary(x => x.Id, x => x.Cas);
+        var somajVechi = Tabel("ASIGURAT.DBF").ToDictionary(r => N(r, "ASIG_ID"), r => N(r, "ASIGSO"));
+        decimal DeLa(Func<AsiguratD112, bool> cine, Func<AsiguratD112, decimal, decimal> diferenta) => asigurati
+            .Where(a => idDupaMarca.ContainsKey(a.Marci[0]) && cine(a))
+            .Sum(a => diferenta(a, idDupaMarca[a.Marci[0]]));
+        decimal dImpozit = DeLa(a => a.Marci.Sum(m => Golden.DeduceriInAfaraFunctieiDeBaza(Rezultate[m])) > 0,
+            (a, id) => a.E3.Sum(e => e.E3_15) - impozitVechi.GetValueOrDefault(id));
+        decimal dCas = DeLa(a => a.B?.B3 is not null, (a, id) => (a.A?.A_14 ?? a.B!.B4.B4_8) - casVechi.GetValueOrDefault(id));
+        decimal dSomaj = DeLa(a => a.MotiveB.Contains(MotivSectiuneB.ConcediuMedical),
+            (a, id) => (a.AsigSO == 1 ? 1 : 0) - (somajVechi[id] == 1 ? 1 : 0));
+        int suspendatiInPlus = asigurati.Count(a => !idDupaMarca.ContainsKey(a.Marci[0]) && a.MotiveB.Contains(MotivSectiuneB.SuspendatToataLuna));
+        bool Explicata(Diferenta d) => d.Camp switch
+        {
+            "A_datorat 602" or "F1_SUMA" or "F1_DEPLATA" => dImpozit != 0 && d.Nou - d.Vechi == dImpozit,
+            "A_datorat 412" => dCas != 0 && d.Nou - d.Vechi == dCas,
+            "totalPlata_A" => d.Nou - d.Vechi == dImpozit + dCas,
+            "B_CNP" => dSomaj != 0 && d.Nou - d.Vechi == dSomaj,
+            "B_SAL" => d.Nou - d.Vechi == suspendatiInPlus,
+            "B_SANATATE" => d.Vechi == 0 && d.Nou == asigurati.Count,
+            "B_BRUTSALA" => d.Vechi == 0 && d.Nou > 0,
+            _ => false,
+        };
+        var explicate = diferente.Where(Explicata).ToList();
+        var neexplicate = diferente.Except(explicate).ToList();
+        iesire.WriteLine($"Câmpuri comparate: {vechi.Keys.Union(nou.Keys).Count()}");
+        iesire.WriteLine("Diferențe explicate:");
+        explicate.ForEach(d => iesire.WriteLine($"  {d.Camp}: vechi {d.Vechi}, nou {d.Nou}"));
+        iesire.WriteLine("Diferențe neexplicate:");
+        neexplicate.ForEach(d => iesire.WriteLine($"  {d.Camp}: vechi {d.Vechi}, nou {d.Nou}"));
+        Assert.Empty(neexplicate);
+    }
+
+    [Fact]
     public void Cifrele_trec_verificarile_ANAF()
     {
         Golden.DateSauSari();
         var (asigurati, parametri, _) = Calcul.Value;
-        var greseli = asigurati.SelectMany(a => VerificareD112.Verifica(a, parametri)).ToList();
+        var greseli = asigurati.SelectMany(a => VerificareD112.Verifica(a, parametri))
+            .Concat(VerificareD112.VerificaAngajator(CalculD112.Angajator(asigurati, parametri), asigurati, parametri)).ToList();
         greseli.ForEach(iesire.WriteLine);
         // Explicate de copia pseudonimizată (vezi Sectiunea_D_ca_in_D112_veche): continuările fără certificatul inițial
         // și CNP-ul copilului, care nici în datele vechi nu era un CNP.

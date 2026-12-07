@@ -3,9 +3,9 @@ namespace Salarii.Calcul.D112;
 /// <summary>
 /// Cifrele declarației D112 pentru asigurați, după structura ANAF valabilă din 07/2026 (regulile de verificare sunt
 /// citate la fiecare câmp). Pornește de la rezultatele calculului lunii; nu recalculează salariile.
-/// Deocamdată: antetul asiguratului și secțiunile A, B, D și E; angajatorul urmează.
+/// Asigurații (antetul și secțiunile A, B, D, E) sunt aici; angajatorul, din totalurile lor, în <c>CalculD112.Angajator.cs</c>.
 /// </summary>
-public static class CalculD112
+public static partial class CalculD112
 {
     /// <summary>Asigurații lunii, unul pe CNP, în ordinea primei mărci.</summary>
     public static IReadOnlyList<AsiguratD112> Asigurati(IEnumerable<ContractD112> contracte, ParametriLuna p) =>
@@ -276,6 +276,7 @@ public static class CalculD112
                 B3_7 = b312 + b313,
                 B3_8 = contracte.Sum(c => c.Rezultat.ZileCMAccident),
                 B3_9 = b39,
+                CazuriAccident = accident.Select(x => x.Cm.IdCertificat).Distinct().Count(),
                 B3_10 = b310,
                 B3_11 = b39 + b310,
                 B3_12 = b312,

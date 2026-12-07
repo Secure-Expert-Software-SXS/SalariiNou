@@ -439,6 +439,9 @@ public sealed class ConversieMotor
             DeduceriSalariuMinim = DeducereDinParametri.SalariuMinim(_parametri, _luna),
             SalariiMinimeUltimele6Luni = Enumerable.Range(1, 6).Reverse()
                 .Select(i => SalariuMinimLa(_luna.AddMonths(-i)) ?? Parametru(CoduriParametri.SalariuMinim)).ToList(),
+            ProcentCam = Parametru(CoduriParametri.ProcentCam),
+            ProcentCasAngajatorDeosebite = Parametru(CoduriParametri.ProcentCasAngajatorDeosebite),
+            ProcentCasAngajatorSpeciale = Parametru(CoduriParametri.ProcentCasAngajatorSpeciale),
         },
         Setari = SetariCalcul(),
     };

@@ -230,7 +230,8 @@ public static partial class ImportEntitati
         Parametru(CoduriParametri.ProcentCass, parlun.CASSSAL);
         Parametru(CoduriParametri.ProcentImpozitTichete, parlun.IMP_BM);
         Parametru(CoduriParametri.ProcentSporNoapte, parlun.SPORNOAPTE);
-        Parametru(CoduriParametri.ProcentCam, parlun.CAMMUNCA);
+        // CAM-ul unității (PR_CAMUNIT, ca în SumeUnitate); CAMMUNCA era „camera de muncă”, o contribuție desființată.
+        Parametru(CoduriParametri.ProcentCam, parlun.PR_CAMUNIT);
         Parametru(CoduriParametri.OreNormaZi, parlun.ORELUCZI);
         if (d.ParametriLunari.FirstOrDefault(p => p.UNIQUEID.Trim() == "SalariuMinimEconomie_StudiiSup") is { } sm)
         {

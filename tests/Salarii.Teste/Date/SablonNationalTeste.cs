@@ -146,7 +146,7 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         var luna = legacy.LunaCurenta;
         Assert.True(luna >= s.ValabilDeLa);
 
-        var diferenteCunoscute = new Dictionary<string, decimal> { [CoduriParametri.ProcentCam] = 0m };
+        var diferenteCunoscute = new Dictionary<string, decimal>();
         // Deducerea, suma neimpozabilă și CAS-ul angajatorului pe condiții nu sunt în tabelele vechi: importul le ia tot din
         // șablon, iar calculul lor e verificat de testele golden.
         var vechi = DeducereDinParametri.ValabiliLa(copie.ParametriLegali.Where(p => !ImportEntitati.EsteParametruDoarInSablon(p)), luna);

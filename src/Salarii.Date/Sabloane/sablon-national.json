@@ -22,8 +22,8 @@
     { "Cod": "ProcentCass", "Valoare": 10 },
     // Angajatul nu mai plătește șomaj din 2018.
     { "Cod": "ProcentSomaj", "Valoare": 0 },
-    // Contribuția asiguratorie pentru muncă, plătită de unitate. Programul vechi avea 0 în parametrii lunii (nu o
-    // lua de acolo); valoarea legală e 2,25%. VERIFICAT?
+    // Contribuția asiguratorie pentru muncă, plătită de unitate: 2,25% (Codul fiscal, art. 220^3; structura D112 a ANAF,
+    // 07/2026: „pCAM=2.25%”). În programul vechi e PR_CAMUNIT din parametrii lunii.
     { "Cod": "ProcentCam", "Valoare": 2.25 },
     // CAS plătit de unitate pentru condiții deosebite (4%) și speciale (8%) de muncă: Codul fiscal, art. 138 lit. b)
     // și c), neschimbat din 2018; confirmat de structura D112 a ANAF (07/2026, coeficienții CacasD și CacasS).

@@ -196,6 +196,8 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
 - În D112, prima zi de concediu medical (neplătită din 2026) era numărată ca zi lucrată.
 - Cotizația de sindicat și reținerile deductibile ca ea (SMSR, FSMAPR) se scădeau din baza impozitului la orice contract;
   legea (art. 78 alin. 2 CF) le permite doar la funcția de bază.
+- În D112, `B_sanatate` și `B_brutSalarii` (partea angajatorului) rămâneau 0, iar contractele suspendate toată luna nu se
+  declarau. CAM-ul unității e `parlun.PR_CAMUNIT`; `CAMMUNCA` e „camera de muncă” (desființată), nu CAM.
 - În secțiunea D a D112, `Data_CMI` era data acordării certificatului inițial (ANAF cere data lui de început), iar data
   acordării (D_5) era mutată în prima sau a doua zi a certificatului; noul program le trece pe cele reale.
 
@@ -268,8 +270,9 @@ Note tehnice:
   din șablon (`LegeTest`). Listele oficiale ale D112 (case de sănătate, condiții de muncă, obligații de plată, coduri
   CAEN) sunt în `Salarii.Domeniu/NomenclatoareAnaf.cs`, verificate cu schema XSD inclusă în program (`docs/anaf/`, resursa
   `d112.xsd`); se schimbă odată cu formatul ANAF, nu sunt date ale spitalului. Cifrele D112 se calculează în `Salarii.Calcul/D112`
-  (`CalculD112.Asigurati` din rezultatele lunii; datele contractului vin din `ConversieMotor.ContractD112`), iar regulile
-  de verificare ANAF sunt în `VerificareD112`; ce s-a stabilit și întrebările deschise: `docs/09-d112.md`. Setările spitalului au nume
+  (`CalculD112.Asigurati` din rezultatele lunii; datele contractului vin din `ConversieMotor.ContractD112`; partea
+  angajatorului, din totalurile asiguraților, cu `CalculD112.Angajator`), iar regulile de verificare ANAF sunt în
+  `VerificareD112` (`Verifica` pe asigurat, `VerificaAngajator`); ce s-a stabilit și întrebările deschise: `docs/09-d112.md`. Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.
