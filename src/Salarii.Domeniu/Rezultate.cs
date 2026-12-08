@@ -43,6 +43,33 @@ public class RezultatLunaContract
     public DateTimeOffset DataCalcul { get; set; }
 }
 
+/// <summary>
+/// Ce a plătit spitalul unui contract într-o lună cu programul de dinainte (prima lună de verificare): se compară cu
+/// calculul programului nou. Vine din programul vechi (rezultatele lunii curente, la import) sau dintr-un fișier Excel.
+/// O sumă goală nu se compară.
+/// </summary>
+public class SumePlatiteAnterior
+{
+    public const string SursaProgramVechi = "Programul vechi", SursaExcel = "Fișier Excel";
+
+    public long Id { get; set; }
+    public long ContractId { get; set; }
+    /// <summary>Prima zi a lunii.</summary>
+    public DateOnly Luna { get; set; }
+    public string Sursa { get; set; } = "";
+    public DateTimeOffset DataIncarcarii { get; set; }
+
+    public decimal? VenitBrut { get; set; }
+    public decimal? Cas { get; set; }
+    public decimal? Cass { get; set; }
+    public decimal? Impozit { get; set; }
+    public decimal? TotalRetineri { get; set; }
+    public decimal? DePlata { get; set; }
+    /// <summary>Doar din programul vechi: explică diferențele cunoscute (greșelile corectate după lege).</summary>
+    public decimal? Sindicat { get; set; }
+    public decimal? DeducerePersonala { get; set; }
+}
+
 /// <summary>O problemă semnalată la calculul lunii (gradație greșită, rest de plată negativ, marcă necalculată …).</summary>
 public class ProblemaLuna
 {

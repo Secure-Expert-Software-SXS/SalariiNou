@@ -127,8 +127,7 @@ public static class Golden
     /// FSMAPR) la orice contract; Codul fiscal (art. 78 alin. 2) le permite doar la funcția de bază. Întoarce cât a
     /// scăzut programul vechi în plus (0 la funcția de bază).
     /// </summary>
-    public static decimal DeduceriInAfaraFunctieiDeBaza(RezultatCalcul r) =>
-        r.Contributii.AlteDeduceri == 0 ? r.Contributii.RetinereSmsr + r.Contributii.RetinereFsmapr : 0;
+    public static decimal DeduceriInAfaraFunctieiDeBaza(RezultatCalcul r) => DiferenteProgramVechi.DeduceriInAfaraFunctieiDeBaza(r);
 
     /// <summary>Câmpurile pe care le schimbă CAS-ul pe concediile medicale (și ce decurge din el: net, impozit, plată).</summary>
     private static readonly HashSet<string> CampuriRotunjireCasCm =
@@ -139,12 +138,7 @@ public static class Golden
     /// certificat; legea (cota aplicată bazei lunare) și D112 (B4_8 = ROUND(B4_7 × 25%)) cer o singură rotunjire, pe
     /// suma indemnizațiilor. Întoarce cât ar fi ieșit în plus (sau în minus) cu rotunjirea veche.
     /// </summary>
-    public static decimal DiferentaRotunjireCasCm(RezultatCalcul r, decimal procentCas)
-    {
-        var baze = r.ConcediiMedicale.Where(c => !CalculSalariu.EsteAccidentDeMunca(c.CodIndemnizatie))
-            .Select(c => c.SumaIndemnizatieAngajator + c.SumaIndemnizatieBuget + c.SumaIndemnizatieFaambp).ToList();
-        return baze.Sum(b => Rotunjire.LaLeu(b * procentCas / 100)) - Rotunjire.LaLeu(baze.Sum() * procentCas / 100);
-    }
+    public static decimal DiferentaRotunjireCasCm(RezultatCalcul r, decimal procentCas) => DiferenteProgramVechi.RotunjireCasCm(r, procentCas);
 
     /// <summary>
     /// Raport lizibil: câte diferențe are fiecare câmp și primele exemple. Conține doar mărci și sume,

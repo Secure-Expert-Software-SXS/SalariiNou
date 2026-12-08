@@ -339,6 +339,9 @@ public sealed class ConversieMotor
         return functie?.NivelStudii is 1 or 2 or 6;
     }
 
+    /// <summary>Formula sindicatului contractului, cum o folosește calculul.</summary>
+    public string FormulaSindicat(Contract c) => Sindicat(c).Formula;
+
     /// <summary>FoxPro ~9946: formula sindicatului (nomenclator pentru membri, altfel setările spitalului).</summary>
     private C.SindicatAngajat Sindicat(Contract c)
     {

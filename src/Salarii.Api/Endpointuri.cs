@@ -234,6 +234,9 @@ public static class Endpointuri
                 persoane = await db.Persoane.CountAsync(),
                 contracte = await db.Contracte.CountAsync(),
                 lunaCurenta = luna,
+                // Nicio lună închisă în programul nou (cele din programul vechi nu au data închiderii): meniul arată
+                // compararea cu plata de dinainte.
+                primaLuna = !await db.Luni.AnyAsync(l => l.DataInchiderii != null),
             });
         });
 

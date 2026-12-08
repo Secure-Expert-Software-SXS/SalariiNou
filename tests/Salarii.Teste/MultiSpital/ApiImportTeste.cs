@@ -2,7 +2,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Salarii.Catalog;
+using System.Text.Json;
+using Salarii.Domeniu;
 using Salarii.Import;
+using Salarii.Servicii.PrimaLuna;
 
 namespace Salarii.Teste.MultiSpital;
 
@@ -29,7 +32,7 @@ public sealed class ApiImportTeste(MediuMultiSpital m) : TesteApi(m)
         Mediu.SariDacaLipseste();
         string zip = ArhivaCopie.SauSari();
         var admin = await Logat(MediuMultiSpital.SuperAdmin);
-        await Citeste<SpitalPusInFunctiuneDto>(await admin.PostAsJsonAsync("/api/admin/spitale", new SpitalNouDate("importvechi",
+        var pus = await Citeste<SpitalPusInFunctiuneDto>(await admin.PostAsJsonAsync("/api/admin/spitale", new SpitalNouDate("importvechi",
             "Spitalul importului", "34567892", "", DinSablon: false, new AdministratorNouDate("admin@importvechi.test.ro", "Admin import")), Ct));
 
         // Altceva decât o arhivă ZIP: mesaj clar, nimic scris.
@@ -67,6 +70,26 @@ public sealed class ApiImportTeste(MediuMultiSpital m) : TesteApi(m)
         // Luna de lucru e luna curentă a programului vechi; cele de dinainte sunt închise (acolo nu erau marcate).
         Assert.Equal((verificare.LunaCurenta, verificare.LunaCurenta.AddMonths(-1)),
             (rezultat.Spital.LunaDeLucru, rezultat.Spital.UltimaLunaInchisa));
+
+        // Prima lună de verificare: sumele plătite cu programul vechi au venit odată cu datele; după calcul, fiecare
+        // diferență față de ele e una dintre greșelile cunoscute ale programului vechi (ca la testele golden).
+        Assert.Contains(rezultat.Import.Gasite, g => g.Ce == "sume_platite_anterior" && g.Cate > 0);
+        var spital = await PrimaIntrare("admin@importvechi.test.ro", pus.Administrator.ParolaProvizorie);
+        var inainte = await Citeste<ComparareLunaDto>(await spital.GetAsync("/api/spital/luna/comparare", Ct));
+        Assert.Equal((SumePlatiteAnterior.SursaProgramVechi, true, 0), (inainte.Sursa, inainte.PrimaLuna, inainte.Comparati));
+        Assert.Null(inainte.DataCalcul);
+        await Citeste<JsonElement>(await spital.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var comparare = await Citeste<ComparareLunaDto>(await spital.GetAsync("/api/spital/luna/comparare", Ct));
+        var iesire = TestContext.Current.TestOutputHelper!;
+        iesire.WriteLine($"Comparați {comparare.Comparati}: la fel {comparare.Identici}, explicați {comparare.Explicati}, " +
+                         $"de verificat {comparare.Neexplicati}; doar înainte {comparare.DoarInainte.Count}, doar acum {comparare.DoarAcum.Count}.");
+        foreach (var g in comparare.Diferente.GroupBy(d => (d.Suma, d.Explicatie is null ? "de verificat" : d.Explicatie[..30])))
+        {
+            iesire.WriteLine($"  {g.Key.Suma} ({g.Key.Item2}): {g.Count()}");
+        }
+        Assert.True(comparare.Comparati > 0);
+        Assert.Equal(0, comparare.Neexplicati);
+        Assert.All(comparare.Diferente, d => Assert.NotNull(d.Explicatie));
 
         // A doua oară nu: spitalul nu mai e gol.
         var v2 = await Citeste<VerificareImportDto>(await Trimite(admin, $"{Adresa}/verificare", zip));

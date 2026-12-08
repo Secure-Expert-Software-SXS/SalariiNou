@@ -138,6 +138,7 @@ const numeImportate: Record<string, string> = {
   valori_luna: 'Valori ale lunii',
   valori_referinta: 'Valori de referință (pentru concedii)',
   'rezultate_luna (istoric)': 'Rezultate din lunile trecute',
+  sume_platite_anterior: 'Sume plătite cu programul vechi (pentru comparare)',
   note_contabile_randuri: 'Rânduri ale notei contabile',
   functii: 'Funcții',
   locuri_munca: 'Locuri de muncă',

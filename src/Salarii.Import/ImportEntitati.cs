@@ -468,9 +468,22 @@ public static partial class ImportEntitati
                 NumeDecedat = a.DEN_D.Trim(), NrAct = a.NR_ACT_D.Trim(), DataAct = a.DATA_D,
             });
         }
+        var acum = DateTimeOffset.UtcNow;
         foreach (var f in fise)
         {
             contracte[f.MARCA].ValoriLuna.Add(ValoriLuna(f, luna));
+            // Fișa păstrează rezultatele ultimului calcul al lunii curente: sunt sumele plătite cu programul vechi, cu care
+            // se compară prima lună calculată în programul nou. Programul vechi calculează doar angajații activi; la
+            // ceilalți fișa are valori vechi.
+            if (f.ACTIV)
+            {
+                contracte[f.MARCA].SumeAnterioare.Add(new SumePlatiteAnterior
+                {
+                    Luna = luna, Sursa = SumePlatiteAnterior.SursaProgramVechi, DataIncarcarii = acum,
+                    VenitBrut = f.VENITBRUT, Cas = f.SUMA5, Cass = f.SUMA7, Impozit = f.IMPOZIT, TotalRetineri = f.RETINERI,
+                    DePlata = f.DEPLATA, Sindicat = f.R_SINDIC, DeducerePersonala = f.DEDPERS,
+                });
+            }
         }
         foreach (var i in d.Istoric)
         {
@@ -493,6 +506,7 @@ public static partial class ImportEntitati
             r.Numara("ajutoare_deces", c.AjutoareDeces.Count);
             r.Numara("valori_luna", c.ValoriLuna.Count);
             r.Numara("rezultate_luna (istoric)", c.Rezultate.Count);
+            r.Numara("sume_platite_anterior", c.SumeAnterioare.Count);
         }
 
         return new DateSpital

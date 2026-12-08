@@ -118,6 +118,7 @@ public class Contract
     public List<AjutorDeces> AjutoareDeces { get; set; } = [];
     public List<ValoriLunaContract> ValoriLuna { get; set; } = [];
     public List<RezultatLunaContract> Rezultate { get; set; } = [];
+    public List<SumePlatiteAnterior> SumeAnterioare { get; set; } = [];
 }
 
 /// <summary>Încadrarea unui contract pe o perioadă: funcția, locul de muncă, regimul de lucru, gradația.</summary>

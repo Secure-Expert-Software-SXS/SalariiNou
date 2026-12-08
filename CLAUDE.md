@@ -351,6 +351,11 @@ Note tehnice:
   rând prin `ServiciuPersonal.Angajeaza`, într-o tranzacție anulată la verificare), ce oprește importul în
   `Salarii.Import/ServiciuImportExcel.cs`; API `/api/admin/spitale/{cod}/import-excel[/model|/verificare]?luna=`. Fișierul
   de test completat: `ExcelImportTest` (persoane inventate).
+  Prima lună de verificare (ecranul spitalului `pagini/Comparare.tsx`, în meniu până la prima închidere de lună):
+  `Salarii.Servicii/PrimaLuna/ServiciuComparare.cs` compară ultimul calcul cu sumele plătite înainte (`SumePlatiteAnterior`:
+  din fișa programului vechi la import sau dintr-un Excel după model); diferențele din greșelile cunoscute ale programului
+  vechi se explică cu `Salarii.Calcul/DiferenteProgramVechi.cs` (folosit și de testele golden). API
+  `/api/spital/luna/comparare[/excel|/model|/sume]`. Detalii: `docs/14-administrare.md`.
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),

@@ -79,6 +79,45 @@ public sealed class ImportExcelInterfataTeste(MediuMultiSpital m) : TesteApi(m)
             await Expect(a.GetByText("Angajații au fost importați: 2 persoane, luna de lucru septembrie 2026.")).ToBeVisibleAsync(new() { Timeout = 60_000 });
             await Expect(a.GetByText("În lucru", new() { Exact = true })).ToBeVisibleAsync();
             await Expect(a.GetByRole(AriaRole.Heading, new() { Name = "Angajații din Excel" })).Not.ToBeVisibleAsync();
+
+            // Prima lună: salarizarea calculează luna și o compară cu sumele plătite înainte, încărcate din Excel.
+            a = await program.PaginaNouaAsync();
+            await ContCuParolaTest(Cod, $"salarizare@{Cod}.test.ro", Salarii.Catalog.Roluri.Salarizare);
+            await a.GotoAsync("/logare");
+            await a.GetByLabel("E-mail").FillAsync($"salarizare@{Cod}.test.ro");
+            await a.GetByLabel("Parola").FillAsync(Mediu.ParolaTest);
+            await a.GetByRole(AriaRole.Button, new() { Name = "Intră în cont" }).ClickAsync();
+            await a.GetByRole(AriaRole.Link, new() { Name = "Calculul lunii" }).ClickAsync();
+            await a.GetByRole(AriaRole.Button, new() { Name = "Calculează luna", Exact = true }).ClickAsync();
+            await Expect(a.GetByText("Luna a fost calculată pe")).ToBeVisibleAsync();
+            await a.GetByRole(AriaRole.Link, new() { Name = "Comparare cu plata de dinainte" }).ClickAsync();
+            await Expect(a.GetByText("Nu sunt încă sume de comparat pentru această lună.")).ToBeVisibleAsync();
+
+            var modelSume = await a.RunAndWaitForDownloadAsync(() => a.GetByRole(AriaRole.Button, new() { Name = "Descarcă modelul Excel" }).ClickAsync());
+            Assert.Equal("Sume_platite_2026_09.xlsx", modelSume.SuggestedFilename);
+            var sume = await File.ReadAllBytesAsync(await modelSume.PathAsync(), Ct);
+            byte[] CuSume(int rand, params (string, ClosedXML.Excel.XLCellValue)[] valori)
+            {
+                using var wb = new ClosedXML.Excel.XLWorkbook(new MemoryStream(sume));
+                ExcelImportTest.Scrie(wb.Worksheet("Sume plătite"), rand, valori);
+                using var flux = new MemoryStream();
+                wb.SaveAs(flux);
+                return flux.ToArray();
+            }
+            await a.GetByLabel("Fișierul completat").SetInputFilesAsync(Temporar(CuSume(2, ("CAS", -1))));
+            await a.GetByRole(AriaRole.Button, new() { Name = "Încarcă sumele" }).ClickAsync();
+            await Expect(a.GetByRole(AriaRole.Table, new() { Name = "Ce trebuie corectat în fișier" })).ToContainTextAsync("Suma nu poate fi negativă.");
+
+            // Marca 101 cu un venit brut de 1.000 lei: diferența apare ca „De verificat”.
+            await a.GetByLabel("Fișierul completat").SetInputFilesAsync(Temporar(CuSume(2, ("Venitul brut", 1000))));
+            await a.GetByRole(AriaRole.Button, new() { Name = "Încarcă sumele" }).ClickAsync();
+            await Expect(a.GetByText("Sumele plătite înainte au fost încărcate pentru un angajat.")).ToBeVisibleAsync();
+            await Expect(a.Locator("dl")).ToContainTextAsync(new Regex(@"Angajați comparați\s*1.*De verificat\s*1"));
+            var diferente = a.GetByRole(AriaRole.Table, new() { Name = "Diferențele pe angajați" });
+            await Expect(diferente.GetByRole(AriaRole.Row).Filter(new() { HasText = "Venitul brut" })).ToContainTextAsync(new Regex(@"101.*POPESCU Ion.*1\.000.*6\.847.*De verificat"));
+            await Expect(a.GetByText("Sunt în calculul nou, dar nu au sume de dinainte")).ToBeVisibleAsync();
+            // La totaluri, doar sumele comparate (aici doar venitul brut).
+            await Expect(a.GetByRole(AriaRole.Table, new() { Name = "Totaluri" }).GetByRole(AriaRole.Row)).ToHaveCountAsync(2);
         }
         catch (Exception)
         {

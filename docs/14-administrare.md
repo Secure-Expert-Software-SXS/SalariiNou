@@ -87,11 +87,38 @@ Codul: `Salarii.Servicii/ImportExcel/` (`ModelExcel`: foile, coloanele și model
 atare, tipul .xlsx). Testele: `ApiImportExcelTeste` și `ImportExcelInterfataTeste` (fișierul completat în
 `ExcelImportTest`, persoane inventate).
 
+**Prima lună de verificare** (ecranul „Comparare cu plata de dinainte”, al spitalului, în meniu cât timp spitalul n-a
+închis nicio lună în programul nou): spitalul calculează în program o lună pe care a plătit-o deja cu programul de
+dinainte și vede, angajat cu angajat, dacă venitul brut, CAS, CASS, impozitul, reținerile și suma de plată ies la fel.
+
+- **Sumele de dinainte** (tabelul `sume_platite_anterior`, pe contract și lună) vin:
+  - din programul vechi, la import: rezultatele lunii curente din fișă (VENITBRUT, SUMA5, SUMA7, IMPOZIT, RETINERI, DEPLATA,
+    plus R_SINDIC și DEDPERS pentru explicații), doar la angajații activi (la ceilalți fișa are valori vechi);
+  - dintr-un fișier Excel după model (descărcat din ecran, cu mărcile și numele angajaților lunii), încărcat de
+    administratorul spitalului sau de salarizare, pentru luna de lucru. O sumă goală nu se compară; un rând fără sume nu se
+    citește. Cu greșeli (marcă necunoscută sau de două ori, sumă negativă, text) nu se salvează nimic. Fișierul înlocuiește
+    sumele de până atunci ale lunii (și pe cele din programul vechi).
+- **Raportul** (pe ecran și în Excel) compară cu ultimul calcul al lunii: totalurile sumelor comparate, câți angajați ies
+  la fel, câți au doar diferențe explicate, câți au diferențe de verificat (arătate primele), apoi cine are sume doar
+  înainte sau doar acum.
+- **Explicațiile** (`Salarii.Calcul/DiferenteProgramVechi.cs`, aceleași reguli ca la testele golden) se dau doar la sumele
+  din programul vechi: greșelile lui cunoscute, corectate după lege (CAS-ul pe concediile medicale rotunjit pe certificat,
+  sindicatul și reținerile deductibile scăzute din impozit și în afara funcției de bază, sindicatul din salariul de acum 3
+  luni, grila greșită a deducerii personale, gărzile dublate la o schimbare de salariu). O explicație acoperă o diferență
+  doar dacă poate da cel puțin cât diferența. La sumele din alt program nu se dă nicio explicație.
+- Încărcarea sumelor nu cere un calcul nou la închiderea lunii (un singur rând de jurnal, scos din verificare).
+- Pe copia pseudonimizată (septembrie 2026) aproape toți angajații ies la fel, iar restul au doar diferențe explicate
+  (verificat de `ApiImportTeste`).
+- Spitalul `dezvoltare`, importat înainte de acest pas, nu are sumele din programul vechi: ele apar după un reimport.
+
+Codul: `Salarii.Servicii/PrimaLuna/ServiciuComparare.cs`, API `/api/spital/luna/comparare` (și `.../excel`, `.../model`,
+`.../sume`), ecranul `web/src/pagini/Comparare.tsx` (`lib/comparare.ts`). Testele: `ApiImportTeste` (copia, fără diferențe
+neexplicate), `ApiImportExcelTeste` și `ImportExcelInterfataTeste` (sumele din Excel).
+
 Consola (`src/Salarii.Administrare`) rămâne pentru instalare (primul super-admin, migrările) și pentru dezvoltare
 (`import --spital <cod>` dintr-un dosar, cu `--reface`).
 
 ## Urmează
 
-4. Prima lună de verificare: calculul și compararea cu ce a plătit spitalul înainte, cu raport de diferențe.
 5. Parametrii legali trimiși central tuturor spitalelor (decizia din 2026-12-06, varianta C).
 6. Încetarea contractului: exportul complet al datelor spitalului (GDPR) și dezactivarea din ecran.

@@ -52,12 +52,12 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
         else
         {
             // Datele spitalului din declarații (CAEN, declarantul...), băncile (contul spitalului, lista pentru bancă) și
-            // rândurile notei contabile nu schimbă calculul.
+            // rândurile notei contabile și sumele plătite înainte (pentru comparare) nu schimbă calculul.
             var coduri = SetariSpital.DoarPentruDeclaratii.ToList();
             var setariDeclaratii = db.Setari.AsNoTracking().Where(x => coduri.Contains(x.Cod)).Select(x => x.Id).AsEnumerable()
                 .Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
             var dupa = db.Jurnal.AsNoTracking().Where(j => j.Id > calcul.Id && !(j.Tabel == "setari" && setariDeclaratii.Contains(j.Cheie)) && j.Tabel != "banci"
-                && j.Tabel != "note_contabile_randuri");
+                && j.Tabel != "note_contabile_randuri" && j.Tabel != PrimaLuna.ServiciuComparare.TabelJurnal);
             int modificari = dupa.Count();
             if (modificari > 0)
             {

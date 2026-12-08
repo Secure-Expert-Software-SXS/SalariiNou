@@ -7,7 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Salarii.Catalog;
 using Salarii.Import;
 using Salarii.Servicii;
+using Salarii.Domeniu;
 using Salarii.Servicii.ImportExcel;
+using Salarii.Servicii.PrimaLuna;
 using A = Salarii.Servicii.ImportExcel.ModelExcel.Angajati;
 
 namespace Salarii.Teste.MultiSpital;
@@ -31,6 +33,90 @@ public sealed class ApiImportExcelTeste(MediuMultiSpital m) : TesteApi(m)
         using var continut = new ByteArrayContent(fisier);
         continut.Headers.ContentType = new MediaTypeHeaderValue(ImportDinExcel.TipContinut);
         return await c.PostAsync(adresa, continut, Ct);
+    }
+
+    /// <summary>
+    /// Prima lună de verificare a unui spital venit din Excel: sumele plătite înainte se încarcă dintr-un fișier după
+    /// model (cu greșelile la rândul și coloana lor, fără să se salveze ceva), apoi raportul arată ce iese la fel și ce
+    /// nu. Fără programul vechi, diferențele nu au explicații.
+    /// </summary>
+    private static async Task SumelePlatiteInainteSeComparaCuCalculul(HttpClient c)
+    {
+        const string Sume = "/api/spital/luna/comparare/sume";
+        var gol = await Citeste<ComparareLunaDto>(await c.GetAsync("/api/spital/luna/comparare", Ct));
+        Assert.Equal((true, true, 0), (gol.PrimaLuna, gol.Deschisa, gol.Comparati));
+        Assert.Null(gol.Sursa);
+        Assert.NotNull(gol.DataCalcul);
+
+        // Modelul are deja mărcile și numele angajaților lunii.
+        var model = await (await c.GetAsync("/api/spital/luna/comparare/model", Ct)).Content.ReadAsByteArrayAsync(Ct);
+        byte[] Completeaza(Action<IXLWorksheet> scrie)
+        {
+            using var wb = new XLWorkbook(new MemoryStream(model));
+            scrie(wb.Worksheet(ServiciuComparare.FoaieSume));
+            using var flux = new MemoryStream();
+            wb.SaveAs(flux);
+            return flux.ToArray();
+        }
+        using (var wb = new XLWorkbook(new MemoryStream(model)))
+        {
+            var ws = wb.Worksheet(ServiciuComparare.FoaieSume);
+            Assert.Equal(["101", "102", "103"], Enumerable.Range(2, 3).Select(r => ws.Cell(r, 1).GetFormattedString()));
+            Assert.Equal("POPESCU Ion", ws.Cell(2, 2).GetString());
+        }
+
+        // Ce s-a calculat acum (statul de plată), ca să se scrie aceleași sume la 101 și altele la 102.
+        var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct));
+        var randuri = stat.Grupe.SelectMany(g => g.Randuri).ToDictionary(r => r.Marca);
+        void Rand(IXLWorksheet ws, int rand, RandStat r, decimal inPlusBrut = 0) =>
+            ExcelImportTest.Scrie(ws, rand, ("Venitul brut", r.VenitBrut + inPlusBrut), ("CAS", r.Cas), ("CASS", r.Cass), ("Impozitul", r.Impozit),
+                ("Reținerile", r.Retineri), ("Suma de plată", r.DePlata));
+
+        // Greșeli: o marcă necunoscută, una de două ori, o sumă negativă, un text în loc de număr. Nimic nu se salvează.
+        var gresit = Completeaza(ws =>
+        {
+            Rand(ws, 2, randuri[101]);
+            ExcelImportTest.Scrie(ws, 3, ("CAS", -5));
+            ExcelImportTest.Scrie(ws, 4, ("Marca", 101), ("CASS", "mult"));
+            ExcelImportTest.Scrie(ws, 5, ("Marca", 999), ("Venitul brut", 100));
+        });
+        var cuGreseli = await Citeste<IncarcareSumeDto>(await Trimite(c, Sume, gresit));
+        Assert.Equal(0, cuGreseli.Salvati);
+        Assert.Equal(
+            [
+                (3, "CAS", "Suma nu poate fi negativă."),
+                (4, "CASS", "„mult” nu e un număr."),
+                (4, "Marca", "Marca 101 apare de două ori (și pe rândul 2)."),
+                (5, "Marca", "Marca 999 nu există în program."),
+            ],
+            cuGreseli.Probleme.Select(p => (p.Rand ?? 0, p.Coloana ?? "", p.Mesaj)));
+        Assert.Null((await Citeste<ComparareLunaDto>(await c.GetAsync("/api/spital/luna/comparare", Ct))).Sursa);
+        Assert.Contains("fișierul Excel", await Detaliu(await c.PostAsJsonAsync(Sume, new { }, Ct)), StringComparison.Ordinal);
+
+        // Fișierul corect: 101 la fel, 102 cu 100 de lei mai mult la venitul brut; 103 nu are sume.
+        var corect = Completeaza(ws =>
+        {
+            Rand(ws, 2, randuri[101]);
+            Rand(ws, 3, randuri[102], inPlusBrut: 100);
+        });
+        Assert.Equal(2, (await Citeste<IncarcareSumeDto>(await Trimite(c, Sume, corect))).Salvati);
+        var r = await Citeste<ComparareLunaDto>(await c.GetAsync("/api/spital/luna/comparare", Ct));
+        Assert.Equal((SumePlatiteAnterior.SursaExcel, 2, 1, 0, 1), (r.Sursa, r.Comparati, r.Identici, r.Explicati, r.Neexplicati));
+        var d = Assert.Single(r.Diferente);
+        Assert.Equal((102L, "Venitul brut", randuri[102].VenitBrut + 100, randuri[102].VenitBrut, -100m), (d.Marca, d.Suma, d.Inainte, d.Acum, d.Diferenta));
+        Assert.Null(d.Explicatie);
+        Assert.Equal([103L], r.DoarAcum.Select(a => a.Marca));
+        var brut = r.Totaluri.Single(t => t.Suma == "Venitul brut");
+        Assert.Equal((2, brut.Inainte - 100), (brut.Angajati, brut.Acum));
+
+        // Raportul în Excel; sumele de dinainte nu cer un calcul nou la închiderea lunii.
+        var excel = await c.GetAsync("/api/spital/luna/comparare/excel", Ct);
+        using (var wb = new XLWorkbook(await excel.Content.ReadAsStreamAsync(Ct)))
+        {
+            Assert.Contains(wb.Worksheet(1).CellsUsed(), x => x.GetString() == "De verificat");
+        }
+        var inchidere = await Json(await c.GetAsync("/api/spital/luna/inchidere", Ct));
+        Assert.DoesNotContain("după ultimul calcul", inchidere.GetRawText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -138,6 +224,7 @@ public sealed class ApiImportExcelTeste(MediuMultiSpital m) : TesteApi(m)
         await CompleteazaDateDeclaratii(c);
         var calcul = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
         Assert.Equal((3, 0), (calcul.Calculati, calcul.Necalculati));
+        await SumelePlatiteInainteSeComparaCuCalculul(c);
 
         // A doua oară nu: spitalul are angajați. Și doar super-adminul importă.
         v = await Citeste<VerificareImportExcelDto>(await Trimite(admin, $"{Adresa}/verificare?luna={Luna}", corect));

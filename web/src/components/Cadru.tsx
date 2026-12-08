@@ -1,7 +1,8 @@
-import { Banknote, BookOpenCheck, CalendarCheck, CalendarDays, Calculator, ClipboardList, CreditCard, FileText, Home, KeyRound, ListTree, LogOut, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
+import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, Calculator, ClipboardList, CreditCard, FileText, Home, KeyRound, ListTree, LogOut, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { usePrimaLuna } from '@/lib/comparare'
 import { NumeRol, Roluri, useEu, useIesire } from '@/lib/sesiune'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +30,8 @@ const meniuSpital: Legatura[] = [
 // Doar pentru administratorul spitalului.
 const meniuAdministratorSpital: Legatura[] = [{ la: '/utilizatori', text: 'Utilizatori', icon: UserCog }]
 const meniuAdministrare: Legatura[] = [{ la: '/administrare', text: 'Spitale', icon: Settings }]
+// Doar în prima lună în program (până la prima închidere), după calculul lunii.
+const comparare: Legatura = { la: '/comparare', text: 'Comparare cu plata de dinainte', icon: GitCompareArrows }
 
 /**
  * Cadrul ecranelor după logare: meniul din stânga și ecranul ales. Fără cont, duce la logare; cu parola provizorie,
@@ -39,19 +42,22 @@ export function Cadru() {
   const iesire = useIesire()
   const navigheaza = useNavigate()
   const locatie = useLocation()
+  const deSpital = !!eu.data?.spital && !eu.data.accesProvizoriu
+  const primaLuna = usePrimaLuna(deSpital)
 
   if (eu.isPending) return null
   if (!eu.data) return <Navigate to="/logare" replace state={{ de: locatie.pathname }} />
 
   const u = eu.data
   if (u.accesProvizoriu && locatie.pathname !== '/parola') return <Navigate to="/parola" replace />
+  const spital = primaLuna ? meniuSpital.flatMap((l) => (l.la === '/calcul' ? [l, comparare] : [l])) : meniuSpital
   const meniu = u.accesProvizoriu
     ? []
     : u.roluri.includes(Roluri.SuperAdmin)
       ? meniuAdministrare
       : u.roluri.includes(Roluri.AdministratorSpital)
-        ? [...meniuSpital, ...meniuAdministratorSpital]
-        : meniuSpital
+        ? [...spital, ...meniuAdministratorSpital]
+        : spital
   return (
     <div className="flex min-h-svh">
       <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">

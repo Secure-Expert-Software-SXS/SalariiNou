@@ -15,6 +15,7 @@ import { Luna } from '@/pagini/Luna'
 import { Nomenclatoare } from '@/pagini/Nomenclatoare'
 import { ParolaMea } from '@/pagini/ParolaMea'
 import { PlataCard } from '@/pagini/PlataCard'
+import { Comparare } from '@/pagini/Comparare'
 import { NotaContabila } from '@/pagini/NotaContabila'
 import { Recapitulatie } from '@/pagini/Recapitulatie'
 import { Setari } from '@/pagini/Setari'
@@ -48,6 +49,7 @@ const rute = createBrowserRouter([
       { path: 'angajati/:marca', element: <FisaAngajat /> },
       { path: 'luna', element: <Luna /> },
       { path: 'calcul', element: <Calcul /> },
+      { path: 'comparare', element: <Comparare /> },
       { path: 'stat-de-plata', element: <StatPlata /> },
       { path: 'recapitulatie', element: <Recapitulatie /> },
       { path: 'nota-contabila', element: <NotaContabila /> },

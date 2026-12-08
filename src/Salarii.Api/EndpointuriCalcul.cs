@@ -1,4 +1,6 @@
 using Salarii.Servicii;
+using Salarii.Servicii.ImportExcel;
+using Salarii.Servicii.PrimaLuna;
 
 namespace Salarii.Api;
 
@@ -108,5 +110,25 @@ public static class EndpointuriCalcul
                 .FisierBcr(luna, banca, new FisierBcrDate(dataPlata, detalii ?? ""), DateTime.Now);
             return Results.File(continut, "text/csv", nume);
         }).RequireAuthorization(Politici.SpitalDeclaratii);
+
+        // Prima lună de verificare: comparația cu sumele plătite înainte (oricine din spital); sumele din Excel le încarcă
+        // administratorul spitalului sau salarizarea.
+        static ServiciuComparare Comparare(SpitalCurent s) => new(s.Baza, s.Cnp);
+        spital.MapGet("/luna/comparare", (DateOnly? luna, SpitalCurent s) => Results.Ok(Comparare(s).Raport(luna)));
+        spital.MapGet("/luna/comparare/excel", (DateOnly? luna, SpitalCurent s) =>
+        {
+            var (continut, nume) = Comparare(s).RaportExcel(s.Spital!.Nume, luna);
+            return Results.File(continut, ImportDinExcel.TipContinut, nume);
+        });
+        spital.MapGet("/luna/comparare/model", (SpitalCurent s) =>
+        {
+            var (continut, nume) = Comparare(s).ModelSumeExcel();
+            return Results.File(continut, ImportDinExcel.TipContinut, nume);
+        });
+        spital.MapPost("/luna/comparare/sume", async (HttpContext ctx, SpitalCurent s) =>
+        {
+            await using var fisier = await ArhivaImport.ExcelDinCerereAsync(ctx);
+            return Results.Ok(ArhivaImport.Ruleaza(() => Comparare(s).IncarcaSume(fisier)));
+        }).RequireAuthorization(Politici.SpitalScriere);
     }
 }

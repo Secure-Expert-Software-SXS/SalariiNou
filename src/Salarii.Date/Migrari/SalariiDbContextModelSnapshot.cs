@@ -1921,6 +1921,80 @@ namespace Salarii.Date.Migrari
                     b.ToTable("sporuri_acordate", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.SumePlatiteAnterior", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal?>("Cas")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("cas");
+
+                    b.Property<decimal?>("Cass")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("cass");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("contract_id");
+
+                    b.Property<DateTimeOffset>("DataIncarcarii")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_incarcarii");
+
+                    b.Property<decimal?>("DePlata")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("de_plata");
+
+                    b.Property<decimal?>("DeducerePersonala")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("deducere_personala");
+
+                    b.Property<decimal?>("Impozit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("impozit");
+
+                    b.Property<DateOnly>("Luna")
+                        .HasColumnType("date")
+                        .HasColumnName("luna");
+
+                    b.Property<decimal?>("Sindicat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("sindicat");
+
+                    b.Property<string>("Sursa")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sursa");
+
+                    b.Property<decimal?>("TotalRetineri")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_retineri");
+
+                    b.Property<decimal?>("VenitBrut")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("venit_brut");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId", "Luna")
+                        .IsUnique();
+
+                    b.ToTable("sume_platite_anterior", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.TipBursa", b =>
                 {
                     b.Property<long>("Id")
@@ -2639,6 +2713,15 @@ namespace Salarii.Date.Migrari
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.SumePlatiteAnterior", b =>
+                {
+                    b.HasOne("Salarii.Domeniu.Contract", null)
+                        .WithMany("SumeAnterioare")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.TransaConcediuMedical", b =>
                 {
                     b.HasOne("Salarii.Domeniu.TipConcediuMedical", null)
@@ -2689,6 +2772,8 @@ namespace Salarii.Date.Migrari
                     b.Navigation("SalariiTarifare");
 
                     b.Navigation("Sporuri");
+
+                    b.Navigation("SumeAnterioare");
 
                     b.Navigation("ValoriLuna");
 

@@ -58,6 +58,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
     public DbSet<ValoriLunaContract> ValoriLuna => Set<ValoriLunaContract>();
 
     public DbSet<RezultatLunaContract> Rezultate => Set<RezultatLunaContract>();
+    public DbSet<SumePlatiteAnterior> SumeAnterioare => Set<SumePlatiteAnterior>();
     public DbSet<ProblemaLuna> Probleme => Set<ProblemaLuna>();
     public DbSet<JurnalAudit> Jurnal => Set<JurnalAudit>();
 
@@ -275,6 +276,12 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
             e.HasOne<Contract>().WithMany(c => c.Rezultate).HasForeignKey(x => x.ContractId);
             e.HasIndex(x => new { x.ContractId, x.Luna }).IsUnique();
             e.Property(x => x.RezultatComplet).HasColumnType("jsonb");
+        });
+        m.Entity<SumePlatiteAnterior>(e =>
+        {
+            e.ToTable("sume_platite_anterior");
+            e.HasOne<Contract>().WithMany(c => c.SumeAnterioare).HasForeignKey(x => x.ContractId);
+            e.HasIndex(x => new { x.ContractId, x.Luna }).IsUnique();
         });
         m.Entity<ProblemaLuna>(e =>
         {

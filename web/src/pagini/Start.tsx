@@ -12,6 +12,8 @@ interface Rezumat {
   spital: { cod: string; nume: string }
   persoane: number
   contracte: number
+  /** Nicio lună închisă în programul nou: se compară cu plata de dinainte. */
+  primaLuna: boolean
 }
 
 interface StareLuni {
@@ -146,6 +148,13 @@ function StartSpital() {
           </li>
         ))}
       </ol>
+
+      {r.primaLuna && s.dataCalcul && (
+        <p className="max-w-5xl text-sm">
+          Prima lună în program: comparați calculul cu ce ați plătit înainte, angajat cu angajat.{' '}
+          <Link to="/comparare" className="font-medium text-primary underline-offset-4 hover:underline">Comparare cu plata de dinainte</Link>
+        </p>
+      )}
 
       {s.dataCalcul && (
         <dl className="grid max-w-5xl gap-6 sm:grid-cols-3">
