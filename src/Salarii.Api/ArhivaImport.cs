@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.Features;
 using Salarii.Domeniu;
 using Salarii.Import;
+using Salarii.Servicii.ImportExcel;
 
 namespace Salarii.Api;
 
@@ -54,7 +55,40 @@ public static class ArhivaImport
         }
     }
 
-    /// <summary>Greșelile arhivei devin mesaje pentru super-admin (400), ca orice cerere imposibilă.</summary>
+    /// <summary>Cel mai mare fișier Excel primit la importul angajaților (un spital mare are câțiva MB).</summary>
+    public const long MarimeMaximaExcel = 50L << 20;
+
+    /// <summary>Fișierul Excel completat după model (importul angajaților), ținut în memorie: e mic.</summary>
+    public static async Task<Stream> ExcelDinCerereAsync(HttpContext ctx)
+    {
+        if (!string.Equals(ctx.Request.ContentType, ImportDinExcel.TipContinut, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new CerereInvalidaException("Trimiteți fișierul Excel (.xlsx) completat după model.");
+        }
+        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limita)
+        {
+            limita.MaxRequestBodySize = MarimeMaximaExcel;
+        }
+        var fisier = new MemoryStream();
+        var tampon = new byte[1 << 16];
+        int n;
+        while ((n = await ctx.Request.Body.ReadAsync(tampon, ctx.RequestAborted)) > 0)
+        {
+            if (fisier.Length + n > MarimeMaximaExcel)
+            {
+                throw new CerereInvalidaException($"Fișierul e prea mare (peste {MarimeMaximaExcel >> 20} MB). Trimiteți doar modelul completat.");
+            }
+            fisier.Write(tampon, 0, n);
+        }
+        if (fisier.Length == 0)
+        {
+            throw new CerereInvalidaException("Fișierul e gol.");
+        }
+        fisier.Position = 0;
+        return fisier;
+    }
+
+    /// <summary>Greșelile arhivei sau ale fișierului Excel devin mesaje pentru super-admin (400), ca orice cerere imposibilă.</summary>
     public static T Ruleaza<T>(Func<T> f)
     {
         try
@@ -62,6 +96,10 @@ public static class ArhivaImport
             return f();
         }
         catch (ArhivaInvalidaException e)
+        {
+            throw new CerereInvalidaException(e.Message);
+        }
+        catch (FisierExcelInvalidException e)
         {
             throw new CerereInvalidaException(e.Message);
         }
@@ -74,6 +112,10 @@ public static class ArhivaImport
             return await f();
         }
         catch (ArhivaInvalidaException e)
+        {
+            throw new CerereInvalidaException(e.Message);
+        }
+        catch (FisierExcelInvalidException e)
         {
             throw new CerereInvalidaException(e.Message);
         }

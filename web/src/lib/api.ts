@@ -29,14 +29,28 @@ function mesajImplicit(status: number): string {
   return 'Cererea nu a putut fi îndeplinită.'
 }
 
+/** Tipul fișierelor Excel (.xlsx), cum îl cere serverul la importul angajaților. */
+export const tipExcel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+/** Un fișier trimis ca atare, cu tipul lui (browserul nu dă mereu același tip pentru .zip sau .xlsx). */
+class Fisier {
+  readonly continut: Blob
+  readonly tip: string
+
+  constructor(continut: Blob, tip: string) {
+    this.continut = continut
+    this.tip = tip
+  }
+}
+
 async function cerere<T>(metoda: string, cale: string, corp?: unknown): Promise<T> {
   let r: Response
   try {
     r = await fetch(cale, {
       method: metoda,
       credentials: 'same-origin',
-      headers: corp === undefined ? undefined : { 'Content-Type': corp instanceof Blob ? 'application/zip' : 'application/json' },
-      body: corp === undefined ? undefined : corp instanceof Blob ? corp : JSON.stringify(corp),
+      headers: corp === undefined ? undefined : { 'Content-Type': corp instanceof Fisier ? corp.tip : 'application/json' },
+      body: corp === undefined ? undefined : corp instanceof Fisier ? corp.continut : JSON.stringify(corp),
     })
   } catch {
     throw new EroareApi(0, 'Serverul nu răspunde. Verificați conexiunea la internet sau încercați peste câteva minute.')
@@ -61,7 +75,9 @@ export const api = {
   put: <T>(cale: string, corp?: unknown) => cerere<T>('PUT', cale, corp),
   delete: <T>(cale: string) => cerere<T>('DELETE', cale),
   /** Trimite o arhivă ZIP ca atare (ex. dosarul programului vechi, la import). */
-  trimiteArhiva: <T>(cale: string, arhiva: Blob) => cerere<T>('POST', cale, arhiva),
+  trimiteArhiva: <T>(cale: string, arhiva: Blob) => cerere<T>('POST', cale, new Fisier(arhiva, 'application/zip')),
+  /** Trimite un fișier Excel (.xlsx) ca atare (ex. angajații, la import). */
+  trimiteExcel: <T>(cale: string, fisier: Blob) => cerere<T>('POST', cale, new Fisier(fisier, tipExcel)),
 }
 
 /** Descarcă un fișier făcut de server (PDF, Excel ...) cu numele dat de server; greșelile vin ca EroareApi. */

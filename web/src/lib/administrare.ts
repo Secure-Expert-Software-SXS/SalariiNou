@@ -95,6 +95,32 @@ export interface RezultatImport {
   import: VerificareImport
 }
 
+/** O greșeală din fișierul Excel, la foaia, rândul și coloana ei (src/Salarii.Servicii/ImportExcel/CitireExcel.cs). */
+export interface ProblemaImportExcel {
+  foaie: string
+  rand: number | null
+  coloana: string | null
+  mesaj: string
+}
+
+/** Ce a găsit verificarea fișierului Excel (src/Salarii.Import/ServiciuImportExcel.cs). */
+export interface VerificareImportExcel {
+  luna: string
+  angajati: number
+  gasite: { ce: string; cate: number }[]
+  /** Primele greșeli din fișier (cel mult 300); `totalProbleme` le numără pe toate. */
+  probleme: ProblemaImportExcel[]
+  totalProbleme: number
+  observatii: string[]
+  /** Ce oprește importul în afara fișierului (spital neconfigurat, cu angajați, dezactivat). */
+  opresc: string[]
+}
+
+export interface RezultatImportExcel {
+  spital: StareSpital
+  import: VerificareImportExcel
+}
+
 /** Numele tabelelor importate, pe înțelesul utilizatorului. */
 const numeImportate: Record<string, string> = {
   persoane: 'Persoane',
@@ -113,6 +139,9 @@ const numeImportate: Record<string, string> = {
   valori_referinta: 'Valori de referință (pentru concedii)',
   'rezultate_luna (istoric)': 'Rezultate din lunile trecute',
   note_contabile_randuri: 'Rânduri ale notei contabile',
+  functii: 'Funcții',
+  locuri_munca: 'Locuri de muncă',
+  venituri_anterioare: 'Luni de venituri anterioare',
 }
 
 export const numeImportat = (ce: string) => numeImportate[ce] ?? ce.replace(/_/g, ' ')

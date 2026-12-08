@@ -40,7 +40,8 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
             $"Calendarul nu are toate zilele lunii {luna:MM.yyyy}.");
         v.AruncaDacaAreProbleme();
 
-        using var tranzactie = db.Database.BeginTransaction();
+        // Importul din Excel pornește luna în tranzacția lui (verificarea o anulează la sfârșit).
+        using var tranzactie = db.Database.CurrentTransaction is null ? db.Database.BeginTransaction() : null;
         db.Luni.Add(new LunaCalcul { Luna = luna });
         db.SaveChanges();
         foreach (var c in db.Contracte.Include(x => x.Incadrari).Include(x => x.SalariiTarifare).ToList())
@@ -48,7 +49,7 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
             _luni.ActualizeazaContract(c, vechimeNoua: true);
         }
         db.SaveChanges();
-        tranzactie.Commit();
+        tranzactie?.Commit();
         return Stare();
     }
 

@@ -27,12 +27,14 @@ import {
   esteCuiValid,
   numeImportat,
   type RezultatImport,
+  type RezultatImportExcel,
   type StareSpital,
   textStareSpital,
   useSpital,
   type VerificareImport,
+  type VerificareImportExcel,
 } from '@/lib/administrare'
-import { api } from '@/lib/api'
+import { api, descarca } from '@/lib/api'
 import { formatData, formatNumar, numeLuna } from '@/lib/format'
 import { useTrimitere } from '@/lib/formular'
 
@@ -73,6 +75,7 @@ export function Spital() {
           <Neconfigurat s={s} />
         </>
       )}
+      {s.activ && !s.problemaBaza && s.configurat && s.angajati === 0 && !s.ultimaLunaInchisa && <ImportExcel s={s} />}
 
       <dl className="grid max-w-4xl gap-x-8 gap-y-4 sm:grid-cols-4">
         <Cifra eticheta="Starea">{textStareSpital(s)}</Cifra>
@@ -175,7 +178,7 @@ function Neconfigurat({ s }: { s: StareSpital }) {
       <AlertDescription className="space-y-3">
         <p>
           Dacă spitalul își introduce angajații direct în program, configurați-l din șablonul național (parametrii legali,
-          nomenclatoarele naționale, setările obișnuite).
+          nomenclatoarele naționale, setările obișnuite). Angajații se pot aduce apoi dintr-un fișier Excel, după un model.
         </p>
         <Button variant="outline" size="sm" onClick={() => setIntreb(true)}>Configurează din șablonul național</Button>
       </AlertDescription>
@@ -305,6 +308,185 @@ function ImportVechi({ s }: { s: StareSpital }) {
             </Button>
             {importa.isPending && <span className="text-sm text-muted-foreground">Durează câteva minute; nu închideți pagina.</span>}
           </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Luna curentă, ca „aaaa-ll” (valoarea implicită a primei luni în program). */
+function lunaDeAzi(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+/**
+ * Importul angajaților dintr-un fișier Excel, pentru un spital configurat din șablon și fără angajați: modelul cu listele
+ * spitalului, prima lună în program, verificarea fișierului (greșelile pe foaie, rând și coloană) și importul.
+ */
+function ImportExcel({ s }: { s: StareSpital }) {
+  const qc = useQueryClient()
+  const [fisier, setFisier] = useState<File | null>(null)
+  const [luna, setLuna] = useState(s.lunaDeLucru?.slice(0, 7) ?? lunaDeAzi())
+  const [verificare, setVerificare] = useState<VerificareImportExcel | null>(null)
+  const [seDescarca, setSeDescarca] = useState(false)
+  const adresa = `/api/admin/spitale/${s.cod}/import-excel`
+  const cuLuna = (cale: string) => `${cale}?luna=${luna}-01`
+
+  const verifica = useMutation({
+    mutationFn: (f: File) => api.trimiteExcel<VerificareImportExcel>(cuLuna(`${adresa}/verificare`), f),
+    onSuccess: (v) => setVerificare(v),
+  })
+  const importa = useMutation({
+    mutationFn: (f: File) => api.trimiteExcel<RezultatImportExcel>(cuLuna(adresa), f),
+    onSuccess: async (r) => {
+      await qc.invalidateQueries({ queryKey: ['admin-spitale'] })
+      toast.success(`Angajații au fost importați: ${formatNumar(r.import.angajati)} persoane, luna de lucru ${numeLuna(r.import.luna)}.`)
+    },
+  })
+  const lucreaza = verifica.isPending || importa.isPending
+  const eroare = verifica.error ?? importa.error
+  const descarcaModelul = async () => {
+    setSeDescarca(true)
+    try {
+      await descarca(`${adresa}/model`)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Modelul nu s-a putut descărca.')
+    } finally {
+      setSeDescarca(false)
+    }
+  }
+  const schimbat = () => {
+    setVerificare(null)
+    verifica.reset()
+    importa.reset()
+  }
+  const sePoateImporta = verificare !== null && verificare.opresc.length === 0 && verificare.totalProbleme === 0
+
+  return (
+    <section aria-labelledby="import-excel" className="max-w-4xl space-y-4 rounded-lg border bg-card p-5">
+      <h2 id="import-excel" className="text-xl">Angajații din Excel</h2>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        Dați spitalului modelul de mai jos. Îl completează cu funcțiile, locurile de muncă și angajații (opțional sporurile,
+        persoanele în întreținere și veniturile din ultimele 6 luni), apoi vi-l trimite înapoi. Sporurile se pun întâi în
+        program, la Nomenclatoare, de un cont al spitalului; modelul descărcat după aceea le are în listă.
+      </p>
+      <Button variant="outline" size="sm" disabled={seDescarca} onClick={descarcaModelul}>
+        {seDescarca ? 'Se pregătește…' : 'Descarcă modelul Excel'}
+      </Button>
+
+      <div className="flex flex-wrap items-end gap-3 border-t pt-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="luna-import">Prima lună lucrată în program</Label>
+          <Input id="luna-import" type="month" className="h-9 w-48" value={luna} disabled={lucreaza || !!s.lunaDeLucru}
+            onChange={(e) => {
+              setLuna(e.target.value)
+              schimbat()
+            }} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="fisier-excel">Fișierul Excel completat</Label>
+          <Input id="fisier-excel" type="file" accept=".xlsx" className="h-9 max-w-md" disabled={lucreaza}
+            onChange={(e) => {
+              setFisier(e.target.files?.[0] ?? null)
+              schimbat()
+            }} />
+        </div>
+        <Button className="h-9" variant={verificare ? 'outline' : 'default'} disabled={!fisier || !luna || lucreaza}
+          onClick={() => fisier && verifica.mutate(fisier)}>
+          {verifica.isPending ? 'Se verifică…' : 'Verifică fișierul'}
+        </Button>
+      </div>
+      {verifica.isPending && (
+        <p className="text-sm text-muted-foreground">Fiecare angajat trece prin verificările de la angajare. La un spital mare durează un minut.</p>
+      )}
+      {eroare && (
+        <Alert variant="destructive">
+          <AlertDescription>{eroare.message}</AlertDescription>
+        </Alert>
+      )}
+
+      {verificare && (
+        <div className="space-y-4 border-t pt-4">
+          {verificare.opresc.length > 0 && (
+            <Alert variant="destructive">
+              <AlertTitle>Importul nu se poate face</AlertTitle>
+              <AlertDescription>
+                <ul className="list-disc space-y-1 pl-4">
+                  {verificare.opresc.map((o) => <li key={o}>{o}</li>)}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          )}
+          {verificare.opresc.length === 0 && (
+            <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
+              <Cifra eticheta="Prima lună în program">{numeLuna(verificare.luna)}</Cifra>
+              <Cifra eticheta="Angajați">{formatNumar(verificare.angajati)}</Cifra>
+              <Cifra eticheta="Greșeli în fișier">{verificare.totalProbleme === 0 ? 'Niciuna' : formatNumar(verificare.totalProbleme)}</Cifra>
+            </dl>
+          )}
+          {verificare.totalProbleme > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm">
+                Corectați în fișier greșelile de mai jos, salvați-l și verificați-l din nou. Nu s-a scris nimic în program.
+                {verificare.totalProbleme > verificare.probleme.length &&
+                  ` Se arată primele ${formatNumar(verificare.probleme.length)} din ${formatNumar(verificare.totalProbleme)}.`}
+              </p>
+              <Table aria-label="Ce trebuie corectat în fișier">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Foaia</TableHead>
+                    <TableHead className="text-right">Rândul</TableHead>
+                    <TableHead>Coloana</TableHead>
+                    <TableHead>Ce e greșit</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {verificare.probleme.map((p, i) => (
+                    <TableRow key={i}>
+                      <TableCell className="whitespace-nowrap">{p.foaie}</TableCell>
+                      <TableCell className="cifre text-right">{p.rand ?? ''}</TableCell>
+                      <TableCell>{p.coloana ?? ''}</TableCell>
+                      <TableCell className="whitespace-normal">{p.mesaj}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          {sePoateImporta && (
+            <Table aria-label="Ce se importă" className="max-w-md">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Ce s-a găsit în fișier</TableHead>
+                  <TableHead className="text-right">Câte</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {verificare.gasite.map((g) => (
+                  <TableRow key={g.ce}>
+                    <TableCell>{numeImportat(g.ce)}</TableCell>
+                    <TableCell className="cifre text-right">{formatNumar(g.cate)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          {verificare.observatii.length > 0 && (
+            <ul className="max-w-prose list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              {verificare.observatii.map((o, i) => <li key={i}>{o}</li>)}
+            </ul>
+          )}
+          {sePoateImporta && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button className="h-9" disabled={!fisier || lucreaza} onClick={() => fisier && importa.mutate(fisier)}>
+                {importa.isPending ? 'Se importă…' : 'Importă angajații'}
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                {importa.isPending ? 'Nu închideți pagina.' : 'Fișierul e corect. Importul pornește și luna de lucru.'}
+              </span>
+            </div>
+          )}
         </div>
       )}
     </section>

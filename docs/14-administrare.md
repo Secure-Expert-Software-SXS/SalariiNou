@@ -57,12 +57,41 @@ Codul: `Salarii.Import/ServiciuImportVechi.cs` (verificarea, importul, scrierea 
 `/api/admin/spitale/{cod}/import/verificare` și `.../import`. Testele: `ArhivaDbfTeste` (arhive mici, fără date),
 `ApiImportTeste` și `ImportInterfataTeste` (arhiva copiei pseudonimizate; se sar fără `DATA_DIR`).
 
+**Importul angajaților din Excel** (în fișa unui spital configurat din șablon și fără angajați), pentru spitalele care
+nu vin din programul vechi:
+
+- **Modelul** („Descarcă modelul Excel”) se face pentru fiecare spital, cu listele lui de alegere (regimuri de lucru,
+  bănci, sindicate, sporuri, case de sănătate, condiții de muncă, grade de handicap). Foile: Instrucțiuni (ce se scrie în
+  fiecare coloană), Funcții (cu conducere, studii superioare și categoria OUG 63, care schimbă calculul), Locuri de muncă,
+  Angajați (un rând pe contract; o persoană cu cumul are două rânduri cu același CNP și „Funcția de bază: Nu” la al doilea),
+  Sporuri, Persoane în întreținere și Venituri anterioare. Funcțiile și locurile pe care spitalul le are deja sunt scrise.
+  Coloanele se găsesc după titlu (ordinea nu contează); listele se recunosc și fără diacritice. CNP-ul, IBAN-ul și luna
+  sunt coloane de text, ca Excel să nu le strice.
+- **Sporurile** au reguli (procent, sumă fixă, când se plătesc) care nu încap într-un rând de Excel: le pune întâi un cont
+  al spitalului, la Nomenclatoare; modelul descărcat după aceea le are în listă.
+- **Prima lună lucrată în program** se alege în ecran; importul o pornește. Vechimea din fișier e cea de la începutul ei.
+- **Veniturile anterioare** (salariul de bază, brutul, zilele lucrătoare, lucrate, de concediu de odihnă și medical, pe
+  lunile dinaintea primei luni) devin rezultatele unor luni închise, ca istoricul din programul vechi: din ele se
+  calculează baza concediilor medicale și media concediului de odihnă în primele luni. Fără ele, primele certificate
+  medicale au baza doar din lunile lucrate în program (sau introdusă de mână).
+- **Verificarea** citește fiecare celulă, apoi face importul întreg într-o tranzacție pe care o anulează la sfârșit: fiecare
+  contract trece prin aceleași verificări ca angajarea din ecran (`ServiciuPersonal.Angajeaza`), iar greșelile se pun la
+  foaia, rândul și coloana lor (cel mult 300 arătate). Ce arată verificarea e exact ce face importul. **Importul** se
+  păstrează doar dacă nu e nicio greșeală; altfel nu se scrie nimic. Jurnalul are un singur rând, „Import din Excel”.
+- **Opresc:** spitalul neconfigurat, cu angajați sau dezactivat. Fișierul (cel mult 50 MB) nu se păstrează.
+- Durata: la 1.200 de contracte cu câte 6 luni de venituri, verificarea ~8 s și importul ~7 s.
+
+Codul: `Salarii.Servicii/ImportExcel/` (`ModelExcel`: foile, coloanele și modelul; `CitireExcel`: citirea celulelor;
+`ImportDinExcel`: verificarea și scrierea), `Salarii.Import/ServiciuImportExcel.cs` (ce oprește importul), API
+`/api/admin/spitale/{cod}/import-excel/model`, `.../verificare?luna=` și `.../import-excel?luna=` (fișierul trimis ca
+atare, tipul .xlsx). Testele: `ApiImportExcelTeste` și `ImportExcelInterfataTeste` (fișierul completat în
+`ExcelImportTest`, persoane inventate).
+
 Consola (`src/Salarii.Administrare`) rămâne pentru instalare (primul super-admin, migrările) și pentru dezvoltare
 (`import --spital <cod>` dintr-un dosar, cu `--reface`).
 
 ## Urmează
 
-3. Importul din Excel, după un model descărcabil (angajați, contracte, încadrări).
 4. Prima lună de verificare: calculul și compararea cu ce a plătit spitalul înainte, cu raport de diferențe.
 5. Parametrii legali trimiși central tuturor spitalelor (decizia din 2026-12-06, varianta C).
 6. Încetarea contractului: exportul complet al datelor spitalului (GDPR) și dezactivarea din ecran.

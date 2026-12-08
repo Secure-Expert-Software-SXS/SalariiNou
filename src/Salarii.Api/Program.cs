@@ -24,6 +24,7 @@ builder.Services
     .AddClaimsPrincipalFactory<FabricaRevendicari>();
 builder.Services.AddScoped<SpitalCurent>();
 builder.Services.AddScoped<Salarii.Import.ServiciuImportVechi>();
+builder.Services.AddScoped<Salarii.Import.ServiciuImportExcel>();
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
 builder.Services.ConfigureApplicationCookie(o =>

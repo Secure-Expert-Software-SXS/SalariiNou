@@ -346,6 +346,11 @@ Note tehnice:
   `Salarii.Api/ArhivaImport.cs`), citită fără despachetare (`Salarii.Import/SursaDbf.cs`: `ISursaDbf`, `DosarDbf`,
   `ArhivaDbf`; `DateLegacy.Incarca` primește oricare), verificată și apoi importată de `ServiciuImportVechi` (și consola
   scrie prin `ServiciuImportVechi.Scrie`). Testele pe arhiva copiei: `ArhivaCopie` (zip temporar, șters la final).
+  Importul angajaților din Excel (spital configurat din șablon, fără angajați): modelul, citirea și scrierea în
+  `Salarii.Servicii/ImportExcel/` (`ModelExcel` = foile și coloanele, găsite după titlu; `ImportDinExcel` angajează fiecare
+  rând prin `ServiciuPersonal.Angajeaza`, într-o tranzacție anulată la verificare), ce oprește importul în
+  `Salarii.Import/ServiciuImportExcel.cs`; API `/api/admin/spitale/{cod}/import-excel[/model|/verificare]?luna=`. Fișierul
+  de test completat: `ExcelImportTest` (persoane inventate).
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),

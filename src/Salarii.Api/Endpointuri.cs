@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Salarii.Catalog;
 using Salarii.Domeniu;
 using Salarii.Import;
+using Salarii.Servicii.ImportExcel;
 
 namespace Salarii.Api;
 
@@ -181,6 +182,25 @@ public static class Endpointuri
         {
             await using var arhiva = await ArhivaImport.DinCerereAsync(ctx);
             return Results.Ok(await ArhivaImport.RuleazaAsync(() => s.ImportaAsync(cod, arhiva, u.Identity!.Name!)));
+        });
+
+        // Importul angajaților din Excel (spital configurat din șablon, fără angajați): modelul cu listele spitalului, apoi
+        // fișierul completat, trimis ca atare; întâi verificarea (nu păstrează nimic), apoi importul.
+        g.MapGet("/spitale/{cod}/import-excel/model", (string cod, ServiciuImportExcel s, ClaimsPrincipal u) =>
+        {
+            var (continut, nume) = s.Model(cod, u.Identity!.Name!);
+            return Results.File(continut, ImportDinExcel.TipContinut, nume);
+        });
+        static DateOnly Luna(DateOnly? luna) => luna ?? throw new CerereInvalidaException("Alegeți prima lună de lucru în program.");
+        g.MapPost("/spitale/{cod}/import-excel/verificare", async (string cod, DateOnly? luna, HttpContext ctx, ServiciuImportExcel s, ClaimsPrincipal u) =>
+        {
+            await using var fisier = await ArhivaImport.ExcelDinCerereAsync(ctx);
+            return Results.Ok(ArhivaImport.Ruleaza(() => s.Verifica(cod, fisier, Luna(luna), u.Identity!.Name!)));
+        });
+        g.MapPost("/spitale/{cod}/import-excel", async (string cod, DateOnly? luna, HttpContext ctx, ServiciuImportExcel s, ClaimsPrincipal u) =>
+        {
+            await using var fisier = await ArhivaImport.ExcelDinCerereAsync(ctx);
+            return Results.Ok(await ArhivaImport.RuleazaAsync(() => s.ImportaAsync(cod, fisier, Luna(luna), u.Identity!.Name!)));
         });
 
         var c = g.MapGroup("/spitale/{cod}/utilizatori");
