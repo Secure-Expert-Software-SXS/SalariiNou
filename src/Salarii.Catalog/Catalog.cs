@@ -37,6 +37,22 @@ public class Utilizator : IdentityUser
     public bool AccesProvizoriu { get; set; }
 }
 
+/// <summary>
+/// O valoare nouă a unui parametru legal, adăugată de super-admin pentru toate spitalele (legea s-a schimbat și
+/// versiunea nouă a programului nu a sosit încă). Valorile centrale sunt șablonul național cu aceste valori aplicate în
+/// ordine; ajung în spitale la „Trimite la toate spitalele”.
+/// </summary>
+public class ValoareParametruCentrala
+{
+    public long Id { get; set; }
+    public string Cod { get; set; } = "";
+    /// <summary>Prima zi a lunii de la care se aplică.</summary>
+    public DateOnly DinLuna { get; set; }
+    public decimal Valoare { get; set; }
+    public string Utilizator { get; set; } = "";
+    public DateTimeOffset Data { get; set; }
+}
+
 /// <summary>Rolurile. Super-adminul administrează spitalele; celelalte roluri lucrează în baza propriului spital.</summary>
 public static class Roluri
 {
@@ -59,6 +75,7 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : Iden
 
     public DbSet<Spital> Spitale => Set<Spital>();
     public DbSet<JurnalAudit> Jurnal => Set<JurnalAudit>();
+    public DbSet<ValoareParametruCentrala> ValoriParametriCentrale => Set<ValoareParametruCentrala>();
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -78,6 +95,11 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : Iden
             e.HasIndex(x => x.NumeBazaDate).IsUnique();
         });
         m.Entity<Utilizator>().HasOne<Spital>().WithMany().HasForeignKey(x => x.SpitalId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<ValoareParametruCentrala>(e =>
+        {
+            e.ToTable("valori_parametri_centrale");
+            e.Property(x => x.Valoare).HasPrecision(18, 4);
+        });
         m.Entity<JurnalAudit>(e =>
         {
             e.ToTable("jurnal_audit");

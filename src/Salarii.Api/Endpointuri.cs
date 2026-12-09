@@ -161,6 +161,14 @@ public static class Endpointuri
         static string Eu(ClaimsPrincipal u) => u.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
         g.MapGet("/spitale", async (ServiciuAdministrare a) => Results.Ok(await a.SpitaleAsync()));
+
+        // Parametrii legali centrali: valorile (șablonul cu cele adăugate aici), o valoare nouă, ce s-ar schimba în
+        // spitale și trimiterea la toate spitalele.
+        g.MapGet("/parametri", (ServiciuParametriCentrali p) => Results.Ok(p.Parametri()));
+        g.MapPost("/parametri/{cod}", (string cod, ParametruCentralNouDate d, ServiciuParametriCentrali p, ClaimsPrincipal u) =>
+            Results.Ok(p.AdaugaValoare(cod, d, u.Identity!.Name!)));
+        g.MapGet("/parametri/trimitere", (ServiciuParametriCentrali p) => Results.Ok(p.Verifica()));
+        g.MapPost("/parametri/trimitere", (ServiciuParametriCentrali p, ClaimsPrincipal u) => Results.Ok(p.Trimite(u.Identity!.Name!)));
         g.MapPost("/spitale", async (SpitalNouDate d, ServiciuAdministrare a, ClaimsPrincipal u) =>
         {
             var r = await a.PuneInFunctiuneAsync(d, Eu(u), u.Identity!.Name!);

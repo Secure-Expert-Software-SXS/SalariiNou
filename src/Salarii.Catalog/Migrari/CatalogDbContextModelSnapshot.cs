@@ -327,6 +327,43 @@ namespace Salarii.Catalog.Migrari
                     b.ToTable("utilizatori", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Catalog.ValoareParametruCentrala", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Cod")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cod");
+
+                    b.Property<DateTimeOffset>("Data")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data");
+
+                    b.Property<DateOnly>("DinLuna")
+                        .HasColumnType("date")
+                        .HasColumnName("din_luna");
+
+                    b.Property<string>("Utilizator")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("utilizator");
+
+                    b.Property<decimal>("Valoare")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("valoare");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("valori_parametri_centrale", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.JurnalAudit", b =>
                 {
                     b.Property<long>("Id")

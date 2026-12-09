@@ -1,3 +1,4 @@
+import { formatLei, formatNumar } from '@/lib/format'
 import { useQuery } from '@tanstack/react-query'
 import { api } from './api'
 
@@ -56,8 +57,18 @@ export interface Parametru {
   istoric: { valabilDeLa: string; valabilPanaLa: string | null; valoare: number; adaugatDeSpital: boolean }[]
 }
 
+/** O valoare legală schimbată la actualizarea centrală, scrisă ca pe ecran („4.325 lei”; „—” = niciuna). */
+export interface SchimbareParametru {
+  ce: string
+  dinLuna: string
+  inainte: string
+  dupa: string
+}
+
 export interface ParametriLegali {
   luna: string
+  /** Ultima actualizare centrală care a schimbat ceva în spital. */
+  ultimaActualizare: { data: string; utilizator: string; schimbari: SchimbareParametru[] } | null
   grupe: { titlu: string; parametri: Parametru[] }[]
   impozit: { venitDeLa: number; venitPanaLa: number; procent: number }[]
   procenteConcediuMedical: { codIndemnizatie: string; zileDeLa: number; zilePanaLa: number; procent: number }[]
@@ -69,4 +80,18 @@ export function useSetari() {
 
 export function useParametriLegali() {
   return useQuery({ queryKey: ['parametri-legali'], queryFn: () => api.get<ParametriLegali>('/api/spital/parametri-legali') })
+}
+
+/** Valoarea cu unitatea ei: „4.325 lei”, „25%”, „20% din salariul minim”, „26 ani”. */
+export function textParametru(n: number, unitate: string) {
+  switch (unitate) {
+    case 'lei':
+      return `${formatLei(n)} lei`
+    case '%':
+      return `${formatNumar(n)}%`
+    case 'da/nu':
+      return n ? 'Da' : 'Nu'
+    default:
+      return unitate.startsWith('%') ? `${formatNumar(n)}${unitate}` : `${formatNumar(n)} ${unitate}`
+  }
 }

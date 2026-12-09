@@ -1,4 +1,4 @@
-import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, Calculator, ClipboardList, CreditCard, FileText, Home, KeyRound, ListTree, LogOut, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
+import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, Calculator, ClipboardList, CreditCard, FileText, Home, KeyRound, ListTree, LogOut, Scale, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -29,7 +29,10 @@ const meniuSpital: Legatura[] = [
 ]
 // Doar pentru administratorul spitalului.
 const meniuAdministratorSpital: Legatura[] = [{ la: '/utilizatori', text: 'Utilizatori', icon: UserCog }]
-const meniuAdministrare: Legatura[] = [{ la: '/administrare', text: 'Spitale', icon: Settings }]
+const meniuAdministrare: Legatura[] = [
+  { la: '/administrare', text: 'Spitale', icon: Settings },
+  { la: '/administrare/parametri', text: 'Parametri legali', icon: Scale },
+]
 // Doar în prima lună în program (până la prima închidere), după calculul lunii.
 const comparare: Legatura = { la: '/comparare', text: 'Comparare cu plata de dinainte', icon: GitCompareArrows }
 
@@ -66,22 +69,27 @@ export function Cadru() {
           <div className="truncate text-sm text-sidebar-muted">{u.spital?.nume ?? 'Administrare generală'}</div>
         </div>
         <nav className="flex-1 space-y-0.5 p-2">
-          {meniu.map((l) => (
+          {meniu.map((l) => {
+            // „Spitale” rămâne ales și în fișa unui spital, dar nu în celelalte ecrane de administrare din meniu.
+            const altul = meniu.some((m) => m.la !== l.la && m.la.startsWith(l.la + '/') && locatie.pathname.startsWith(m.la))
+            return (
             <NavLink
               key={l.la}
               to={l.la}
               end={l.la === '/'}
+              aria-current={altul ? 'false' : 'page'}
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring',
-                  isActive && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--sidebar-primary)]',
+                  isActive && !altul && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--sidebar-primary)]',
                 )
               }
             >
               <l.icon className="size-4" />
               {l.text}
             </NavLink>
-          ))}
+            )
+          })}
         </nav>
         <div className="space-y-2 border-t border-sidebar-border p-3 text-sm">
           <div>

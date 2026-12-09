@@ -114,7 +114,7 @@ export function Setari() {
             <header className="space-y-1">
               <h2 id="titlu-grupa" className="text-2xl">Parametri legali</h2>
               <p className="max-w-prose text-sm text-muted-foreground">
-                Valorile din lege folosite la calculul lunii {luna}. Se actualizează pentru toate spitalele odată cu programul, cu data de la care se aplică.
+                Valorile din lege folosite la calculul lunii {luna}. Se actualizează pentru toate spitalele odată cu programul sau de administratorul programului, cu data de la care se aplică.
                 {esteAdministratorSpital(eu) && ' Dacă legea s-a schimbat și actualizarea nu a sosit încă, puteți adăuga singur valoarea nouă.'}
               </p>
             </header>

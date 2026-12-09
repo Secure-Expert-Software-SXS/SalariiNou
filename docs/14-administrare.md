@@ -115,10 +115,37 @@ Codul: `Salarii.Servicii/PrimaLuna/ServiciuComparare.cs`, API `/api/spital/luna/
 `.../sume`), ecranul `web/src/pagini/Comparare.tsx` (`lib/comparare.ts`). Testele: `ApiImportTeste` (copia, fără diferențe
 neexplicate), `ApiImportExcelTeste` și `ImportExcelInterfataTeste` (sumele din Excel).
 
+### Pasul 5: parametrii legali trimiși central (varianta B, 2026-12-09)
+
+- **Valorile centrale** = șablonul național din program (`sablon-national.json`) plus valorile adăugate de super-admin în
+  ecranul „Parametri legali” din administrare (tabelul `valori_parametri_centrale` din catalog), aplicate în ordinea în care
+  s-au adăugat. O valoare nouă se aplică dintr-o lună aleasă (de la începutul șablonului încolo) și ține până la următoarea
+  schimbare deja stabilită (aceeași regulă ca la valoarea pusă de spital: `Perioade.AdaugaValoare`). La versiunea
+  următoare a programului, valoarea se trece și în șablon; aplicată încă o dată peste șablon nu mai schimbă nimic.
+- Se pot adăuga doar parametrii din ecranul de parametri; **grila de impozit și procentele concediului medical** se
+  schimbă numai cu o versiune nouă a programului (se trimit odată cu restul).
+- **„Verifică ce se schimbă în spitale”**: pentru fiecare spital, ce parametru, din ce lună, valoarea de până acum și cea
+  centrală. Nu se scrie nimic. Spitalele dezactivate și cele neconfigurate (fără parametri) nu primesc nimic.
+- **„Trimite la toate spitalele”** (`ActualizareCentrala.Aplica`, câte o tranzacție pe spital): din prima lună deschisă
+  a spitalului (după ultima lună închisă; fără luni închise, de la începutul valorilor centrale), valorile spitalului
+  devin cele centrale, inclusiv cele puse de spital; lunile închise și istoricul de dinainte rămân cum erau. Un singur
+  rând de jurnal în spital (tabelul `parametri_legali`, cu schimbările) face ca o lună deja calculată să ceară un calcul
+  nou înainte de închidere. În catalog rămâne un rând de jurnal cu trimiterea.
+- **În spital**, la Setări, Parametri legali, apare ultima actualizare centrală: când și ce s-a schimbat.
+- Un spital configurat din șablon după o valoare nouă o primește direct (`AplicaSablonNational` folosește valorile
+  centrale).
+- **Instalarea locală** funcționează la fel: valorile vin cu versiunea programului, iar super-adminul instalării (sau
+  Andrei, de la distanță) apasă „Trimite la toate spitalele” după actualizare.
+
+Codul: `Salarii.Domeniu/Perioade.cs` (regulile perioadelor, citirea și verificarea valorilor), `Salarii.Date/ActualizareCentrala.cs`,
+`Salarii.Catalog/ServiciuParametriCentrali.cs`, API `/api/admin/parametri` (`POST .../{cod}`, `GET`/`POST .../trimitere`),
+ecranul `web/src/pagini/administrare/Parametri.tsx` (`lib/parametriCentrali.ts`), mesajul din spital în
+`pagini/setari/ParametriLegali.tsx` (tabelul comun `components/SchimbariParametri.tsx`). Testele: `PerioadeTeste`,
+`ApiParametriCentraliTeste`, `ParametriCentraliInterfataTeste`.
+
 Consola (`src/Salarii.Administrare`) rămâne pentru instalare (primul super-admin, migrările) și pentru dezvoltare
 (`import --spital <cod>` dintr-un dosar, cu `--reface`).
 
 ## Urmează
 
-5. Parametrii legali trimiși central tuturor spitalelor (decizia din 2026-12-06, varianta C).
 6. Încetarea contractului: exportul complet al datelor spitalului (GDPR) și dezactivarea din ecran.

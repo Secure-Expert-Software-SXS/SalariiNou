@@ -1,29 +1,17 @@
 import { Fragment, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Alegere, ButoaneFormular, Camp, ProblemeFormular } from '@/components/formular'
+import { SchimbariParametri } from '@/components/SchimbariParametri'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api } from '@/lib/api'
 import { cheiCalcul } from '@/lib/calcul'
-import { formatData, formatLei, formatNumar, numeLuna } from '@/lib/format'
+import { formatData, formatDataOra, formatLei, formatNumar, numeLuna } from '@/lib/format'
 import { esteNumar, numar, useTrimitere } from '@/lib/formular'
-import type { Parametru, ParametriLegali as DateParametri } from '@/lib/setari'
+import { textParametru, type Parametru, type ParametriLegali as DateParametri } from '@/lib/setari'
 import { Istoric, textPerioada } from './Istoric'
-
-/** Valoarea cu unitatea ei: „4.325 lei”, „25%”, „20% din salariul minim”, „26 ani”. */
-function textParametru(n: number, unitate: string) {
-  switch (unitate) {
-    case 'lei':
-      return `${formatLei(n)} lei`
-    case '%':
-      return `${formatNumar(n)}%`
-    case 'da/nu':
-      return n ? 'Da' : 'Nu'
-    default:
-      return unitate.startsWith('%') ? `${formatNumar(n)}${unitate}` : `${formatNumar(n)} ${unitate}`
-  }
-}
 
 const DE_SPITAL = 'adăugată de spital'
 
@@ -57,8 +45,21 @@ export function ParametriLegali({ p, poateAdauga }: { p: DateParametri; poateAda
   const luna = numeLuna(p.luna)
   const cotaUnica = p.impozit.length === 1 && p.impozit[0].venitDeLa === 0
   const [deschis, setDeschis] = useState<string | null>(null)
+  const actualizare = p.ultimaActualizare
   return (
     <div className="space-y-8">
+      {actualizare && (
+        <Alert>
+          <AlertTitle>Parametrii legali au fost actualizați pe {formatDataOra(actualizare.data)}</AlertTitle>
+          <AlertDescription className="space-y-3">
+            <p>
+              Valorile de mai jos au venit de la administratorul programului, pentru lunile deschise; lunile închise au rămas
+              cum erau. O lună deja calculată trebuie calculată din nou înainte de închidere.
+            </p>
+            <SchimbariParametri schimbari={actualizare.schimbari} eticheta="Ce s-a schimbat la ultima actualizare" />
+          </AlertDescription>
+        </Alert>
+      )}
       {p.grupe.map((g) => (
         <section key={g.titlu} aria-labelledby={`grupa-${g.titlu}`} className="space-y-2">
           <h3 id={`grupa-${g.titlu}`} className="text-lg">{g.titlu}</h3>
@@ -208,7 +209,7 @@ function FormularParametru({ x, luna, gata }: { x: Parametru; luna: string; gata
     <form className="space-y-3" onSubmit={trimite} noValidate aria-label={`Valoare nouă: ${x.denumire}`}>
       <p className="max-w-prose text-sm text-muted-foreground">
         Folosiți doar când legea s-a schimbat și actualizarea programului nu a sosit încă. Lunile închise nu se schimbă.
-        Când sosește actualizarea, valoarea ei o înlocuiește pe aceasta.
+        Când sosește actualizarea programului sau valoarea trimisă de administratorul programului, aceasta o înlocuiește.
       </p>
       <ProblemeFormular probleme={probleme} />
       <div className="grid max-w-xl gap-4 sm:grid-cols-2">

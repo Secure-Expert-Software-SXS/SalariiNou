@@ -41,6 +41,7 @@ public static class ServiciiCatalog
         s.AddScoped<ServiciuSpitale>();
         s.AddScoped<ServiciuConturiSpital>();
         s.AddScoped<ServiciuAdministrare>();
+        s.AddScoped<ServiciuParametriCentrali>();
 
         return s.AddIdentityCore<Utilizator>(o =>
             {

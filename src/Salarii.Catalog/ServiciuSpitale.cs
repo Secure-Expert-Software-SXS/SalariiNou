@@ -87,7 +87,7 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
     }
 
     /// <summary>
-    /// Configurarea inițială a unui spital nou din șablonul național (parametri legali, nomenclatoare naționale,
+    /// Configurarea inițială a unui spital nou din șablonul național (parametri legali centrali, nomenclatoare naționale,
     /// calendar). Doar într-o bază încă neconfigurată: nu amestecă șablonul cu date importate.
     /// </summary>
     public void AplicaSablonNational(Spital spital, string utilizator)
@@ -95,6 +95,14 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
         using var db = DeschideBaza(spital, utilizator);
         VerificaBazaNeconfigurata(db, spital);
         var sablon = SablonNational.Incarca();
+        // Parametrii legali: cei centrali (șablonul cu valorile adăugate în administrare).
+        var centrale = ServiciuParametriCentrali.Valori(catalog).Parametri;
+        foreach (var p in centrale)
+        {
+            p.AdaugatDeSpital = false;
+        }
+        sablon.ParametriLegali.Clear();
+        sablon.ParametriLegali.AddRange(centrale);
         var date = new DateSpital();
         sablon.AdaugaIn(date);
         db.AuditActiv = false;

@@ -22,6 +22,7 @@ import { Setari } from '@/pagini/Setari'
 import { Start } from '@/pagini/Start'
 import { StatPlata } from '@/pagini/StatPlata'
 import { Utilizatori } from '@/pagini/Utilizatori'
+import { Parametri } from '@/pagini/administrare/Parametri'
 import { Spital } from '@/pagini/administrare/Spital'
 import { Spitale } from '@/pagini/administrare/Spitale'
 import { SpitalNou } from '@/pagini/administrare/SpitalNou'
@@ -62,6 +63,7 @@ const rute = createBrowserRouter([
       { path: 'parola', element: <ParolaMea /> },
       { path: 'administrare', element: <Spitale /> },
       { path: 'administrare/spital-nou', element: <SpitalNou /> },
+      { path: 'administrare/parametri', element: <Parametri /> },
       { path: 'administrare/spitale/:cod', element: <Spital /> },
       { path: '*', element: <InLucru titlu="Pagina nu există" /> },
     ],

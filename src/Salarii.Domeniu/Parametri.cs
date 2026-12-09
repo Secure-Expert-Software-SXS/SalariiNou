@@ -100,7 +100,7 @@ public static class DefinitiiParametri
 }
 
 /// <summary>Un parametru legal numeric cu perioadă de valabilitate (salariu minim, procente de contribuții …).</summary>
-public class ParametruLegal
+public class ParametruLegal : IPerioada
 {
     public long Id { get; set; }
     public string Cod { get; set; } = "";
@@ -119,7 +119,7 @@ public class ParametruLegal
 /// din 1 august 2025: 55% până la 7 zile, 65% între 8 și 14 zile, 75% de la 15 zile). Când există o grilă valabilă
 /// la data certificatului, ea are prioritate față de procentul din tranșele tipului de concediu.
 /// </summary>
-public class ProcentConcediuMedical
+public class ProcentConcediuMedical : IPerioada
 {
     public long Id { get; set; }
     public string CodIndemnizatie { get; set; } = "";
@@ -133,7 +133,7 @@ public class ProcentConcediuMedical
 }
 
 /// <summary>O tranșă din grila de impozitare (grilaimp.dbf).</summary>
-public class TransaImpozit
+public class TransaImpozit : IPerioada
 {
     public long Id { get; set; }
     public DateOnly ValabilDeLa { get; set; }

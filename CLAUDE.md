@@ -356,6 +356,10 @@ Note tehnice:
   din fișa programului vechi la import sau dintr-un Excel după model); diferențele din greșelile cunoscute ale programului
   vechi se explică cu `Salarii.Calcul/DiferenteProgramVechi.cs` (folosit și de testele golden). API
   `/api/spital/luna/comparare[/excel|/model|/sume]`. Detalii: `docs/14-administrare.md`.
+  Parametrii legali centrali (ecranul `pagini/administrare/Parametri.tsx`): șablonul cu valorile adăugate de super-admin
+  (`ValoareParametruCentrala` în catalog, `ServiciuParametriCentrali`), trimise la spitale din prima lor lună deschisă
+  (`Salarii.Date/ActualizareCentrala.cs`; regulile perioadelor în `Salarii.Domeniu/Perioade.cs`); API `/api/admin/parametri`
+  și `.../trimitere`. Spitalul vede ultima actualizare la Setări, Parametri legali.
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),
