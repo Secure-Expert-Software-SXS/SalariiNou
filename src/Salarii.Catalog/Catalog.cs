@@ -23,6 +23,13 @@ public class Spital
     public bool Activ { get; set; } = true;
     public DateTimeOffset DataCreare { get; set; }
     public DateTimeOffset? DataDezactivare { get; set; }
+    /// <summary>Ultimul export complet al datelor (la încetarea contractului).</summary>
+    public DateTimeOffset? DataExport { get; set; }
+    /// <summary>
+    /// Datele spitalului (baza și cheia CNP) și conturile lui au fost șterse definitiv. Rândul rămâne în catalog, ca
+    /// evidență, iar codul nu se mai poate folosi.
+    /// </summary>
+    public DateTimeOffset? DataStergere { get; set; }
 }
 
 /// <summary>Un cont de utilizator. Contul aparține unui spital; doar super-adminul nu aparține niciunuia.</summary>

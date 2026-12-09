@@ -212,6 +212,14 @@ namespace Salarii.Catalog.Migrari
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("data_dezactivare");
 
+                    b.Property<DateTimeOffset?>("DataExport")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_export");
+
+                    b.Property<DateTimeOffset?>("DataStergere")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_stergere");
+
                     b.Property<string>("Nume")
                         .IsRequired()
                         .HasColumnType("text")

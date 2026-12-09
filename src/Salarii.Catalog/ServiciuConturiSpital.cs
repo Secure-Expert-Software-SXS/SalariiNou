@@ -46,6 +46,10 @@ public sealed class ServiciuConturiSpital(UserManager<Utilizator> conturi)
 
     public async Task<ContCuParolaDto> AdaugaAsync(Spital spital, string idEu, ContNouDate d)
     {
+        if (spital.DataStergere is not null)
+        {
+            throw new CerereInvalidaException("Datele acestui spital au fost șterse definitiv: nu i se mai fac conturi.");
+        }
         var v = new Validare();
         string email = (d.Email ?? "").Trim();
         v.Verifica(email.Length > 0, "email", "Scrieți adresa de e-mail a colegului.");

@@ -153,7 +153,8 @@ public sealed class ServiciuParametriCentrali(CatalogDbContext catalog, Serviciu
         {
             if (!s.Activ)
             {
-                lista.Add(new SpitalTrimitereDto(s.Cod, s.Nume, null, [], "Dezactivat: nu primește valorile."));
+                lista.Add(new SpitalTrimitereDto(s.Cod, s.Nume, null, [],
+                    s.DataStergere is null ? "Dezactivat: nu primește valorile." : "Datele au fost șterse."));
                 continue;
             }
             using var db = spitale.DeschideBaza(s, utilizator);

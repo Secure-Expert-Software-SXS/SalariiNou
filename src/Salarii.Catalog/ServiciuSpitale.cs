@@ -58,7 +58,7 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
             throw new CerereInvalidaException($"Există deja o cheie CNP pentru codul „{cod}”; nu o refolosesc pentru un spital nou.");
         }
 
-        // Ordinea: baza, apoi rândul din catalog, apoi cheia (ultima, pentru că nu se șterge niciodată). Dacă un pas
+        // Ordinea: baza, apoi rândul din catalog, apoi cheia (ultima: se șterge doar odată cu datele spitalului). Dacă un pas
         // eșuează, se anulează cei de dinainte, ca să se poată încerca din nou cu același cod.
         bool inCatalog = false;
         try
@@ -159,5 +159,17 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
         s.Activ = false;
         s.DataDezactivare = DateTimeOffset.UtcNow;
         catalog.SaveChanges();
+    }
+
+    /// <summary>Șterge definitiv baza de date a spitalului și cheia lui CNP (verificările le face administrarea).</summary>
+    public void StergeDatele(Spital spital)
+    {
+        using (var db = new SalariiDbContext(optiuni.OptiuniSpital(spital)))
+        {
+            // Conexiunile păstrate deschise de program către baza aceasta s-ar opune ștergerii.
+            Npgsql.NpgsqlConnection.ClearAllPools();
+            db.Database.EnsureDeleted();
+        }
+        chei.Sterge(spital.Cod);
     }
 }

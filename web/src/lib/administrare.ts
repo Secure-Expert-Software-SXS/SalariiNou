@@ -23,6 +23,14 @@ export interface StareSpital {
   conturi: number
   /** Baza spitalului nu se poate citi (mesajul pentru super-admin). */
   problemaBaza: string | null
+  /** Ultimul export complet al datelor. */
+  dataExport: string | null
+  /** Datele au fost șterse definitiv. */
+  dataStergere: string | null
+  /** De la ce dată se pot șterge datele (după dezactivare și export); null = încă nu. */
+  stergereDe: string | null
+  /** Datele se pot șterge acum. */
+  poateFiSters: boolean
 }
 
 export interface SpitalPusInFunctiune {
@@ -40,6 +48,7 @@ export function useSpital(cod: string) {
 
 /** Starea pe scurt, pentru listă și fișă. */
 export function textStareSpital(s: StareSpital): string {
+  if (s.dataStergere) return 'Date șterse'
   if (!s.activ) return 'Dezactivat'
   if (s.problemaBaza) return 'Baza nu se poate citi'
   if (!s.configurat) return 'Neconfigurat: așteaptă importul sau șablonul'

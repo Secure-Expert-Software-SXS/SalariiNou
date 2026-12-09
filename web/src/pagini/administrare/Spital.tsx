@@ -77,21 +77,36 @@ export function Spital() {
       )}
       {s.activ && !s.problemaBaza && s.configurat && s.angajati === 0 && !s.ultimaLunaInchisa && <ImportExcel s={s} />}
 
+      {s.dataStergere && (
+        <Alert className="max-w-4xl">
+          <AlertTitle>Datele spitalului au fost șterse definitiv pe {formatData(s.dataStergere)}</AlertTitle>
+          <AlertDescription>
+            Baza de date, cheia CNP și conturile spitalului nu mai există. Rămâne doar acest rând, ca evidență
+            {s.dataExport && `; datele au fost exportate pe ${formatData(s.dataExport)}`}.
+          </AlertDescription>
+        </Alert>
+      )}
+      {!s.dataStergere && (
       <dl className="grid max-w-4xl gap-x-8 gap-y-4 sm:grid-cols-4">
         <Cifra eticheta="Starea">{textStareSpital(s)}</Cifra>
         <Cifra eticheta="Angajați">{formatNumar(s.angajati)}</Cifra>
         <Cifra eticheta="Luna de lucru">{s.lunaDeLucru ? numeLuna(s.lunaDeLucru) : 'Nepornită'}</Cifra>
         <Cifra eticheta="Ultima lună închisă">{s.ultimaLunaInchisa ? numeLuna(s.ultimaLunaInchisa) : 'Niciuna'}</Cifra>
       </dl>
+      )}
 
-      <section aria-labelledby="conturi" className="space-y-3">
-        <h2 id="conturi" className="text-xl">Conturile spitalului</h2>
-        <p className="max-w-prose text-sm text-muted-foreground">
-          De obicei conturile colegilor le face administratorul spitalului. De aici se poate ajuta când el lipsește sau și-a
-          uitat parola.
-        </p>
-        <ConturiSpital adresa={`/api/admin/spitale/${s.cod}/utilizatori`} />
-      </section>
+      {!s.dataStergere && (
+        <section aria-labelledby="conturi" className="space-y-3">
+          <h2 id="conturi" className="text-xl">Conturile spitalului</h2>
+          <p className="max-w-prose text-sm text-muted-foreground">
+            De obicei conturile colegilor le face administratorul spitalului. De aici se poate ajuta când el lipsește sau și-a
+            uitat parola.
+          </p>
+          <ConturiSpital adresa={`/api/admin/spitale/${s.cod}/utilizatori`} />
+        </section>
+      )}
+
+      <IncetareContract s={s} />
     </Pagina>
   )
 }
@@ -125,7 +140,9 @@ function DateSpital({ s }: { s: StareSpital }) {
           Codul în program: {s.cod}. Pus în funcțiune pe {formatData(s.dataCreare)}
           {s.dataDezactivare && `, dezactivat pe ${formatData(s.dataDezactivare)}`}.
         </p>
-        <Button variant="outline" size="sm" onClick={() => setModific(true)}>Modifică datele spitalului</Button>
+        {!s.dataStergere && (
+          <Button variant="outline" size="sm" onClick={() => setModific(true)}>Modifică datele spitalului</Button>
+        )}
       </header>
     )
   }
@@ -511,5 +528,169 @@ function Pagina({ children }: { children: ReactNode }) {
       </Link>
       {children}
     </div>
+  )
+}
+
+/** O întrebare de confirmare înainte de o operație importantă (dezactivare, ștergere). */
+function Confirmare({ deschis, inchide, titlu, text, buton, lucreaza, laConfirmare, distructiv }: {
+  deschis: boolean
+  inchide: () => void
+  titlu: string
+  text: ReactNode
+  buton: string
+  lucreaza: boolean
+  laConfirmare: () => void
+  distructiv?: boolean
+}) {
+  return (
+    <AlertDialog open={deschis} onOpenChange={(d) => !d && !lucreaza && inchide()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{titlu}</AlertDialogTitle>
+          <AlertDialogDescription>{text}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={lucreaza}>Renunță</AlertDialogCancel>
+          <AlertDialogAction disabled={lucreaza} onClick={laConfirmare} variant={distructiv ? 'destructive' : 'default'}>
+            {buton}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+/**
+ * Încetarea contractului cu spitalul: dezactivarea (conturile nu mai intră; se poate anula), exportul complet al datelor
+ * (arhiva ZIP pentru spital) și, la cel puțin 30 de zile după dezactivare și după export, ștergerea definitivă.
+ */
+function IncetareContract({ s }: { s: StareSpital }) {
+  const qc = useQueryClient()
+  const [intrebare, setIntrebare] = useState<'dezactivare' | 'stergere' | null>(null)
+  const [codTastat, setCodTastat] = useState('')
+  const [eroareCod, setEroareCod] = useState<string | null>(null)
+  const dupa = (mesaj: string) => async () => {
+    await qc.invalidateQueries({ queryKey: ['admin-spitale'] })
+    setIntrebare(null)
+    toast.success(mesaj)
+  }
+  const laEroare = (e: Error) => {
+    setIntrebare(null)
+    toast.error(e.message)
+  }
+  const dezactivare = useMutation({
+    mutationFn: () => api.post<StareSpital>(`/api/admin/spitale/${s.cod}/dezactivare`),
+    onSuccess: dupa('Spitalul a fost dezactivat. Exportați acum datele lui.'),
+    onError: laEroare,
+  })
+  const reactivare = useMutation({
+    mutationFn: () => api.post<StareSpital>(`/api/admin/spitale/${s.cod}/reactivare`),
+    onSuccess: dupa('Spitalul lucrează din nou.'),
+    onError: laEroare,
+  })
+  const exportul = useMutation({
+    mutationFn: () => descarca(`/api/admin/spitale/${s.cod}/export`),
+    onSuccess: dupa('Arhiva cu datele spitalului a fost descărcată.'),
+    onError: laEroare,
+  })
+  const stergere = useMutation({
+    mutationFn: () => api.post<StareSpital>(`/api/admin/spitale/${s.cod}/stergere`, { cod: codTastat }),
+    onSuccess: dupa('Datele spitalului au fost șterse definitiv.'),
+    onError: (e) => {
+      setIntrebare(null)
+      setEroareCod(e.message)
+    },
+  })
+  if (s.dataStergere) return null
+
+  return (
+    <section aria-labelledby="incetare" className="max-w-4xl space-y-4 rounded-lg border p-5">
+      <div className="space-y-1">
+        <h2 id="incetare" className="text-xl">Încetarea contractului</h2>
+        <p className="max-w-prose text-sm text-muted-foreground">
+          Când spitalul nu mai folosește programul: întâi îl dezactivați (conturile lui nu mai pot intra, datele nu se mai
+          schimbă), apoi îi exportați toate datele și i le dați. După {30} de zile de la dezactivare, datele se pot șterge
+          definitiv de la noi. Spitalul păstrează statele de plată 50 de ani, din arhiva primită.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="font-medium">Exportul datelor</h3>
+        <p className="max-w-prose text-sm text-muted-foreground">
+          O arhivă ZIP cu toate datele (câte un fișier pe tabel), angajații în Excel și statul de plată al fiecărei luni
+          calculate, în PDF și Excel. Conține CNP-urile în clar: trimiteți-o spitalului pe un drum sigur, nu pe e-mail.
+          {s.dataExport ? ` Ultimul export: ${formatData(s.dataExport)}.` : ' Nu s-a făcut încă niciun export.'}
+        </p>
+        <Button variant="outline" onClick={() => exportul.mutate()} disabled={exportul.isPending}>
+          {exportul.isPending ? 'Se pregătește arhiva…' : 'Exportă toate datele'}
+        </Button>
+      </div>
+
+      {s.activ ? (
+        <div className="space-y-2">
+          <h3 className="font-medium">Dezactivarea</h3>
+          <Button variant="outline" onClick={() => setIntrebare('dezactivare')}>Dezactivează spitalul</Button>
+        </div>
+      ) : (
+        <>
+          <div className="space-y-2">
+            <h3 className="font-medium">Dezactivat pe {formatData(s.dataDezactivare)}</h3>
+            <p className="max-w-prose text-sm text-muted-foreground">
+              Conturile spitalului nu pot intra. Dacă spitalul continuă totuși, reactivați-l: datele lui sunt neatinse.
+            </p>
+            <Button variant="outline" onClick={() => reactivare.mutate()} disabled={reactivare.isPending}>
+              Reactivează spitalul
+            </Button>
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-medium">Ștergerea definitivă</h3>
+            {s.stergereDe === null ? (
+              <p className="max-w-prose text-sm text-muted-foreground">
+                Se poate abia după ce exportați datele (un export făcut după dezactivare).
+              </p>
+            ) : !s.poateFiSters ? (
+              <p className="max-w-prose text-sm text-muted-foreground">
+                Datele se pot șterge din {formatData(s.stergereDe)}, la {30} de zile după dezactivare.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <p className="max-w-prose text-sm text-muted-foreground">
+                  Se șterg baza de date a spitalului, cheia CNP și conturile lui. Nu se mai poate anula.
+                </p>
+                <div className="max-w-sm space-y-1.5">
+                  <Label htmlFor="cod-stergere">Scrieți codul spitalului ({s.cod}) ca să confirmați</Label>
+                  <Input id="cod-stergere" className="h-9" value={codTastat} aria-invalid={!!eroareCod}
+                    onChange={(e) => { setCodTastat(e.target.value); setEroareCod(null) }} />
+                  {eroareCod && <p className="text-sm text-destructive">{eroareCod}</p>}
+                </div>
+                <Button variant="destructive" disabled={codTastat.trim() !== s.cod} onClick={() => setIntrebare('stergere')}>
+                  Șterge definitiv datele
+                </Button>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      <Confirmare
+        deschis={intrebare === 'dezactivare'}
+        inchide={() => setIntrebare(null)}
+        titlu={`Dezactivați ${s.nume}?`}
+        text="Conturile spitalului nu vor mai putea intra în program, iar datele lui nu se mai schimbă. Se poate anula oricând, cu „Reactivează spitalul”."
+        buton={dezactivare.isPending ? 'Se dezactivează…' : 'Dezactivează'}
+        lucreaza={dezactivare.isPending}
+        laConfirmare={() => dezactivare.mutate()}
+      />
+      <Confirmare
+        deschis={intrebare === 'stergere'}
+        inchide={() => setIntrebare(null)}
+        titlu={`Ștergeți definitiv datele spitalului ${s.nume}?`}
+        text="Baza de date, cheia CNP și conturile spitalului se șterg pentru totdeauna. Spitalul are datele doar din arhiva exportată."
+        buton={stergere.isPending ? 'Se șterge…' : 'Șterge definitiv'}
+        lucreaza={stergere.isPending}
+        laConfirmare={() => stergere.mutate()}
+        distructiv
+      />
+    </section>
   )
 }

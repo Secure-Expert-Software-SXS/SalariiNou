@@ -143,9 +143,36 @@ ecranul `web/src/pagini/administrare/Parametri.tsx` (`lib/parametriCentrali.ts`)
 `pagini/setari/ParametriLegali.tsx` (tabelul comun `components/SchimbariParametri.tsx`). Testele: `PerioadeTeste`,
 `ApiParametriCentraliTeste`, `ParametriCentraliInterfataTeste`.
 
+### Pasul 6: încetarea contractului (2026-12-09)
+
+În fișa spitalului, secțiunea „Încetarea contractului”, în trei pași:
+
+1. **Dezactivarea** (cu confirmare): conturile spitalului nu mai pot intra, iar datele nu se mai schimbă (nu primesc
+   parametrii trimiși central, nu se migrează). Se poate anula oricând cu „Reactivează spitalul”; datele sunt neatinse.
+2. **Exportul** (oricând, cât datele există): o arhivă ZIP, făcută pe loc și nepăstrată la noi, cu:
+   - `1 Date complete (CSV)/`: toate tabelele bazei spitalului, câte un fișier (UTF-8, prima linie = coloanele), inclusiv
+     jurnalul de audit. CNP-urile sunt decriptate (coloanele `..._criptat` devin `cnp`, `cnp_copil`, `cnp_decedat`), iar
+     amprentele CNP nu se exportă.
+   - `2 Angajati.xlsx`: contractele, cu marca, numele, CNP-ul, funcția, locul de muncă, datele contractului și contul.
+   - `3 State de plata/`: statul de plată al fiecărei luni calculate, în PDF și Excel.
+   - `CITESTE-MA.txt`: ce conține arhiva.
+3. **Ștergerea definitivă**: doar pentru un spital dezactivat, cu un export făcut după dezactivare și la cel puțin
+   30 de zile după dezactivare (plasa de siguranță dacă arhiva se pierde), cu codul spitalului tastat din nou și o a doua
+   confirmare. Se șterg baza spitalului, cheia lui CNP și conturile lui. Rândul din catalog rămâne, marcat „Date șterse”
+   (cu datele dezactivării, exportului și ștergerii), iar codul nu se mai poate folosi.
+
+Legea cere păstrarea statelor de plată 50 de ani, dar obligația e a spitalului (din arhiva primită); noi, ca firmă care
+prelucrează datele, le dăm înapoi și apoi le ștergem (GDPR, art. 28). Copiile de siguranță ale serverului care mai conțin
+baza au CNP-urile criptate cu o cheie care nu mai există.
+
+Codul: `Salarii.Servicii/ExportSpital.cs`, `ServiciuAdministrare` (`DezactiveazaAsync`, `ReactiveazaAsync`, `ExportFacutAsync`,
+`StergeAsync`), `ServiciuSpitale.StergeDatele`, `IFurnizorCheiCnp.Sterge`; API `/api/admin/spitale/{cod}/dezactivare`,
+`.../reactivare`, `.../export`, `.../stergere`. Testele: `ApiIncetareContractTeste`, `IncetareContractInterfataTeste`.
+
 Consola (`src/Salarii.Administrare`) rămâne pentru instalare (primul super-admin, migrările) și pentru dezvoltare
 (`import --spital <cod>` dintr-un dosar, cu `--reface`).
 
 ## Urmează
 
-6. Încetarea contractului: exportul complet al datelor spitalului (GDPR) și dezactivarea din ecran.
+Etapa 4b e făcută. Rămân pentru mai târziu: seiful de chei din cloud (în locul fișierelor-cheie), când se alege
+furnizorul de cloud.

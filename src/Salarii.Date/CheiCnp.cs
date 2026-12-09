@@ -17,6 +17,12 @@ public interface IFurnizorCheiCnp
 
     /// <summary>Creează o cheie nouă, aleatoare. Nu suprascrie niciodată o cheie existentă.</summary>
     void Creeaza(string codSpital);
+
+    /// <summary>
+    /// Șterge definitiv cheia (doar la ștergerea datelor spitalului, la încetarea contractului): fără ea, CNP-urile
+    /// criptate rămase în copiile de siguranță nu se mai pot citi.
+    /// </summary>
+    void Sterge(string codSpital);
 }
 
 /// <summary>Codul unui spital: litere mici, cifre și „_” (folosit în numele bazei de date și al cheii).</summary>
@@ -57,6 +63,8 @@ public sealed class CheiCnpInFisiere(string director) : IFurnizorCheiCnp
         using var w = new StreamWriter(f);
         w.Write(ProtectieCnp.CheieNoua());
     }
+
+    public void Sterge(string codSpital) => File.Delete(Cale(codSpital));
 }
 
 /// <summary>Alege furnizorul de chei din configurare.</summary>

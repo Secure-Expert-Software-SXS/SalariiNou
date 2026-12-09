@@ -19,9 +19,19 @@ public sealed record SpitalNouDate(string? Cod, string? Nume, string? Cui, strin
 /// <param name="Configurat">Are parametrii legali și nomenclatoarele (din șablon sau din import).</param>
 /// <param name="Angajati">Persoanele cu un contract neîncetat în luna de lucru (sau azi, dacă nu există încă o lună).</param>
 /// <param name="ProblemaBaza">Mesajul pentru super-admin dacă baza spitalului nu se poate citi.</param>
+/// <param name="DataExport">Ultimul export complet al datelor.</param>
+/// <param name="DataStergere">Datele au fost șterse definitiv (rămâne doar rândul din catalog).</param>
+/// <param name="StergereDe">De la ce dată se pot șterge datele (după dezactivare și export); gol = încă nu.</param>
 public sealed record StareSpitalDto(string Cod, string Nume, string Cui, string Adresa, bool Activ, DateTimeOffset DataCreare,
     DateTimeOffset? DataDezactivare, bool Configurat, int Angajati, DateOnly? LunaDeLucru, DateOnly? UltimaLunaInchisa, int Conturi,
-    string? ProblemaBaza);
+    string? ProblemaBaza, DateTimeOffset? DataExport = null, DateTimeOffset? DataStergere = null, DateTimeOffset? StergereDe = null)
+{
+    /// <summary>Datele se pot șterge acum.</summary>
+    public bool PoateFiSters => StergereDe is { } de && de <= DateTimeOffset.UtcNow;
+}
+
+/// <param name="Cod">Codul spitalului, tastat din nou ca să se confirme ștergerea.</param>
+public sealed record StergereDate(string? Cod);
 
 /// <summary>Spitalul pus în funcțiune și parola provizorie a primului lui administrator, arătată o singură dată.</summary>
 public sealed record SpitalPusInFunctiuneDto(StareSpitalDto Spital, ContCuParolaDto Administrator);
@@ -93,7 +103,7 @@ public sealed class ServiciuAdministrare(CatalogDbContext catalog, ServiciuSpita
     /// <summary>Numele, CUI-ul și adresa unui spital (codul nu se schimbă: e numele bazei lui de date și al cheii).</summary>
     public async Task<StareSpitalDto> ModificaAsync(string cod, SpitalDate d)
     {
-        var s = spitale.Gaseste(cod);
+        var s = Nesters(cod);
         var v = new Validare();
         var date = await VerificaDate(v, d, s.Id);
         v.AruncaDacaAreProbleme();
@@ -107,9 +117,98 @@ public sealed class ServiciuAdministrare(CatalogDbContext catalog, ServiciuSpita
     /// <summary>Configurarea din șablon a unui spital lăsat gol (de ex. dacă nu mai vine importul din programul vechi).</summary>
     public async Task<StareSpitalDto> AplicaSablonAsync(string cod, string utilizator)
     {
-        spitale.AplicaSablonNational(spitale.Gaseste(cod), utilizator);
+        spitale.AplicaSablonNational(Nesters(cod), utilizator);
         return await SpitalAsync(cod);
     }
+
+    /// <summary>Câte zile trec de la dezactivare până când datele se pot șterge (plasa de siguranță dacă exportul se pierde).</summary>
+    public const int ZileInainteDeStergere = 30;
+
+    /// <summary>
+    /// Încetarea contractului, pasul 1: conturile spitalului nu mai pot intra, iar datele nu se mai schimbă (nici
+    /// parametrii trimiși central, nici migrările). Se poate anula cu <see cref="ReactiveazaAsync"/>.
+    /// </summary>
+    public async Task<StareSpitalDto> DezactiveazaAsync(string cod)
+    {
+        var s = Nesters(cod);
+        if (!s.Activ)
+        {
+            throw new CerereInvalidaException("Spitalul e deja dezactivat.");
+        }
+        s.Activ = false;
+        s.DataDezactivare = DateTimeOffset.UtcNow;
+        await catalog.SaveChangesAsync();
+        return await SpitalAsync(cod);
+    }
+
+    /// <summary>Spitalul lucrează din nou (contractul continuă); datele lui sunt neatinse.</summary>
+    public async Task<StareSpitalDto> ReactiveazaAsync(string cod)
+    {
+        var s = Nesters(cod);
+        if (s.Activ)
+        {
+            throw new CerereInvalidaException("Spitalul e deja activ.");
+        }
+        s.Activ = true;
+        s.DataDezactivare = null;
+        await catalog.SaveChangesAsync();
+        return await SpitalAsync(cod);
+    }
+
+    /// <summary>Spitalul cu date, pentru export (oricând, cât datele există).</summary>
+    public Spital PentruExport(string cod) => Nesters(cod);
+
+    /// <summary>Notează exportul complet al datelor (după ce arhiva s-a făcut).</summary>
+    public async Task ExportFacutAsync(string cod)
+    {
+        var s = Nesters(cod);
+        s.DataExport = DateTimeOffset.UtcNow;
+        await catalog.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Încetarea contractului, pasul 3: ștergerea definitivă a bazei spitalului, a cheii lui CNP și a conturilor lui.
+    /// Doar pentru un spital dezactivat de cel puțin <see cref="ZileInainteDeStergere"/> zile, cu datele exportate după
+    /// dezactivare și cu codul tastat din nou. Rândul spitalului rămâne în catalog, marcat „Șters”.
+    /// </summary>
+    public async Task<StareSpitalDto> StergeAsync(string cod, StergereDate d)
+    {
+        var s = Nesters(cod);
+        if (StergereDe(s) is not { } de)
+        {
+            throw new CerereInvalidaException(s.Activ
+                ? "Dezactivați întâi spitalul și exportați-i datele."
+                : "Exportați întâi datele spitalului (după dezactivare): fără export nu se șterge nimic.");
+        }
+        if (de > DateTimeOffset.UtcNow)
+        {
+            throw new CerereInvalidaException($"Datele se pot șterge din {de.ToLocalTime():dd.MM.yyyy}, la {ZileInainteDeStergere} de zile după dezactivare.");
+        }
+        if ((d.Cod ?? "").Trim() != s.Cod)
+        {
+            throw new EroareValidare([new ProblemaValidare("cod", $"Scrieți exact codul spitalului („{s.Cod}”) ca să confirmați ștergerea.")]);
+        }
+        spitale.StergeDatele(s);
+        foreach (var u in await catalog.Users.Where(u => u.SpitalId == s.Id).ToListAsync())
+        {
+            catalog.Users.Remove(u);
+        }
+        s.DataStergere = DateTimeOffset.UtcNow;
+        await catalog.SaveChangesAsync();
+        return await SpitalAsync(cod);
+    }
+
+    private Spital Nesters(string cod)
+    {
+        var s = spitale.Gaseste(cod);
+        return s.DataStergere is null ? s : throw new CerereInvalidaException("Datele acestui spital au fost șterse definitiv.");
+    }
+
+    /// <summary>De când se pot șterge datele: dezactivat și exportat după dezactivare; gol = încă nu.</summary>
+    private static DateTimeOffset? StergereDe(Spital s) =>
+        !s.Activ && s.DataStergere is null && s.DataDezactivare is { } dez && s.DataExport is { } exp && exp >= dez
+            ? dez.AddDays(ZileInainteDeStergere)
+            : null;
 
     /// <summary>
     /// Verifică numele, CUI-ul (cu cifra de control, fără „RO” și spații) și adresa; întoarce valorile curățate.
@@ -143,6 +242,11 @@ public sealed class ServiciuAdministrare(CatalogDbContext catalog, ServiciuSpita
         int angajati = 0;
         DateOnly? lunaDeLucru = null, ultimaInchisa = null;
         string? problema = null;
+        if (s.DataStergere is not null)
+        {
+            return new StareSpitalDto(s.Cod, s.Nume, s.Cui, s.Adresa, s.Activ, s.DataCreare, s.DataDezactivare, false, 0, null, null,
+                nrConturi, null, s.DataExport, s.DataStergere);
+        }
         try
         {
             using var db = spitale.DeschideBaza(s, "administrare");
@@ -157,6 +261,6 @@ public sealed class ServiciuAdministrare(CatalogDbContext catalog, ServiciuSpita
             problema = "Baza de date a spitalului nu se poate citi. Verificați că serverul de baze de date merge și că programul e actualizat (comanda „migreaza”).";
         }
         return new StareSpitalDto(s.Cod, s.Nume, s.Cui, s.Adresa, s.Activ, s.DataCreare, s.DataDezactivare, configurat, angajati,
-            lunaDeLucru, ultimaInchisa, nrConturi, problema);
+            lunaDeLucru, ultimaInchisa, nrConturi, problema, s.DataExport, null, StergereDe(s));
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Salarii.Catalog;
 using Salarii.Domeniu;
 using Salarii.Import;
+using Salarii.Servicii;
 using Salarii.Servicii.ImportExcel;
 
 namespace Salarii.Api;
@@ -210,6 +211,34 @@ public static class Endpointuri
             await using var fisier = await ArhivaImport.ExcelDinCerereAsync(ctx);
             return Results.Ok(await ArhivaImport.RuleazaAsync(() => s.ImportaAsync(cod, fisier, Luna(luna), u.Identity!.Name!)));
         });
+
+        // Încetarea contractului: dezactivarea (se poate anula), exportul complet al datelor (arhiva ZIP, nepăstrată la noi)
+        // și ștergerea definitivă, la cel puțin 30 de zile după dezactivare și după export.
+        g.MapPost("/spitale/{cod}/dezactivare", async (string cod, ServiciuAdministrare a) => Results.Ok(await a.DezactiveazaAsync(cod)));
+        g.MapPost("/spitale/{cod}/reactivare", async (string cod, ServiciuAdministrare a) => Results.Ok(await a.ReactiveazaAsync(cod)));
+        g.MapGet("/spitale/{cod}/export", async (string cod, ServiciuAdministrare a, ServiciuSpitale spitale, ClaimsPrincipal u) =>
+        {
+            var s = a.PentruExport(cod);
+            string cale = Path.Combine(Path.GetTempPath(), $"salarii_export_{Guid.NewGuid():N}.zip");
+            try
+            {
+                await using (var fisier = File.Create(cale))
+                await using (var db = spitale.DeschideBaza(s, u.Identity!.Name!))
+                {
+                    new ExportSpital(db, spitale.ProtectieCnp(s), new SpitalCatalogD112(s.Cui, s.Nume, s.Adresa)).Scrie(fisier);
+                }
+                await a.ExportFacutAsync(cod);
+            }
+            catch
+            {
+                File.Delete(cale);
+                throw;
+            }
+            // Fișierul temporar se șterge singur după trimitere.
+            var flux = new FileStream(cale, FileMode.Open, FileAccess.Read, FileShare.None, 81920, FileOptions.DeleteOnClose);
+            return Results.File(flux, "application/zip", $"Export_{cod}_{DateTime.Now:yyyy_MM_dd}.zip");
+        });
+        g.MapPost("/spitale/{cod}/stergere", async (string cod, StergereDate d, ServiciuAdministrare a) => Results.Ok(await a.StergeAsync(cod, d)));
 
         var c = g.MapGroup("/spitale/{cod}/utilizatori");
         c.MapGet("", async (string cod, ServiciuSpitale s, ServiciuConturiSpital c, ClaimsPrincipal u) =>

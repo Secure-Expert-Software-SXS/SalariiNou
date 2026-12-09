@@ -360,6 +360,11 @@ Note tehnice:
   (`ValoareParametruCentrala` în catalog, `ServiciuParametriCentrali`), trimise la spitale din prima lor lună deschisă
   (`Salarii.Date/ActualizareCentrala.cs`; regulile perioadelor în `Salarii.Domeniu/Perioade.cs`); API `/api/admin/parametri`
   și `.../trimitere`. Spitalul vede ultima actualizare la Setări, Parametri legali.
+  Încetarea contractului (fișa spitalului): dezactivare/reactivare, exportul complet (`Salarii.Servicii/ExportSpital.cs`,
+  arhivă ZIP cu toate tabelele în CSV, CNP-uri decriptate, angajații în Excel, statele de plată în PDF și Excel) și ștergerea
+  definitivă (`ServiciuAdministrare.StergeAsync`: după export, la 30 de zile de la dezactivare; baza, cheia CNP și conturile).
+  Cât API-ul pornit ține blocat `src/Salarii.Api/bin`, testele se construiesc separat:
+  `dotnet test --solution SalariiNou.slnx --artifacts-path tests/Salarii.Teste/obj/artefacte`.
 - Introducerea datelor (`src/Salarii.Servicii`): serviciile care lucrează pe baza unui spital (`ServiciuNomenclatoare`,
   `ServiciuPersonal` pentru angajare și fișa angajatului, `ServiciuLuna` pentru luna de lucru (cu certificatele medicale în
   `ServiciuLuna.ConcediiMedicale.cs`; baza și indemnizația în `Salarii.Calcul/IndemnizatieConcediuMedical.cs`),
