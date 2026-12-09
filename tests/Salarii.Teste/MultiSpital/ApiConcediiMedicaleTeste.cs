@@ -20,7 +20,7 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
     private const string Cod = "medical";
     private static readonly DateOnly Septembrie = new(2026, 9, 1);
     // Din șablon: tipul de concediu medical are Id = codul de indemnizație.
-    private const long BoalaObisnuita = 1, Urgenta = 6, CopilBolnav = 9, ConcediuOdihna = 1;
+    private const long BoalaObisnuita = 1, Urgenta = 6, Carantina = 7, CopilBolnav = 9, ConcediuOdihna = 1;
 
     private sealed record Nom(long Functie, long Loc, long Regim8);
 
@@ -125,6 +125,26 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
         var cm = Assert.Single((await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}/luna", Ct))).ConcediiMedicale);
         // Toate cele 5 zile: 5 × 157,14 = 785,70 → 786.
         Assert.Equal((MotivPlataPrimaZi.Spitalizare, 5, 786m), (cm.MotivPlataPrimaZi, cm.ZileUnitate, cm.SumaUnitate));
+    }
+
+    [Fact]
+    public async Task Carantina_isi_plateste_prima_zi_fara_motiv_ales()
+    {
+        var (c, n) = await Spital();
+        // Codul 07 (carantină) e exceptat de lege de la neplata primei zile; lista o arată.
+        var tipuri = (await Json(await c.GetAsync("/api/spital/nomenclatoare", Ct))).GetProperty("tipuriConcediuMedical").EnumerateArray().ToList();
+        Assert.True(tipuri.Single(t => t.GetProperty("id").GetInt64() == Carantina).GetProperty("scutitNeplataPrimaZi").GetBoolean());
+        Assert.False(tipuri.Single(t => t.GetProperty("id").GetInt64() == BoalaObisnuita).GetProperty("scutitNeplataPrimaZi").GetBoolean());
+
+        long marca = await Angajeaza(c, n, "1860720400189", "CARANTINA");
+        var luna = await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{marca}/concedii-medicale",
+            Certificat(Carantina, new(2026, 9, 21), new(2026, 9, 25), "3001"), OptiuniJson, Ct));
+        Assert.Equal(MotivPlataPrimaZi.ConcediuExclus, Assert.Single(luna.ConcediiMedicale).MotivPlataPrimaZi);
+
+        // La calcul se plătesc toate cele 5 zile lucrătoare (luni 21 – vineri 25), din buget.
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var cm = Assert.Single((await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}/luna", Ct))).ConcediiMedicale);
+        Assert.Equal((0, 5), (cm.ZileUnitate, cm.ZileBuget));
     }
 
     [Fact]

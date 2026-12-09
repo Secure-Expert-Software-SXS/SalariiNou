@@ -71,7 +71,9 @@ public sealed partial class ServiciuLuna
         m.PrescrisPns = d.ProgramNationalSanatate;
         m.NrAvizMedicExpert = Text(d.NrAvizMedicExpert);
         m.NumeMedic = Text(d.NumeMedic);
-        m.MotivNeretinereZi1 = Vocabular.TextMotivPlataPrimaZi(d.MotivPlataPrimaZi);
+        // Tipurile exceptate de lege de la neplata primei zile primesc motivul de la sine.
+        m.MotivNeretinereZi1 = Vocabular.TextMotivPlataPrimaZi(
+            d.MotivPlataPrimaZi == MotivPlataPrimaZi.NuEsteCazul && p.Tip.ScutitNeplataPrimaZi ? MotivPlataPrimaZi.ConcediuExclus : d.MotivPlataPrimaZi);
         m.NrZile = k.ZileCalendaristice;
         m.ZileLucratoare = k.ZileLucratoare;
         m.ProcentIndemnizatie = (int)Math.Round(k.Procent, MidpointRounding.AwayFromZero);

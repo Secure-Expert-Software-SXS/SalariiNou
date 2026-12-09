@@ -26,10 +26,8 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
      - bolnavii din programele naționale de sănătate.
 
      Programul lor propune singur motivul la introducerea certificatului, iar omul îl poate alege și de mână.
-   - **Program:** perioada și motivele există. **De făcut:**
-     - codurile scutite (07, 08, 15) trebuie scutite de la sine; acum, fără motiv ales, și lor li se reține prima zi
-       (programul vechi avea lista în setarea 158 și întreba);
-     - pe ecran, motivul să se propună singur.
+   - **Program (făcut, 9 dec.):** codurile 07, 08 și 15 își plătesc singure prima zi, iar ecranul propune motivul
+     după cod, spitalizare și programul național.
      - De verificat în lege: concediile pentru accident de muncă și boală profesională (02, 03, 04) sunt plătite după
        Legea 346/2002, căreia neplata primei zile pare să nu i se aplice.
 4. ~~**Indemnizația de hrană**~~ Lămurit (9 dec.).

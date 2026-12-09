@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type UseFormReturn, useForm, useWatch } from 'react-hook-form'
 import { Alegere, Bifa, ButoaneFormular, Camp, GrilaCampuri, ProblemeFormular } from '@/components/formular'
 import { Input } from '@/components/ui/input'
@@ -68,6 +68,17 @@ function ceCere(nom: Nomenclatoare, tipId: string) {
     codUrgenta: categorie.includes('Urgenta'),
     codBoalaContagioasa: categorie.includes('BoalaInfectoContagioasa'),
   }
+}
+
+/**
+ * Motivul propus pentru plata primei zile, ca în programul vechi: tipul exceptat de lege, apoi spitalizarea, apoi
+ * programul național de sănătate. Omul îl poate schimba.
+ */
+function motivPropus(nom: Nomenclatoare, v: Valori): MotivPlataPrimaZi {
+  if (nom.tipuriConcediuMedical.find((t) => String(t.id) === v.tipConcediuMedicalId)?.scutitNeplataPrimaZi) return 'ConcediuExclus'
+  if (v.prescris === 'spitalizare') return 'Spitalizare'
+  if (v.programNationalSanatate) return 'ProgramNationalSanatate'
+  return 'NuEsteCazul'
 }
 
 /** Ce se trimite la server (la salvare și la calculul de dinainte). */
@@ -190,6 +201,16 @@ function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomen
   const e = form.formState.errors
   const v = useWatch({ control: form.control }) as Valori
   const cere = ceCere(nom, v.tipConcediuMedicalId)
+  const propus = motivPropus(nom, v)
+  const scutit = propus === 'ConcediuExclus'
+
+  // Motivul se schimbă singur cu propunerea, cât timp omul n-a ales altul de mână.
+  const ultimulPropus = useRef(propus)
+  useEffect(() => {
+    const actual = form.getValues('motivPlataPrimaZi')
+    if (actual === 'NuEsteCazul' || actual === ultimulPropus.current) form.setValue('motivPlataPrimaZi', propus)
+    ultimulPropus.current = propus
+  }, [propus, form])
 
   return (
     <form className="space-y-6" onSubmit={trimite} noValidate>
@@ -276,7 +297,14 @@ function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomen
           <fieldset className="space-y-3">
             <legend className="mb-2 text-sm font-medium">Plata</legend>
             <GrilaCampuri>
-              <Camp id="motivPlataPrimaZi" eticheta="Prima zi de concediu" explicatie="Contează doar la certificatul inițial." lat>
+              <Camp
+                id="motivPlataPrimaZi"
+                eticheta="Prima zi de concediu"
+                explicatie={scutit
+                  ? 'Codul acesta e exceptat de lege: prima zi se plătește întotdeauna.'
+                  : 'Contează doar la certificatul inițial. Se propune singur după datele certificatului.'}
+                lat
+              >
                 <Alegere id="motivPlataPrimaZi" {...form.register('motivPlataPrimaZi')}>
                   {motive.map(([m, text]) => <option key={m} value={m}>{text}</option>)}
                 </Alegere>

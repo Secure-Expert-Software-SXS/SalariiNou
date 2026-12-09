@@ -2099,6 +2099,10 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("integer")
                         .HasColumnName("luni_baza_calcul");
 
+                    b.Property<bool>("ScutitNeplataPrimaZi")
+                        .HasColumnType("boolean")
+                        .HasColumnName("scutit_neplata_prima_zi");
+
                     b.HasKey("Id");
 
                     b.ToTable("tipuri_concediu_medical", (string)null);

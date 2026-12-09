@@ -263,6 +263,8 @@ export interface TipConcediuMedical {
   id: number
   denumire: string
   categorie: string
+  /** Tip exceptat de lege de la neplata primei zile (ex. 07, 08, 15). */
+  scutitNeplataPrimaZi: boolean
 }
 
 export interface TipPrima {

@@ -133,6 +133,24 @@ public class CalculVenitBrutTeste
     }
 
     [Fact]
+    public void Tipul_exceptat_de_lege_isi_plateste_prima_zi_si_fara_motiv_ales()
+    {
+        var setari = Setari(s => s with { NeplataZi1DeLa = new DateOnly(2026, 1, 1), NeplataZi1PanaLa = new DateOnly(2026, 12, 31) });
+        var p = Parametri(setari);
+        p = p with
+        {
+            TipuriConcediiMedicale = new Dictionary<long, TipConcediuMedical>(p.TipuriConcediiMedicale)
+            {
+                [BoalaObisnuita] = new(Bass: true, Faambp: false, ScutitNeplataPrimaZi: true),
+            },
+        };
+        var r = CalculSalariu.Calculeaza(CuCertificat(Certificat()), p);
+
+        Assert.Equal(Zi(10), Assert.Single(r.ConcediiMedicale).DataStartSume);
+        Assert.Equal(5, r.ZileCMPlatite); // zilele lucrătoare dintre joi 10 și miercuri 16
+    }
+
+    [Fact]
     public void Certificatul_in_continuare_numara_si_zilele_certificatului_initial()
     {
         var continuare = Certificat() with { Initial = false, ZileInitiale = 5 };

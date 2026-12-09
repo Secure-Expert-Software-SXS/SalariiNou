@@ -99,6 +99,14 @@ public class TipConcediuMedical
     public string Categorie { get; set; } = "";
     /// <summary>Tipurile inactive rămân pe certificatele vechi, dar nu se mai aleg la certificate noi.</summary>
     public bool Activ { get; set; } = true;
+    /// <summary>
+    /// Tip exceptat de lege de la neplata primei zile (ex. 07 carantină, 08 sarcină și lăuzie, 15 risc maternal): prima
+    /// zi se plătește și cât neplata e în vigoare. În programul vechi, lista din setarea 158.
+    /// </summary>
+    public bool ScutitNeplataPrimaZi { get; set; }
+
+    /// <summary>Codurile exceptate de la neplata primei zile când spitalul nu are altă listă.</summary>
+    public static readonly IReadOnlyList<string> CoduriScutiteNeplataPrimaZi = ["07", "08", "15"];
 }
 
 /// <summary>

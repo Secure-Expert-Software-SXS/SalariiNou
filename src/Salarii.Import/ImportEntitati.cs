@@ -125,6 +125,7 @@ public static partial class ImportEntitati
             IntraInVechime = c.SCADE_VECH,
         }).ToList();
 
+        var scutitePrimaZi = ConversieCalcul.CoduriScutiteNeplataPrimaZi(d);
         var tipuriCm = PrimulPeId(d.ConcMed, c => c.ID).Select(c => new TipConcediuMedical
         {
             Id = c.ID,
@@ -135,6 +136,7 @@ public static partial class ImportEntitati
             LuniBazaCalcul = c.LUNI_BC > 0 ? (int)c.LUNI_BC : 6,
             Categorie = c.UNIQUEID.Trim(),
             Activ = c.ACTIV != 0,
+            ScutitNeplataPrimaZi = scutitePrimaZi.Contains(c.COD_INDEMN.Trim()),
         }).ToList();
         AdaugaLipsa(tipuriCm, d.Concmang.Select(c => c.ID),
             id => new TipConcediuMedical { Id = id, Denumire = string.Format(CultureInfo.InvariantCulture, Lipsa, id) }, "tipuri de concediu medical", r);

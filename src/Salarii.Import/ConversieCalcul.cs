@@ -436,7 +436,8 @@ public sealed class ConversieCalcul
                 .ToList(),
             TipuriConcediiMedicale = date.ConcMed
                 .GroupBy(c => c.ID)
-                .ToDictionary(g => g.Key, g => new TipConcediuMedical(g.First().BASS, g.First().FAAMBP)),
+                .ToDictionary(g => g.Key, g => new TipConcediuMedical(g.First().BASS, g.First().FAAMBP,
+                    CoduriScutiteNeplataPrimaZi(date).Contains(g.First().COD_INDEMN.Trim()))),
             TipuriGarda = date.Garzi
                 .GroupBy(g => g.ID)
                 .ToDictionary(g => g.Key, g => new TipGarda(g.First().PROCENT, new ExpresieBaza(g.First().FORMULA.Trim()), g.First().OREBAZAUID)),
@@ -537,6 +538,17 @@ public sealed class ConversieCalcul
 
     private static decimal ParametruSablon(string cod, DateOnly luna) =>
         Salarii.Date.DeducereDinParametri.ValabiliLa(Salarii.Date.SablonNational.Incarca().ParametriLegali.Where(p => p.Cod == cod), luna)[cod];
+
+    /// <summary>
+    /// Codurile de indemnizație exceptate de la neplata primei zile: setarea 158 (listă cu virgule), iar dacă e goală,
+    /// lista din lege (<see cref="Salarii.Domeniu.TipConcediuMedical.CoduriScutiteNeplataPrimaZi"/>).
+    /// </summary>
+    internal static IReadOnlySet<string> CoduriScutiteNeplataPrimaZi(DateLegacy date)
+    {
+        var lista = SetareText(date, 158).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(c => c != "0").ToHashSet();
+        return lista.Count > 0 ? lista : Salarii.Domeniu.TipConcediuMedical.CoduriScutiteNeplataPrimaZi.ToHashSet();
+    }
 
     private static decimal SetareNumar(DateLegacy date, int id) => ValoareSetare(date, id) is decimal d ? d : 0;
 

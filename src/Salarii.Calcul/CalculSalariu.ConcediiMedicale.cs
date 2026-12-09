@@ -69,7 +69,9 @@ public static partial class CalculSalariu
             }
             if (neplataZi1)
             {
-                r.DataStartSume = string.IsNullOrWhiteSpace(c.MotivNeretinereZi1) && c.Initial ? deLa.AddDays(1) : deLa;
+                // Tipurile exceptate de lege (07, 08, 15) își plătesc prima zi și fără motiv ales pe certificat.
+                bool scutit = s.Parametri.TipuriConcediiMedicale.GetValueOrDefault(c.TipId)?.ScutitNeplataPrimaZi == true;
+                r.DataStartSume = string.IsNullOrWhiteSpace(c.MotivNeretinereZi1) && c.Initial && !scutit ? deLa.AddDays(1) : deLa;
             }
             else
             {

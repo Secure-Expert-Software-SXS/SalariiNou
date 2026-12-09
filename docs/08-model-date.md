@@ -333,7 +333,12 @@ testul „spital gol” și interfața folosesc exact același drum.
     infectocontagioase;
   - un certificat nu poate fi și din ambulatoriu, și din spitalizare.
 - **Motivul pentru care se plătește și prima zi** se alege din listă: tip exclus, spitalizare, program național de
-  sănătate. Programul vechi doar îl propunea, cu o întrebare; aici îl alege utilizatorul.
+  sănătate. Ecranul îl propune singur, ca programul vechi: tipul exceptat, apoi „prescris în spitalizare”, apoi
+  „program național”; omul îl poate schimba.
+- **Tipurile exceptate de lege de la neplata primei zile** (07 carantină, 08 sarcină și lăuzie, 15 risc maternal;
+  răspunsul specialistului, decembrie 2026) au bifa `tipuri_concediu_medical.scutit_neplata_prima_zi` (în programul
+  vechi, lista din setarea 158). La ele prima zi se plătește întotdeauna: certificatul primește motivul „tip exclus” la
+  salvare, iar motorul nu reține prima zi nici la certificatele importate fără motiv.
 - **La calculul lunii** (`ServiciuCalcul`), pe fiecare certificat plătit în lună se scriu prima zi plătită, apoi
   zilele și sumele pe unitate, buget și FAAMBP, ca în CONCMANG.
 - **Tipurile de concediu medical** au coloane noi:

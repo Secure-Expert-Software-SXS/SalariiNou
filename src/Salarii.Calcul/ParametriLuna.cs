@@ -22,7 +22,8 @@ public sealed record PlafonareDoctorat(DateOnly DeLa, DateOnly PanaLa, decimal V
 public sealed record TransaConcediuMedical(long TipId, int ZiDeLa, int ZiPanaLa, string TipZile, string PlatitDe);
 
 /// <summary>Din concmed: cine suportă partea de asigurări (BASS = bugetul asigurărilor, FAAMBP = accidente de muncă).</summary>
-public sealed record TipConcediuMedical(bool Bass, bool Faambp);
+/// <param name="ScutitNeplataPrimaZi">Tip exceptat de lege de la neplata primei zile (se plătește și prima zi).</param>
+public sealed record TipConcediuMedical(bool Bass, bool Faambp, bool ScutitNeplataPrimaZi = false);
 
 /// <summary>Un tip de gardă (garzi.dbf).</summary>
 /// <param name="OreBaza">„NrMediuOreLucratoare” = numărul mediu de ore din garzi_ore; altfel orele lucrătoare ale lunii.</param>

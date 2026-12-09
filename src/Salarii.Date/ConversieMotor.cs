@@ -460,7 +460,7 @@ public sealed class ConversieMotor
             .Select(p => new C.PlafonareSpor(p.SporId, p.ValabilDeLa, p.ValabilPanaLa, p.SumaBruta)).ToList(),
         ConfigurareConcediiMedicale = _d.TranseConcediuMedical
             .Select(t => new C.TransaConcediuMedical(t.TipConcediuMedicalId, t.ZiDeLa, t.ZiPanaLa, t.TipZile, t.PlatitDe)).ToList(),
-        TipuriConcediiMedicale = _d.TipuriConcediuMedical.ToDictionary(t => t.Id, t => new C.TipConcediuMedical(t.Bass, t.Faambp)),
+        TipuriConcediiMedicale = _d.TipuriConcediuMedical.ToDictionary(t => t.Id, t => new C.TipConcediuMedical(t.Bass, t.Faambp, t.ScutitNeplataPrimaZi)),
         TipuriGarda = _d.TipuriGarda.ToDictionary(t => t.Id, t => new C.TipGarda(t.Procent, new C.ExpresieBaza(t.FormulaBaza), t.OreBaza)),
         OreLunareGarda = _d.OreLunareGarda.Select(o => new C.OreLunareGarda(o.OrePeZi, o.OreLuna)).ToList(),
         Fiscal = new C.ParametriFiscali
