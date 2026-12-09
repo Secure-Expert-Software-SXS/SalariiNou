@@ -183,8 +183,8 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
   întreținere: `0.12` în loc de `12.00` (venit brut între SM+1251 și SM+1300) și `0.07` în loc de `7.00`
   (SM+1751 – SM+1800). Noul program folosește valorile corecte din lege; testele golden vor avea diferențe
   explicabile la acești angajați.
-- Deducerea se calculează cu `Round` și imediat după cu `Int` (trunchiere); se păstrează trunchierea, dar
-  trebuie confirmat cu legea.
+- Deducerea se calculează cu `Round` și imediat după cu `Int` (trunchiere); se păstrează trunchierea
+  (confirmat de specialistul în salarizare, decembrie 2026).
 - Setarea 79 e evaluată ca expresie FoxPro (`&`): în noul program e setarea `BazaOreNoapte` (numele unei mărimi a
   fișei, nu cod).
 - La o schimbare de salariu în timpul lunii, `garzi_normal` scrie totalul gărzilor și pe prima perioadă, deci
