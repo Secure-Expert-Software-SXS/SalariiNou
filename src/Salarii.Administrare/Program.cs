@@ -30,6 +30,7 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "ajutor")
           spital-nou --cod <cod> --nume "<nume>" [--cui ...] [--adresa "..."]
                                                                creează baza spitalului și cheia lui CNP
           sablon --spital <cod>                                configurează un spital nou din șablonul național
+          conturi [--spital <cod>]                             conturile (fără parole); fără spital: toate
           super-admin --email <email> --nume "<nume complet>"  creează contul de super-admin (parola se tastează)
           utilizator --spital <cod> --email <email> --nume "<nume complet>" --rol <rol>
                                                                creează un cont al spitalului (parola se tastează); rolurile:
@@ -64,6 +65,28 @@ try
                 Console.WriteLine($"{s.Cod,-20} {(s.Activ ? "activ" : "dezactivat"),-11} {s.Nume}  (baza {s.NumeBazaDate})");
             }
             return 0;
+
+        case "conturi":
+        {
+            var catalog = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+            var cod = Optiune("--spital");
+            long? spitalId = cod is null ? null : spitale.Gaseste(cod).Id;
+            var coduri = catalog.Spitale.ToDictionary(s => s.Id, s => s.Cod);
+            var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
+            var gasite = catalog.Users.Where(u => spitalId == null || u.SpitalId == spitalId).OrderBy(u => u.SpitalId).ThenBy(u => u.Email).ToList();
+            if (gasite.Count == 0)
+            {
+                Console.WriteLine("Nu există niciun cont.");
+            }
+            foreach (var u in gasite)
+            {
+                var roluri = string.Join(", ", await conturi.GetRolesAsync(u));
+                bool blocat = u.LockoutEnd is { } sf && sf > DateTimeOffset.UtcNow;
+                string spital = u.SpitalId is { } id ? coduri.GetValueOrDefault(id, "?") : "(toate)";
+                Console.WriteLine($"{spital,-12} {u.Email,-36} {roluri,-20} {(blocat ? "blocat" : "activ")}");
+            }
+            return 0;
+        }
 
         case "spital-nou":
         {
