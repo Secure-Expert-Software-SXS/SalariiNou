@@ -250,7 +250,7 @@ public sealed class ConversieMotor
             TipAngajatOug63 = inc.TipAngajatOug63 == "ConformFunctie" ? functie?.TipAngajatOug63 ?? inc.TipAngajatOug63 : inc.TipAngajatOug63,
             AreAltContractInUnitate = _contractePeCnp[cnp].Any(x => x.Marca != c.Marca && x.TipContract != "GARZI"),
             FunctieUmf = functie?.Umf == true,
-            CampuriFisa = c.ValoriReferinta.ToDictionary(x => x.Cod.ToUpperInvariant(), x => x.Valoare),
+            CampuriFisa = CampuriFisa(c, inc),
 
             Cnp = cnp,
             TipLocMunca = c.TipLocMunca,
@@ -326,6 +326,17 @@ public sealed class ConversieMotor
         return regim is not null && regim.Norma >= 0 && regim.Norma <= 24
             ? (regim.Norma, regim.SalariuIntregLaTimpPartial)
             : (oreZi, true);
+    }
+
+    /// <summary>
+    /// Câmpurile fișei folosite ca bază de calcul în setări și în formulele gărzilor: valorile de referință ale
+    /// contractului, plus salariul din martie 2018 al încadrării lunii.
+    /// </summary>
+    private static Dictionary<string, decimal> CampuriFisa(Contract c, IncadrareContract inc)
+    {
+        var campuri = c.ValoriReferinta.ToDictionary(x => x.Cod.ToUpperInvariant(), x => x.Valoare);
+        campuri[C.ExpresieBaza.SalariuMartie2018] = inc.SalariuMartie2018;
+        return campuri;
     }
 
     /// <summary>FoxPro GetSalMinVechimeAngajat: peste 1 an vechime și prima funcție (după nume) care începe cu textul.</summary>

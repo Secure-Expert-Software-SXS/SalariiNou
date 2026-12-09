@@ -53,7 +53,7 @@ public static partial class CalculSalariu
             decimal peOra = 0;
             if (p.ZileLuc != 0 && oreReg != 0)
             {
-                decimal baza = s.Setari.BazaOreNoapte is { } e ? ValoareCamp(s, p, e) : p.SalBazaRlz;
+                decimal baza = s.Setari.BazaOreNoapte is { } e ? ValoareCamp(s, p, e, p.OreNoapte > 0) : p.SalBazaRlz;
                 peOra = baza / p.ZileLuc / oreReg;
             }
             p.SumaNoapte = Rotunjire.LaLeu(peOra * (s.Parametri.ProcentSporNoapte / 100) * p.OreNoapte);
@@ -76,7 +76,7 @@ public static partial class CalculSalariu
                 decimal baza = s.Setari.OreSuplimentareLaSalariuBaza ? s.Perioade[^1].SalBazaRlz : p.SalariuTarifar;
                 if (s.Setari.BazaOreSuplimentare is { } e)
                 {
-                    baza = ValoareCamp(s, p, e);
+                    baza = ValoareCamp(s, p, e, ore > 0 && !s.ContractGarzi);
                 }
                 peOra = baza / p.ZileLuc / oreReg;
             }
@@ -119,7 +119,7 @@ public static partial class CalculSalariu
                     // Doar pentru salariul de bază se împarte la zilele sub-perioadei; altfel la zilele lunii.
                     // (FoxPro mai avea o excepție scrisă de mână pentru marca 52 în decembrie 2020.)
                     zileBaza = e.NumeCamp.Trim() is "SalBazaRlz" or "SalBazaZL" ? p.ZileLuc : s.ZileLunaL;
-                    baza = ValoareCamp(s, p, e);
+                    baza = ValoareCamp(s, p, e, p.OreDuble > 0);
                 }
                 peOra = baza / zileBaza / oreReg;
             }
@@ -242,18 +242,29 @@ public static partial class CalculSalariu
     /// <summary>
     /// Valoarea câmpului numit într-o setare (78, 79, 80), pentru o sub-perioadă. În FoxPro numele era evaluat
     /// ca expresie (<c>&amp;</c>) pe cursorul cFisPers; aici se acceptă doar nume de câmpuri.
+    /// Un câmp al fișei cu valoarea 0, cerut pentru o sumă (<paramref name="necesar"/>), se notează ca bază lipsă.
     /// </summary>
-    private static decimal ValoareCamp(Stare s, Lucru p, ExpresieBaza e)
+    private static decimal ValoareCamp(Stare s, Lucru p, ExpresieBaza e, bool necesar)
     {
         string nume = e.NumeCamp.Trim().ToUpperInvariant();
-        return nume switch
+        switch (nume)
         {
-            "SALBAZARLZ" or "SALBAZAZL" => p.SalBazaRlz,
-            "SALBAZA" => p.SalBaza,
-            "SALTARIFAR" => p.SalariuTarifar,
-            _ when s.Intrare.CampuriFisa.TryGetValue(nume, out var v) => v,
-            _ => throw new NotSupportedException(
-                $"O setare cere ca bază de calcul câmpul „{e.NumeCamp.Trim()}”, pe care noul program nu îl cunoaște."),
-        };
+            case "SALBAZARLZ" or "SALBAZAZL":
+                return p.SalBazaRlz;
+            case "SALBAZA":
+                return p.SalBaza;
+            case "SALTARIFAR":
+                return p.SalariuTarifar;
+        }
+        if (!s.Intrare.CampuriFisa.TryGetValue(nume, out var v))
+        {
+            throw new NotSupportedException(
+                $"O setare cere ca bază de calcul câmpul „{e.NumeCamp.Trim()}”, pe care noul program nu îl cunoaște.");
+        }
+        if (v == 0 && necesar)
+        {
+            s.BazeLipsa.Add(nume);
+        }
+        return v;
     }
 }

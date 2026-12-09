@@ -361,8 +361,10 @@ public static partial class ImportEntitati
             r.Numara("persoane_intretinere", 1);
         }
 
-        // Valori de referință: câmpurile fișei folosite în formule și setări (ex. SALT201803).
+        // Valori de referință: câmpurile fișei folosite în formule și setări. Salariul din martie 2018 (SALT201803)
+        // nu e aici: e o valoare a încadrării.
         var campuriFolosite = CampuriFolositeInFormule(d);
+        campuriFolosite.Remove("SALT201803");
         foreach (var f in fise)
         {
             foreach (var p in CampuriNumerice.Where(p => campuriFolosite.Contains(p.Name)))
@@ -595,6 +597,7 @@ public static partial class ImportEntitati
                     Specialitate = f.SPECIALIT.Trim(),
                     Grad = f.GRAD.Trim(),
                     Functionar = f.FUNCTIONAR,
+                    SalariuMartie2018 = f.SALT201803,
                 },
             ],
         };

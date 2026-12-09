@@ -34,7 +34,7 @@ public static partial class CalculSalariu
                 oreLuna = oreReg * s.ZileLunaL;
             }
             var sub = s.Perioade.FirstOrDefault(p => p.Perioada.Contine(g.Data)) ?? ultima;
-            decimal baza = ValoareCamp(s, sub, formula);
+            decimal baza = ValoareCamp(s, sub, formula, g.NrOre > 0 && !neplatite);
             decimal valoareCalculata = oreLuna != 0 ? Rotunjire.LaLeu(baza / oreLuna * g.NrOre * procent / 100) : 0;
             decimal valoare = valoareCalculata + g.ValoareSuplimentara;
             bool neplatitaPenalizare = set.GarziNeplatiteSuntOrePenalizare && set.GarziNeplatite.Contains(g.IdGarda);

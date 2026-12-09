@@ -279,7 +279,7 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
 
     public const string TipFaraCont = "Angajați fără cont bancar";
 
-    internal static bool EsteGrava(string tip) => tip == CalculLuna.Tipuri.Necalculat;
+    internal static bool EsteGrava(string tip) => tip is CalculLuna.Tipuri.Necalculat or CalculLuna.Tipuri.BazaLipsa;
 
     /// <summary>Lipsurile care fac calculul unui angajat imposibil sau sigur greșit.</summary>
     private static List<string> VerificaDate(Contract c, DateOnly luna)

@@ -211,6 +211,7 @@ public static class SetariSpital
         ("SALBAZAZL", "Salariul de bază al zilelor lucrate"),
         ("SALBAZA", "Salariul de bază întreg"),
         ("SALTARIFAR", "Salariul tarifar"),
+        ("SALT201803", "Salariul tarifar din martie 2018"),
     ];
 
     private static readonly Dictionary<string, DefinitieSetare> PeCod = Toate.ToDictionary(d => d.Cod);

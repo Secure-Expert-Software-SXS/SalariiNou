@@ -51,6 +51,12 @@ public sealed record SumeOug63
 /// </summary>
 public sealed record ExpresieBaza(string NumeCamp)
 {
+    /// <summary>
+    /// Salariul tarifar din martie 2018 (câmpul SALT201803 al fișei vechi): baza gărzilor și a orelor suplimentare, de
+    /// noapte și duble. În noul program e o valoare a încadrării.
+    /// </summary>
+    public const string SalariuMartie2018 = "SALT201803";
+
     public override string ToString() => NumeCamp;
 }
 

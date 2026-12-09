@@ -283,7 +283,9 @@ Note tehnice:
   calculul lunii, cere un calcul nou dacă datele s-au schimbat și verifică datele spitalului (`VerificareD112.ProblemeIdentitate`,
   CUI cu cifra de control). Setările `SetariSpital.DoarPentruDeclaratii` (CAEN, declarantul, adresele) se iau cu valoarea de
   acum, nu a lunii (D112 se depune după închidere). Sumele de venit introduse (salariul tarifar, sporurile în sumă fixă, primele,
-  suma suplimentară a gărzii) se cer în lei întregi (`Salarii.Servicii/Lei.cs`), ca în D112. Un spital nou are nevoie de setarea „Casa de
+  suma suplimentară a gărzii) se cer în lei întregi (`Salarii.Servicii/Lei.cs`), ca în D112. Gărzile și orele (suplimentare,
+  de noapte, duble) se calculează la salariul din martie 2018 al încadrării (`IncadrareContract.SalariuMartie2018`, în motor
+  câmpul `SALT201803`); lipsa lui la cine are gărzi sau ore e problemă gravă (`CalculLuna.Tipuri.BazaLipsa`). Un spital nou are nevoie de setarea „Casa de
   sănătate a spitalului” (în testele API: `TesteApi.CompleteazaDateDeclaratii`). Ce s-a stabilit și întrebările deschise:
   `docs/09-d112.md`. Plata pe card (`Salarii.Servicii/ServiciuPlataCard.cs`, ecranul `pagini/PlataCard.tsx`, `lib/plataCard.ts`;
   API `/api/spital/plata-card`, `.../lista` și `.../bcr`, fișierele cu politica `SpitalDeclaratii`): sumele din ultimul calcul,

@@ -52,13 +52,12 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
      cod.
 9. ~~**Gărzile:** salariul de acum sau cel din martie 2018?~~ Lămurit (9 dec.): salariul de bază din **martie 2018**
    (în răspuns scrie „2028”, greșeală de tastare).
-   - **Program:** la spitalele importate se folosește valoarea din martie 2018 adusă din fișa veche.
-   - **De făcut:** la un spital nou (șablon, Excel, angajare din ecran) nu există unde să se scrie salariul din martie
-     2018, iar șablonul calculează gărzile la salariul tarifar de acum.
+   - **Program (făcut, 9 dec.):** salariul din martie 2018 e un câmp al încadrării (angajare, fișă, Excel, import), iar
+     șablonul calculează gărzile cu el. Dacă lipsește la cineva cu gărzi, apare o problemă gravă înainte de calcul.
 10. ~~**Orele suplimentare și orele de noapte**~~ Lămurit (9 dec.).
     - **Răspuns:** orele suplimentare, dublele și orele de noapte au ca bază salariul tarifar din martie 2018.
-    - **Program:** aceeași situație ca la gărzi: setările „Baza de calcul pentru orele …” pot primi valoarea din
-      martie 2018, dar doar la spitalele importate.
+    - **Program (făcut, 9 dec.):** șablonul pune salariul din martie 2018 ca bază pentru toate trei; un spital le poate
+      schimba la Setări.
 
 ## B. Cum se lucrează la spital (cazuri practice)
 

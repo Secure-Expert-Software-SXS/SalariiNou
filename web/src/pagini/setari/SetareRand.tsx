@@ -43,7 +43,7 @@ export function textValoare(s: Setare, valoare: string, ctx: Context): string {
     case 'Formula':
       return textFormula(v, 'Nu se calculează')
     case 'BazaCalcul':
-      return v ? (ctx.bazeCalcul.find((b) => b.cod === v)?.denumire ?? v) : (sensGol(s.explicatie, 'Gol') ?? 'Salariul de bază')
+      return v ? (ctx.bazeCalcul.find((b) => b.cod === v.toUpperCase())?.denumire ?? v) : (sensGol(s.explicatie, 'Gol') ?? 'Salariul de bază')
     case 'TipRetinere':
       return v === '0' ? (zero ?? 'Niciuna') : (ctx.nom.tipuriRetinere.find((t) => String(t.id) === v)?.denumire ?? 'Reținere ștearsă din listă')
     case 'TipSpor':
@@ -134,6 +134,9 @@ function valoriInitiale(s: Setare): Valori {
     }
     case 'ListaTipuriGarda':
       return { ...gol, garzi: v.split(',').filter(Boolean) }
+    case 'BazaCalcul':
+      // Codurile bazelor sunt cu majuscule (din programul vechi pot veni scrise „SalT201803”).
+      return { ...gol, valoare: v.toUpperCase() }
     default:
       return gol
   }
@@ -221,13 +224,13 @@ function FormularSetare({ s, ctx, gata }: { s: Setare; ctx: Context; gata: () =>
       break
     case 'BazaCalcul': {
       const gol = sensGol(s.explicatie, 'Gol') ?? 'Salariul de bază'
-      const cunoscuta = !s.valoare || ctx.bazeCalcul.some((b) => b.cod === s.valoare)
+      const cunoscuta = !s.valoare || ctx.bazeCalcul.some((b) => b.cod === s.valoare.trim().toUpperCase())
       camp = (
         <Camp id="valoare" eticheta="Baza de calcul" eroare={eroare}>
           <Alegere id="valoare" autoFocus aria-invalid={!!eroare} {...form.register('valoare')}>
             <option value="">{gol}</option>
             {ctx.bazeCalcul.map((b) => <option key={b.cod} value={b.cod}>{b.denumire}</option>)}
-            {!cunoscuta && <option value={s.valoare}>{s.valoare}</option>}
+            {!cunoscuta && <option value={s.valoare.trim().toUpperCase()}>{s.valoare}</option>}
           </Alegere>
         </Camp>
       )

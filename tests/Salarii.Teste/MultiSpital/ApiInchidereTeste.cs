@@ -55,7 +55,7 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
             Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Test" },
             DataAngajare = angajare ?? new(2026, 1, 15),
             Contract = new DateContract { ContBancar = Card, BancaId = n.Banca },
-            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = salariu },
+            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = salariu, SalariuMartie2018 = salariu },
             Vechime = vechime,
         }, OptiuniJson, Ct))).Marca;
 

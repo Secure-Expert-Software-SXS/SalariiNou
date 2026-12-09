@@ -127,7 +127,10 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         Assert.Equal(6, p.GrilaVechime.Count);
         Assert.True(new ConversieMotor(date, luna, new ProtectieCnp(ProtectieCnp.DinText(ProtectieCnp.CheieNoua()))).CumulPeCnp);
         Assert.True(p.Setari.SumaCardEgalaCuDePlata);
-        Assert.Null(p.Setari.BazaOreDuble);
+        // Orele (duble, de noapte, suplimentare) și gărzile se calculează la salariul din martie 2018.
+        Assert.Equal(["SalT201803", "SalT201803", "SalT201803"],
+            new[] { p.Setari.BazaOreDuble, p.Setari.BazaOreNoapte, p.Setari.BazaOreSuplimentare }.Select(b => b?.NumeCamp));
+        Assert.All(p.TipuriGarda.Values, t => Assert.Equal("SalT201803", t.Formula.NumeCamp));
         Assert.Equal(347m, p.Setari.NormaHranaLunara);
         Assert.Equal(new DateOnly(2026, 2, 1), p.Setari.NeplataZi1DeLa);
         // Decembrie 2026: 23 de zile între luni și vineri, minus 1, 25 decembrie (30 noiembrie e în altă lună).

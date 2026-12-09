@@ -427,6 +427,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
 
         await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "Încadrare și salariu" })).ToBeVisibleAsync();
         await p.GetByLabel("Salariul de încadrare (lei)").FillAsync(salariu);
+        await p.GetByLabel("Salariul din martie 2018 (lei)").FillAsync(salariu);
         await p.GetByLabel("Funcția", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Asistent medical" });
         await p.GetByLabel("Locul de muncă").SelectOptionAsync(new SelectOptionValue { Label = "Secția Chirurgie" });
         await p.GetByLabel("Programul de lucru").SelectOptionAsync(new SelectOptionValue { Label = "Normă întreagă, 8 ore" });

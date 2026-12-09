@@ -87,7 +87,7 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
     private sealed record FunctieExcel(int Rand, string Denumire, bool Conducere, bool Studii, CategorieOug63 Categorie);
     private sealed record LocExcel(int Rand, string Denumire, string Ordine);
     private sealed record AngajatExcel(int Rand, long Marca, string Cnp, string Nume, string Prenume, DateOnly DataAngajare, string Functie,
-        string Loc, long RegimId, decimal Salariu, FelContract Fel, bool FunctiaDeBaza, bool Determinata, long? NrContract, string Specialitate,
+        string Loc, long RegimId, decimal Salariu, decimal SalariuMartie2018, FelContract Fel, bool FunctiaDeBaza, bool Determinata, long? NrContract, string Specialitate,
         string Grad, int Conditii, int Ani, int Luni, int Zile, long? BancaId, string Cont, long? SindicatId, string? Casa, bool Pensionar,
         long? HandicapId, bool ScutitImpozit, string Sursa);
     private sealed record SporExcel(int Rand, long Marca, long SporId, decimal Suma, DateOnly? DeLa, DateOnly? PanaLa);
@@ -180,6 +180,7 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
             var loc = r.Obligatoriu(A.Locul, "Alegeți locul de muncă.");
             long regim = r.DinLista(A.Regimul, regimuri, ModelExcel.ListaRegimuri, true, "Alegeți regimul de lucru.");
             var salariu = r.Suma(A.Salariul, true, "Scrieți salariul tarifar.");
+            var salariu2018 = r.Suma(A.SalariulMartie2018, false) ?? 0;
             var fel = r.DinLista(A.Felul, feluri, ModelExcel.ListaFelContract, false);
             bool deBaza = r.DaNu(A.FunctiaDeBaza, true), determinata = r.DaNu(A.Determinata, false);
             var nrContract = r.Intreg(A.NrContract, false);
@@ -240,7 +241,7 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
             {
                 continue;
             }
-            angajati.Add(new AngajatExcel(r.Numar, marca!.Value, cnp!, nume!, prenume!, data!.Value, functie!, loc!, regim, salariu!.Value, fel,
+            angajati.Add(new AngajatExcel(r.Numar, marca!.Value, cnp!, nume!, prenume!, data!.Value, functie!, loc!, regim, salariu!.Value, salariu2018, fel,
                 deBaza, determinata, nrContract, r.Text(A.Specialitatea), r.Text(A.Gradul), cond, (int)Math.Clamp(ani!.Value, -1, 999),
                 (int)Math.Clamp(luniV, -1, 999), (int)Math.Clamp(zileV, -1, 999), banca == 0 ? null : banca, cont,
                 sindicat == 0 ? null : sindicat, casa, pensionar, grad == 0 ? null : grad, scutit, r.Text(A.Sursa)));
@@ -490,6 +491,7 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
                     LocMuncaId = locuri[ModelExcel.Cheie(a.Loc)],
                     RegimLucruId = a.RegimId,
                     SalariuTarifar = a.Salariu,
+                    SalariuMartie2018 = a.SalariuMartie2018,
                     Specialitate = a.Specialitate,
                     Grad = a.Grad,
                     ConditiiMunca = a.Conditii,

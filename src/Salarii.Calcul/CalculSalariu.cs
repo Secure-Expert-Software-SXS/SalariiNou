@@ -538,6 +538,8 @@ public static partial class CalculSalariu
 
         public List<Concediu> Concedii { get; set; } = [];
         public List<ConcediuMedical> ConcediiMedicale { get; set; } = [];
+        /// <summary>Câmpurile fișei folosite ca bază de calcul pentru ore sau gărzi, dar fără valoare (0).</summary>
+        public SortedSet<string> BazeLipsa { get; } = new(StringComparer.Ordinal);
         public bool Activ { get; set; }
         public bool Neangajat { get; set; }
         public bool Cod10 { get; set; }
@@ -668,6 +670,7 @@ public static partial class CalculSalariu
             Contributii = Contributii,
             Plata = Plata,
             ImpozitDiferenta = Intrare.ImpozitDiferenta,
+            BazeLipsa = [.. BazeLipsa],
         };
     }
 

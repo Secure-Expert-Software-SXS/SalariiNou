@@ -127,6 +127,8 @@ export interface ValoriIncadrare {
   locMuncaId: string
   regimLucruId: string
   salariuTarifar: string
+  /** Salariul din martie 2018; gol = necompletat. */
+  salariuMartie2018: string
   categorieOug63: CategorieOug63 | ''
   specialitate: string
   grad: string
@@ -140,6 +142,7 @@ export function valoriIncadrare(inc?: Incadrare, salariu?: Salariu): ValoriIncad
     locMuncaId: inc?.locMuncaId ? String(inc.locMuncaId) : '',
     regimLucruId: inc?.regimLucruId ? String(inc.regimLucruId) : '',
     salariuTarifar: salariu ? String(salariu.valoare).replace('.', ',') : '',
+    salariuMartie2018: inc?.salariuMartie2018 ? String(inc.salariuMartie2018).replace('.', ',') : '',
     categorieOug63: inc?.categorieOug63 ?? '',
     specialitate: inc?.specialitate ?? '',
     grad: inc?.grad ?? '',
@@ -153,6 +156,7 @@ export function dateIncadrare(v: ValoriIncadrare) {
     locMuncaId: Number(v.locMuncaId) || 0,
     regimLucruId: Number(v.regimLucruId) || 0,
     salariuTarifar: numar(v.salariuTarifar) ?? 0,
+    salariuMartie2018: numar(v.salariuMartie2018) ?? 0,
     categorieOug63: v.categorieOug63 || null,
     specialitate: v.specialitate,
     grad: v.grad,

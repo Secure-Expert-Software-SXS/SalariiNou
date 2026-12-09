@@ -59,6 +59,11 @@ public sealed class DateIncadrare
     public long LocMuncaId { get; init; }
     public long RegimLucruId { get; init; }
     public decimal SalariuTarifar { get; init; }
+    /// <summary>
+    /// Salariul tarifar din martie 2018 pentru post: baza gărzilor și a orelor suplimentare, de noapte și duble.
+    /// 0 = necompletat (se cere doar la cei cu gărzi sau ore).
+    /// </summary>
+    public decimal SalariuMartie2018 { get; init; }
     /// <summary>Gol = categoria funcției.</summary>
     public CategorieOug63? CategorieOug63 { get; init; }
     public string? Specialitate { get; init; }
@@ -106,7 +111,7 @@ public sealed record ContractDto(long NrContract, FelContract Fel, bool LocDeMun
 
 public sealed record IncadrareDto(long Id, DateOnly DeLa, DateOnly? PanaLa, long? FunctieId, string Functie, long? LocMuncaId,
     long? RegimLucruId, decimal OrePeZi, CategorieOug63? CategorieOug63, string Specialitate, string Grad, int GradatieId, int GradId,
-    int ConditiiMunca);
+    int ConditiiMunca, decimal SalariuMartie2018);
 
 public sealed record SalariuDto(long Id, DateOnly? DeLa, DateOnly? PanaLa, decimal Valoare);
 

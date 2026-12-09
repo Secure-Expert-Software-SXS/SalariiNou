@@ -21,6 +21,7 @@ public static class CalculLuna
         public const string SalariuSubMinim = "Salariul de încadrare sub nivelul salariului minim pe economie";
         public const string SporVechime = "Angajați care au schimbat sporul de vechime";
         public const string Gradatie = "Angajați cu grad / gradație eronată";
+        public const string BazaLipsa = "Baze de calcul necompletate";
     }
 
     /// <param name="cumulPeCnp">Setarea 91: la cumulul de funcții contribuțiile se calculează pe CNP.</param>
@@ -55,6 +56,7 @@ public static class CalculLuna
             }
             rezultate.Add(r);
             probleme.AddRange(r.Plata.Avertismente.Select(m => new ProblemaCalcul(a.Marca, Tipuri.SalariuSubMinim, m)));
+            probleme.AddRange(r.BazeLipsa.Select(camp => new ProblemaCalcul(a.Marca, Tipuri.BazaLipsa, MesajBazaLipsa(camp))));
             if (r.Plata.SumaCard < 0 || r.Plata.RestPlata < 0)
             {
                 probleme.Add(new ProblemaCalcul(a.Marca, Tipuri.RestPlataNegativ,
@@ -63,6 +65,12 @@ public static class CalculLuna
         }
         return new RezultatLuna(rezultate, probleme);
     }
+
+    /// <summary>Mesajul pentru o bază de calcul necompletată (vezi <see cref="RezultatCalcul.BazeLipsa"/>).</summary>
+    public static string MesajBazaLipsa(string camp) => camp == ExpresieBaza.SalariuMartie2018
+        ? "Lipsește salariul tarifar din martie 2018, la care se calculează gărzile și orele (suplimentare, de noapte, " +
+          "duble): ele au ieșit 0 lei. Completați-l în fișa angajatului, la încadrare."
+        : $"Câmpul „{camp}” al fișei, bază de calcul pentru ore sau gărzi, nu are valoare: sumele lui au ieșit 0 lei.";
 
     /// <summary>
     /// Verificările făcute de programul vechi înaintea calculului fiecărui angajat (~5470–5560): gradul / gradația

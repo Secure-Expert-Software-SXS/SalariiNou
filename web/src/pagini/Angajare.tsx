@@ -565,6 +565,9 @@ function Rezumat({ nom, gasita, deschide }: { nom: Nomenclatoare; gasita: Persoa
             {salariu ? `${formatLei(salariu)} lei` : ''}
             {regim && `, ${regim}`}
           </span>
+          {numar(inc.salariuMartie2018) ? (
+            <span className="cifre block text-muted-foreground">Salariul din martie 2018: {formatLei(numar(inc.salariuMartie2018) ?? 0)} lei</span>
+          ) : null}
         </Bloc>
         <Bloc titlu="Vechime" pas={4} deschide={deschide}>
           <span className="cifre">

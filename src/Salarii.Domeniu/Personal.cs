@@ -149,6 +149,11 @@ public class IncadrareContract
     /// de muncă îl stabilește, deci ține de încadrare (cu perioada ei).
     /// </summary>
     public int ConditiiMunca { get; set; }
+    /// <summary>
+    /// Salariul tarifar din martie 2018 pentru postul acesta (SALT201803 în fișa veche): baza gărzilor și a orelor
+    /// suplimentare, de noapte și duble. 0 = necompletat.
+    /// </summary>
+    public decimal SalariuMartie2018 { get; set; }
 }
 
 /// <summary>Salariul tarifar al unui contract pe o perioadă (SalariiTarifare). Ordinea contează, ca în tabelul vechi.</summary>

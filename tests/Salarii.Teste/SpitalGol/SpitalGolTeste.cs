@@ -91,7 +91,7 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
                 Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Test", PersoaneIntretinere = intretinere ?? [] },
                 DataAngajare = new(2026, 1, 15),
                 Contract = new DateContract { ContBancar = card, BancaId = card is null ? null : banca, SindicatId = sindicatId },
-                Incadrare = new DateIncadrare { FunctieId = functie, LocMuncaId = loc, RegimLucruId = regim8, SalariuTarifar = salariu },
+                Incadrare = new DateIncadrare { FunctieId = functie, LocMuncaId = loc, RegimLucruId = regim8, SalariuTarifar = salariu, SalariuMartie2018 = salariu },
                 Vechime = new VechimeDate(4, 0, 0, Septembrie),
                 Sporuri = sporuri ?? [],
             }, OptiuniJson, Ct))).Marca;

@@ -259,6 +259,11 @@ public sealed record RezultatCalcul
 
     /// <summary>Reținerile lunii, restul de plată și suma pe card.</summary>
     public RezultatPlata Plata { get; init; } = new();
+    /// <summary>
+    /// Câmpurile fișei cerute ca bază de calcul (ex. salariul din martie 2018 pentru gărzi), dar fără valoare: sumele
+    /// calculate pe ele au ieșit 0.
+    /// </summary>
+    public IReadOnlyList<string> BazeLipsa { get; init; } = [];
 
     /// <summary>Sumele acestui contract, de adunat la următoarele contracte ale aceleiași persoane (cumul de funcții).</summary>
     public SumeContributiiCnp PentruCumul() => new()

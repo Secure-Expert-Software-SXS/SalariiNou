@@ -64,7 +64,7 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
             c.Incadrari.OrderBy(i => i.ValabilDeLa).Select(i => new IncadrareDto(i.Id, i.ValabilDeLa, i.ValabilPanaLa, i.FunctieId,
                 i.FunctieId is { } f && functii.TryGetValue(f, out var df) ? df : i.DenumireFunctie.Trim(), i.LocMuncaId, i.RegimLucruId,
                 i.OreRegimLucru, i.TipAngajatOug63 == Vocabular.Oug63ConformFunctie ? null : Vocabular.CategorieOug63(i.TipAngajatOug63),
-                i.Specialitate.Trim(), i.Grad.Trim(), i.GradatieId, i.GradId, i.ConditiiMunca)).ToList(),
+                i.Specialitate.Trim(), i.Grad.Trim(), i.GradatieId, i.GradId, i.ConditiiMunca, i.SalariuMartie2018)).ToList(),
             c.SalariiTarifare.OrderBy(s => s.ValabilDeLa ?? DateOnly.MinValue).ThenBy(s => s.Ordine)
                 .Select(s => new SalariuDto(s.Id, s.ValabilDeLa, s.ValabilPanaLa, s.Valoare)).ToList(),
             c.Sporuri.OrderBy(s => s.Ordine).Select(s => new SporAcordatDto(s.Id, s.SporId, sporuri.GetValueOrDefault(s.SporId, ""), s.Valoare,
@@ -402,6 +402,8 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
         }
         v.Verifica(d.SalariuTarifar < 1_000_000, p + "salariuTarifar", "Salariul tarifar nu pare corect.");
         v.Verifica(Lei.SuntIntregi(d.SalariuTarifar), p + "salariuTarifar", Lei.MesajIntregi);
+        v.Verifica(d.SalariuMartie2018 is >= 0 and < 1_000_000, p + "salariuMartie2018", "Salariul din martie 2018 nu pare corect.");
+        v.Verifica(Lei.SuntIntregi(d.SalariuMartie2018), p + "salariuMartie2018", Lei.MesajIntregi);
         return (functie, regim);
     }
 
@@ -569,6 +571,7 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
         inc.Specialitate = d.Specialitate?.Trim() ?? "";
         inc.Grad = d.Grad?.Trim() ?? "";
         inc.ConditiiMunca = d.ConditiiMunca;
+        inc.SalariuMartie2018 = d.SalariuMartie2018;
         PuneGradatia(inc, c, Max(PrimaZiDinLuna(inc.ValabilDeLa), LunaDeLucru()));
         return inc;
     }

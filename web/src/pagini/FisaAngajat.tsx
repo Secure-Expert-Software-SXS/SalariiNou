@@ -306,6 +306,7 @@ function Incadrare({ f, nom, actiune }: { f: Fisa; nom?: Nomenclatoare; actiune?
               <TableHead>Program</TableHead>
               <TableHead>Gradația</TableHead>
               <TableHead>Categoria OUG 63/2023</TableHead>
+              <TableHead className="text-right">Salariul din martie 2018</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -330,6 +331,9 @@ function Incadrare({ f, nom, actiune }: { f: Fisa; nom?: Nomenclatoare; actiune?
                 <TableCell>{denumire(nom?.regimuriLucru, i.regimLucruId) || `${i.orePeZi} ore pe zi`}</TableCell>
                 <TableCell>{denumire(nom?.gradatii, i.gradatieId)}</TableCell>
                 <TableCell>{i.categorieOug63 ? numeCategorieOug63[i.categorieOug63] : 'După funcție'}</TableCell>
+                <TableCell className="cifre text-right">
+                  {i.salariuMartie2018 ? `${formatLei(i.salariuMartie2018)} lei` : <span className="text-muted-foreground">necompletat</span>}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

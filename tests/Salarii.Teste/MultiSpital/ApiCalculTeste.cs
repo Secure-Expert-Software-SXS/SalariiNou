@@ -57,14 +57,15 @@ public sealed class ApiCalculTeste(MediuMultiSpital m) : TesteApi(m)
         return (c, nom);
     }
 
-    private static async Task<long> Angajeaza(HttpClient c, Nom n, string cnp, string nume, decimal salariu, string? card = Card)
+    private static async Task<long> Angajeaza(HttpClient c, Nom n, string cnp, string nume, decimal salariu, string? card = Card,
+        decimal? martie2018 = null)
     {
         var fisa = await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", new DateAngajare
         {
             Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Test" },
             DataAngajare = new(2026, 1, 15),
             Contract = new DateContract { ContBancar = card, BancaId = card is null ? null : n.Banca },
-            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = salariu },
+            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = salariu, SalariuMartie2018 = martie2018 ?? salariu },
             Vechime = new VechimeDate(4, 0, 0, Septembrie),
         }, OptiuniJson, Ct));
         return fisa.Marca;
@@ -174,6 +175,33 @@ public sealed class ApiCalculTeste(MediuMultiSpital m) : TesteApi(m)
         var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct));
         Assert.Equal([bun], stat.Grupe.SelectMany(g => g.Randuri).Select(x => x.Marca));
         Assert.Contains(stat.Probleme, x => x.Marca == fara && x.Grava);
+    }
+
+    [Fact]
+    public async Task Garzile_se_calculeaza_la_salariul_din_martie_2018()
+    {
+        var (c, n) = await Spital("calculgarzi");
+        // Salariul de acum 6000, cel din martie 2018 4224. Garda de 16 ore în zi lucrătoare (100%), cu baza din
+        // șablon: 4224 / (22 zile × 8 ore) = 24 lei pe oră × 16 = 384 (la salariul de acum ar fi fost 545).
+        long cu = await Angajeaza(c, n, "1870305400134", "MARTIE", 6000, martie2018: 4224);
+        // Fără salariul din martie 2018: garda iese 0 și apare o problemă gravă, care spune ce lipsește.
+        long fara = await Angajeaza(c, n, "2870411400126", "FARAMARTIE", 6000, martie2018: 0);
+        const long gardaZiLucratoare = 1; // din șablon
+        foreach (long marca in new[] { cu, fara })
+        {
+            await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{marca}/garzi",
+                new GardaDate(gardaZiLucratoare, new(2026, 9, 10), 16), OptiuniJson, Ct));
+        }
+        Assert.Equal(4224m, (await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{cu}", Ct))).Incadrari.Single().SalariuMartie2018);
+
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct));
+        var randuri = stat.Grupe.SelectMany(g => g.Randuri).ToDictionary(r => r.Marca);
+        Assert.Equal((384m, 0m), (randuri[cu].Garzi, randuri[fara].Garzi));
+        var p = Assert.Single(stat.Probleme, x => x.Tip == CalculLuna.Tipuri.BazaLipsa);
+        Assert.Equal(fara, p.Marca);
+        Assert.True(p.Grava);
+        Assert.Contains("salariul tarifar din martie 2018", p.Mesaj);
     }
 
     [Fact]

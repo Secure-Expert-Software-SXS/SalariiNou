@@ -67,7 +67,7 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
         {
             Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Test" },
             DataAngajare = new(2026, 1, 15),
-            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = salariu },
+            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = salariu, SalariuMartie2018 = salariu },
             Vechime = new VechimeDate(4, 0, 0, Septembrie),
         }, OptiuniJson, Ct));
         return fisa.Marca;

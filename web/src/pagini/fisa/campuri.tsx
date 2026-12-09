@@ -5,7 +5,7 @@ import { Alegere, Bifa, Camp, GrilaCampuri } from '@/components/formular'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { type Nomenclatoare, numeCategorieOug63, numeFelContract, numeRuda } from '@/lib/angajati'
-import { numar } from '@/lib/formular'
+import { esteNumar, numar } from '@/lib/formular'
 import type { ValoriIntretinut } from '@/lib/valoriAngajat'
 
 // Câmpurile unui angajat, folosite la angajare (cu prefix: „persoana.”, „contract.” ...) și la modificările din fișă
@@ -211,6 +211,20 @@ export function CampuriIncadrare({ prefix = '', nom, inainte }: { prefix?: strin
           {...form.register(cale('salariuTarifar'), {
             validate: (v: string) => (numar(v) ?? 0) > 0 || 'Scrieți salariul de încadrare, în lei.',
           })}
+        />
+      </Camp>
+      <Camp
+        id={id('salariuMartie2018')}
+        eticheta="Salariul din martie 2018 (lei)"
+        eroare={eroare('salariuMartie2018')}
+        explicatie="Pentru acest post. La el se calculează gărzile și orele suplimentare, de noapte și duble. Gol dacă nu are."
+      >
+        <Input
+          id={id('salariuMartie2018')}
+          className="cifre h-9"
+          inputMode="decimal"
+          aria-invalid={!!eroare('salariuMartie2018')}
+          {...form.register(cale('salariuMartie2018'), { validate: esteNumar })}
         />
       </Camp>
       {alegere('functieId', 'Funcția', 'Alegeți funcția', nom?.functii, 'Alegeți funcția.')}

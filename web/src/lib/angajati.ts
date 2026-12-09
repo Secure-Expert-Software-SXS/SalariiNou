@@ -114,6 +114,8 @@ export interface Incadrare {
   gradatieId: number
   gradId: number
   conditiiMunca: number
+  /** Salariul tarifar din martie 2018 (baza gărzilor și a orelor); 0 = necompletat. */
+  salariuMartie2018: number
 }
 
 export interface Salariu {

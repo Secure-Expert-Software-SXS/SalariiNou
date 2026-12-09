@@ -54,6 +54,7 @@ public static class ModelExcel
     {
         public const string Marca = "Marca", Cnp = "CNP", Nume = "Numele", Prenume = "Prenumele", DataAngajarii = "Data angajării",
             Functia = "Funcția", Locul = "Locul de muncă", Regimul = "Regimul de lucru", Salariul = "Salariul tarifar",
+            SalariulMartie2018 = "Salariul din martie 2018",
             Felul = "Felul contractului", FunctiaDeBaza = "Funcția de bază", Determinata = "Pe perioadă determinată",
             NrContract = "Numărul contractului", Specialitatea = "Specialitatea", Gradul = "Gradul profesional",
             Conditiile = "Condițiile de muncă", VechimeAni = "Vechimea: ani", VechimeLuni = "Vechimea: luni",
@@ -107,6 +108,7 @@ public static class ModelExcel
             new(Angajati.Locul, "Locul de muncă, din foaia Locuri de muncă.", true, Latime: 32, Lista: ListaLocuri),
             new(Angajati.Regimul, "Regimul de lucru (norma), din listă.", true, Latime: 26, Lista: ListaRegimuri),
             new(Angajati.Salariul, "Salariul tarifar (de încadrare), în lei întregi.", true, FelColoana.Numar, 14),
+            new(Angajati.SalariulMartie2018, "Salariul tarifar din martie 2018 pentru acest post, în lei întregi: la el se calculează gărzile și orele suplimentare, de noapte și duble. Gol = nu are gărzi sau ore.", Fel: FelColoana.Numar, Latime: 16),
             new(Angajati.Felul, "Contract de muncă, Timp parțial sau Doar gărzi. Gol = Contract de muncă.", Latime: 20, Lista: ListaFelContract),
             new(Angajati.FunctiaDeBaza, "Nu, la al doilea contract al aceleiași persoane (cumul de funcții): deducerea personală se acordă doar la funcția de bază. Gol = Da.", Fel: FelColoana.DaNu, Lista: ListaDaNu),
             new(Angajati.Determinata, "Da, pentru contractele pe perioadă determinată. Gol = Nu.", Fel: FelColoana.DaNu, Lista: ListaDaNu),

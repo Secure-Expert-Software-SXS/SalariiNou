@@ -797,6 +797,11 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("boolean")
                         .HasColumnName("salariu8_ore");
 
+                    b.Property<decimal>("SalariuMartie2018")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("salariu_martie2018");
+
                     b.Property<string>("Specialitate")
                         .IsRequired()
                         .HasColumnType("text")

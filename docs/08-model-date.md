@@ -126,8 +126,15 @@ calendarul calculat coincide cu zilele marcate de spital în 2025–2026. Difere
 avea 0 în parametrii lunii, nefolosit) și baza gărzilor (vezi mai jos).
 
 **De verificat de un specialist** (marcate „VERIFICAT?” în fișier): procentul CAM; cine plătește primele zile la
-codurile 06, 51 și 11; baza și procentele gărzilor (programul vechi le calcula la salariul tarifar din martie 2018,
-un câmp al fișei vechi pe care un spital nou nu îl are; șablonul folosește salariul tarifar curent).
+codurile 06, 51 și 11; baza și procentele gărzilor.
+
+**Salariul din martie 2018** (decembrie 2026, după răspunsul specialistului): gărzile și orele suplimentare, de noapte
+și duble se calculează la salariul tarifar din martie 2018 al postului. E o coloană a încadrării
+(`contracte_incadrari.salariu_martie2018`, cu perioada încadrării), completată la angajare, în fișă, în Excel sau la
+import (din `SALT201803` al fișei vechi; migrarea `SalariuMartie2018` a mutat-o din valorile de referință). Motorul o
+primește tot ca `SALT201803` (`ExpresieBaza.SalariuMartie2018`). Șablonul o pune ca bază a celor trei tipuri de gardă
+și a orelor (setările `BazaOre…`). Cine are gărzi sau ore și nu are valoarea completată primește o problemă gravă
+(„Baze de calcul necompletate”), iar sumele acelea ies 0.
 
 Aplicarea: `ServiciuSpitale.AplicaSablonNational` (consola: `sablon --spital <cod>`; API:
 `POST /api/admin/spitale/{cod}/sablon`). Doar într-o bază neconfigurată: șablonul și importul nu se amestecă (și
@@ -393,7 +400,8 @@ observațiile. Pe calculatorul de dezvoltare copia pseudonimizată e importată 
    - rândurile mărcilor care nu mai au fișă (35 în copie) nu se importă;
    - codul 0 (necompletat) la tipul de reținere, de primă sau de concediu medical devine „gol”; un cod nenul absent
      din nomenclator primește un rând „(cod N, lipsă în programul vechi)”;
-   - valorile de referință (`valori_referinta`) sunt doar câmpurile fișei folosite în formule și setări (ex. SALT201803);
+   - valorile de referință (`valori_referinta`) sunt doar câmpurile fișei folosite în formule și setări; salariul din
+     martie 2018 (SALT201803) merge la încadrare;
    - `istoric.dbf` devine `rezultate_luna` (luni închise): sumele principale ca coloane, restul sumelor nenule ca JSON,
      fără datele personale din istoric;
    - parametrii legali, grilele și setările primesc valabilitate de la luna curentă a copiei (istoricul lor nu e în copie).
