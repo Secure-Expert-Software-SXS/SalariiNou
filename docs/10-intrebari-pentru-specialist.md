@@ -2,7 +2,8 @@
 
 Lista întrebărilor la care programul are nevoie de răspuns de la cineva care a lucrat la salarizarea unui spital.
 Răspunsurile se trec aici, sub fiecare întrebare, cu data; apoi se modifică programul și se taie întrebarea.
-Ultima actualizare: 9 decembrie 2026 (răspunsurile primite la întrebările 1–25).
+Ultima actualizare: 11 decembrie 2026. Întrebările încă deschise (și cele noi, 40–42) au plecat la specialist în
+„Intrebari salarii - runda 2.txt” (în acest dosar).
 
 Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face programul nou și ce rămâne de făcut.
 
@@ -140,6 +141,15 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
 37. **Concediul medical cu cod 02:** spuneți 100%, dar în programul vechi al spitalului (CONFCM) e 80%. Care e corect?
 38. **Sediile secundare:** ce sedii secundare are spitalul (denumire, CIF) și cum se știe care angajat ține de fiecare?
 39. **Neplata primei zile la accidentele de muncă și bolile profesionale (02, 03, 04):** se reține prima zi și la ele?
+
+## Întrebări noi, 11 decembrie (pentru ce urmează de făcut)
+
+40. **Contribuția pentru persoanele cu handicap neîncadrate** (D100, codul 810): o plătește spitalul lunar, câți
+    angajați cu handicap are și se socotește tot din zilele calendaristice lucrate, ca în programul vechi?
+41. **Listele de rețineri** trimise lunar creditorilor (sindicat, CAR, popriri): care sunt și în ce formă?
+42. **Rapoartele folosite efectiv** din programul vechi (transparența veniturilor, S1, S2, L153, M500, statul de funcții,
+    articolele bugetare, istoricul, indexarea salariilor, planificarea concediilor, listele de personal, statul de
+    avansuri): după răspuns se stabilește ordinea în care se fac.
 
 ## D. Ce ar trebui adus de la spital
 

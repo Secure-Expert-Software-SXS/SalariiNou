@@ -1,0 +1,115 @@
+﻿Întrebări pentru specialistul în salarizare – a doua rundă (11 decembrie 2026)
+
+Vă mulțumim pentru răspunsurile la întrebările 1–25; le-am folosit deja în program.
+Mai jos sunt întrebările rămase deschise și câteva noi. Numerele continuă pe cele de data trecută,
+ca să le putem potrivi ușor. Unde e mai simplu, un exemplu ajută mult (un fluturaș sau o pagină
+din D112, cu numele acoperite).
+
+
+A. CALCULUL SALARIULUI
+
+2. Suma netaxabilă la salariul minim. Data trecută răspunsul a fost despre deducerea personală;
+   întrebarea era despre altceva: la salariații cu salariul de bază egal cu salariul minim
+   (4.325 lei din iulie 2026) și venitul brut până la 4.600 lei, 200 de lei pe lună nu intră în baza
+   de CAS, CASS și impozit (OUG 89/2025). Aplicați această sumă la spital? Câți salariați o primesc?
+
+36. Indemnizația de hrană și deducerea personală. Ați spus că indemnizația de hrană (347 lei) nu
+    intră în calculul deducerii personale. Programul vechi o aduna la venitul brut când alegea
+    treapta de deducere din grilă. Care variantă e corectă? Contează la cei aflați aproape de
+    marginea unei trepte; un fluturaș al unui astfel de angajat ar lămuri.
+
+37. Concediul medical cu codul 02 (accident de muncă). Ați spus că se plătește 100%. În programul
+    vechi al spitalului, la lista concediilor medicale, codul 02 are 80%. Care e corect? Dacă aveți
+    un certificat cu codul 02 plătit, ce procent s-a aplicat?
+
+39. Prima zi neplătită la accidentele de muncă și bolile profesionale (codurile 02, 03, 04):
+    se reține prima zi și la ele? (Aceste concedii se plătesc după altă lege, 346/2002, iar
+    neplata primei zile pare să nu li se aplice.)
+
+24. Verificarea salariului de încadrare. Programul vechi verifica salariul fiecăruia față de grilele
+    din lege și față de un salariu maxim pe funcție, pus de spital, și avertiza când nu se potrivea.
+    Folosiți această verificare? Dacă da, salariile maxime pe funcție le aveți undeva (listă, Excel)?
+
+30. Diferențele de salariu pentru lunile trecute (restanțe, hotărâri judecătorești). În D112 le
+    declarați separat, ca „venit din altă perioadă”, cu lunile la care se referă? Programul vechi
+    le aduna la luna curentă.
+
+31. Reținerile SMSR și FSMAPR: ce sunt exact? Programul vechi le scădea din baza impozitului, ca
+    pe cotizația de sindicat. Legea permite asta doar la funcția de bază, nu și la al doilea contract.
+
+16. Concediile medicale „în continuare, recalculate” (nou din iulie 2026): ați spus că nu ați avut
+    încă. Când apare primul caz, vă rugăm să ne spuneți.
+
+
+B. DECLARAȚIA D112
+
+14. Contractele suspendate toată luna (de exemplu concediu pentru creșterea copilului). Ați spus
+    că nu îi declarați. Instrucțiunile ANAF cer declararea lor, cu perioada de suspendare, așa că
+    programul nou îi declară. Sunteți de acord? Ați avut vreodată observații de la ANAF pe tema asta?
+
+38. Sediile secundare. Ați spus că impozitul se declară separat pe sediul principal și pe sediile
+    secundare. Ce sedii secundare are spitalul (denumire, CIF) și cum se știe care angajat ține de
+    fiecare (secția, locul de muncă, altceva)? În D112 făcută de programul vechi pentru septembrie
+    2026, partea sediilor secundare era goală: tot impozitul era la sediul principal.
+
+25. Declarantul și rectificativele (fără răspuns data trecută): cine semnează D112 (nume, funcție)?
+    Cât de des faceți D112 rectificativă și de obicei din ce motiv?
+
+28. Zilele de concediu medical în D112 (nou din iulie 2026). ANAF a adăugat „zile de prestații” pe
+    lângă „zile plătite”. Prima zi neplătită o treceți la „zile de prestații”? Aveți o D112 din a
+    doua jumătate a lui 2026, acceptată de ANAF, cu un concediu medical, ca să vedem cum ați completat?
+
+29. Certificatele „în continuare” al căror certificat inițial e de dinainte (de exemplu început luna
+    trecută sau la alt angajator): D112 cere data de început a certificatului inițial. O luați de pe
+    certificat?
+
+32. CAS și CASS plătite de spital până la salariul minim (la timp parțial): în D112 le declarați pe
+    rânduri separate, cu codurile 458 și 459 („suportat de angajator”)? Ați avut astfel de cazuri
+    în 2025–2026?
+
+33. Accidentele de muncă: suma de recuperat de la casa de pensii o completați cu indemnizațiile
+    plătite pentru accidente de muncă? Câte accidente de muncă are spitalul, cam, pe an?
+
+
+C. PLATA SALARIILOR
+
+34. La ce bănci plătește spitalul salariile și în ce fel (listă Excel trimisă băncii, fișierul de
+    salarii BCR, altceva)? Pentru fiecare bancă cu listă: ce coloane cere (modelul băncii, dacă îl
+    aveți)?
+
+35. Fișierul BCR: ce convenție și ce valută cere BCR în primul rând al fișierului (în exemplul BCR
+    scrie „OPM” și „ROL”)? Salariile se plătesc din trezorerie sau dintr-un cont BCR?
+
+
+D. RAPOARTE ȘI ALTE OBLIGAȚII (întrebări noi)
+
+40. Contribuția pentru persoanele cu handicap neîncadrate (declarația D100, codul 810): spitalul
+    o plătește lunar? Câți angajați cu handicap are? Programul vechi o socotea din zilele
+    calendaristice lucrate; o calculați la fel?
+
+41. Reținerile: ce liste trimiteți lunar creditorilor (sindicat, CAR, popriri, altele) și în ce
+    formă (hârtie, Excel, fișier pentru bancă)?
+
+42. Ce rapoarte și declarații din programul vechi folosiți efectiv și cât de des? Vă rugăm să le
+    bifați pe cele folosite:
+    [ ] Transparența veniturilor salariale (de două ori pe an)
+    [ ] Statistica INS S1 (lunar sau trimestrial)
+    [ ] Statistica INS S2
+    [ ] Raportarea L153
+    [ ] Raportarea M500
+    [ ] Statul de funcții
+    [ ] Raportul pe articole bugetare
+    [ ] Centralizatoarele pe mai multe luni (istoric)
+    [ ] Indexarea salariilor (creșterea tuturor salariilor cu un procent)
+    [ ] Planificarea concediilor de odihnă
+    [ ] Listele de personal (pe secții, cu handicap, angajați / plecați, pe grupe de vârstă)
+    [ ] Statul de avansuri
+    [ ] Altele (care?):
+
+
+E. CE AR TREBUI ADUS DE LA SPITAL
+
+26. Copiile lunare din programul vechi (dosarul de istoric al programului), măcar pentru 2025 și
+    2026. Cu ele verificăm programul nou pe mai multe luni, nu doar pe septembrie 2026.
+
+27. O D112 depusă și acceptată de ANAF pe o lună recentă (fișierul XML sau PDF-ul), pentru comparație.
