@@ -80,6 +80,10 @@ Andrei înainte de commit-ul final al etapei.
   întreg (în favoarea angajatului); fiecare primește o perioadă nouă de salariu de la dată. Cine are deja un salariu de la o dată
   ulterioară nu se poate indexa. Cei în concediu fără plată, cu contractul suspendat sau în concediu de creștere a copilului la
   acea dată apar nebifați (programul vechi îi scotea de tot); se pot bifa.
+- Bifa „Indexează și salariile funcțiilor din nomenclator” (adăugată după verificarea încadrării): aceeași creștere, cu aceeași
+  rotunjire, și pentru salariile pe gradații ale funcțiilor (toate sau doar funcția aleasă; cele necompletate rămân 0). Lista
+  le arată înainte, iar indexarea se poate face și doar pentru funcții, fără niciun angajat bifat. Salariile funcțiilor nu au
+  dată: valorile noi se folosesc de acum. Programul vechi nu le schimba la indexare, de aceea în copie au rămas în urmă.
 - Nu s-au făcut încă: lista indexărilor (raportul vechi `rap_indexari`), până la răspunsul la întrebarea 42.
 
 ## De urmărit

@@ -18,7 +18,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { useLuna, useNomenclatoare } from '@/lib/angajati'
+import { trepteSalariu, useLuna, useNomenclatoare } from '@/lib/angajati'
 import { api, EroareApi } from '@/lib/api'
 import { formatData, formatLei } from '@/lib/format'
 import { numar } from '@/lib/formular'
@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 
 // Indexarea salariilor tarifare: de la o dată, salariul angajaților aleși crește cu un procent sau cu o sumă. Întâi se
 // vede lista (cât au, cât vor avea), apoi se aplică pentru cei bifați. Salariul nou se rotunjește în sus, la leu întreg.
+// Cu bifa „și salariile funcțiilor”, aceeași creștere se aplică salariilor pe gradații din nomenclatorul de funcții.
 
 interface Rand {
   marca: number
@@ -40,12 +41,28 @@ interface Rand {
   motiv: string | null
 }
 
+interface FunctieIndexata {
+  id: number
+  denumire: string
+  conducere: boolean
+  salariiActuale: number[]
+  salariiNoi: number[]
+}
+
 interface Rezultat {
   deLa: string
   indexati: number
   totalInainte: number
   totalDupa: number
+  functiiIndexate: number
 }
+
+/** Salariile completate ale unei funcții, ex. „Bază 4.800, Gradația 1 5.040”. */
+function salariiFunctie(conducere: boolean, v: number[]) {
+  return trepteSalariu(conducere).filter(([i]) => v[i] > 0).map(([i, n]) => `${n} ${formatLei(v[i])}`).join(', ')
+}
+
+const functiiText = (n: number) => (n === 1 ? 'salariile unei funcții' : `salariile a ${n} funcții`)
 
 type Fel = 'procent' | 'suma'
 
@@ -58,7 +75,8 @@ export function Indexare() {
   const [valoare, setValoare] = useState('')
   const [loc, setLoc] = useState('')
   const [functie, setFunctie] = useState('')
-  const [lista, setLista] = useState<{ cerere: object; randuri: Rand[] } | null>(null)
+  const [siFunctiile, setSiFunctiile] = useState(false)
+  const [lista, setLista] = useState<{ cerere: object; randuri: Rand[]; functii: FunctieIndexata[] } | null>(null)
   const [alesi, setAlesi] = useState<Set<number>>(new Set())
   const [greseli, setGreseli] = useState<Record<string, string>>({})
   const [probleme, setProbleme] = useState<string[]>([])
@@ -72,6 +90,7 @@ export function Indexare() {
     suma: fel === 'suma' ? numar(valoare) : null,
     locMuncaId: loc ? Number(loc) : null,
     functieId: functie ? Number(functie) : null,
+    siFunctiile,
   })
 
   function laEroare(e: Error) {
@@ -91,11 +110,11 @@ export function Indexare() {
   }
 
   const previzualizare = useMutation({
-    mutationFn: (c: object) => api.post<{ deLa: string; randuri: Rand[] }>('/api/spital/indexare/previzualizare', c),
+    mutationFn: (c: object) => api.post<{ deLa: string; randuri: Rand[]; functii: FunctieIndexata[] }>('/api/spital/indexare/previzualizare', c),
     onSuccess: (r, c) => {
       setGreseli({})
       setProbleme([])
-      setLista({ cerere: c, randuri: r.randuri })
+      setLista({ cerere: c, randuri: r.randuri, functii: r.functii })
       setAlesi(new Set(r.randuri.filter((x) => x.propus).map((x) => x.marca)))
     },
     onError: laEroare,
@@ -106,16 +125,21 @@ export function Indexare() {
     onSuccess: async (r) => {
       setRezultat(r)
       setLista(null)
-      await Promise.all([['angajati'], ['angajat'], ['stat-de-plata'], ['verificare-luna'], ['inchidere'], ['rezumat'], ['jurnal']].map((k) => qc.invalidateQueries({ queryKey: k })))
+      await Promise.all([['angajati'], ['angajat'], ['stat-de-plata'], ['verificare-luna'], ['inchidere'], ['rezumat'], ['jurnal'], ['nomenclatoare']].map((k) => qc.invalidateQueries({ queryKey: k })))
     },
     onError: laEroare,
   })
 
   const randuri = lista?.randuri ?? []
+  const functii = lista?.functii ?? []
   const posibili = randuri.filter((r) => r.posibil)
   const bifati = randuri.filter((r) => alesi.has(r.marca))
   const total = (f: (r: Rand) => number) => bifati.reduce((s, r) => s + f(r), 0)
   const schimbat = () => setLista(null)
+  const deIndexat = [
+    ...(bifati.length > 0 || functii.length === 0 ? [bifati.length === 1 ? 'un salariu' : `${bifati.length} salarii`] : []),
+    ...(functii.length > 0 ? [functiiText(functii.length)] : []),
+  ].join(' și ')
 
   if (!scrie) {
     return (
@@ -130,14 +154,24 @@ export function Indexare() {
       <Pagina>
         <Alert>
           <AlertDescription className="space-y-2 text-foreground">
-            <p className="font-medium">
-              {rezultat.indexati === 1 ? 'Un salariu a fost indexat' : `${rezultat.indexati} salarii au fost indexate`} de la {formatData(rezultat.deLa)}.
-            </p>
-            <p className="text-muted-foreground">
-              Totalul salariilor tarifare ale celor indexați: <span className="cifre">{formatLei(rezultat.totalInainte)}</span> lei înainte,{' '}
-              <span className="cifre">{formatLei(rezultat.totalDupa)}</span> lei de acum. Salariul nou se vede în fișa fiecăruia, la
-              „Încadrare și salariu”. Luna trebuie calculată din nou.
-            </p>
+            {rezultat.indexati > 0 && (
+              <>
+                <p className="font-medium">
+                  {rezultat.indexati === 1 ? 'Un salariu a fost indexat' : `${rezultat.indexati} salarii au fost indexate`} de la {formatData(rezultat.deLa)}.
+                </p>
+                <p className="text-muted-foreground">
+                  Totalul salariilor tarifare ale celor indexați: <span className="cifre">{formatLei(rezultat.totalInainte)}</span> lei înainte,{' '}
+                  <span className="cifre">{formatLei(rezultat.totalDupa)}</span> lei de acum. Salariul nou se vede în fișa fiecăruia, la
+                  „Încadrare și salariu”. Luna trebuie calculată din nou.
+                </p>
+              </>
+            )}
+            {rezultat.functiiIndexate > 0 && (
+              <p className={cn(rezultat.indexati === 0 ? 'font-medium' : 'text-muted-foreground')}>
+                {rezultat.functiiIndexate === 1 ? 'Salariile unei funcții au fost indexate' : `Salariile a ${rezultat.functiiIndexate} funcții au fost indexate`}{' '}
+                (Nomenclatoare, Funcții).
+              </p>
+            )}
           </AlertDescription>
         </Alert>
         <div className="flex gap-3">
@@ -193,6 +227,17 @@ export function Indexare() {
             </Alegere>
           </Camp>
         </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={siFunctiile}
+            onChange={(e) => { setSiFunctiile(e.target.checked); schimbat() }} />
+          <span>
+            Indexează și salariile funcțiilor din nomenclator ({functie ? 'doar ale funcției alese' : 'toate funcțiile'})
+            <span className="block text-muted-foreground">
+              Salariile pe gradații de la Nomenclatoare, Funcții, folosite la verificarea încadrării. Nu au dată: valorile noi se
+              folosesc de acum.
+            </span>
+          </span>
+        </label>
         <ProblemeFormular probleme={probleme} />
         <Button type="submit" className="h-9" disabled={previzualizare.isPending}>
           {previzualizare.isPending ? 'Se pregătește lista…' : 'Arată cine se indexează'}
@@ -200,10 +245,10 @@ export function Indexare() {
       </form>
 
       {lista && (
-        randuri.length === 0 ? (
+        <>
+        {randuri.length === 0 ? (
           <p className="rounded-lg border bg-card p-6 text-center text-muted-foreground">Niciun angajat activ la această dată nu se potrivește alegerii.</p>
         ) : (
-          <>
             <div className="overflow-hidden rounded-lg border bg-card">
               <Table lunga containerClassName="max-h-[calc(100svh-22rem)]">
                 <TableHeader>
@@ -258,24 +303,68 @@ export function Indexare() {
                 </TableFooter>
               </Table>
             </div>
-            <div className="flex items-center gap-3">
-              <Button className="h-9" disabled={bifati.length === 0 || aplicare.isPending} onClick={() => setIntrebare(true)}>
-                {aplicare.isPending ? 'Se indexează…' : `Indexează ${bifati.length === 1 ? 'un salariu' : `${bifati.length} salarii`}`}
-              </Button>
-              <span className="text-sm text-muted-foreground">Cei nebifați nu se schimbă.</span>
-            </div>
-          </>
-        )
+        )}
+        {(lista.cerere as { siFunctiile?: boolean }).siFunctiile && (
+          functii.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {functie ? 'Funcția aleasă nu are' : 'Nicio funcție nu are'} salariile completate la Nomenclatoare, Funcții; nu se indexează nicio funcție.
+            </p>
+          ) : (
+            <section className="space-y-2">
+              <h2 className="text-lg font-semibold">Salariile funcțiilor ({functii.length})</h2>
+              <div className="overflow-hidden rounded-lg border bg-card">
+                <Table containerClassName="max-h-80">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>Funcția</TableHead>
+                      <TableHead>Salariile acum (lei)</TableHead>
+                      <TableHead>Salariile noi (lei)</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {functii.map((f) => (
+                      <TableRow key={f.id}>
+                        <TableCell className="whitespace-normal font-medium">{f.denumire}</TableCell>
+                        <TableCell className="cifre whitespace-normal">{salariiFunctie(f.conducere, f.salariiActuale)}</TableCell>
+                        <TableCell className="cifre whitespace-normal">{salariiFunctie(f.conducere, f.salariiNoi)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </section>
+          )
+        )}
+        {(randuri.length > 0 || functii.length > 0) && (
+          <div className="flex items-center gap-3">
+            <Button className="h-9" disabled={(bifati.length === 0 && functii.length === 0) || aplicare.isPending} onClick={() => setIntrebare(true)}>
+              {aplicare.isPending ? 'Se indexează…' : `Indexează ${deIndexat}`}
+            </Button>
+            {randuri.length > 0 && <span className="text-sm text-muted-foreground">Cei nebifați nu se schimbă.</span>}
+          </div>
+        )}
+        </>
       )}
 
       <AlertDialog open={intrebare} onOpenChange={setIntrebare}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Indexați {bifati.length === 1 ? 'un salariu' : `${bifati.length} salarii`}?</AlertDialogTitle>
+            <AlertDialogTitle>Indexați {deIndexat}?</AlertDialogTitle>
             <AlertDialogDescription>
-              De la {formatData(deLa)}, salariile tarifare cresc cu {fel === 'procent' ? `${valoare}%` : `${valoare} lei`}: în total de la{' '}
-              {formatLei(total((r) => r.salariuActual))} la {formatLei(total((r) => r.salariuNou))} lei. Schimbarea rămâne în jurnalul
-              modificărilor; un salariu greșit se corectează din fișa angajatului.
+              {bifati.length > 0 && (
+                <>
+                  De la {formatData(deLa)}, salariile tarifare cresc cu {fel === 'procent' ? `${valoare}%` : `${valoare} lei`}: în total de la{' '}
+                  {formatLei(total((r) => r.salariuActual))} la {formatLei(total((r) => r.salariuNou))} lei.{' '}
+                </>
+              )}
+              {functii.length > 0 && (
+                <>
+                  {bifati.length > 0 ? 'Cresc și' : `Cresc cu ${fel === 'procent' ? `${valoare}%` : `${valoare} lei`}`} {functiiText(functii.length)} din
+                  nomenclator, de acum.{' '}
+                </>
+              )}
+              Schimbarea rămâne în jurnalul modificărilor; un salariu greșit se corectează din fișa angajatului
+              {functii.length > 0 ? ', iar al unei funcții la Nomenclatoare, Funcții' : ''}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

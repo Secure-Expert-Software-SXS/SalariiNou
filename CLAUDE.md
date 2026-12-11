@@ -334,7 +334,7 @@ Note tehnice:
   Indexarea salariilor tarifare (din pagina Angajați): `pagini/Indexare.tsx`, `Salarii.Servicii/ServiciuIndexare.cs` (API
   `/api/spital/indexare[/previzualizare]`; procent sau sumă fixă de la o dată, salariul nou rotunjit în sus la leu întreg ca în
   programul vechi; cei suspendați sau în concediu fără plată la acea dată apar nebifați; încadrarea și salariul din martie 2018
-  nu se schimbă).
+  nu se schimbă; cu `SiFunctiile`, aceeași creștere și pentru salariile pe gradații ale funcțiilor, fără dată).
   Verificarea încadrării (din pagina Angajați): `pagini/Incadrare.tsx`, `Salarii.Servicii/ServiciuIncadrare.cs` (API
   `/api/spital/incadrare[/verificare]`): salariul fiecăruia față de salariul funcției la gradația lui (la conducere, la grad),
   din `Functie.SalariuGradatie0–5` (SALGR0–5 în programul vechi; se completează la Nomenclatoare, Funcții), la jumătate pentru

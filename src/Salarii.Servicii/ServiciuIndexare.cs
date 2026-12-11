@@ -10,12 +10,17 @@ namespace Salarii.Servicii;
 // (baza gărzilor) nu se schimbă. Salariul nou se rotunjește în sus, la leu întreg (în favoarea angajatului), ca în
 // programul vechi. Programul vechi îi lăsa deoparte pe cei cu un salariu nou de după dată și pe cei suspendați sau în
 // concediu de creștere a copilului la acea dată; aici aceștia din urmă apar în listă, nebifați, și se pot alege.
+// La cerere, cu aceeași creștere și aceeași rotunjire, se indexează și salariile funcțiilor din nomenclator (salariile pe
+// gradații, folosite la verificarea încadrării): toate funcțiile sau doar cea aleasă. Ele nu au dată: valoarea nouă se
+// folosește de acum. Programul vechi nu le schimba la indexare.
 
 /// <param name="Procent">Creșterea în procente (ex. 5 sau 2,5); sau</param>
 /// <param name="Suma">creșterea în lei întregi, aceeași pentru toți.</param>
 /// <param name="LocMuncaId">Doar angajații unui loc de muncă (gol = toți).</param>
 /// <param name="FunctieId">Doar angajații unei funcții (gol = toate).</param>
-public sealed record IndexareDate(DateOnly DeLa, decimal? Procent = null, decimal? Suma = null, long? LocMuncaId = null, long? FunctieId = null);
+/// <param name="SiFunctiile">Se indexează și salariile funcțiilor din nomenclator (toate sau doar <paramref name="FunctieId"/>).</param>
+public sealed record IndexareDate(DateOnly DeLa, decimal? Procent = null, decimal? Suma = null, long? LocMuncaId = null, long? FunctieId = null,
+    bool SiFunctiile = false);
 
 /// <param name="Propus">Bifat de la început: angajatul se indexează dacă utilizatorul nu-l scoate.</param>
 /// <param name="Posibil">Se poate indexa (altfel <paramref name="Motiv"/> spune de ce nu).</param>
@@ -23,11 +28,15 @@ public sealed record IndexareDate(DateOnly DeLa, decimal? Procent = null, decima
 public sealed record RandIndexare(long Marca, string Nume, string Functie, string LocMunca, decimal SalariuActual, decimal SalariuNou,
     bool Propus, bool Posibil, string? Motiv);
 
-public sealed record IndexarePrevizualizare(DateOnly DeLa, List<RandIndexare> Randuri);
+/// <summary>O funcție din nomenclator cu salariile ei pe gradații (0–5; la conducere 1 = gradul I, 2 = gradul II), acum și după.</summary>
+public sealed record FunctieIndexata(long Id, string Denumire, bool Conducere, decimal[] SalariiActuale, decimal[] SalariiNoi);
+
+/// <param name="Functii">Funcțiile care se indexează (doar cu „și salariile funcțiilor”; cele fără salarii completate lipsesc).</param>
+public sealed record IndexarePrevizualizare(DateOnly DeLa, List<RandIndexare> Randuri, List<FunctieIndexata> Functii);
 
 public sealed record IndexareAplicare(IndexareDate Date, List<long> Marci);
 
-public sealed record IndexareRezultat(DateOnly DeLa, int Indexati, decimal TotalInainte, decimal TotalDupa);
+public sealed record IndexareRezultat(DateOnly DeLa, int Indexati, decimal TotalInainte, decimal TotalDupa, int FunctiiIndexate = 0);
 
 public sealed class ServiciuIndexare(SalariiDbContext db)
 {
@@ -76,15 +85,24 @@ public sealed class ServiciuIndexare(SalariiDbContext db)
                 inc?.LocMuncaId is { } l ? locuri.GetValueOrDefault(l, "") : "", valoare,
                 posibil ? SalariuNou(valoare, d.Procent, d.Suma) : valoare, posibil && propus, posibil, motiv));
         }
-        return new IndexarePrevizualizare(d.DeLa, randuri);
+        return new IndexarePrevizualizare(d.DeLa, randuri, d.SiFunctiile ? FunctiiDeIndexat(d) : []);
     }
+
+    /// <summary>Funcțiile care au cel puțin un salariu completat (0 = nestabilit, rămâne 0), cu salariile noi.</summary>
+    private List<FunctieIndexata> FunctiiDeIndexat(IndexareDate d) =>
+        [.. db.Functii.AsNoTracking().Where(f => d.FunctieId == null || f.Id == d.FunctieId).OrderBy(f => f.Denumire).AsEnumerable()
+            .Where(f => f.SalariiPeGradatii.Any(v => v > 0))
+            .Select(f => new FunctieIndexata(f.Id, f.Denumire.Trim(), f.Conducere, f.SalariiPeGradatii,
+                [.. f.SalariiPeGradatii.Select(v => v > 0 ? SalariuNou(v, d.Procent, d.Suma) : 0)]))];
 
     public IndexareRezultat Aplica(IndexareAplicare a)
     {
         var d = a.Date;
-        var lista = Previzualizare(d).Randuri.ToDictionary(r => r.Marca);
+        var previzualizare = Previzualizare(d);
+        var lista = previzualizare.Randuri.ToDictionary(r => r.Marca);
         var v = new Validare();
-        v.Verifica(a.Marci.Count > 0, "marci", "Alegeți cel puțin un angajat.");
+        v.Verifica(a.Marci.Count > 0 || previzualizare.Functii.Count > 0, "marci",
+            d.SiFunctiile ? "Alegeți cel puțin un angajat (nicio funcție nu are salariile completate)." : "Alegeți cel puțin un angajat.");
         foreach (var m in a.Marci.Distinct())
         {
             if (!lista.TryGetValue(m, out var r))
@@ -112,19 +130,30 @@ public sealed class ServiciuIndexare(SalariiDbContext db)
             inainte += actual.Valoare;
             dupa += nou;
         }
+        var functii = previzualizare.Functii.ToDictionary(f => f.Id);
+        var idFunctii = functii.Keys.ToList();
+        foreach (var f in db.Functii.Where(f => idFunctii.Contains(f.Id)))
+        {
+            f.SalariiPeGradatii = functii[f.Id].SalariiNoi;
+        }
         db.SaveChanges();
         string cu = d.Procent is { } p ? $"{p:0.##}%" : $"{d.Suma:0} lei";
+        string ce = string.Join(", ", new[]
+        {
+            contracte.Count switch { 0 => "", 1 => "un angajat", var n => $"{n} angajați" },
+            functii.Count switch { 0 => "", 1 => "salariile unei funcții", var n => $"salariile a {n} funcții" },
+        }.Where(x => x != ""));
         db.Jurnal.Add(new JurnalAudit
         {
             Data = DateTimeOffset.UtcNow,
             Utilizator = db.Utilizator,
             Tabel = "salarii_tarifare",
             Cheie = $"{d.DeLa:yyyy-MM-dd}",
-            Operatie = $"Indexare cu {cu} de la {d.DeLa:dd.MM.yyyy}: {contracte.Count} angajați",
+            Operatie = $"Indexare cu {cu} de la {d.DeLa:dd.MM.yyyy}: {ce}",
         });
         db.SaveChanges();
         tranzactie.Commit();
-        return new IndexareRezultat(d.DeLa, contracte.Count, inainte, dupa);
+        return new IndexareRezultat(d.DeLa, contracte.Count, inainte, dupa, functii.Count);
     }
 
     private void Verifica(IndexareDate d)

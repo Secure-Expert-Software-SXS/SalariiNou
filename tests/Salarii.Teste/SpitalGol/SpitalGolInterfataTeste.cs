@@ -350,15 +350,26 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
 
     /// <summary>
     /// ---- 13. Indexarea salariilor cu 5% din noiembrie (după luna calculată): lista arată salariul nou, unul se scoate,
-    /// ceilalți trei se indexează.
+    /// ceilalți trei se indexează; cu ei și salariile funcției „Asistent medical” (4.571 → 4.800 la bază, 4.800 → 5.040 la
+    /// gradația 1), puse înainte la Nomenclatoare.
     /// </summary>
     private static async Task Indexare(IPage p)
     {
+        await p.GotoAsync("/nomenclatoare?lista=functii");
+        await p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Asistent medical" })
+            .GetByRole(AriaRole.Button, new() { Name = "Modifică" }).ClickAsync();
+        await p.GetByLabel("Bază").FillAsync("4.571");
+        await p.GetByLabel("Gradația 1").FillAsync("4.800");
+        await p.GetByRole(AriaRole.Button, new() { Name = "Salvează funcția" }).ClickAsync();
+        await Expect(p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Asistent medical" })).ToContainTextAsync("4.571 – 4.800 lei");
+
         await p.GotoAsync("/angajati");
         await p.GetByRole(AriaRole.Link, new() { Name = "Indexare salarii" }).ClickAsync();
         await p.GetByLabel("De la data").FillAsync("01.11.2026");
         await p.GetByLabel("Creșterea (%)").FillAsync("5");
+        await p.GetByRole(AriaRole.Checkbox, new() { Name = "Indexează și salariile funcțiilor" }).CheckAsync();
         await p.GetByRole(AriaRole.Button, new() { Name = "Arată cine se indexează" }).ClickAsync();
+        await Expect(p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Asistent medical" }).Last).ToContainTextAsync("Bază 4.800, Gradația 1 5.040");
         var popescu = p.GetByRole(AriaRole.Row).Filter(new() { HasText = "POPESCU" });
         await Expect(popescu).ToContainTextAsync("6.300");
         await p.GetByRole(AriaRole.Checkbox, new() { Name = "Indexează IONESCU Test" }).UncheckAsync();
@@ -366,23 +377,19 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         {
             await p.ScreenshotAsync(new() { Path = Path.Combine(dosar, "17-indexare-lista-1366.png") });
         }
-        await p.GetByRole(AriaRole.Button, new() { Name = "Indexează 3 salarii" }).ClickAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "Indexează 3 salarii și salariile unei funcții" }).ClickAsync();
         await p.GetByRole(AriaRole.Button, new() { Name = "Indexează", Exact = true }).ClickAsync();
         await Expect(p.GetByText("3 salarii au fost indexate de la 01.11.2026.")).ToBeVisibleAsync();
+        await Expect(p.GetByText("Salariile unei funcții au fost indexate")).ToBeVisibleAsync();
     }
 
     /// <summary>
-    /// ---- 14. Verificarea încadrării: funcția primește salariile pe gradații; după indexare, DUMITRESCU (5.040) are exact
-    /// salariul gradației 1, IONESCU (4.325, neindexat) are mai puțin și e bifat, POPESCU și GEORGESCU au mai mult.
+    /// ---- 14. Verificarea încadrării, cu salariile funcției indexate la pasul 13: DUMITRESCU (5.040) are exact salariul
+    /// gradației 1, IONESCU (4.325, neindexat) are mai puțin și e bifat, POPESCU și GEORGESCU au mai mult.
     /// </summary>
     private static async Task VerificareaIncadrarii(IPage p)
     {
         await p.GotoAsync("/nomenclatoare?lista=functii");
-        await p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Asistent medical" })
-            .GetByRole(AriaRole.Button, new() { Name = "Modifică" }).ClickAsync();
-        await p.GetByLabel("Bază").FillAsync("4.800");
-        await p.GetByLabel("Gradația 1").FillAsync("5.040");
-        await p.GetByRole(AriaRole.Button, new() { Name = "Salvează funcția" }).ClickAsync();
         await Expect(p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Asistent medical" })).ToContainTextAsync("4.800 – 5.040 lei");
 
         await p.GotoAsync("/angajati");

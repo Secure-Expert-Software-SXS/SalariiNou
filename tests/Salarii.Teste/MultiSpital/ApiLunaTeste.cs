@@ -316,6 +316,54 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     [Fact]
+    public async Task Indexarea_poate_creste_si_salariile_functiilor()
+    {
+        var (c, n) = await Spital("indexfunctii");
+        const string f = "/api/spital/nomenclatoare/functii";
+        await Citeste<FunctieDto>(await c.PutAsJsonAsync($"{f}/{n.Functie}",
+            new FunctieDate("Asistent medical", false, false, SalariiPeGradatii: [5000, 5300, 0, 0, 0, 0]), OptiuniJson, Ct));
+        long sef = (await Citeste<FunctieDto>(await c.PostAsJsonAsync(f,
+            new FunctieDate("Medic șef secție", true, true, SalariiPeGradatii: [0, 9000, 8500, 0, 0, 0]), OptiuniJson, Ct))).Id;
+        await Citeste<FunctieDto>(await c.PostAsJsonAsync(f, new FunctieDate("Infirmieră", false, false), OptiuniJson, Ct));
+        long a = await Angajeaza(c, n, "1861111400193", "ANGAJAT", 6000);
+        var deLa = new DateOnly(2026, 9, 15);
+        const string Previzualizare = "/api/spital/indexare/previzualizare";
+
+        // Fără bifă, funcțiile nu apar; cu bifa, toate cele cu salarii completate (Infirmieră nu are), crescute ca salariile
+        // tarifare: 5.300 + 3% = 5.459; 8.500 + 3% = 8.755. Salariile necompletate (0) rămân 0.
+        Assert.Empty((await Citeste<IndexarePrevizualizare>(await c.PostAsJsonAsync(Previzualizare, new IndexareDate(deLa, Procent: 3), OptiuniJson, Ct))).Functii);
+        var lista = await Citeste<IndexarePrevizualizare>(await c.PostAsJsonAsync(Previzualizare,
+            new IndexareDate(deLa, Procent: 3, SiFunctiile: true), OptiuniJson, Ct));
+        Assert.Equal(["Asistent medical", "Medic șef secție"], lista.Functii.Select(x => x.Denumire));
+        Assert.Equal([5150m, 5459m, 0, 0, 0, 0], lista.Functii[0].SalariiNoi);
+        Assert.Equal([0, 9270m, 8755m, 0, 0, 0], lista.Functii[1].SalariiNoi);
+        // Cu o funcție aleasă, doar ea.
+        lista = await Citeste<IndexarePrevizualizare>(await c.PostAsJsonAsync(Previzualizare,
+            new IndexareDate(deLa, Procent: 3, FunctieId: sef, SiFunctiile: true), OptiuniJson, Ct));
+        Assert.Equal([sef], lista.Functii.Select(x => x.Id));
+
+        // Doar salariile funcțiilor, fără niciun angajat bifat; fără bifă, trebuie ales cel puțin un angajat.
+        var p = await Probleme(await c.PostAsJsonAsync("/api/spital/indexare", new IndexareAplicare(new IndexareDate(deLa, Procent: 3), []), OptiuniJson, Ct));
+        Assert.Equal("Alegeți cel puțin un angajat.", p["marci"][0]);
+        var rezultat = await Citeste<IndexareRezultat>(await c.PostAsJsonAsync("/api/spital/indexare",
+            new IndexareAplicare(new IndexareDate(deLa, Procent: 3, SiFunctiile: true), []), OptiuniJson, Ct));
+        Assert.Equal((0, 2), (rezultat.Indexati, rezultat.FunctiiIndexate));
+
+        // Cu sumă fixă, pentru angajat și pentru funcția lui: 5.150 + 100 = 5.250; 5.459 + 100 = 5.559.
+        rezultat = await Citeste<IndexareRezultat>(await c.PostAsJsonAsync("/api/spital/indexare",
+            new IndexareAplicare(new IndexareDate(deLa, Suma: 100, FunctieId: n.Functie, SiFunctiile: true), [a]), OptiuniJson, Ct));
+        Assert.Equal((1, 6000m, 6100m, 1), (rezultat.Indexati, rezultat.TotalInainte, rezultat.TotalDupa, rezultat.FunctiiIndexate));
+        var functii = (await Citeste<List<FunctieDto>>(await c.GetAsync(f, Ct))).ToDictionary(x => x.Denumire);
+        Assert.Equal([5250m, 5559m, 0, 0, 0, 0], functii["Asistent medical"].SalariiPeGradatii);
+        Assert.Equal([0, 9270m, 8755m, 0, 0, 0], functii["Medic șef secție"].SalariiPeGradatii);
+        Assert.Equal([0m, 0, 0, 0, 0, 0], functii["Infirmieră"].SalariiPeGradatii);
+
+        var jurnal = await Citeste<JurnalDto>(await c.GetAsync("/api/spital/jurnal?ce=Salariul%20tarifar", Ct));
+        Assert.Contains(jurnal.Randuri, r => r.Operatie == "Indexare cu 3% de la 15.09.2026: salariile a 2 funcții");
+        Assert.Contains(jurnal.Randuri, r => r.Operatie == "Indexare cu 100 lei de la 15.09.2026: un angajat, salariile unei funcții");
+    }
+
+    [Fact]
     public async Task Verificarea_incadrarii_aduce_salariile_alese_la_cel_al_functiei()
     {
         var (c, n) = await Spital("incadrare");
