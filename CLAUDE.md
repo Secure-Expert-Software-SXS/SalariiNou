@@ -238,6 +238,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Interfața servită de API (ca la spital) | `cd web`, `npm run build`, apoi API-ul cu `INTERFATA_DIR=web/dist` (sau `dist` copiat în `wwwroot`) |
 | Verificarea interfeței | `cd web`, `npm run build` și `npm run lint` |
 | Angajați inventați în spitalul demo (o dată, cu API-ul pornit) | `python tools/demo_spital.py` |
+| Măsurarea vitezei pe un spital mare (copia × 4, ~1.200 de angajați; rezultate în `docs/17-viteza.md`) | `MASURARE_VITEZA=1 dotnet test --project tests/Salarii.Teste --filter-class "*VitezaTeste"` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:

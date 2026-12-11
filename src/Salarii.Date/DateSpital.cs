@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Salarii.Domeniu;
 
@@ -77,29 +78,67 @@ public sealed class DateSpital
         db.SaveChanges();
     }
 
+    /// <summary>Un rând de rezultat cu toate câmpurile, în afară de <see cref="RezultatLunaContract.RezultatComplet"/> („{}”).</summary>
+    private static readonly Expression<Func<RezultatLunaContract, RezultatLunaContract>> FaraRezultatComplet = Proiectie();
+
+    private static Expression<Func<RezultatLunaContract, RezultatLunaContract>> Proiectie()
+    {
+        var r = Expression.Parameter(typeof(RezultatLunaContract), "r");
+        var campuri = typeof(RezultatLunaContract).GetProperties()
+            .Where(x => x.CanWrite && x.Name != nameof(RezultatLunaContract.RezultatComplet))
+            .Select(x => Expression.Bind(x, Expression.Property(r, x)));
+        return Expression.Lambda<Func<RezultatLunaContract, RezultatLunaContract>>(
+            Expression.MemberInit(Expression.New(typeof(RezultatLunaContract)), campuri), r);
+    }
+
     /// <summary>
     /// Citește totul din baza de date. Listele care țin de ordinea din programul vechi se citesc în ordinea în care
-    /// au fost introduse (Id crescător) sau după câmpul Ordine.
+    /// au fost introduse (Id crescător) sau după câmpul Ordine. Rezultatele lunilor se citesc fără rezultatul complet
+    /// (vezi <see cref="FaraRezultatComplet"/>).
     /// </summary>
     public static DateSpital CitesteDin(SalariiDbContext db)
     {
-        var persoane = db.Persoane.AsNoTracking().AsSplitQuery()
-            .Include(p => p.PersoaneIntretinere)
-            .Include(p => p.Contracte).ThenInclude(c => c.Incadrari)
-            .Include(p => p.Contracte).ThenInclude(c => c.SalariiTarifare)
-            .Include(p => p.Contracte).ThenInclude(c => c.Sporuri)
-            .Include(p => p.Contracte).ThenInclude(c => c.ValoriReferinta)
-            .Include(p => p.Contracte).ThenInclude(c => c.Concedii)
-            .Include(p => p.Contracte).ThenInclude(c => c.CertificateMedicale)
-            .Include(p => p.Contracte).ThenInclude(c => c.OreSpeciale)
-            .Include(p => p.Contracte).ThenInclude(c => c.Garzi)
-            .Include(p => p.Contracte).ThenInclude(c => c.Prime)
-            .Include(p => p.Contracte).ThenInclude(c => c.Retineri)
-            .Include(p => p.Contracte).ThenInclude(c => c.AjutoareDeces)
-            .Include(p => p.Contracte).ThenInclude(c => c.ValoriLuna)
-            .Include(p => p.Contracte).ThenInclude(c => c.Rezultate)
-            .OrderBy(p => p.Id)
-            .ToList();
+        // Fiecare tabel se citește o dată, apoi rândurile se pun la contractul (persoana) lor: de câteva ori mai repede
+        // decât aceleași date cerute împreună (Include), unde baza repetă legăturile pentru fiecare tabel.
+        var persoane = db.Persoane.AsNoTracking().OrderBy(p => p.Id).ToList();
+        var intretinere = db.PersoaneIntretinere.AsNoTracking().ToLookup(x => x.PersoanaId);
+        var contracte = db.Contracte.AsNoTracking().ToLookup(x => x.PersoanaId);
+        var incadrari = db.Incadrari.AsNoTracking().ToLookup(x => x.ContractId);
+        var salarii = db.SalariiTarifare.AsNoTracking().ToLookup(x => x.ContractId);
+        var sporuri = db.SporuriAcordate.AsNoTracking().ToLookup(x => x.ContractId);
+        var referinta = db.ValoriReferinta.AsNoTracking().ToLookup(x => x.ContractId);
+        var concedii = db.Concedii.AsNoTracking().ToLookup(x => x.ContractId);
+        var certificate = db.CertificateMedicale.AsNoTracking().ToLookup(x => x.ContractId);
+        var oreSpeciale = db.OreSpeciale.AsNoTracking().ToLookup(x => x.ContractId);
+        var garzi = db.Garzi.AsNoTracking().ToLookup(x => x.ContractId);
+        var prime = db.Prime.AsNoTracking().ToLookup(x => x.ContractId);
+        var retineri = db.Retineri.AsNoTracking().ToLookup(x => x.ContractId);
+        var ajutoare = db.AjutoareDeces.AsNoTracking().ToLookup(x => x.ContractId);
+        var valoriLuna = db.ValoriLuna.AsNoTracking().ToLookup(x => x.ContractId);
+        // Rezultatele lunilor calculate, fără rezultatul complet (JSON-ul, cel mai mare câmp al bazei, crește cu fiecare
+        // lună): motorul folosește din lunile trecute doar câteva sume, iar documentele citesc rezultatul complet direct.
+        var rezultate = db.Rezultate.AsNoTracking().Select(FaraRezultatComplet).ToLookup(r => r.ContractId);
+        foreach (var p in persoane)
+        {
+            p.PersoaneIntretinere.AddRange(intretinere[p.Id]);
+            p.Contracte.AddRange(contracte[p.Id]);
+            foreach (var c in p.Contracte)
+            {
+                c.Incadrari.AddRange(incadrari[c.Id]);
+                c.SalariiTarifare.AddRange(salarii[c.Id]);
+                c.Sporuri.AddRange(sporuri[c.Id]);
+                c.ValoriReferinta.AddRange(referinta[c.Id]);
+                c.Concedii.AddRange(concedii[c.Id]);
+                c.CertificateMedicale.AddRange(certificate[c.Id]);
+                c.OreSpeciale.AddRange(oreSpeciale[c.Id]);
+                c.Garzi.AddRange(garzi[c.Id]);
+                c.Prime.AddRange(prime[c.Id]);
+                c.Retineri.AddRange(retineri[c.Id]);
+                c.AjutoareDeces.AddRange(ajutoare[c.Id]);
+                c.ValoriLuna.AddRange(valoriLuna[c.Id]);
+                c.Rezultate.AddRange(rezultate[c.Id]);
+            }
+        }
         foreach (var p in persoane)
         {
             p.PersoaneIntretinere.Sort((a, b) => a.Id.CompareTo(b.Id));
