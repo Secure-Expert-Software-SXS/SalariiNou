@@ -152,6 +152,26 @@ export interface LunaAngajat {
   garzi: Garda[]
   retineri: Retinere[]
   prime: Prima[]
+  /** Sumele lunii scrise de mână; null dacă angajatul nu e activ în lună. */
+  sume: SumeLuna | null
+}
+
+/** Sumele lunii scrise de mână (src/Salarii.Servicii/ServiciuLuna.Sume.cs), în lei întregi. */
+export interface SumeLuna {
+  premii: number
+  diferente: number
+  coCompensat: number
+  procentSporSuplimentar: number
+  sporSuplimentarFix: number
+  diferentaCMUnitate: number
+  diferentaCMAsigurari: number
+  diferenteNet: number
+  diferenteBursa: number
+  impozitDiferenta: number
+  impozitNormaHranaSuplimentar: number
+  normaHranaManuala: boolean
+  normaHrana: number
+  areBursa: boolean
 }
 
 export function useLunaAngajat(marca: number | null) {

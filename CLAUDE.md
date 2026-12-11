@@ -321,7 +321,11 @@ Note tehnice:
   (date personale, contract, încadrare, vechime) sunt o singură dată în `pagini/fisa/campuri.tsx` (valorile și conversia
   spre server în `lib/valoriAngajat.ts`), folosite și de angajarea pas cu pas (`pagini/Angajare.tsx`), și de modificările
   din fișă; trimiterea și greșelile serverului puse lângă câmp: `lib/formular.ts` (`useTrimitere`). Luna de lucru
-  (pontaj, concedii, concedii medicale, gărzi, prime, rețineri) e în `pagini/Luna.tsx` și `pagini/luna/`; listele lunii
+  (pontaj, concedii, concedii medicale, gărzi, prime, rețineri, „Alte sume”) e în `pagini/Luna.tsx` și `pagini/luna/`. „Alte sume”
+  (`luna/SumeLuna.tsx`, `ServiciuLuna.Sume.cs`, `PUT /api/spital/angajati/{marca}/sume-luna`) sunt sumele scrise de mână din
+  `ValoriLunaContract` (premii, diferențe de salariu, de net, de concediu medical și de bursă, concediul compensat, sporul
+  suplimentar, corecțiile de impozit, norma de hrană); sporul suplimentar trece în luna următoare (`LuniSpital.ActualizeazaContract`,
+  ca în programul vechi), restul nu. Ajutorul de deces încă nu se introduce (cere secțiunea G din D112). Listele lunii
   folosesc `ListaLunii` (`pagini/luna/comun.tsx`), iar câmpurile cu numere regula `esteNumar` (`numar` citește „36.000”
   ca 36 de mii). Certificatul medical arată calculul indemnizației pe loc (`…/concedii-medicale/calcul`, care nu cere
   seria, numărul și datele ce nu schimbă sumele). Calculul lunii: `pagini/Calcul.tsx`; statul de plată:

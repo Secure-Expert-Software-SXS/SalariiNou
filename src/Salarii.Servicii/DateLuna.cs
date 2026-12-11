@@ -113,4 +113,4 @@ public sealed record PerioadaDto(DateOnly DeLa, DateOnly PanaLa);
 /// <param name="PerioadePontaj">Părțile lunii pentru pontaj: una, sau mai multe dacă salariul se schimbă în lună.</param>
 public sealed record LunaAngajat(long Marca, string Nume, DateOnly Luna, bool Modificabila, List<PerioadaDto> PerioadePontaj,
     List<OreSpecialeDto> OreSpeciale, List<ConcediuDto> Concedii, List<ConcediuMedicalDto> ConcediiMedicale, List<GardaDto> Garzi,
-    List<RetinereDto> Retineri, List<PrimaDto> Prime);
+    List<RetinereDto> Retineri, List<PrimaDto> Prime, SumeLunaDto? Sume);

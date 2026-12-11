@@ -113,6 +113,19 @@ public sealed class ServiciuJurnal(SalariiDbContext db)
         ["SalariuGradatie4"] = "Salariul la gradația 4",
         ["SalariuGradatie5"] = "Salariul la gradația 5",
         ["ValabilPanaLa"] = "Valabil până la",
+        ["Premii"] = "Premii",
+        ["Diferente"] = "Diferențe de salariu",
+        ["CoPlatit"] = "Concediu de odihnă compensat",
+        ["ProcentSporSuplimentar"] = "Spor suplimentar (procent)",
+        ["SporSuplimentarFix"] = "Spor suplimentar (lei)",
+        ["DiferentaCMUnitate"] = "Diferență concediu medical (spitalul)",
+        ["DiferentaCMAsigurari"] = "Diferență concediu medical (FNUASS)",
+        ["DiferenteNet"] = "Diferențe la salariul net",
+        ["DiferenteBursa"] = "Diferențe la bursă",
+        ["ImpozitDiferenta"] = "Diferență de impozit",
+        ["ImpozitNormaHranaSuplimentar"] = "Impozit suplimentar pe norma de hrană",
+        ["NormaHranaManuala"] = "Norma de hrană scrisă de mână",
+        ["NormaHrana"] = "Norma de hrană",
     };
 
     // Cuvintele fără diacritice din numele câmpurilor (codul nu le are), puse cum se scriu.

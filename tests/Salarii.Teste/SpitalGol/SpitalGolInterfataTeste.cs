@@ -194,6 +194,15 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             await p.GetByLabel("Tipul reținerii").SelectOptionAsync(new SelectOptionValue { Label = "Rată CAR" });
             await p.GetByLabel("Suma lunară (lei)").FillAsync("200");
         });
+        // Alte sume ale lunii (premii, diferențe ...): o sumă scrisă se vede în eticheta secțiunii; apoi se golește la loc,
+        // ca sumele așteptate ale testului să rămână cele de mai jos.
+        await p.GotoAsync($"/luna?marca={a}&sectiune=sume");
+        await p.GetByLabel("Premii (lei)").FillAsync("300");
+        await p.GetByRole(AriaRole.Button, new() { Name = "Salvează sumele lunii" }).ClickAsync();
+        await Expect(p.GetByRole(AriaRole.Tab, new() { Name = "Alte sume (1)" })).ToBeVisibleAsync();
+        await p.GetByLabel("Premii (lei)").FillAsync("");
+        await p.GetByRole(AriaRole.Button, new() { Name = "Salvează sumele lunii" }).ClickAsync();
+        await Expect(p.GetByRole(AriaRole.Tab, new() { Name = "Alte sume", Exact = true })).ToBeVisibleAsync();
         await InLuna(p, d, "medicale", "Adaugă un certificat medical", "Adaugă certificatul", "21.09.2026", async () =>
         {
             await p.GetByLabel("Codul de indemnizație").SelectOptionAsync(new SelectOptionValue { Label = "01 – Boală obișnuită" });
@@ -509,7 +518,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         (string Nume, string Adresa)[] ecrane =
         [
             ("01-start", "/"), ("02-angajati", "/angajati"), ("03-fisa", $"/angajati/{marca}"),
-            ("04-pontaj", $"/luna?marca={marca}&sectiune=pontaj"), ("04b-pontaj-tuturor", "/luna?vedere=pontaj"), ("05-calcul", "/calcul"),
+            ("04-pontaj", $"/luna?marca={marca}&sectiune=pontaj"), ("04c-alte-sume", $"/luna?marca={marca}&sectiune=sume"), ("04b-pontaj-tuturor", "/luna?vedere=pontaj"), ("05-calcul", "/calcul"),
             ("06-stat", "/stat-de-plata?luna=2026-10"), ("07-recapitulatie", "/recapitulatie"),
             ("08-nota-contabila", "/nota-contabila"), ("09-plata-card", "/plata-card"), ("10-inchidere", "/inchidere"),
             ("11-d112", "/declaratii/d112"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),

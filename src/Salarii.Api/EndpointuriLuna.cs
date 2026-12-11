@@ -29,6 +29,9 @@ public static class EndpointuriLuna
         w.MapPut("/ore-speciale", (long marca, OreSpecialeDate d, SpitalCurent s) => Results.Ok(Serviciu(s).SalveazaOreSpeciale(marca, d)));
         w.MapDelete("/ore-speciale/{id:long}", (long marca, long id, SpitalCurent s) => Results.Ok(Serviciu(s).StergeOreSpeciale(marca, id)));
 
+        // Sumele lunii scrise de mână (premii, diferențe, spor suplimentar, corecții): un singur formular pe lună.
+        w.MapPut("/sume-luna", (long marca, SumeLunaDate d, SpitalCurent s) => Results.Ok(Serviciu(s).SalveazaSumeLuna(marca, d)));
+
         Date<ConcediuDate>(w, "concedii", (s, m, id, d) => s.SalveazaConcediu(m, id, d), (s, m, id) => s.StergeConcediu(m, id));
         Date<ConcediuMedicalDate>(w, "concedii-medicale", (s, m, id, d) => s.SalveazaConcediuMedical(m, id, d), (s, m, id) => s.StergeConcediuMedical(m, id));
         // Baza, procentul și indemnizația pe zi, înainte de salvare (fără să se scrie nimic).

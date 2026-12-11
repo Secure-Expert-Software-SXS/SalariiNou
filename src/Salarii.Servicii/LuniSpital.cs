@@ -45,6 +45,14 @@ public sealed class LuniSpital(SalariiDbContext db)
                     continue;
                 }
                 rand = new ValoriLunaContract { Luna = luna };
+                // Sporul suplimentar rămâne de la o lună la alta, până se schimbă (ca în programul vechi, unde închiderea
+                // lunii nu-l golea); celelalte sume scrise de mână țin doar de luna lor.
+                var lunaTrecuta = luna.AddMonths(-1);
+                if (c.Id != 0 && db.ValoriLuna.AsNoTracking().FirstOrDefault(x => x.ContractId == c.Id && x.Luna == lunaTrecuta) is { } trecut)
+                {
+                    rand.ProcentSporSuplimentar = trecut.ProcentSporSuplimentar;
+                    rand.SporSuplimentarFix = trecut.SporSuplimentarFix;
+                }
                 c.ValoriLuna.Add(rand);
                 vechimeNoua = true;
             }

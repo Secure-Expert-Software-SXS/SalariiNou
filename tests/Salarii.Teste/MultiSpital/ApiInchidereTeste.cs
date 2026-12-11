@@ -85,6 +85,9 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
         long z = await Angajeaza(c, n, "1980415400330", "NOU", new VechimeDate(0, 0, 0, new(2026, 9, 11)), angajare: new(2026, 9, 11));
         await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{y}/concedii", new ConcediuDate(faraPlata, new(2026, 9, 7), new(2026, 9, 11)), OptiuniJson, Ct));
         await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{y}/garzi", new GardaDate(garda, new(2026, 9, 17), 10), OptiuniJson, Ct));
+        // Sporul suplimentar trece în luna următoare; premiile țin doar de septembrie.
+        await Citeste<LunaAngajat>(await c.PutAsJsonAsync($"/api/spital/angajati/{x}/sume-luna",
+            new SumeLunaDate(Septembrie, 100, 0, 0, 5, 30, 0, 0, 0, 0, 0, 0, false, 0), OptiuniJson, Ct));
 
         // Necalculată: nu se închide.
         var v = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
@@ -134,6 +137,9 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Contains("e închisă", await Detaliu(await c.PostAsync("/api/spital/luna/calcul?luna=2026-09-01", null, Ct)));
         var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata?luna=2026-09-01", Ct));
         Assert.Equal(3, stat.Grupe.SelectMany(g => g.Randuri).Count());
+
+        var sumeOctombrie = (await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{x}/luna", Ct))).Sume!;
+        Assert.Equal((0m, 5m, 30m), (sumeOctombrie.Premii, sumeOctombrie.ProcentSporSuplimentar, sumeOctombrie.SporSuplimentarFix));
 
         // Octombrie e luna de lucru: se introduc date și se calculează; închiderea ei cere întâi calculul.
         await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{x}/prime", new PrimaDate(1, new(2026, 10, 20), 100), OptiuniJson, Ct));

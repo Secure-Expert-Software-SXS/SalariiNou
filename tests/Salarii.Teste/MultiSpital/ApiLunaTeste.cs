@@ -508,6 +508,57 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     [Fact]
+    public async Task Sumele_lunii_scrise_de_mana_intra_in_calcul()
+    {
+        var (c, n) = await Spital("luna");
+        long marca = await Angajeaza(c, n, "1870303400120", "SUME", salariu: 6000);
+        string a = $"/api/spital/angajati/{marca}";
+        var l = await Citeste<LunaAngajat>(await c.GetAsync($"{a}/luna", Ct));
+        Assert.Equal(new SumeLunaDto(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, false), l.Sume);
+
+        async Task<RezultatCalcul> Calcul()
+        {
+            await using var scope = Mediu.Scope();
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            var spital = spitale.Gaseste("luna");
+            await using var db = spitale.DeschideBaza(spital, "test");
+            var date = DateSpital.CitesteDin(db);
+            var conversie = new ConversieMotor(date, Septembrie, spitale.ProtectieCnp(spital));
+            return CalculSalariu.Calculeaza(conversie.Intrare(date.Contracte.Single(x => x.Marca == marca)), conversie.Parametri);
+        }
+        var inainte = await Calcul();
+
+        // Greșelile se arată pe câmpuri: bani, procent prea mare, sumă negativă, bursă la cine n-are bursă.
+        var gresit = await c.PutAsJsonAsync($"{a}/sume-luna", new SumeLunaDate(Septembrie, 10.5m, 0, -5, 150, 0, 0, 0, 0, 10, 0, 0, false, 0), OptiuniJson, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, gresit.StatusCode);
+        string text = await gresit.Content.ReadAsStringAsync(Ct);
+        foreach (var camp in new[] { "premii", "coCompensat", "procentSporSuplimentar", "diferenteBursa" })
+        {
+            Assert.Contains($"\"{camp}\"", text);
+        }
+        Assert.Contains("nu are bursă de medic rezident", text);
+
+        l = await Citeste<LunaAngajat>(await c.PutAsJsonAsync($"{a}/sume-luna",
+            new SumeLunaDate(Septembrie, Premii: 500, Diferente: -200, CoCompensat: 300, ProcentSporSuplimentar: 10, SporSuplimentarFix: 50,
+                DiferentaCMUnitate: 40, DiferentaCMAsigurari: 0, DiferenteNet: 25, DiferenteBursa: 0, ImpozitDiferenta: 7,
+                ImpozitNormaHranaSuplimentar: 0, NormaHranaManuala: true, NormaHrana: 120), OptiuniJson, Ct));
+        Assert.Equal((500m, -200m, 10m, true, 120m), (l.Sume!.Premii, l.Sume.Diferente, l.Sume.ProcentSporSuplimentar, l.Sume.NormaHranaManuala, l.Sume.NormaHrana));
+
+        var dupa = await Calcul();
+        Assert.Equal((0m, 0m, 0m), (inainte.Premii, inainte.Diferente, inainte.SporSuplimentar));
+        Assert.Equal((500m, -200m), (dupa.Premii, dupa.Diferente));
+        Assert.Equal(inainte.IndemnizatieCO + 300, dupa.IndemnizatieCO);
+        // 10% din salariul de 6.000 lei pentru o lună întreagă, plus suma fixă.
+        Assert.Equal(650m, dupa.SporSuplimentar);
+        Assert.Equal(40m, dupa.CMUnitate);
+        Assert.Equal((120m, 7m), (dupa.NormaHrana, dupa.ImpozitDiferenta));
+
+        // În jurnal, cu numele din ecran.
+        var jurnal = await Citeste<JurnalDto>(await c.GetAsync($"/api/spital/jurnal?marca={marca}", Ct));
+        Assert.Contains(jurnal.Randuri, r => r.Campuri.Any(k => k.Camp == "Diferențe de salariu" && k.Dupa == "-200"));
+    }
+
+    [Fact]
     public async Task Consultarea_vede_luna_dar_nu_o_modifica()
     {
         var (c, n) = await Spital("luna");

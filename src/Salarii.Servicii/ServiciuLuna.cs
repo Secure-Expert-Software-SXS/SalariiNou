@@ -456,7 +456,8 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
                         r.Valoare, r.DeLa, r.PanaLa, r.Comision1, r.Act.Trim(), r.Destinatar.Trim(), Mod(r.DeLa));
                 }).ToList(),
             c.Prime.Where(p => InLuna(p.Data)).OrderBy(p => p.Data).Select(p => new PrimaDto(p.Id, p.TipPrimaId,
-                p.TipPrimaId is { } t ? tipuriPrima.GetValueOrDefault(t, "") : "", p.Data, p.Valoare, Mod(p.Data))).ToList());
+                p.TipPrimaId is { } t ? tipuriPrima.GetValueOrDefault(t, "") : "", p.Data, p.Valoare, Mod(p.Data))).ToList(),
+            SumeLuna(c, luna));
     }
 
     private Contract Contract(long marca) =>

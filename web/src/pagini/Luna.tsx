@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type AngajatInLista, type Nomenclatoare, type StareLuni, useAngajati, useLuna, useNomenclatoare } from '@/lib/angajati'
 import { api, EroareApi } from '@/lib/api'
 import { normalizeaza, numeLuna } from '@/lib/format'
-import { useLunaAngajat } from '@/lib/luna'
+import { type SumeLuna as SumeLunaDate, useLunaAngajat } from '@/lib/luna'
 import { poateScrie, useEu } from '@/lib/sesiune'
 import { cn } from '@/lib/utils'
 import { Concedii } from './luna/Concedii'
@@ -21,6 +21,7 @@ import { Pontaj } from './luna/Pontaj'
 import { PontajTuturor } from './luna/PontajTuturor'
 import { Prime } from './luna/Prime'
 import { Retineri } from './luna/Retineri'
+import { SumeLuna } from './luna/SumeLuna'
 import { AlegereLuna } from '@/components/data'
 
 /**
@@ -115,6 +116,7 @@ const sectiuni = [
   { cheie: 'garzi', text: 'Gărzi' },
   { cheie: 'prime', text: 'Prime' },
   { cheie: 'retineri', text: 'Rețineri' },
+  { cheie: 'sume', text: 'Alte sume' },
 ] as const
 
 function Lucru({ lunaDeLucru, nom, scrie }: { lunaDeLucru: string; nom: Nomenclatoare; scrie: boolean }) {
@@ -308,6 +310,7 @@ function LunaAngajatului({
     garzi: `Gărzi${numar(l.garzi.length)}`,
     prime: `Prime${numar(l.prime.length)}`,
     retineri: `Rețineri${numar(l.retineri.length)}`,
+    sume: `Alte sume${l.sume && sumeScrise(l.sume) > 0 ? ` (${sumeScrise(l.sume)})` : ''}`,
   }
 
   return (
@@ -335,10 +338,17 @@ function LunaAngajatului({
           <TabsContent value="garzi"><Garzi l={l} nom={nom} poateModifica={poateModifica} /></TabsContent>
           <TabsContent value="prime"><Prime l={l} nom={nom} poateModifica={poateModifica} /></TabsContent>
           <TabsContent value="retineri"><Retineri l={l} nom={nom} poateModifica={poateModifica} /></TabsContent>
+          <TabsContent value="sume"><SumeLuna l={l} poateModifica={poateModifica} /></TabsContent>
         </Panou>
       </Tabs>
     </section>
   )
+}
+
+/** Câte sume sunt scrise (pentru eticheta secțiunii). */
+function sumeScrise(s: SumeLunaDate) {
+  const { normaHranaManuala, normaHrana: _n, areBursa: _b, ...sume } = s
+  return Object.values(sume).filter((v) => v !== 0).length + (normaHranaManuala ? 1 : 0)
 }
 
 function Panou({ children }: { children: ReactNode }) {
