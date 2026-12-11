@@ -115,12 +115,12 @@ export function Liste() {
       {l.grupe.every((g) => g.randuri.length === 0) ? (
         <p className="rounded-lg border bg-card p-6 text-center text-muted-foreground">Nu e nimic de arătat pentru această alegere.</p>
       ) : (
-        <div className="max-w-5xl overflow-hidden rounded-lg border bg-card">
+        <div className={cn('overflow-hidden rounded-lg border bg-card', l.coloane.length <= 12 && 'max-w-5xl')}>
           <Table lunga containerClassName="max-h-[calc(100svh-19rem)]" aria-label={l.titlu}>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 {l.coloane.map((c, i) => (
-                  <TableHead key={i} className={cn(c.tip !== 'Text' && 'text-right')}>{c.titlu}</TableHead>
+                  <TableHead key={i} className={cn(c.tip !== 'Text' && 'text-right', ingusta(c) && 'px-1 text-center', c.umbrita && 'bg-muted')}>{c.titlu}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -157,11 +157,22 @@ function valoare(c: ColoanaLista, v: string | number | null): string {
   return formatNumar(v)
 }
 
+/** O coloană îngustă (o zi din foaia de prezență). */
+const ingusta = (c: ColoanaLista) => c.latime < 6
+
 function Rand({ coloane, r, total }: { coloane: ColoanaLista[]; r: RandLista; total?: boolean }) {
   return (
     <TableRow className={cn(total && 'font-semibold')}>
       {coloane.map((c, i) => (
-        <TableCell key={i} className={cn(c.tip === 'Text' ? 'whitespace-normal' : 'cifre text-right', c.tip === 'Cod' && 'text-muted-foreground')}>
+        <TableCell
+          key={i}
+          className={cn(
+            c.tip === 'Text' ? (coloane.length > 12 ? 'whitespace-nowrap' : 'whitespace-normal') : 'cifre text-right',
+            c.tip === 'Cod' && 'text-muted-foreground',
+            ingusta(c) && 'px-1 text-center text-xs',
+            c.umbrita && 'bg-muted',
+          )}
+        >
           {valoare(c, r.valori[i])}
         </TableCell>
       ))}

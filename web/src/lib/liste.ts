@@ -9,6 +9,10 @@ export type TipColoana = 'Text' | 'Lei' | 'Numar' | 'Cod'
 export interface ColoanaLista {
   titlu: string
   tip: TipColoana
+  /** Lățimea în PDF, în milimetri (coloanele înguste, ca zilele foii de prezență, se strâng și pe ecran). */
+  latime: number
+  /** Coloana e umbrită (zilele libere din foaia de prezență). */
+  umbrita: boolean
 }
 
 export interface RandLista {

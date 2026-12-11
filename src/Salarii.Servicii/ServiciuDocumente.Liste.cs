@@ -32,7 +32,7 @@ public sealed partial class ServiciuDocumente
     public (string Nume, byte[] Continut) ListaPdf(string cod, DateOnly? luna = null, string? locMunca = null, string? sursa = null, bool centralizat = false)
     {
         var l = Construieste(cod, luna, locMunca, sursa, centralizat);
-        return (NumeFisier(l, centralizat, "pdf"), ListaLunaraPdf.Scrie(l, Antet()));
+        return (NumeFisier(l, centralizat, "pdf"), l.Cod == ListeLunare.Prezenta ? FoaiePrezenta.Pdf(l, Antet()) : ListaLunaraPdf.Scrie(l, Antet()));
     }
 
     public (string Nume, byte[] Continut) ListaExcel(string cod, DateOnly? luna = null, string? locMunca = null, string? sursa = null, bool centralizat = false)
@@ -91,6 +91,7 @@ public sealed partial class ServiciuDocumente
             ListeLunare.Miscari => ListeLunare.AngajatiSiPlecati(luna, lista, text),
             ListeLunare.Handicap => ListeLunare.PersoaneCuHandicap(luna, lista, text, centralizat),
             ListeLunare.Vechime => ListeLunare.TreceriVechime(luna, TreceriVechime(luna, lista), text),
+            ListeLunare.Prezenta => Prezenta(luna, lista, text),
             _ => throw new CerereInvalidaException($"Lista „{cod}” nu există."),
         };
     }
@@ -187,6 +188,63 @@ public sealed partial class ServiciuDocumente
             }
         }
         return rezultat;
+    }
+
+    private ListaLunara Prezenta(DateOnly luna, List<AngajatLista> angajati, string filtru)
+    {
+        var libere = ZileLibere(luna);
+        return FoaiePrezenta.Lista(luna, RanduriPrezenta(luna, angajati, libere), libere, filtru);
+    }
+
+    /// <summary>Zilele libere ale lunii (numărul zilei), din calendarul spitalului; o zi lipsă din calendar e liberă dacă e la sfârșit de săptămână.</summary>
+    private HashSet<int> ZileLibere(DateOnly luna)
+    {
+        var sfarsit = LuniSpital.Sfarsit(luna);
+        var calendar = db.Calendar.AsNoTracking().Where(z => z.Data >= luna && z.Data <= sfarsit).ToDictionary(z => z.Data, z => z.Lucratoare);
+        return [.. Enumerable.Range(1, sfarsit.Day).Where(d =>
+        {
+            var zi = new DateOnly(luna.Year, luna.Month, d);
+            return calendar.TryGetValue(zi, out var lucratoare) ? !lucratoare : zi.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+        })];
+    }
+
+    /// <summary>
+    /// Rândurile foii de prezență: angajații activi în lună (fără contractele de gărzi), cu ce se știe deja despre fiecare zi:
+    /// „–” în afara contractului, „CM” pe toate zilele unui certificat medical, iar codul concediului în zilele lucrătoare ale lui.
+    /// </summary>
+    private List<RandPrezenta> RanduriPrezenta(DateOnly luna, List<AngajatLista> angajati, HashSet<int> libere)
+    {
+        var sfarsit = LuniSpital.Sfarsit(luna);
+        var contracte = db.Contracte.AsNoTracking().Select(c => new { c.Id, c.Marca, c.TipContract }).ToList();
+        var deGarzi = contracte.Where(c => c.TipContract.Contains("GARZI", StringComparison.OrdinalIgnoreCase)).Select(c => c.Marca).ToHashSet();
+        var marci = contracte.ToDictionary(c => c.Id, c => c.Marca);
+        var tipuri = db.TipuriConcediu.AsNoTracking().ToDictionary(t => t.Id, t => t.Categorie);
+        var concedii = db.Concedii.AsNoTracking().Where(k => k.DeLa != null && k.DeLa <= sfarsit && (k.PanaLa ?? k.DeLa) >= luna).AsEnumerable()
+            .Where(k => marci.ContainsKey(k.ContractId)).ToLookup(k => marci[k.ContractId]);
+        var medicale = db.CertificateMedicale.AsNoTracking().Where(m => m.DeLa != null && m.PanaLa != null && m.DeLa <= sfarsit && m.PanaLa >= luna)
+            .AsEnumerable().Where(m => marci.ContainsKey(m.ContractId)).ToLookup(m => marci[m.ContractId]);
+        string Cod(long tip) => tipuri.GetValueOrDefault(tip) switch
+        {
+            CategorieConcediu.Odihna => "CO",
+            CategorieConcediu.FaraPlata => "CFS",
+            CategorieConcediu.Evenimente => "EV",
+            CategorieConcediu.ZiLiberCopilScoala => "ZL",
+            _ => "C",
+        };
+        return [.. angajati.Where(a => a.Activ && !deGarzi.Contains(a.Marca)).Select(a => new RandPrezenta(a, [.. Enumerable.Range(1, sfarsit.Day).Select(d =>
+        {
+            var zi = new DateOnly(luna.Year, luna.Month, d);
+            if ((a.DataAngajare is { } an && zi < an) || (a.DataIncetare is { } inc && zi > inc))
+            {
+                return "–";
+            }
+            if (medicale[a.Marca].Any(m => zi >= m.DeLa && zi <= m.PanaLa))
+            {
+                return "CM";
+            }
+            var k = concedii[a.Marca].FirstOrDefault(k => zi >= k.DeLa && zi <= (k.PanaLa ?? k.DeLa));
+            return k is not null && !libere.Contains(d) ? Cod(k.TipConcediuId) : "";
+        })]))];
     }
 
     /// <summary>Certificatele medicale după marcă și identificatorul folosit de calcul (cel vechi, la cele importate).</summary>

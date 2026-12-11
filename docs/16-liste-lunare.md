@@ -58,7 +58,19 @@ rând în `ListeLunare.Tipuri` și un caz în `ServiciuDocumente.Liste.cs`.
   procentul sporului, dacă tranșa are unul). Programul vechi o făcea și pentru lunile viitoare; aici, pentru lunile pornite.
 - Teste: `SpitalGolTeste` (concediul, garda și prima lui C și A), `RecapitulatieGoldenTeste` (pe copie: totalurile din stat),
   `ApiInchidereTeste` (trecerea la 5 ani după închiderea lunii).
-- Foaia colectivă de prezență (pontajul pe zile, tipărit) nu e încă făcută: are alt format decât listele (o coloană pe zi).
+
+## Foaia colectivă de prezență (12 decembrie 2026)
+
+- Ca „Pontaj” din programul vechi (`pontaj.scx`, `pontaj.frx`): formularul de pontaj al fiecărui loc de muncă, de completat
+  la secție (o coloană pe zi, coloanele de totaluri: ore lucrate, de gardă, de noapte, CO, CM, CFS, nemotivate), semnat de
+  șeful secției și de asistentul-șef și trimis la salarizare. Contractele de gărzi nu apar.
+- Față de programul vechi: concediile și certificatele medicale deja introduse sunt trecute cu codul lor (CM pe toate
+  zilele certificatului, celelalte doar în zilele lucrătoare), zilele din afara contractului cu „–”; zilele libere din
+  calendarul spitalului sunt umbrite. Programul vechi avea și categoria de personal (`str_pers`), care nu e în modelul nou.
+- Modelul e tot `ListaLunara` (coloanele zilelor sunt înguste și pot fi umbrite: `ColoanaLista.Umbrita`), deci ecranul și
+  Excelul sunt cele comune; PDF-ul are scrierea lui (`Documente/FoaiePrezenta.cs`): o pagină pe loc de muncă, rânduri
+  înalte, de scris de mână, legenda codurilor și semnăturile.
+- Test: `SpitalGolTeste` (zilele libere din septembrie 2026, concediul lui C, certificatul lui D, PDF-ul de o pagină).
 
 ## Urmează
 

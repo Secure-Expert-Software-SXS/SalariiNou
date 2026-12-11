@@ -14,7 +14,8 @@ namespace Salarii.Servicii.Documente;
 public enum TipColoana { Text, Lei, Numar, Cod }
 
 /// <param name="Latime">Lățimea în PDF, în milimetri (pagina verticală are 186 mm, cea orizontală 273 mm).</param>
-public sealed record ColoanaLista(string Titlu, TipColoana Tip, double Latime);
+/// <param name="Umbrita">Coloana se arată umbrită (zilele libere din foaia de prezență).</param>
+public sealed record ColoanaLista(string Titlu, TipColoana Tip, double Latime, bool Umbrita = false);
 
 /// <summary>Un rând: o valoare pe coloană (text sau număr; datele se dau ca text „dd.MM.yyyy”; null = gol).</summary>
 public sealed record RandLista(object?[] Valori);
@@ -66,6 +67,7 @@ public static class ListeLunare
     public const string Garzi = "garzi";
     public const string Prime = "prime";
     public const string Vechime = "vechime";
+    public const string Prezenta = "prezenta";
 
     public static readonly IReadOnlyList<TipLista> Tipuri =
     [
@@ -78,6 +80,7 @@ public static class ListeLunare
         new(Personal, "Angajații pe locuri de muncă", "Angajații activi în lună, pe locuri de muncă, cu funcția și data angajării.", true, DinCalcul: false),
         new(Miscari, "Angajați și plecați", "Cine a fost angajat și cine a plecat în lună.", false, DinCalcul: false),
         new(Handicap, "Persoanele cu handicap", "Angajații activi cu grad de handicap, pe grade.", true, DinCalcul: false),
+        new(Prezenta, "Foaia colectivă de prezență", "Foaia de pontaj pe zile a fiecărui loc de muncă, de completat la secție. Zilele libere sunt umbrite, iar concediile deja introduse sunt trecute.", false, DinCalcul: false),
         new(Vechime, "Trecerea la o tranșă nouă de vechime", "Angajații care împlinesc în lună anii unei tranșe noi de vechime, cu procentul vechi și cel nou.", false, DinCalcul: false),
     ];
 
@@ -558,11 +561,12 @@ public static class ListaLunaraExcel
         for (int i = 0; i < n; i++)
         {
             ws.Cell(cap, i + 1).Value = l.Coloane[i].Titlu;
-            ws.Column(i + 1).Width = Math.Max(8, l.Coloane[i].Latime / 2.2);
+            ws.Column(i + 1).Width = Math.Max(l.Coloane[i].Latime < 6 ? 4 : 8, l.Coloane[i].Latime / 2.2);
         }
         ws.Range(cap, 1, cap, n).Style.Font.Bold = true;
         ws.Range(cap, 1, cap, n).Style.Fill.BackgroundColor = XLColor.FromHtml("#F2F2F2");
         int rand = cap + 1;
+        var umbrite = Enumerable.Range(0, n).Where(i => l.Coloane[i].Umbrita).ToList();
         void Rand(RandLista x, bool aldin)
         {
             for (int i = 0; i < n; i++)
@@ -612,6 +616,10 @@ public static class ListaLunaraExcel
         if (l.TotalGeneral is { } total)
         {
             Rand(total, aldin: true);
+        }
+        foreach (int i in umbrite)
+        {
+            ws.Range(cap, i + 1, Math.Max(cap, rand - 1), i + 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#E1E1E1");
         }
         ws.SheetView.FreezeRows(cap);
         ws.PageSetup.FitToPages(1, 0);

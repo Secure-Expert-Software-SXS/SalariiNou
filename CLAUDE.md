@@ -311,7 +311,8 @@ Note tehnice:
   `/api/spital/luna/liste/{cod}[/pdf|/excel]`): un singur model cu coloane, grupe și totaluri (`Documente/ListeLunare.cs`,
   scris în PDF și Excel de `ListaLunaraPdf`/`ListaLunaraExcel`), construit în `ServiciuDocumente.Liste.cs`; centralizatoarele
   reținerilor și sporurilor pornesc de la aceleași sume ca recapitulația; concediile, gărzile și primele, tot din calcul, iar
-  trecerea la o tranșă nouă de vechime din rândul lunii (`ValoriLunaContract`). Detalii și listele următoare: `docs/16-liste-lunare.md`.
+  trecerea la o tranșă nouă de vechime din rândul lunii (`ValoriLunaContract`); foaia colectivă de prezență are PDF-ul ei
+  (`Documente/FoaiePrezenta.cs`). Detalii și listele următoare: `docs/16-liste-lunare.md`.
   Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice

@@ -335,6 +335,22 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_concedii.pdf"), pdfConcedii, Ct);
         // Nimeni nu intră în septembrie într-o tranșă nouă de vechime (toți au 4 ani).
         Assert.Empty(Assert.Single((await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/vechime", Ct))).Lista.Grupe).Randuri);
+        // Foaia colectivă de prezență: septembrie 2026 începe marți, deci sâmbetele și duminicile sunt 5–6, 12–13, 19–20 și
+        // 26–27; concediul de odihnă al lui C (14–16) și certificatul lui D (21–25) sunt deja trecute.
+        var prezenta = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/prezenta?luna=2026-09-01", Ct))).Lista;
+        Assert.Equal(3 + 30 + FoaiePrezenta.ColoaneDeCompletat.Length, prezenta.Coloane.Count);
+        Assert.Equal([5, 6, 12, 13, 19, 20, 26, 27], prezenta.Coloane.Select((k, i) => (k, i)).Where(x => x.k.Umbrita).Select(x => x.i - 2));
+        var foaie = Assert.Single(prezenta.Grupe);
+        Assert.Equal(4, foaie.Randuri.Count);
+        string[] Zile(long marca) => [.. foaie.Randuri.Single(r => Numar(r.Valori[1]) == marca).Valori[3..33].Select(Text)];
+        Assert.Equal(["CO", "CO", "CO"], Zile(cc)[13..16]);
+        Assert.Equal(3, Zile(cc).Count(z => z.Length > 0));
+        Assert.Equal(["CM", "CM", "CM", "CM", "CM"], Zile(d)[20..25]);
+        Assert.All(Zile(a), z => Assert.Equal("", z));
+        var pdfPrezenta = await (await Document("/api/spital/luna/liste/prezenta/pdf?luna=2026-09-01", "application/pdf", "Prezenta_2026_09.pdf"))
+            .Content.ReadAsByteArrayAsync(Ct);
+        Assert.Equal(1, Pagini(pdfPrezenta));
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_prezenta.pdf"), pdfPrezenta, Ct);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/spital/luna/liste/necunoscuta", Ct)).StatusCode);
         var pdfRetineri = await (await Document("/api/spital/luna/liste/retineri/pdf", "application/pdf", "Retineri_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
         Assert.Equal(1, Pagini(pdfRetineri));
