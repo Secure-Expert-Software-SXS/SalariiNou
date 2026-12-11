@@ -151,6 +151,14 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
     articolele bugetare, istoricul, indexarea salariilor, planificarea concediilor, listele de personal, statul de
     avansuri): după răspuns se stabilește ordinea în care se fac.
 
+## Întrebări noi, 12 decembrie
+
+43. **Ajutorul de deces.** Programul vechi îl plătea angajatului și îl scădea din CAS-ul datorat, ca înainte de 2018. De
+    atunci îl plătește casa de pensii (în D112, secțiunea G o folosesc doar AJOFM-urile; angajatorii au putut-o folosi doar
+    în octombrie–decembrie 2017), deci nu l-am pus în program. Mai plătește spitalul vreun ajutor la decesul unui angajat
+    sau al unei rude (de exemplu din contractul colectiv)? Dacă da, din ce sumă, cu ce impozit și contribuții, și pe ce
+    stat?
+
 ## D. Ce ar trebui adus de la spital
 
 26. **Copiile lunare din programul vechi** (dosarul de istoric, setarea 138), măcar pentru 2025 și 2026: cu ele se
