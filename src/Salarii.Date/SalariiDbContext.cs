@@ -73,6 +73,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         // Codurile din programul vechi se păstrează la migrare (setările le folosesc), deci nu se generează automat.
         Nomenclator<Spor>(m, "sporuri");
         Nomenclator<Functie>(m, "functii");
+        m.Entity<Functie>().Ignore(f => f.SalariiPeGradatii);
         Nomenclator<LocMunca>(m, "locuri_munca");
         Nomenclator<RegimLucru>(m, "regimuri_lucru");
         Nomenclator<TipConcediu>(m, "tipuri_concediu");

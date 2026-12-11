@@ -172,6 +172,18 @@ export interface Functie {
   categorieOug63: CategorieOug63
   /** Funcție din învățământul medical universitar. */
   umf: boolean
+  /**
+   * Salariul funcției la normă întreagă, în lei: la execuție pe gradații (0 = bază, 1–5), la conducere pe grade
+   * (1 = gradul I, 2 = gradul II); 0 = nestabilit.
+   */
+  salariiPeGradatii: number[]
+}
+
+/** Etichetele salariilor unei funcții, cu poziția lor în `salariiPeGradatii`. */
+export function trepteSalariu(conducere: boolean): [number, string][] {
+  return conducere
+    ? [[1, 'Gradul I'], [2, 'Gradul II']]
+    : [[0, 'Bază'], [1, 'Gradația 1'], [2, 'Gradația 2'], [3, 'Gradația 3'], [4, 'Gradația 4'], [5, 'Gradația 5']]
 }
 
 export interface LocMunca {

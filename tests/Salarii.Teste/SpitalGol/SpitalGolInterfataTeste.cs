@@ -344,6 +344,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await PontajDeLaTastatura(p, a, d);
         await ZileLibereJurnalSiFluturas(p, a);
         await Indexare(p);
+        await VerificareaIncadrarii(p);
         await Capturi(p, a);
     }
 
@@ -368,6 +369,38 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await p.GetByRole(AriaRole.Button, new() { Name = "Indexează 3 salarii" }).ClickAsync();
         await p.GetByRole(AriaRole.Button, new() { Name = "Indexează", Exact = true }).ClickAsync();
         await Expect(p.GetByText("3 salarii au fost indexate de la 01.11.2026.")).ToBeVisibleAsync();
+    }
+
+    /// <summary>
+    /// ---- 14. Verificarea încadrării: funcția primește salariile pe gradații; după indexare, DUMITRESCU (5.040) are exact
+    /// salariul gradației 1, IONESCU (4.325, neindexat) are mai puțin și e bifat, POPESCU și GEORGESCU au mai mult.
+    /// </summary>
+    private static async Task VerificareaIncadrarii(IPage p)
+    {
+        await p.GotoAsync("/nomenclatoare?lista=functii");
+        await p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Asistent medical" })
+            .GetByRole(AriaRole.Button, new() { Name = "Modifică" }).ClickAsync();
+        await p.GetByLabel("Bază").FillAsync("4.800");
+        await p.GetByLabel("Gradația 1").FillAsync("5.040");
+        await p.GetByRole(AriaRole.Button, new() { Name = "Salvează funcția" }).ClickAsync();
+        await Expect(p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Asistent medical" })).ToContainTextAsync("4.800 – 5.040 lei");
+
+        await p.GotoAsync("/angajati");
+        await p.GetByRole(AriaRole.Link, new() { Name = "Verificarea încadrării" }).ClickAsync();
+        await p.GetByLabel("La data").FillAsync("01.11.2026");
+        await p.GetByRole(AriaRole.Button, new() { Name = "Verifică încadrarea" }).ClickAsync();
+        await Expect(p.GetByText("Din 4 angajați: 1 cu salariul funcției, 1 cu salariul mai mic, 2 cu salariul mai mare, 0 care nu se pot verifica."))
+            .ToBeVisibleAsync();
+        await Expect(p.GetByRole(AriaRole.Row).Filter(new() { HasText = "IONESCU" })).ToContainTextAsync("+715");
+        await Expect(p.GetByRole(AriaRole.Checkbox, new() { Name = "Salariul funcției pentru IONESCU Test" })).ToBeCheckedAsync();
+        await Expect(p.GetByRole(AriaRole.Checkbox, new() { Name = "Salariul funcției pentru POPESCU Test" })).Not.ToBeCheckedAsync();
+        if (Environment.GetEnvironmentVariable("CAPTURI_DIR") is { Length: > 0 } dosar)
+        {
+            await p.ScreenshotAsync(new() { Path = Path.Combine(dosar, "18-incadrare-lista-1366.png") });
+        }
+        await p.GetByRole(AriaRole.Button, new() { Name = "Pune salariul funcției la un angajat" }).ClickAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "Pune salariul funcției", Exact = true }).ClickAsync();
+        await Expect(p.GetByText("Un angajat are salariul funcției de la 01.11.2026.")).ToBeVisibleAsync();
     }
 
     /// <summary>
@@ -455,6 +488,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             ("11-d112", "/declaratii/d112"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),
             ("14-zile-libere", "/zile-libere?an=2026"), ("15-jurnal", "/jurnal"), ("16-fluturas", $"/angajati/{marca}?sectiune=fluturasi"),
             ("17-indexare", "/angajati/indexare"),
+            ("18-incadrare", "/angajati/incadrare"),
         ];
         foreach (var (latime, inaltime) in new[] { (1366, 768), (1920, 1080) })
         {

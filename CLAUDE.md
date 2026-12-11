@@ -335,6 +335,10 @@ Note tehnice:
   `/api/spital/indexare[/previzualizare]`; procent sau sumă fixă de la o dată, salariul nou rotunjit în sus la leu întreg ca în
   programul vechi; cei suspendați sau în concediu fără plată la acea dată apar nebifați; încadrarea și salariul din martie 2018
   nu se schimbă).
+  Verificarea încadrării (din pagina Angajați): `pagini/Incadrare.tsx`, `Salarii.Servicii/ServiciuIncadrare.cs` (API
+  `/api/spital/incadrare[/verificare]`): salariul fiecăruia față de salariul funcției la gradația lui (la conducere, la grad),
+  din `Functie.SalariuGradatie0–5` (SALGR0–5 în programul vechi; se completează la Nomenclatoare, Funcții), la jumătate pentru
+  salariul de 4 ore; cei aleși primesc salariul funcției de la dată (`ServiciuIndexare.PuneSalariul`, comun cu indexarea).
   Fluturașii unui angajat, în fișa lui: `pagini/fisa/Fluturasi.tsx` (`/api/spital/luna/fluturasi/luni?marca=`). Pontajul
   tuturor: `pagini/luna/PontajTuturor.tsx` (`/api/spital/luna/pontaj`). Tastatura: `lib/tastatura.ts`; datele scrise ca în
   România: `components/data.tsx` (`InputData`, `AlegereLuna`).

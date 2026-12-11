@@ -107,16 +107,7 @@ public sealed class ServiciuIndexare(SalariiDbContext db)
         {
             var actual = SalariuLa(c, d.DeLa)!;
             decimal nou = SalariuNou(actual.Valoare, d.Procent, d.Suma);
-            foreach (var vechi in c.SalariiTarifare.Where(s => s.ValabilPanaLa is null || s.ValabilPanaLa >= d.DeLa))
-            {
-                vechi.ValabilPanaLa = d.DeLa.AddDays(-1);
-            }
-            c.SalariiTarifare.Add(new SalariuTarifarContract
-            {
-                ValabilDeLa = d.DeLa,
-                Ordine = c.SalariiTarifare.Select(s => s.Ordine).DefaultIfEmpty(0).Max() + 1,
-                Valoare = nou,
-            });
+            PuneSalariul(c, d.DeLa, nou);
             _luni.ActualizeazaContract(c);
             inainte += actual.Valoare;
             dupa += nou;
@@ -157,8 +148,31 @@ public sealed class ServiciuIndexare(SalariiDbContext db)
         v.AruncaDacaAreProbleme();
     }
 
+    /// <summary>
+    /// Salariul tarifar devine <paramref name="valoare"/> de la <paramref name="deLa"/>: perioada care începe chiar atunci
+    /// își schimbă suma; altfel cele în curs se încheie în ziua dinainte și începe una nouă (ca în programul vechi).
+    /// </summary>
+    internal static void PuneSalariul(Contract c, DateOnly deLa, decimal valoare)
+    {
+        if (c.SalariiTarifare.Where(s => s.ValabilDeLa == deLa).OrderBy(s => s.Ordine).LastOrDefault() is { } acum)
+        {
+            acum.Valoare = valoare;
+            return;
+        }
+        foreach (var vechi in c.SalariiTarifare.Where(s => s.ValabilPanaLa is null || s.ValabilPanaLa >= deLa))
+        {
+            vechi.ValabilPanaLa = deLa.AddDays(-1);
+        }
+        c.SalariiTarifare.Add(new SalariuTarifarContract
+        {
+            ValabilDeLa = deLa,
+            Ordine = c.SalariiTarifare.Select(s => s.Ordine).DefaultIfEmpty(0).Max() + 1,
+            Valoare = valoare,
+        });
+    }
+
     /// <summary>Salariul tarifar valabil la o dată (ultimul început până atunci, ca în ordinea tabelului vechi).</summary>
-    private static SalariuTarifarContract? SalariuLa(Contract c, DateOnly data) =>
+    internal static SalariuTarifarContract? SalariuLa(Contract c, DateOnly data) =>
         c.SalariiTarifare.Where(s => (s.ValabilDeLa ?? DateOnly.MinValue) <= data && (s.ValabilPanaLa is null || s.ValabilPanaLa >= data))
             .OrderBy(s => s.ValabilDeLa ?? DateOnly.MinValue).ThenBy(s => s.Ordine).LastOrDefault();
 }

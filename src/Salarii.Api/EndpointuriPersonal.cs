@@ -28,6 +28,13 @@ public static class EndpointuriPersonal
         spital.MapPost("/indexare", (IndexareAplicare a, SpitalCurent s) => Results.Ok(new ServiciuIndexare(s.Baza).Aplica(a)))
             .RequireAuthorization(Politici.SpitalScriere);
 
+        // Verificarea încadrării: salariul fiecăruia față de cel stabilit pentru funcția și gradația lui; apoi, pentru cei
+        // aleși, salariul funcției de la data verificării.
+        spital.MapPost("/incadrare/verificare", (IncadrareFiltru f, SpitalCurent s) => Results.Ok(new ServiciuIncadrare(s.Baza).Verifica(f)))
+            .RequireAuthorization(Politici.SpitalScriere);
+        spital.MapPost("/incadrare", (IncadrareAplicare a, SpitalCurent s) => Results.Ok(new ServiciuIncadrare(s.Baza).Aplica(a)))
+            .RequireAuthorization(Politici.SpitalScriere);
+
         var g = spital.MapGroup("/angajati");
 
         g.MapGet("", (bool? activi, SpitalCurent s) => Results.Ok(Serviciu(s).Lista(activi ?? true)));

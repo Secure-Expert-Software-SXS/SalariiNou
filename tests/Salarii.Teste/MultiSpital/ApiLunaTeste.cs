@@ -316,6 +316,68 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     [Fact]
+    public async Task Verificarea_incadrarii_aduce_salariile_alese_la_cel_al_functiei()
+    {
+        var (c, n) = await Spital("incadrare");
+        const string f = "/api/spital/nomenclatoare/functii";
+        // Salariile funcției se cer în lei întregi.
+        var p = await Probleme(await c.PutAsJsonAsync($"{f}/{n.Functie}",
+            new FunctieDate("Asistent medical", false, false, SalariiPeGradatii: [5000, 5300.5m, 0, 0, 0, 0]), OptiuniJson, Ct));
+        Assert.Contains("lei întregi", p["salariiPeGradatii[1]"][0]);
+        var functie = await Citeste<FunctieDto>(await c.PutAsJsonAsync($"{f}/{n.Functie}",
+            new FunctieDate("Asistent medical", false, false, SalariiPeGradatii: [5000, 5300, 5500, 5800, 6100, 6400]), OptiuniJson, Ct));
+        Assert.Equal([5000m, 5300m, 5500m, 5800m, 6100m, 6400m], functie.SalariiPeGradatii);
+        long faraSalarii = (await Citeste<FunctieDto>(await c.PostAsJsonAsync(f, new FunctieDate("Infirmieră", false, false), OptiuniJson, Ct))).Id;
+
+        // Cu 4 ani de vechime toți sunt la gradația 1, unde funcția are 5.300 lei.
+        long mic = await Angajeaza(c, n, "1860707400195", "MIC", 5000);
+        long corect = await Angajeaza(c, n, "2870808400191", "CORECT", 5300);
+        long mare = await Angajeaza(c, n, "1850909400191", "MARE", 5600);
+        long infirmiera = (await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", new DateAngajare
+        {
+            Persoana = new DatePersonale { Cnp = "2861010400199", Nume = "INFIRMIERA", Prenume = "Test" },
+            DataAngajare = new(2026, 1, 15),
+            Incadrare = new DateIncadrare { FunctieId = faraSalarii, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 4000, SalariuMartie2018 = 4000 },
+            Vechime = new VechimeDate(4, 0, 0, Septembrie),
+        }, OptiuniJson, Ct))).Marca;
+        var deLa = new DateOnly(2026, 9, 1);
+
+        var v = await Citeste<VerificareIncadrare>(await c.PostAsJsonAsync("/api/spital/incadrare/verificare", new IncadrareFiltru(deLa), OptiuniJson, Ct));
+        Assert.Equal([
+            (mic, "Gradația 1", 5000m, 5300m, StareIncadrare.MaiMic, true, true),
+            (corect, "Gradația 1", 5300m, 5300m, StareIncadrare.Corect, false, false),
+            (mare, "Gradația 1", 5600m, 5300m, StareIncadrare.MaiMare, false, true),
+            (infirmiera, "Gradația 1", 4000m, 0m, StareIncadrare.Neverificat, false, false),
+        ], v.Randuri.Select(r => (r.Marca, r.Treapta, r.SalariuActual, r.SalariuFunctie, r.Stare, r.Propus, r.Posibil)));
+        Assert.Equal("Funcția „Infirmieră” nu are salariul stabilit pentru gradația 1 (Nomenclatoare, Funcții).", v.Randuri[3].Motiv);
+        Assert.Contains("mai mare decât al funcției", v.Randuri[2].Motiv);
+
+        p = await Probleme(await c.PostAsJsonAsync("/api/spital/incadrare", new IncadrareAplicare(new IncadrareFiltru(deLa), [corect]), OptiuniJson, Ct));
+        Assert.Equal($"Marca {corect}: are deja salariul funcției.", p["marci"][0]);
+        var r = await Citeste<IncadrareRezultat>(await c.PostAsJsonAsync("/api/spital/incadrare",
+            new IncadrareAplicare(new IncadrareFiltru(deLa), [mic, mare]), OptiuniJson, Ct));
+        Assert.Equal((2, 10600m, 10600m), (r.Modificati, r.TotalInainte, r.TotalDupa));
+        var fisa = await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{mic}", Ct));
+        Assert.Equal([(5000m, (DateOnly?)new DateOnly(2026, 8, 31)), (5300m, null)], fisa.Salarii.Select(x => (x.Valoare, x.PanaLa)));
+
+        // Salariul funcției se schimbă din nou: perioada care începe chiar la acea dată își schimbă suma, nu se face alta.
+        await Citeste<FunctieDto>(await c.PutAsJsonAsync($"{f}/{n.Functie}",
+            new FunctieDate("Asistent medical", false, false, SalariiPeGradatii: [5000, 5350, 5500, 5800, 6100, 6400]), OptiuniJson, Ct));
+        v = await Citeste<VerificareIncadrare>(await c.PostAsJsonAsync("/api/spital/incadrare/verificare",
+            new IncadrareFiltru(deLa, FunctieId: n.Functie), OptiuniJson, Ct));
+        Assert.Equal([StareIncadrare.MaiMic, StareIncadrare.MaiMic, StareIncadrare.MaiMic], v.Randuri.Select(x => x.Stare));
+        await Citeste<IncadrareRezultat>(await c.PostAsJsonAsync("/api/spital/incadrare",
+            new IncadrareAplicare(new IncadrareFiltru(deLa, FunctieId: n.Functie), [mic]), OptiuniJson, Ct));
+        fisa = await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{mic}", Ct));
+        Assert.Equal([5000m, 5350m], fisa.Salarii.Select(x => x.Valoare));
+
+        var jurnal = await Citeste<JurnalDto>(await c.GetAsync("/api/spital/jurnal?ce=Salariul%20tarifar", Ct));
+        Assert.Contains(jurnal.Randuri, x => x.Operatie == "Salariul funcției de la 01.09.2026: 2 angajați");
+        jurnal = await Citeste<JurnalDto>(await c.GetAsync("/api/spital/jurnal?ce=Nomenclatoare%3A%20func%C8%9Bii", Ct));
+        Assert.Contains(jurnal.Randuri, x => x.Campuri.Any(k => k.Camp == "Salariul la gradația 1 (gradul I)" && k.Inainte == "5.300" && k.Dupa == "5.350"));
+    }
+
+    [Fact]
     public async Task Motorul_calculeaza_angajatul_cu_datele_lunii()
     {
         var (c, n) = await Spital("luna");

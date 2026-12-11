@@ -88,3 +88,15 @@ Andrei înainte de commit-ul final al etapei.
   octombrie („Se verifică datele lunii…” peste un minut), imediat după o reconstruire; în 11 rulări la rând nu s-a mai repetat.
   Data viitoare se păstrează tot ce scrie testul (și mesajele serverului) ca să se vadă unde stă cererea.
 
+## Verificarea încadrării (11 decembrie 2026)
+
+- Funcțiile au acum salariul de bază pe gradații (bază, 1–5; la conducere pe gradul I și II), la normă întreagă, în lei
+  întregi: se completează la Nomenclatoare, Funcții și se importă din programul vechi (`SALGR0`–`SALGR5`).
+- Din pagina Angajați, „Verificarea încadrării” (`/angajati/incadrare`), ca fereastra veche „Generare salarii încadrare
+  angajați conform sumelor aferente funcției”: la o dată, salariul fiecăruia față de cel al funcției, la gradația lui (la
+  jumătate pentru salariul de 4 ore). Cei cu salariul mai mic sunt bifați; cei cu salariul mai mare nu (poate fi voit),
+  dar se pot bifa; cine nu are gradația sau salariul funcției completat apare cu motivul. Pentru cei bifați, salariul devine
+  cel al funcției de la acea dată (o perioadă nouă sau, dacă una începe chiar atunci, i se schimbă suma).
+- În copia de date, salariile funcțiilor din programul vechi sunt rămase în urmă: din 295 de angajați care se pot compara,
+  251 au salariul mai mare decât al funcției. Înainte de folosire, spitalul trebuie să le actualizeze.
+- Indexarea nu schimbă salariile funcțiilor (nici programul vechi nu le schimba).

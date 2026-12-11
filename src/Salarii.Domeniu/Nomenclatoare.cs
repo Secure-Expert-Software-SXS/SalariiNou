@@ -43,6 +43,24 @@ public class Functie
     public int NivelStudii { get; set; }
     /// <summary>Categoria pentru OUG 63/2023 (TIPANG_O63).</summary>
     public string TipAngajatOug63 { get; set; } = "";
+
+    // Salariul de bază al funcției pe gradații, la normă întreagă, în lei întregi (SALGR0–SALGR5); 0 = nestabilit.
+    // La funcțiile de execuție poziția e numărul gradației (0 = bază, 1–5); la cele de conducere, numărul gradului
+    // (1 = gradul I, 2 = gradul II). Folosite la verificarea încadrării (ServiciuIncadrare).
+    public decimal SalariuGradatie0 { get; set; }
+    public decimal SalariuGradatie1 { get; set; }
+    public decimal SalariuGradatie2 { get; set; }
+    public decimal SalariuGradatie3 { get; set; }
+    public decimal SalariuGradatie4 { get; set; }
+    public decimal SalariuGradatie5 { get; set; }
+
+    /// <summary>Salariile pe gradații, în ordine (0–5).</summary>
+    public decimal[] SalariiPeGradatii
+    {
+        get => [SalariuGradatie0, SalariuGradatie1, SalariuGradatie2, SalariuGradatie3, SalariuGradatie4, SalariuGradatie5];
+        set => (SalariuGradatie0, SalariuGradatie1, SalariuGradatie2, SalariuGradatie3, SalariuGradatie4, SalariuGradatie5) =
+            (value[0], value[1], value[2], value[3], value[4], value[5]);
+    }
 }
 
 /// <summary>Un regim de lucru (regluc.dbf).</summary>

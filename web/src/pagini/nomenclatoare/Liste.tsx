@@ -22,6 +22,7 @@ import {
   numeCampListaBanca,
   numeCategorieOug63,
   numeFormatFisierBanca,
+  trepteSalariu,
 } from '@/lib/angajati'
 import { formatLei } from '@/lib/format'
 import { esteNumar, numar } from '@/lib/formular'
@@ -49,6 +50,7 @@ export function Functii({ nom, poateModifica }: Props) {
         { antet: 'Studii superioare', valoare: (r) => da(r.studiiSuperioare) },
         { antet: 'Categoria OUG 63/2023', valoare: (r) => (r.categorieOug63 === 'Niciuna' ? '' : numeCategorieOug63[r.categorieOug63]) },
         { antet: 'UMF', valoare: (r) => da(r.umf) },
+        { antet: 'Salariile funcției', valoare: (r) => intervalSalarii(r) },
       ]}
       gol="Nicio funcție încă."
       textAdauga="Adaugă o funcție"
@@ -56,6 +58,14 @@ export function Functii({ nom, poateModifica }: Props) {
       formular={(r, gata) => <FormularFunctie rand={r} gata={gata} />}
     />
   )
+}
+
+/** „4.890 – 6.112 lei” din salariile stabilite ale funcției (gol dacă nu are). */
+function intervalSalarii(f: Functie): string {
+  const s = trepteSalariu(f.conducere).map(([i]) => f.salariiPeGradatii[i] ?? 0).filter((x) => x > 0)
+  if (s.length === 0) return ''
+  const [min, max] = [Math.min(...s), Math.max(...s)]
+  return min === max ? `${formatLei(min)} lei` : `${formatLei(min)} – ${formatLei(max)} lei`
 }
 
 function FormularFunctie({ rand, gata }: { rand?: Functie; gata: () => void }) {
@@ -66,11 +76,14 @@ function FormularFunctie({ rand, gata }: { rand?: Functie; gata: () => void }) {
       conducere: rand?.conducere ?? false,
       studiiSuperioare: rand?.studiiSuperioare ?? false,
       umf: rand?.umf ?? false,
+      salariiPeGradatii: (rand?.salariiPeGradatii ?? [0, 0, 0, 0, 0, 0]).map((x) => (x ? String(x) : '')),
     },
   })
-  const { trimite, seSalveaza, probleme } = useSalvareNomenclator(form, 'functii', rand?.id, (v) => v, gata,
+  const { trimite, seSalveaza, probleme } = useSalvareNomenclator(form, 'functii', rand?.id,
+    (v) => ({ ...v, salariiPeGradatii: v.salariiPeGradatii.map((x) => numar(x) ?? 0) }), gata,
     { adaugat: 'Funcția a fost adăugată.', modificat: 'Funcția a fost modificată.' })
   const e = form.formState.errors
+  const conducere = useWatch({ control: form.control, name: 'conducere' })
   return (
     <form className="space-y-4" onSubmit={trimite} noValidate>
       <ProblemeFormular probleme={probleme} />
@@ -89,6 +102,21 @@ function FormularFunctie({ rand, gata }: { rand?: Functie; gata: () => void }) {
           <Bifa id="umf" text="Funcție din învățământul medical universitar (UMF)" {...form.register('umf')} />
         </div>
       </GrilaCampuri>
+      <fieldset className="space-y-3">
+        <legend className="font-medium">Salariul de bază al funcției, la normă întreagă (lei)</legend>
+        <p className="text-sm text-muted-foreground">
+          {conducere ? 'Pe gradul funcției de conducere.' : 'Pe gradațiile de vechime.'} Lăsați gol unde nu e stabilit.
+          Salariul fiecărui angajat se poate compara apoi cu acesta, la Angajați, „Verificarea încadrării”.
+        </p>
+        <GrilaCampuri>
+          {trepteSalariu(conducere).map(([i, eticheta]) => (
+            <Camp key={i} id={`salariu-${i}`} eticheta={eticheta} eroare={e.salariiPeGradatii?.[i]?.message}>
+              <Input id={`salariu-${i}`} className="cifre h-9" inputMode="numeric" aria-invalid={!!e.salariiPeGradatii?.[i]}
+                {...form.register(`salariiPeGradatii.${i}`, { validate: esteNumar })} />
+            </Camp>
+          ))}
+        </GrilaCampuri>
+      </fieldset>
       <ButoaneFormular seSalveaza={seSalveaza} laRenunta={gata} text={rand ? 'Salvează funcția' : 'Adaugă funcția'} />
     </form>
   )

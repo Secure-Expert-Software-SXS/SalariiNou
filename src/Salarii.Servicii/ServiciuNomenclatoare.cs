@@ -7,8 +7,13 @@ namespace Salarii.Servicii;
 // Nomenclatoarele unui spital: ce se citește (toate) și ce configurează spitalul (funcții, locuri de muncă, sporuri,
 // tipuri de reținere, sindicate, bănci, tipuri de primă). Nimic nu se șterge: un rând folosit nu poate dispărea.
 
-public sealed record FunctieDto(long Id, string Denumire, bool Conducere, bool StudiiSuperioare, CategorieOug63 CategorieOug63, bool Umf);
-public sealed record FunctieDate(string Denumire, bool Conducere, bool StudiiSuperioare, CategorieOug63 CategorieOug63 = CategorieOug63.Niciuna, bool Umf = false);
+/// <param name="SalariiPeGradatii">Salariul funcției la normă întreagă, pe gradații (0 = bază, 1–5) sau, la conducere, pe
+/// grade (1 = gradul I, 2 = gradul II); 0 = nestabilit.</param>
+public sealed record FunctieDto(long Id, string Denumire, bool Conducere, bool StudiiSuperioare, CategorieOug63 CategorieOug63, bool Umf,
+    decimal[] SalariiPeGradatii);
+/// <param name="SalariiPeGradatii">Șase sume în lei întregi; lipsă = rămân cele de acum.</param>
+public sealed record FunctieDate(string Denumire, bool Conducere, bool StudiiSuperioare, CategorieOug63 CategorieOug63 = CategorieOug63.Niciuna, bool Umf = false,
+    decimal[]? SalariiPeGradatii = null);
 
 public sealed record LocMuncaDto(long Id, string Denumire, string Ordine);
 public sealed record LocMuncaDate(string Denumire, string? Ordine = null);
@@ -49,7 +54,8 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
     // ------------------------------------------------------------------ citire
 
     public List<FunctieDto> Functii() => db.Functii.AsNoTracking().OrderBy(f => f.Denumire).AsEnumerable()
-        .Select(f => new FunctieDto(f.Id, f.Denumire.Trim(), f.Conducere, Vocabular.StudiiSuperioare(f.NivelStudii), Vocabular.CategorieOug63(f.TipAngajatOug63), f.Umf))
+        .Select(f => new FunctieDto(f.Id, f.Denumire.Trim(), f.Conducere, Vocabular.StudiiSuperioare(f.NivelStudii), Vocabular.CategorieOug63(f.TipAngajatOug63), f.Umf,
+            f.SalariiPeGradatii))
         .ToList();
 
     public List<LocMuncaDto> LocuriMunca() => db.LocuriMunca.AsNoTracking().OrderBy(l => l.Ordine).ThenBy(l => l.Denumire)
@@ -89,6 +95,15 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
     {
         var v = new Validare();
         string denumire = Denumire(v, d.Denumire, db.Functii.Where(f => f.Id != id).Select(f => f.Denumire), "funcție");
+        if (d.SalariiPeGradatii is { } sal)
+        {
+            v.Verifica(sal.Length == 6, "salariiPeGradatii", "Trimiteți câte un salariu pentru fiecare gradație (bază și 1–5).");
+            for (int i = 0; i < sal.Length; i++)
+            {
+                v.Verifica(sal[i] >= 0 && sal[i] < 1_000_000, $"salariiPeGradatii[{i}]", "Scrieți o sumă pozitivă (sau 0 dacă nu e stabilită).");
+                v.Verifica(Lei.SuntIntregi(sal[i]), $"salariiPeGradatii[{i}]", Lei.MesajIntregi);
+            }
+        }
         v.AruncaDacaAreProbleme();
         var f = id is { } x ? Gaseste(db.Functii, x, "Funcția") : Nou(db.Functii, new Functie());
         f.Denumire = denumire;
@@ -100,6 +115,10 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
         }
         f.TipAngajatOug63 = Vocabular.TextCategorieOug63(d.CategorieOug63);
         f.Umf = d.Umf;
+        if (d.SalariiPeGradatii is { } s)
+        {
+            f.SalariiPeGradatii = s;
+        }
         db.SaveChanges();
         return Functii().Single(x => x.Id == f.Id);
     }

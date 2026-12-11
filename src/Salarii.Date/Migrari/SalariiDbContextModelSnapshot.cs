@@ -587,6 +587,36 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("integer")
                         .HasColumnName("nivel_studii");
 
+                    b.Property<decimal>("SalariuGradatie0")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("salariu_gradatie0");
+
+                    b.Property<decimal>("SalariuGradatie1")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("salariu_gradatie1");
+
+                    b.Property<decimal>("SalariuGradatie2")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("salariu_gradatie2");
+
+                    b.Property<decimal>("SalariuGradatie3")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("salariu_gradatie3");
+
+                    b.Property<decimal>("SalariuGradatie4")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("salariu_gradatie4");
+
+                    b.Property<decimal>("SalariuGradatie5")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("salariu_gradatie5");
+
                     b.Property<string>("TipAngajatOug63")
                         .IsRequired()
                         .HasColumnType("text")

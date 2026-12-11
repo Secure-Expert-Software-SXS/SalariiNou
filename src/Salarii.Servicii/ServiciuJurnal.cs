@@ -106,6 +106,12 @@ public sealed class ServiciuJurnal(SalariiDbContext db)
         ["Data"] = "Data",
         ["Marca"] = "Marca",
         ["ValabilDeLa"] = "Valabil de la",
+        ["SalariuGradatie0"] = "Salariul la bază",
+        ["SalariuGradatie1"] = "Salariul la gradația 1 (gradul I)",
+        ["SalariuGradatie2"] = "Salariul la gradația 2 (gradul II)",
+        ["SalariuGradatie3"] = "Salariul la gradația 3",
+        ["SalariuGradatie4"] = "Salariul la gradația 4",
+        ["SalariuGradatie5"] = "Salariul la gradația 5",
         ["ValabilPanaLa"] = "Valabil până la",
     };
 

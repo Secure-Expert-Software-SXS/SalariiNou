@@ -83,6 +83,9 @@ public static partial class ImportEntitati
             Umf = f.UMF == 1,
             NivelStudii = f.NIVSTID_M5,
             TipAngajatOug63 = f.TIPANG_O63.Trim(),
+            // Programul vechi le rotunjea la leu când le folosea.
+            SalariiPeGradatii = [.. new[] { f.SALGR0, f.SALGR1, f.SALGR2, f.SALGR3, f.SALGR4, f.SALGR5 }
+                .Select(x => Math.Round(x, 0, MidpointRounding.AwayFromZero))],
         }).ToList();
         // Ca în programul vechi: prima funcție (în ordinea din tabel) cu exact aceeași denumire.
         var functiePeNume = new Dictionary<string, long>(StringComparer.Ordinal);
