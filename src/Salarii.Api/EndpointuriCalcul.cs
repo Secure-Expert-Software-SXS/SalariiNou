@@ -55,6 +55,21 @@ public static class EndpointuriCalcul
             return Results.File(continut, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nume);
         });
 
+        // Listele lunare (centralizatoarele reținerilor și sporurilor ...), din aceleași sume (fără CNP-uri).
+        spital.MapGet("/liste", () => Results.Ok(Salarii.Servicii.Documente.ListeLunare.Tipuri));
+        spital.MapGet("/luna/liste/{cod}", (string cod, DateOnly? luna, string? loc, string? sursa, bool? centralizat, SpitalCurent s) =>
+            Results.Ok(Documente(s).Lista(cod, luna, loc, sursa, centralizat == true)));
+        spital.MapGet("/luna/liste/{cod}/pdf", (string cod, DateOnly? luna, string? loc, string? sursa, bool? centralizat, SpitalCurent s) =>
+        {
+            var (nume, continut) = Documente(s).ListaPdf(cod, luna, loc, sursa, centralizat == true);
+            return Results.File(continut, "application/pdf", nume);
+        });
+        spital.MapGet("/luna/liste/{cod}/excel", (string cod, DateOnly? luna, string? loc, string? sursa, bool? centralizat, SpitalCurent s) =>
+        {
+            var (nume, continut) = Documente(s).ListaExcel(cod, luna, loc, sursa, centralizat == true);
+            return Results.File(continut, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nume);
+        });
+
         // Nota contabilă de salarii a unei luni calculate (fără CNP-uri): oricine din spital.
         spital.MapGet("/luna/nota-contabila", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
             Results.Ok(Documente(s).NotaContabila(luna, loc, sursa)));

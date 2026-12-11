@@ -14,7 +14,7 @@ namespace Salarii.Servicii;
 /// Documentele unei luni calculate, din rezultatele păstrate (aceleași sume ca ecranul „Stat de plată”): statul de plată
 /// în PDF și în Excel și fluturașii în PDF (toți sau ai unei mărci). Nu conțin CNP-uri.
 /// </summary>
-public sealed class ServiciuDocumente(SalariiDbContext db, ProtectieCnp protectie, SpitalCatalogD112 spital)
+public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp protectie, SpitalCatalogD112 spital)
 {
     private static readonly CultureInfo Ro = CultureInfo.GetCultureInfo("ro-RO");
 

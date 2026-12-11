@@ -47,17 +47,18 @@ public static class SumeLuna
         db.Rezultate.AsNoTracking().Where(r => !r.VersiuneMotor.StartsWith(ServiciuD112.VersiuneProgramVechi))
             .Select(r => r.Luna).Distinct().OrderByDescending(l => l).ToList();
 
-    public static LunaContabila Citeste(SalariiDbContext db, ProtectieCnp protectie, DateOnly? luna)
+    /// <param name="ce">Documentul cerut, pentru mesajul de la o lună necalculată.</param>
+    public static LunaContabila Citeste(SalariiDbContext db, ProtectieCnp protectie, DateOnly? luna, string ce = "recapitulația și nota contabilă")
     {
         var luni = LuniCalculate(db);
         if (luna is null && luni.Count == 0)
         {
-            throw new CerereInvalidaException("Nicio lună nu e calculată încă: recapitulația și nota contabilă se fac după „Calculează luna”.");
+            throw new CerereInvalidaException($"Nicio lună nu e calculată încă: {ce} se fac după „Calculează luna”.");
         }
         var l = luna is { } z ? LuniSpital.PrimaZiDinLuna(z) : luni[0];
         if (!luni.Contains(l))
         {
-            throw new CerereInvalidaException($"Luna {l:MM.yyyy} nu e calculată în acest program: recapitulația și nota contabilă se fac după „Calculează luna”.");
+            throw new CerereInvalidaException($"Luna {l:MM.yyyy} nu e calculată în acest program: {ce} se fac după „Calculează luna”.");
         }
 
         // Sumele păstrate la ultimul calcul (aceleași ca statul de plată și fluturașii, chiar dacă regulile sau datele

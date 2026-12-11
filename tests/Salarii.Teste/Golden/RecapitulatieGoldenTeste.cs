@@ -115,6 +115,65 @@ public class RecapitulatieGoldenTeste(ITestOutputHelper iesire)
         Assert.Empty(nota.Probleme);
     }
 
+    /// <summary>
+    /// Centralizatoarele reținerilor și sporurilor pe luna din copie: totalul fiecăruia e exact cel din statul de plată
+    /// (reținerile) și din recapitulație (salariile de merit și de conducere, sporul de vechime și sporurile), iar forma
+    /// centralizată are aceleași totaluri pe feluri ca cea detaliată. Ieșirea are doar feluri și sume totale.
+    /// </summary>
+    [Fact]
+    public void Centralizatoarele_retinerilor_si_sporurilor_dau_totalurile_lunii()
+    {
+        var (luna, _, _, _, _, _) = LunaDinCopie();
+        var lista = luna.Contracte;
+        static decimal Suma(RandLista r) => (decimal)r.Valori[^1]!;
+        foreach (var (lunga, scurta, total) in new[]
+                 {
+                     (ListeLunare.CentralizatorRetineri(luna, lista, "Tot spitalul", false), ListeLunare.CentralizatorRetineri(luna, lista, "Tot spitalul", true),
+                         lista.Sum(c => c.Rezultat.Plata.TotalRetineri)),
+                     (ListeLunare.CentralizatorSporuri(luna, lista, "Tot spitalul", false), ListeLunare.CentralizatorSporuri(luna, lista, "Tot spitalul", true),
+                         lista.Sum(c => c.Rezultat.SporVechime + c.Rezultat.Spor2 + c.Rezultat.SporCFP + c.Rezultat.SporSuplimentar
+                             + Prorata(c.Rezultat.IndemnizatieConducere, c.Rezultat) + Prorata(c.Rezultat.SalariuMerit, c.Rezultat))),
+                 })
+        {
+            foreach (var r in Assert.Single(scurta.Grupe).Randuri)
+            {
+                iesire.WriteLine($"{r.Valori[0],-60} {r.Valori[1],5} {r.Valori[2]:#,##0}");
+            }
+            Assert.Equal(total, Suma(lunga.TotalGeneral!));
+            Assert.Equal(total, Suma(scurta.TotalGeneral!));
+            Assert.Equal(lunga.Grupe.Select(g => (g.Titlu, Suma(g.Total!))), scurta.Grupe[0].Randuri.Select(r => ((string)r.Valori[0]!, Suma(r))));
+            Assert.All(lunga.Grupe, g => Assert.Equal(Suma(g.Total!), g.Randuri.Sum(Suma)));
+            Assert.True(scurta.Grupe[0].Randuri.Count > 3);
+        }
+
+        static decimal Prorata(decimal suma, RezultatCalcul r) =>
+            r.ZileLucratoareLuna == 0 ? 0 : Rotunjire.LaLeu(suma / r.ZileLucratoareLuna * r.ZileLucrate);
+    }
+
+    /// <summary>
+    /// Lista concediilor medicale pe luna din copie: totalurile sunt indemnizațiile din statul de plată (partea spitalului,
+    /// cea din FNUASS și din FAAMBP), iar forma pe coduri de indemnizație are aceleași totaluri.
+    /// </summary>
+    [Fact]
+    public void Lista_concediilor_medicale_da_indemnizatiile_lunii()
+    {
+        var (luna, _, _, _, _, _) = LunaDinCopie();
+        var lista = luna.Contracte;
+        var lunga = ListeLunare.ListaConcediiMedicale(luna, lista, "Tot spitalul", false, (_, _) => null);
+        var scurta = ListeLunare.ListaConcediiMedicale(luna, lista, "Tot spitalul", true, (_, _) => null);
+        foreach (var r in scurta.Grupe[0].Randuri)
+        {
+            iesire.WriteLine(string.Join("  ", r.Valori));
+        }
+        decimal Ultima(RandLista r) => (decimal)r.Valori[^1]!;
+        decimal total = lista.Sum(c => c.Rezultat.CMUnitate + c.Rezultat.CMAsigurari + c.Rezultat.CMAccident);
+        Assert.True(total > 0);
+        Assert.Equal(total, Ultima(lunga.TotalGeneral!));
+        Assert.Equal(total, Ultima(scurta.TotalGeneral!));
+        Assert.Equal(lista.Sum(c => c.Rezultat.CMUnitate), (decimal)lunga.TotalGeneral!.Valori[6]!);
+        Assert.All(lunga.Grupe, g => Assert.Equal(Ultima(g.Total!), g.Randuri.Sum(Ultima)));
+    }
+
     private static (LunaContabila Luna, List<ContractD112> D112, AngajatorD112 Angajator, Dictionary<long, SumeAngajator> PeMarca, DateSpital Date,
         RaportImport Raport) LunaDinCopie()
     {

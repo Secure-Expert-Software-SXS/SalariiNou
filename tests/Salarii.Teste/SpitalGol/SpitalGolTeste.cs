@@ -289,6 +289,47 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
             Assert.Equal(13321m, randTotal.Cell(3).GetValue<decimal>());
         }
 
+        // ---- 8a'''. Listele lunare: centralizatorul reținerilor are exact reținerile din recapitulație (127 + 53 + 200 = 380),
+        // pe feluri, cu angajații fiecăruia; centralizatorul sporurilor, sporul lui C.
+        static decimal Numar(object? v) => ((JsonElement)v!).GetDecimal();
+        var retineri = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/retineri?centralizat=true", Ct))).Lista;
+        Assert.Equal("Centralizatorul reținerilor (centralizat)", retineri.Titlu);
+        var feluri = Assert.Single(retineri.Grupe).Randuri.Select(r => (Fel: r.Valori[0]!.ToString()!, Angajati: Numar(r.Valori[1]), Lei: Numar(r.Valori[2]))).ToList();
+        Assert.Equal([("Cotizația de sindicat (Sindicatul de test)", 1m, 53m), ("Impozitul pe indemnizația de hrană", 4m, 127m), ("Rată CAR", 1m, 200m)], feluri);
+        Assert.Equal(380m, Numar(retineri.TotalGeneral!.Valori[2]));
+        var retineriDetaliat = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/retineri", Ct))).Lista;
+        Assert.Equal(4, retineriDetaliat.Grupe.Single(g => g.Titlu == "Impozitul pe indemnizația de hrană").Randuri.Count);
+        Assert.Equal(380m, Numar(retineriDetaliat.TotalGeneral!.Valori[3]));
+        var sporuri = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/sporuri", Ct))).Lista;
+        var grupaSpor = Assert.Single(sporuri.Grupe);
+        Assert.Equal("Spor pentru condiții deosebit de periculoase", grupaSpor.Titlu);
+        Assert.Equal(((decimal)cc, 684m), (Numar(Assert.Single(grupaSpor.Randuri).Valori[0]), Numar(grupaSpor.Randuri[0].Valori[3])));
+        // Concediile medicale: certificatul lui D (4 zile plătite de spital: prima zi nu se plătește, 4 × 125,71 → 503 lei).
+        var medicale = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/concedii-medicale", Ct))).Lista;
+        var grupaCm = Assert.Single(medicale.Grupe);
+        Assert.Equal("Secția Chirurgie", grupaCm.Titlu);
+        var randCm = Assert.Single(grupaCm.Randuri).Valori;
+        Assert.Equal(((decimal)d, "DUMITRESCU Test", "CCMAB 5001", "01", "21.09–25.09.2026"),
+            (Numar(randCm[0]), randCm[1]!.ToString(), randCm[2]!.ToString(), randCm[3]!.ToString(), randCm[4]!.ToString()));
+        Assert.Equal([4m, 503m, 0m, 0m, 503m], randCm[5..].Select(Numar));
+        var medicaleCentralizat = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/concedii-medicale?centralizat=true", Ct))).Lista;
+        Assert.Equal(("01 – Boală obișnuită", 1m, 503m), (Assert.Single(medicaleCentralizat.Grupe[0].Randuri).Valori[0]!.ToString(),
+            Numar(medicaleCentralizat.Grupe[0].Randuri[0].Valori[1]), Numar(medicaleCentralizat.TotalGeneral!.Valori[^1])));
+        var pdfMedicale = await (await Document("/api/spital/luna/liste/concedii-medicale/pdf", "application/pdf", "Concedii_medicale_2026_09.pdf"))
+            .Content.ReadAsByteArrayAsync(Ct);
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_concedii_medicale.pdf"), pdfMedicale, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/spital/luna/liste/necunoscuta", Ct)).StatusCode);
+        var pdfRetineri = await (await Document("/api/spital/luna/liste/retineri/pdf", "application/pdf", "Retineri_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
+        Assert.Equal(1, Pagini(pdfRetineri));
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_retineri.pdf"), pdfRetineri, Ct);
+        var excelSporuri = await Document("/api/spital/luna/liste/sporuri/excel?centralizat=true",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Sporuri_centralizat_2026_09.xlsx");
+        using (var wb = new ClosedXML.Excel.XLWorkbook(await excelSporuri.Content.ReadAsStreamAsync(Ct)))
+        {
+            var randTotal = wb.Worksheet(1).RowsUsed().Single(x => x.Cell(1).GetString() == "TOTAL");
+            Assert.Equal(684m, randTotal.Cell(3).GetValue<decimal>());
+        }
+
         // ---- 8a''. Nota contabilă: spitalul nou are rândurile din șablon (conturile instituțiilor publice). Aceleași sume ca
         // în recapitulație, pe conturi; ce rămâne în 421 și 423 (credit − debit) e exact totalul de plată.
         const string adresaNota = "/api/spital/luna/nota-contabila";

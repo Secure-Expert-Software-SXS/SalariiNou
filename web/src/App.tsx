@@ -17,6 +17,7 @@ import { ParolaMea } from '@/pagini/ParolaMea'
 import { PlataCard } from '@/pagini/PlataCard'
 import { Comparare } from '@/pagini/Comparare'
 import { NotaContabila } from '@/pagini/NotaContabila'
+import { Liste } from '@/pagini/Liste'
 import { Recapitulatie } from '@/pagini/Recapitulatie'
 import { Setari } from '@/pagini/Setari'
 import { ZileLibere } from './pagini/ZileLibere'
@@ -59,6 +60,7 @@ const rute = createBrowserRouter([
       { path: 'comparare', element: <Comparare /> },
       { path: 'stat-de-plata', element: <StatPlata /> },
       { path: 'recapitulatie', element: <Recapitulatie /> },
+      { path: 'liste', element: <Liste /> },
       { path: 'nota-contabila', element: <NotaContabila /> },
       { path: 'plata-card', element: <PlataCard /> },
       { path: 'inchidere', element: <Inchidere /> },

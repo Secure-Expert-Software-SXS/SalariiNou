@@ -307,6 +307,10 @@ Note tehnice:
   `lib/notaContabila.ts`; API `/api/spital/luna/nota-contabila` și `/api/spital/nota-contabila/randuri`, politica
   `SpitalContabilitate`): fiecare sumă a lunii într-un singur rând, altfel apare ca problemă; rândurile vin din șablon sau din
   importul vechi (`ImportEntitati.NotaContabila.cs`). Detalii: `docs/13-recapitulatie-si-nota-contabila.md`.
+  Listele lunare (meniul „Liste lunare”, `pagini/Liste.tsx`, `lib/liste.ts`; API `/api/spital/liste` și
+  `/api/spital/luna/liste/{cod}[/pdf|/excel]`): un singur model cu coloane, grupe și totaluri (`Documente/ListeLunare.cs`,
+  scris în PDF și Excel de `ListaLunaraPdf`/`ListaLunaraExcel`), construit în `ServiciuDocumente.Liste.cs`; centralizatoarele
+  reținerilor și sporurilor pornesc de la aceleași sume ca recapitulația. Detalii și listele următoare: `docs/16-liste-lunare.md`.
   Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice

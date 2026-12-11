@@ -256,6 +256,26 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         var recapPdf = await p.RunAndWaitForDownloadAsync(() => p.GetByRole(AriaRole.Button, new() { Name = "Recapitulația în PDF" }).ClickAsync());
         Assert.Equal("Recapitulatie_2026_09.pdf", recapPdf.SuggestedFilename);
 
+        // ---- 8a'''. Listele lunare, din meniu: centralizatorul reținerilor (380 lei, ca reținerile din recapitulație), apoi cel
+        // al sporurilor, doar cu totalurile, și PDF-ul lui.
+        await p.GetByRole(AriaRole.Link, new() { Name = "Liste lunare" }).ClickAsync();
+        var listaRetineri = p.GetByRole(AriaRole.Table, new() { Name = "Centralizatorul reținerilor" });
+        await Expect(listaRetineri.GetByRole(AriaRole.Row, new() { Name = "Rată CAR", Exact = true })).ToBeVisibleAsync();
+        await Expect(listaRetineri.GetByRole(AriaRole.Row, new() { Name = "TOTAL GENERAL" })).ToContainTextAsync("380");
+        await p.GetByLabel("Lista", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Centralizatorul sporurilor" });
+        await p.GetByLabel("Forma").SelectOptionAsync(new SelectOptionValue { Label = "Doar totalurile pe feluri" });
+        var listaSporuri = p.GetByRole(AriaRole.Table, new() { Name = "Centralizatorul sporurilor (centralizat)" });
+        await Expect(listaSporuri.GetByRole(AriaRole.Row, new() { Name = "Spor pentru condiții deosebit de periculoase 1 684" })).ToBeVisibleAsync();
+        var sporuriPdf = await p.RunAndWaitForDownloadAsync(() => p.GetByRole(AriaRole.Button, new() { Name = "Lista în PDF" }).ClickAsync());
+        Assert.Equal("Sporuri_centralizat_2026_09.pdf", sporuriPdf.SuggestedFilename);
+        if (Environment.GetEnvironmentVariable("CAPTURI_DIR") is { Length: > 0 } dosarListe)
+        {
+            await p.GetByLabel("Lista", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Centralizatorul reținerilor" });
+            await p.GetByLabel("Forma").SelectOptionAsync(new SelectOptionValue { Label = "Cu angajații fiecăruia" });
+            await Expect(listaRetineri.GetByRole(AriaRole.Row, new() { Name = "TOTAL GENERAL" })).ToContainTextAsync("380");
+            await p.ScreenshotAsync(new() { Path = Path.Combine(dosarListe, "19-liste-retineri-1366.png") });
+        }
+
         // ---- 8a''. Nota contabilă, din meniu: rândurile din șablon, CAM-ul pe contul lui; contabilul mută rândul CAM mai sus,
         // apoi descarcă nota în Excel.
         await p.GetByRole(AriaRole.Link, new() { Name = "Notă contabilă" }).ClickAsync();
@@ -496,6 +516,8 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             ("14-zile-libere", "/zile-libere?an=2026"), ("15-jurnal", "/jurnal"), ("16-fluturas", $"/angajati/{marca}?sectiune=fluturasi"),
             ("17-indexare", "/angajati/indexare"),
             ("18-incadrare", "/angajati/incadrare"),
+            ("19-liste", "/liste?lista=sporuri"),
+            ("19b-liste-personal", "/liste?lista=personal"), ("19c-liste-concedii-medicale", "/liste?lista=concedii-medicale&luna=2026-09"),
         ];
         foreach (var (latime, inaltime) in new[] { (1366, 768), (1920, 1080) })
         {

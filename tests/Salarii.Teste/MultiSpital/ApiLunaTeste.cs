@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,7 @@ using Salarii.Calcul;
 using Salarii.Catalog;
 using Salarii.Date;
 using Salarii.Servicii;
+using Salarii.Servicii.Documente;
 
 namespace Salarii.Teste.MultiSpital;
 
@@ -313,6 +315,55 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
 
         var jurnal = await Citeste<JurnalDto>(await c.GetAsync("/api/spital/jurnal?ce=Salariul%20tarifar", Ct));
         Assert.Contains(jurnal.Randuri, r => r.Operatie == "Indexare cu 5% de la 15.09.2026: 2 angajați");
+    }
+
+    [Fact]
+    public async Task Listele_de_personal_arata_angajatii_plecatii_si_persoanele_cu_handicap_din_luna()
+    {
+        var (c, n) = await Spital("listepersonal");
+        var toate = await Json(await c.GetAsync("/api/spital/nomenclatoare", Ct));
+        long mediu = toate.GetProperty("gradeHandicap").EnumerateArray()
+            .Single(g => g.GetProperty("denumire").GetString() == "Handicap mediu").GetProperty("id").GetInt64();
+        async Task<long> Nou(string cnp, string nume, DateOnly angajat, long? handicap = null) =>
+            (await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", new DateAngajare
+            {
+                Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Test", GradHandicapId = handicap },
+                DataAngajare = angajat,
+                Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 5000, SalariuMartie2018 = 5000 },
+                Vechime = new VechimeDate(4, 0, 0, Septembrie),
+            }, OptiuniJson, Ct))).Marca;
+        long vechi = await Nou("1861212400191", "VECHI", new(2026, 1, 15));
+        long handicap = await Nou("2870101400197", "CUHANDICAP", new(2026, 1, 15), mediu);
+        long pleaca = await Nou("1850202400195", "PLEACA", new(2026, 1, 15));
+        long nou = await Nou("2860303400191", "NOU", new(2026, 9, 10));
+        await Citeste<FisaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{pleaca}/incetare", new Salarii.Api.CerereIncetare(new(2026, 9, 20)), OptiuniJson, Ct));
+        static decimal Numar(object? v) => ((JsonElement)v!).GetDecimal();
+        static string Text(object? v) => v is null ? "" : ((JsonElement)v).GetString() ?? "";
+        async Task<ListaLunara> Lista(string adresa) => (await Citeste<ListaLunaraDto>(await c.GetAsync($"/api/spital/luna/liste/{adresa}", Ct))).Lista;
+
+        // Fără lună aleasă: luna de lucru (septembrie), chiar dacă nu e calculată. Cel plecat pe 20 a fost activ în lună.
+        var personal = await Lista("personal?centralizat=true");
+        Assert.Equal((Septembrie, "Angajații pe locuri de muncă (centralizat)"), (personal.Luna, personal.Titlu));
+        Assert.Equal([("Secția Chirurgie", 4m)], personal.Grupe[0].Randuri.Select(r => (Text(r.Valori[0]), Numar(r.Valori[1]))));
+        var detaliat = Assert.Single((await Lista("personal")).Grupe);
+        Assert.Equal(["CUHANDICAP Test", "NOU Test", "PLEACA Test", "VECHI Test"], detaliat.Randuri.Select(r => Text(r.Valori[1])));
+        Assert.Equal("10.09.2026", Text(detaliat.Randuri[1].Valori[3]));
+        // În octombrie, cel plecat nu mai e.
+        Assert.Equal(3m, Numar((await Lista("personal?centralizat=true&luna=2026-10-01")).TotalGeneral!.Valori[1]));
+
+        var miscari = await Lista("angajati-plecati");
+        Assert.Equal([("Angajați în lună", nou, "10.09.2026"), ("Plecați în lună (ultima zi de contract)", pleaca, "20.09.2026")],
+            miscari.Grupe.Select(g => (g.Titlu, (long)Numar(Assert.Single(g.Randuri).Valori[0]), Text(g.Randuri[0].Valori[4]))));
+
+        var cuHandicap = await Lista("handicap");
+        var grupa = Assert.Single(cuHandicap.Grupe);
+        Assert.Equal(("Handicap mediu", handicap), (grupa.Titlu, (long)Numar(Assert.Single(grupa.Randuri).Valori[0])));
+        Assert.NotEqual(vechi, handicap);
+
+        // Fără lună calculată, listele din sume spun ce lipsește.
+        var p = await c.GetAsync("/api/spital/luna/liste/retineri", Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, p.StatusCode);
+        Assert.Contains("listele lunare se fac după „Calculează luna”", await p.Content.ReadAsStringAsync(Ct));
     }
 
     [Fact]
