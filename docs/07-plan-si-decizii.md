@@ -36,6 +36,7 @@
 | 2026-12-09 | Încetarea contractului cu un spital: dezactivare (se poate anula), apoi export complet într-o arhivă ZIP (toate datele în CSV cu CNP-urile în clar, angajații în Excel, statul de plată al fiecărei luni calculate în PDF și Excel), apoi ștergerea definitivă ca pas separat: doar după un export făcut după dezactivare, la cel puțin 30 de zile după dezactivare și cu codul spitalului tastat din nou. Se șterg baza, cheia CNP și conturile; rândul din catalog rămâne ca evidență. Pasul 6 e făcut, deci și etapa 4b. |
 | 2026-12-07 | Etapa 4b (administrarea), în pași: (1) ecranul „Spitale” și punerea în funcțiune a unui spital nou (datele, șablonul sau baza goală pentru import, primul administrator cu parolă provizorie); (2) importul din programul vechi din ecran, cu lista de probleme înainte de scriere; (3) importul din Excel după un model; (4) prima lună de verificare și raportul de diferențe; (5) parametrii legali trimiși central tuturor spitalelor; (6) încetarea contractului: exportul datelor și dezactivarea. Pasul 1 e făcut. |
 | 2026-12-07 | Importul din programul vechi se face din fișa spitalului, dintr-o **arhivă ZIP** a dosarului programului, încărcată de super-admin (merge la fel în cloud și local). Întâi se arată ce s-a găsit și ce oprește importul; datele se scriu doar la confirmare. Arhiva nu se păstrează. Pasul 2 e făcut. |
+| 2026-12-11 | D205 și exportul FNUASS nu se fac (salariile se declară în D112 din 2016; vezi `06-declaratii.md`). Găzduirea în cloud se amână (Andrei o reia mai târziu; variantele propuse: Azure, OVHcloud, server închiriat). Andrei a cerut începerea etapei 4c, finisarea interfeței. |
 | 2026-12-06 | Testul „spital gol” prin interfață rulează împreună cu celelalte teste (`dotnet test`), cu Playwright pentru .NET în browserul instalat pe calculator (Edge sau Chrome, nimic de descărcat). API-ul servește interfața construită (aceeași adresă), ca la spital; testul pornește API-ul pe un port liber, pe bazele de test care se șterg la final. |
 
 ## De decis
@@ -60,6 +61,7 @@
 | 3. Interfață | Fișe personal, pontaj, concedii, gărzi, nomenclatoare, setări, utilizatori și roluri | 6–8 săptămâni |
 | 4. Ieșiri | D112, export bancă, state de plată, fluturași, apoi celelalte rapoarte și declarații | 4–6 săptămâni |
 | 4b. Administrare | Modul super-admin: adăugare spital, configurare din șablon, import FoxPro/Excel, utilizatori, verificare prima lună, export GDPR | 3–4 săptămâni |
+| 4c. Finisare interfață | Lucru de la tastatură, tabele dense, pontaj tip foaie de calcul, formatare românească, mesaje clare, fonturi incluse, capturi 1366×768. Detalii: `15-finisare-interfata.md`. Se începe doar la cererea lui Andrei | 2–4 zile |
 | 5. Paralel | 2–3 luni reale calculate în ambele programe și comparate | 2–3 luni |
 
 Estimările se revizuiesc după etapa 1.

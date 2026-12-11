@@ -4,6 +4,16 @@ import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -35,6 +45,7 @@ export function Calcul() {
   const scrie = poateScrie(useEu().data)
 
   const qc = useQueryClient()
+  const [intrebare, setIntrebare] = useState(false)
   const calcul = useMutation({
     mutationFn: () => api.post<RezultatCalculLuna>('/api/spital/luna/calcul'),
     onSuccess: async (r) => {
@@ -146,9 +157,26 @@ export function Calcul() {
         <div className="flex flex-wrap items-center gap-3 border-t pt-4">
           {scrie ? (
             <>
-              <Button className="h-10 px-5" disabled={calcul.isPending} onClick={() => calcul.mutate()}>
+              <Button className="h-10 px-5" disabled={calcul.isPending} onClick={() => (s.dataCalcul ? setIntrebare(true) : calcul.mutate())}>
                 {calcul.isPending ? 'Se calculează…' : s.dataCalcul ? 'Calculează luna din nou' : 'Calculează luna'}
               </Button>
+              {s.dataCalcul && (
+                <AlertDialog open={intrebare} onOpenChange={setIntrebare}>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Calculați din nou luna {numeLuna(s.luna)}?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Rezultatele calculului din {formatDataOra(s.dataCalcul)} se înlocuiesc cu cele noi, făcute cu datele de acum.
+                        Statul de plată, fluturașii, plata pe card și D112 se iau apoi din calculul nou.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Nu calculez</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => { setIntrebare(false); calcul.mutate() }}>Calculează din nou</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
               <span className="text-sm text-muted-foreground">
                 {v && v.problemeGrave > 0
                   ? 'Ceilalți angajați se calculează; cei cu probleme rămân necalculați până la un calcul nou.'
