@@ -45,6 +45,15 @@ public sealed record TipLista(string Cod, string Denumire, string Descriere, boo
 public sealed record AngajatLista(long Marca, string Nume, string Functie, string LocMunca, string OrdineLoc, string SursaFinantare,
     DateOnly? DataAngajare, DateOnly? DataIncetare, bool Activ, string GradHandicap);
 
+/// <summary>Un concediu care atinge luna, pentru lista concediilor (felul pe scurt: „odihnă”, „fără plată” …).</summary>
+public sealed record PerioadaConcediuLista(DateOnly DeLa, DateOnly PanaLa, string Fel);
+
+/// <summary>
+/// Un angajat care intră în luna aceasta într-o tranșă nouă de vechime, cu tranșa de dinainte și cea nouă (gradația și,
+/// dacă există, procentul sporului de vechime).
+/// </summary>
+public sealed record VechimeLista(AngajatLista Angajat, int Ani, string Inainte, string Nou);
+
 public static class ListeLunare
 {
     public const string Retineri = "retineri";
@@ -53,15 +62,23 @@ public static class ListeLunare
     public const string Personal = "personal";
     public const string Miscari = "angajati-plecati";
     public const string Handicap = "handicap";
+    public const string Concedii = "concedii";
+    public const string Garzi = "garzi";
+    public const string Prime = "prime";
+    public const string Vechime = "vechime";
 
     public static readonly IReadOnlyList<TipLista> Tipuri =
     [
         new(Retineri, "Centralizatorul reținerilor", "Reținerile lunii pe feluri (avansuri, sindicat, popriri, CAR …), cu angajații fiecăreia.", true),
         new(Sporuri, "Centralizatorul sporurilor", "Sporurile plătite în lună pe feluri (vechime, condiții, conducere …), cu angajații fiecăruia.", true),
         new(ConcediiMedicale, "Concediile medicale", "Certificatele medicale plătite în lună, pe locuri de muncă, cu partea spitalului și cea din FNUASS.", true),
+        new(Concedii, "Concediile de odihnă și celelalte concedii", "Zilele și indemnizațiile de concediu de odihnă, concediile pentru evenimente (cu zilele libere pentru copii) și zilele fără plată, cu perioadele lor.", true),
+        new(Garzi, "Gărzile", "Gărzile plătite în lună: numărul lor, orele și suma, pe locuri de muncă.", true),
+        new(Prime, "Primele și premiile", "Primele și premiile lunii pe feluri, cu angajații fiecăruia.", true),
         new(Personal, "Angajații pe locuri de muncă", "Angajații activi în lună, pe locuri de muncă, cu funcția și data angajării.", true, DinCalcul: false),
         new(Miscari, "Angajați și plecați", "Cine a fost angajat și cine a plecat în lună.", false, DinCalcul: false),
         new(Handicap, "Persoanele cu handicap", "Angajații activi cu grad de handicap, pe grade.", true, DinCalcul: false),
+        new(Vechime, "Trecerea la o tranșă nouă de vechime", "Angajații care împlinesc în lună anii unei tranșe noi de vechime, cu procentul vechi și cel nou.", false, DinCalcul: false),
     ];
 
     private static readonly StringComparer Alfabetic = StringComparer.Create(Ro, ignoreCase: true);
@@ -268,6 +285,140 @@ public static class ListeLunare
         return new ListaLunara(Handicap, "Persoanele cu handicap", luna, null, filtru,
             [new("Marca", TipColoana.Cod, 16), new("Numele", TipColoana.Text, 60), new("Funcția", TipColoana.Text, 60), new("Locul de muncă", TipColoana.Text, 50)],
             grupe, new RandLista([null, "TOTAL", null, Angajati(cu.Count)]));
+    }
+
+    /// <summary>
+    /// Concediile din lună (programul vechi: „Concedii”, rap_co.scx), din calculul păstrat: zilele și indemnizația de odihnă,
+    /// concediile pentru evenimente (cu zilele libere pentru copii) și zilele fără plată, cu perioadele introduse. Pe locuri
+    /// de muncă; centralizat, totalurile fiecărui loc.
+    /// </summary>
+    /// <param name="perioade">Concediile unui angajat care ating luna (după marcă).</param>
+    public static ListaLunara ListaConcedii(LunaContabila luna, IReadOnlyList<ContractLuna> contracte, string filtru, bool centralizat,
+        Func<long, IReadOnlyList<PerioadaConcediuLista>> perioade)
+    {
+        var prima = luna.Luna;
+        var ultima = prima.AddMonths(1).AddDays(-1);
+        var cu = contracte.Where(c => c.Rezultat is var r && (r.ZileConcediuOdihna + r.ZileEvenimente + r.ZileLibereCopii + r.ZileFaraPlata != 0
+            || r.IndemnizatieCO != 0 || r.ValoareEvenimente + r.ValoareZileLibereCopii != 0)).ToList();
+        static object?[] Sume(IReadOnlyCollection<ContractLuna> x) =>
+        [
+            (decimal)x.Sum(c => c.Rezultat.ZileConcediuOdihna), x.Sum(c => c.Rezultat.IndemnizatieCO),
+            (decimal)x.Sum(c => c.Rezultat.ZileEvenimente + c.Rezultat.ZileLibereCopii),
+            x.Sum(c => c.Rezultat.ValoareEvenimente + c.Rezultat.ValoareZileLibereCopii), (decimal)x.Sum(c => c.Rezultat.ZileFaraPlata),
+        ];
+        List<ColoanaLista> sume =
+        [
+            new("Zile odihnă", TipColoana.Numar, 20), new("Lei odihnă", TipColoana.Lei, 24), new("Zile evenimente", TipColoana.Numar, 24),
+            new("Lei evenimente", TipColoana.Lei, 24), new("Zile fără plată", TipColoana.Numar, 22),
+        ];
+        var peLoc = cu.GroupBy(c => (c.OrdineLoc, c.LocMunca)).OrderBy(g => g.Key.OrdineLoc, StringComparer.Ordinal)
+            .ThenBy(g => g.Key.LocMunca, Alfabetic).ToList();
+        if (centralizat)
+        {
+            return new ListaLunara(Concedii, "Concediile (centralizat)", luna.Luna, luna.DataCalcul, filtru,
+                [new("Locul de muncă", TipColoana.Text, 100), new("Angajați", TipColoana.Numar, 20), .. sume],
+                [new GrupaLista("", [.. peLoc.Select(g => new RandLista([g.Key.LocMunca, (decimal)g.Count(), .. Sume([.. g])]))], null)],
+                new RandLista(["TOTAL", (decimal)cu.Count, .. Sume(cu)]), Orizontal: true);
+        }
+        string Perioade(long marca) => string.Join("; ", perioade(marca)
+            .Where(p => p.DeLa <= ultima && p.PanaLa >= prima).OrderBy(p => p.DeLa)
+            .Select(p =>
+            {
+                var (de, pana) = (p.DeLa < prima ? prima : p.DeLa, p.PanaLa > ultima ? ultima : p.PanaLa);
+                return (de == pana ? $"{de:dd.MM}" : $"{de:dd.MM}–{pana:dd.MM}") + $" {p.Fel}";
+            }));
+        var grupe = peLoc.Select(g =>
+        {
+            var lista = g.OrderBy(c => c.Nume, Alfabetic).ThenBy(c => c.Marca).ToList();
+            var randuri = lista.Select(c => new RandLista([(decimal)c.Marca, c.Nume, Perioade(c.Marca), .. Sume([c])])).ToList();
+            return new GrupaLista(g.Key.LocMunca, randuri, new RandLista([null, $"Total {g.Key.LocMunca}", Angajati(lista.Count), .. Sume(lista)]));
+        }).ToList();
+        return new ListaLunara(Concedii, "Concediile", luna.Luna, luna.DataCalcul, filtru,
+            [new("Marca", TipColoana.Cod, 14), new("Numele", TipColoana.Text, 56), new("Perioadele în lună", TipColoana.Text, 88), .. sume],
+            grupe, new RandLista([null, "TOTAL GENERAL", Angajati(cu.Count), .. Sume(cu)]), Orizontal: true);
+    }
+
+    /// <summary>
+    /// Gărzile plătite în lună (programul vechi: „Gărzi angajați”, rap_garziangajati.scx), din calculul păstrat: numărul de
+    /// gărzi, orele și suma fiecărui angajat, pe locuri de muncă; centralizat, totalurile fiecărui loc.
+    /// </summary>
+    public static ListaLunara ListaGarzi(LunaContabila luna, IReadOnlyList<ContractLuna> contracte, string filtru, bool centralizat)
+    {
+        var cu = contracte.Where(c => c.Rezultat.Garzi != 0 || c.Rezultat.GarziCalculate.Count > 0).ToList();
+        static object?[] Sume(IReadOnlyCollection<ContractLuna> x) =>
+        [
+            (decimal)x.Sum(c => c.Rezultat.GarziCalculate.Count), x.Sum(c => c.Rezultat.GarziCalculate.Sum(g => g.NrOre)), x.Sum(c => c.Rezultat.Garzi),
+        ];
+        List<ColoanaLista> sume = [new("Gărzi", TipColoana.Numar, 18), new("Ore", TipColoana.Numar, 22), new("Lei", TipColoana.Lei, 30)];
+        var peLoc = cu.GroupBy(c => (c.OrdineLoc, c.LocMunca)).OrderBy(g => g.Key.OrdineLoc, StringComparer.Ordinal)
+            .ThenBy(g => g.Key.LocMunca, Alfabetic).ToList();
+        if (centralizat)
+        {
+            return new ListaLunara(Garzi, "Gărzile (centralizat)", luna.Luna, luna.DataCalcul, filtru,
+                [new("Locul de muncă", TipColoana.Text, 96), new("Angajați", TipColoana.Numar, 20), .. sume],
+                [new GrupaLista("", [.. peLoc.Select(g => new RandLista([g.Key.LocMunca, (decimal)g.Count(), .. Sume([.. g])]))], null)],
+                new RandLista(["TOTAL", (decimal)cu.Count, .. Sume(cu)]));
+        }
+        var grupe = peLoc.Select(g =>
+        {
+            var lista = g.OrderBy(c => c.Nume, Alfabetic).ThenBy(c => c.Marca).ToList();
+            var randuri = lista.Select(c => new RandLista([(decimal)c.Marca, c.Nume, .. Sume([c])])).ToList();
+            return new GrupaLista(g.Key.LocMunca, randuri, new RandLista([null, $"Total {g.Key.LocMunca} ({Angajati(lista.Count)})", .. Sume(lista)]));
+        }).ToList();
+        return new ListaLunara(Garzi, "Gărzile", luna.Luna, luna.DataCalcul, filtru,
+            [new("Marca", TipColoana.Cod, 16), new("Numele", TipColoana.Text, 90), .. sume],
+            grupe, new RandLista([null, $"TOTAL GENERAL ({Angajati(cu.Count)})", .. Sume(cu)]));
+    }
+
+    /// <summary>
+    /// Primele și premiile lunii (programul vechi: „Prime angajați”, lista_prime.scx), din calculul păstrat, pe feluri:
+    /// fiecare tip de primă introdus în lună și premiile; ce nu se regăsește pe tipuri (prima veche de pe fișă) la „Alte
+    /// prime”, ca totalul să fie cel din statul de plată.
+    /// </summary>
+    /// <param name="prime">Primele introduse ale unui angajat în lună, cu denumirea tipului (după marcă).</param>
+    public static ListaLunara ListaPrime(LunaContabila luna, IReadOnlyList<ContractLuna> contracte, string filtru, bool centralizat,
+        Func<long, IReadOnlyList<(string Fel, decimal Valoare)>> prime)
+    {
+        var sume = new List<(string Fel, ContractLuna Contract, decimal Suma)>();
+        foreach (var c in contracte)
+        {
+            decimal puse = 0;
+            foreach (var (fel, valoare) in prime(c.Marca))
+            {
+                if (valoare != 0)
+                {
+                    sume.Add((fel, c, valoare));
+                    puse += valoare;
+                }
+            }
+            if (c.Rezultat.Prime - puse != 0)
+            {
+                sume.Add(("Alte prime", c, c.Rezultat.Prime - puse));
+            }
+            if (c.Rezultat.Premii != 0)
+            {
+                sume.Add(("Premii", c, c.Rezultat.Premii));
+            }
+        }
+        return PeFeluri(Prime, "Primele și premiile", luna, filtru, sume, centralizat);
+    }
+
+    /// <summary>
+    /// Angajații care intră în luna aceasta într-o tranșă nouă de vechime (programul vechi: „Angajați care au schimbat sporul
+    /// de vechime”, rap_sp_vechime.scx): vechimea lunii are exact anii de început ai unei tranșe, fără luni. Cu tranșa de
+    /// dinainte și cea nouă: la spitalele publice, gradația (salariul se schimbă din „Verificarea încadrării”).
+    /// </summary>
+    public static ListaLunara TreceriVechime(DateOnly luna, IReadOnlyList<VechimeLista> angajati, string filtru)
+    {
+        var randuri = angajati.OrderBy(a => a.Angajat.OrdineLoc, StringComparer.Ordinal).ThenBy(a => a.Angajat.LocMunca, Alfabetic)
+            .ThenBy(a => a.Angajat.Nume, Alfabetic)
+            .Select(a => new RandLista([(decimal)a.Angajat.Marca, a.Angajat.Nume, a.Angajat.Functie, a.Angajat.LocMunca,
+                $"{a.Ani} ani", a.Inainte, a.Nou])).ToList();
+        return new ListaLunara(Vechime, "Trecerea la o tranșă nouă de vechime", luna, null, filtru,
+            [new("Marca", TipColoana.Cod, 14), new("Numele", TipColoana.Text, 60), new("Funcția", TipColoana.Text, 60),
+             new("Locul de muncă", TipColoana.Text, 46), new("Vechimea", TipColoana.Text, 20), new("Înainte", TipColoana.Text, 36),
+             new("Acum", TipColoana.Text, 36)],
+            [new GrupaLista("", randuri, null)], new RandLista([null, "TOTAL", Angajati(randuri.Count), null, null, null, null]), Orizontal: true);
     }
 
     private static string Angajati(int n) => n == 1 ? "1 angajat" : $"{n} angajați";

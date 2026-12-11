@@ -45,6 +45,21 @@ rând în `ListeLunare.Tipuri` și un caz în `ServiciuDocumente.Liste.cs`.
   fiecare grad.
 - Test: `ApiLunaTeste.Listele_de_personal_arata_angajatii_plecatii_si_persoanele_cu_handicap_din_luna`.
 
+## Concediile, gărzile, primele, trecerea la o tranșă nouă de vechime (12 decembrie 2026)
+
+- „Concediile de odihnă și celelalte concedii” (`rap_co.scx`): din calculul păstrat, zilele și indemnizația de odihnă (cu
+  concediul compensat), concediile pentru evenimente împreună cu zilele libere pentru copii, zilele fără plată; perioadele
+  vin din concediile introduse, tăiate la lună. Pagina e orizontală.
+- „Gărzile” (`rap_garziangajati.scx`): numărul de gărzi, orele și suma plătită (cea din stat) pe angajat.
+- „Primele și premiile” (`lista_prime.scx`): pe tipurile de primă introduse în lună, plus premiile („Alte sume”); prima
+  veche de pe fișă (importată) apare la „Alte prime”, ca totalul să fie cel din stat.
+- „Trecerea la o tranșă nouă de vechime” (`rap_sp_vechime.scx`): din datele lunii, nu din calcul; cine are în rândul lunii
+  exact anii de început ai unei tranșe, fără luni (regula programului vechi). Arată gradația de dinainte și cea nouă (și
+  procentul sporului, dacă tranșa are unul). Programul vechi o făcea și pentru lunile viitoare; aici, pentru lunile pornite.
+- Teste: `SpitalGolTeste` (concediul, garda și prima lui C și A), `RecapitulatieGoldenTeste` (pe copie: totalurile din stat),
+  `ApiInchidereTeste` (trecerea la 5 ani după închiderea lunii).
+- Foaia colectivă de prezență (pontajul pe zile, tipărit) nu e încă făcută: are alt format decât listele (o coloană pe zi).
+
 ## Urmează
 
 Celelalte rapoarte din programul vechi, după răspunsul specialistului la întrebarea 42 (care se mai folosesc) și 41

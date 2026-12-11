@@ -318,6 +318,23 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         var pdfMedicale = await (await Document("/api/spital/luna/liste/concedii-medicale/pdf", "application/pdf", "Concedii_medicale_2026_09.pdf"))
             .Content.ReadAsByteArrayAsync(Ct);
         await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_concedii_medicale.pdf"), pdfMedicale, Ct);
+        // Concediile: cel de odihnă al lui C (14–16.09, 3 zile, 720 lei); gărzile: garda lui C (16 ore, 480 lei); primele:
+        // prima lui A (500 lei).
+        static string Text(object? v) => v is null ? "" : ((JsonElement)v).ValueKind == JsonValueKind.String ? ((JsonElement)v).GetString()! : ((JsonElement)v).ToString();
+        var concedii = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/concedii", Ct))).Lista;
+        var randCo = Assert.Single(Assert.Single(concedii.Grupe).Randuri).Valori;
+        Assert.Equal(((decimal)cc, "GEORGESCU Test", "14.09–16.09 odihnă"), (Numar(randCo[0]), Text(randCo[1]), Text(randCo[2])));
+        Assert.Equal([3m, 720m, 0m, 0m, 0m], randCo[3..].Select(Numar));
+        var garzi = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/garzi?centralizat=true", Ct))).Lista;
+        Assert.Equal(("Secția Chirurgie", 1m, 1m, 16m, 480m), Assert.Single(garzi.Grupe[0].Randuri).Valori is var g
+            ? (Text(g[0]), Numar(g[1]), Numar(g[2]), Numar(g[3]), Numar(g[4])) : default);
+        var prime = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/prime?centralizat=true", Ct))).Lista;
+        Assert.Equal(("Primă (sumă brută)", 1m, 500m), Assert.Single(prime.Grupe[0].Randuri).Valori is var pr
+            ? (Text(pr[0]), Numar(pr[1]), Numar(pr[2])) : default);
+        var pdfConcedii = await (await Document("/api/spital/luna/liste/concedii/pdf", "application/pdf", "Concedii_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_concedii.pdf"), pdfConcedii, Ct);
+        // Nimeni nu intră în septembrie într-o tranșă nouă de vechime (toți au 4 ani).
+        Assert.Empty(Assert.Single((await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/vechime", Ct))).Lista.Grupe).Randuri);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/spital/luna/liste/necunoscuta", Ct)).StatusCode);
         var pdfRetineri = await (await Document("/api/spital/luna/liste/retineri/pdf", "application/pdf", "Retineri_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
         Assert.Equal(1, Pagini(pdfRetineri));

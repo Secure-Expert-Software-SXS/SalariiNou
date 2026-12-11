@@ -527,6 +527,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             ("18-incadrare", "/angajati/incadrare"),
             ("19-liste", "/liste?lista=sporuri"),
             ("19b-liste-personal", "/liste?lista=personal"), ("19c-liste-concedii-medicale", "/liste?lista=concedii-medicale&luna=2026-09"),
+            ("19d-liste-concedii", "/liste?lista=concedii&luna=2026-09"), ("19e-liste-garzi", "/liste?lista=garzi&luna=2026-09"),
         ];
         foreach (var (latime, inaltime) in new[] { (1366, 768), (1920, 1080) })
         {

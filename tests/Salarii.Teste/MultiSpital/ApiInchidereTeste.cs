@@ -140,6 +140,10 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
 
         var sumeOctombrie = (await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{x}/luna", Ct))).Sume!;
         Assert.Equal((0m, 5m, 30m), (sumeOctombrie.Premii, sumeOctombrie.ProcentSporSuplimentar, sumeOctombrie.SporSuplimentarFix));
+        // INTREG are în octombrie 5 ani și 0 luni: intră în tranșa 5–10 ani (gradația 2).
+        var vechime = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/vechime", Ct))).Lista;
+        var trecere = Assert.Single(Assert.Single(vechime.Grupe).Randuri).Valori.Select(v => ((System.Text.Json.JsonElement)v!).ToString()).ToList();
+        Assert.Equal([x.ToString(System.Globalization.CultureInfo.InvariantCulture), "5 ani", "Gradația 1", "Gradația 2"], [trecere[0], trecere[4], trecere[5], trecere[6]]);
 
         // Octombrie e luna de lucru: se introduc date și se calculează; închiderea ei cere întâi calculul.
         await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{x}/prime", new PrimaDate(1, new(2026, 10, 20), 100), OptiuniJson, Ct));

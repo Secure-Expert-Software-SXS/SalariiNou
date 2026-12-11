@@ -62,11 +62,14 @@ public sealed partial class ServiciuDocumente
             ListeLunare.Retineri => ListeLunare.CentralizatorRetineri(date, contracte, filtru, centralizat),
             ListeLunare.Sporuri => ListeLunare.CentralizatorSporuri(date, contracte, filtru, centralizat),
             ListeLunare.ConcediiMedicale => ListeLunare.ListaConcediiMedicale(date, contracte, filtru, centralizat, Certificate()),
+            ListeLunare.Concedii => ListeLunare.ListaConcedii(date, contracte, filtru, centralizat, ConcediiLuna(date.Luna)),
+            ListeLunare.Garzi => ListeLunare.ListaGarzi(date, contracte, filtru, centralizat),
+            ListeLunare.Prime => ListeLunare.ListaPrime(date, contracte, filtru, centralizat, PrimeLuna(date.Luna)),
             _ => throw new CerereInvalidaException($"Lista „{cod}” nu există."),
         };
     }
 
-    private static ListaLunara DinPersonal(string cod, DateOnly luna, List<AngajatLista> toti, string? locMunca, string? sursa, bool centralizat)
+    private ListaLunara DinPersonal(string cod, DateOnly luna, List<AngajatLista> toti, string? locMunca, string? sursa, bool centralizat)
     {
         var angajati = toti.AsEnumerable();
         var filtru = new List<string>();
@@ -87,6 +90,7 @@ public sealed partial class ServiciuDocumente
             ListeLunare.Personal => ListeLunare.AngajatiPeLocuri(luna, lista, text, centralizat),
             ListeLunare.Miscari => ListeLunare.AngajatiSiPlecati(luna, lista, text),
             ListeLunare.Handicap => ListeLunare.PersoaneCuHandicap(luna, lista, text, centralizat),
+            ListeLunare.Vechime => ListeLunare.TreceriVechime(luna, TreceriVechime(luna, lista), text),
             _ => throw new CerereInvalidaException($"Lista „{cod}” nu există."),
         };
     }
@@ -119,6 +123,70 @@ public sealed partial class ServiciuDocumente
             return new AngajatLista(c.Marca, p is null ? "" : $"{p.Nume.Trim()} {p.Prenume.Trim()}".Trim(), incadrare?.DenumireFunctie.Trim() ?? "",
                 loc.Item1, loc.Item2, c.SursaFinantare.Trim(), c.DataAngajare, c.DataIncetare, activ, grad);
         }).ToList();
+    }
+
+    /// <summary>Concediile care ating luna, după marcă, cu felul pe scurt (pentru lista concediilor).</summary>
+    private Func<long, IReadOnlyList<PerioadaConcediuLista>> ConcediiLuna(DateOnly luna)
+    {
+        var sfarsit = LuniSpital.Sfarsit(luna);
+        var marci = db.Contracte.AsNoTracking().ToDictionary(c => c.Id, c => c.Marca);
+        var tipuri = db.TipuriConcediu.AsNoTracking().ToDictionary(t => t.Id);
+        string Fel(long tip) => tipuri.GetValueOrDefault(tip) switch
+        {
+            { Categorie: CategorieConcediu.Odihna } => "odihnă",
+            { Categorie: CategorieConcediu.Evenimente } => "evenimente",
+            { Categorie: CategorieConcediu.FaraPlata } => "fără plată",
+            { Categorie: CategorieConcediu.ZiLiberCopilScoala } => "zi liberă copii",
+            { } t => Text.Prima(t.Denumire.Trim()).ToLower(Ro),
+            null => "",
+        };
+        var dupa = db.Concedii.AsNoTracking().Where(k => k.DeLa != null && k.DeLa <= sfarsit && (k.PanaLa ?? k.DeLa) >= luna).AsEnumerable()
+            .Where(k => marci.ContainsKey(k.ContractId))
+            .GroupBy(k => marci[k.ContractId])
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<PerioadaConcediuLista>)
+                [.. g.Select(k => new PerioadaConcediuLista(k.DeLa!.Value, k.PanaLa ?? k.DeLa!.Value, Fel(k.TipConcediuId)))]);
+        return marca => dupa.GetValueOrDefault(marca) ?? [];
+    }
+
+    /// <summary>Primele introduse în lună, după marcă, cu denumirea tipului.</summary>
+    private Func<long, IReadOnlyList<(string Fel, decimal Valoare)>> PrimeLuna(DateOnly luna)
+    {
+        var sfarsit = LuniSpital.Sfarsit(luna);
+        var marci = db.Contracte.AsNoTracking().ToDictionary(c => c.Id, c => c.Marca);
+        var tipuri = db.TipuriPrima.AsNoTracking().ToDictionary(t => t.Id, t => Text.Prima(t.Denumire.Trim()));
+        var dupa = db.Prime.AsNoTracking().Where(p => p.Data >= luna && p.Data <= sfarsit).AsEnumerable()
+            .Where(p => marci.ContainsKey(p.ContractId))
+            .GroupBy(p => marci[p.ContractId])
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<(string, decimal)>)
+                [.. g.Select(p => (p.TipPrimaId is { } t && tipuri.TryGetValue(t, out var d) && d.Length > 0 ? d : "Primă fără tip", p.Valoare))]);
+        return marca => dupa.GetValueOrDefault(marca) ?? [];
+    }
+
+    /// <summary>
+    /// Cine intră în lună într-o tranșă nouă de vechime: vechimea lunii (din rândul lunii) are exact anii de început ai unei
+    /// tranșe valabile în lună, fără luni (ca în programul vechi).
+    /// </summary>
+    private List<VechimeLista> TreceriVechime(DateOnly luna, List<AngajatLista> angajati)
+    {
+        var transe = db.GrilaVechime.AsNoTracking().Where(t => t.ValabilDeLa <= luna && (t.ValabilPanaLa == null || t.ValabilPanaLa >= luna))
+            .OrderBy(t => t.AniDeLa).ToList();
+        var gradatii = db.Gradatii.AsNoTracking().ToDictionary(g => g.Id, g => g.Denumire.Trim());
+        string Transa(TransaVechime t) =>
+            string.Join(", ", new[] { gradatii.GetValueOrDefault(t.GradatieId, ""), t.Procent > 0 ? $"spor {t.Procent.ToString("0.##", Ro)}%" : "" }
+                .Where(x => x.Length > 0)) is { Length: > 0 } text ? text : $"de la {t.AniDeLa} ani";
+        var marci = angajati.ToDictionary(a => a.Marca);
+        var vechimi = db.ValoriLuna.AsNoTracking().Where(v => v.Luna == luna && v.Activ && v.VechimeLuni == 0 && v.VechimeAni > 0)
+            .Join(db.Contracte, v => v.ContractId, c => c.Id, (v, c) => new { c.Marca, v.VechimeAni }).ToList();
+        var rezultat = new List<VechimeLista>();
+        foreach (var v in vechimi)
+        {
+            int i = transe.FindIndex(t => t.AniDeLa == v.VechimeAni);
+            if (i > 0 && marci.TryGetValue(v.Marca, out var a))
+            {
+                rezultat.Add(new VechimeLista(a, v.VechimeAni, Transa(transe[i - 1]), Transa(transe[i])));
+            }
+        }
+        return rezultat;
     }
 
     /// <summary>Certificatele medicale după marcă și identificatorul folosit de calcul (cel vechi, la cele importate).</summary>

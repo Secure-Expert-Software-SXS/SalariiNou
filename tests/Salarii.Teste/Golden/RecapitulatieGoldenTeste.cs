@@ -151,6 +151,35 @@ public class RecapitulatieGoldenTeste(ITestOutputHelper iesire)
     }
 
     /// <summary>
+    /// Listele concediilor, gărzilor și primelor pe luna din copie: totalurile sunt cele din statul de plată, iar forma
+    /// centralizată are aceleași totaluri ca cea detaliată.
+    /// </summary>
+    [Fact]
+    public void Listele_concediilor_garzilor_si_primelor_dau_totalurile_lunii()
+    {
+        var (luna, _, _, _, _, _) = LunaDinCopie();
+        var lista = luna.Contracte;
+        var concedii = ListeLunare.ListaConcedii(luna, lista, "Tot spitalul", false, _ => []);
+        var concediiScurt = ListeLunare.ListaConcedii(luna, lista, "Tot spitalul", true, _ => []);
+        decimal co = lista.Sum(c => c.Rezultat.IndemnizatieCO);
+        Assert.True(co > 0);
+        Assert.Equal(co, (decimal)concedii.TotalGeneral!.Valori[4]!);
+        Assert.Equal(co, (decimal)concediiScurt.TotalGeneral!.Valori[3]!);
+        Assert.Equal((decimal)lista.Sum(c => c.Rezultat.ZileConcediuOdihna), (decimal)concedii.TotalGeneral.Valori[3]!);
+
+        var garzi = ListeLunare.ListaGarzi(luna, lista, "Tot spitalul", false);
+        var garziScurt = ListeLunare.ListaGarzi(luna, lista, "Tot spitalul", true);
+        decimal totalGarzi = lista.Sum(c => c.Rezultat.Garzi);
+        Assert.True(totalGarzi > 0);
+        Assert.Equal(totalGarzi, (decimal)garzi.TotalGeneral!.Valori[^1]!);
+        Assert.Equal(totalGarzi, (decimal)garziScurt.TotalGeneral!.Valori[^1]!);
+        Assert.All(garzi.Grupe, g => Assert.Equal((decimal)g.Total!.Valori[^1]!, g.Randuri.Sum(r => (decimal)r.Valori[^1]!)));
+
+        var prime = ListeLunare.ListaPrime(luna, lista, "Tot spitalul", true, _ => []);
+        Assert.Equal(lista.Sum(c => c.Rezultat.Prime + c.Rezultat.Premii), (decimal)prime.TotalGeneral!.Valori[^1]!);
+    }
+
+    /// <summary>
     /// Lista concediilor medicale pe luna din copie: totalurile sunt indemnizațiile din statul de plată (partea spitalului,
     /// cea din FNUASS și din FAAMBP), iar forma pe coduri de indemnizație are aceleași totaluri.
     /// </summary>
