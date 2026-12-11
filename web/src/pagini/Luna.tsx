@@ -18,6 +18,7 @@ import { Concedii } from './luna/Concedii'
 import { ConcediiMedicale } from './luna/ConcediiMedicale'
 import { Garzi } from './luna/Garzi'
 import { Pontaj } from './luna/Pontaj'
+import { PontajTuturor } from './luna/PontajTuturor'
 import { Prime } from './luna/Prime'
 import { Retineri } from './luna/Retineri'
 import { AlegereLuna } from '@/components/data'
@@ -121,9 +122,32 @@ function Lucru({ lunaDeLucru, nom, scrie }: { lunaDeLucru: string; nom: Nomencla
   const marca = Number(parametri.get('marca')) || null
   const sectiune = parametri.get('sectiune') ?? 'pontaj'
   const alege = (m: number) => setParametri({ marca: String(m), sectiune }, { replace: true })
+  const tuturor = parametri.get('vedere') === 'pontaj'
 
   return (
     <Ecran titlu={numeLuna(lunaDeLucru)} subtitlu="Luna de lucru">
+      <div role="group" aria-label="Cum se lucrează" className="inline-flex rounded-lg bg-muted p-[3px]">
+        {[
+          { text: 'Pe angajat', vedere: false },
+          { text: 'Pontajul tuturor', vedere: true },
+        ].map((o) => (
+          <button
+            key={o.text}
+            type="button"
+            aria-pressed={tuturor === o.vedere}
+            onClick={() => setParametri(o.vedere ? { vedere: 'pontaj' } : marca ? { marca: String(marca), sectiune } : {})}
+            className={cn(
+              'h-7 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+              tuturor === o.vedere && 'bg-card font-medium text-foreground shadow-sm',
+            )}
+          >
+            {o.text}
+          </button>
+        ))}
+      </div>
+      {tuturor ? (
+        <PontajTuturor luna={lunaDeLucru} scrie={scrie} />
+      ) : (
       <div className="grid items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <ListaAngajati marca={marca} alege={alege} />
         {marca === null ? (
@@ -141,6 +165,7 @@ function Lucru({ lunaDeLucru, nom, scrie }: { lunaDeLucru: string; nom: Nomencla
           />
         )}
       </div>
+      )}
     </Ecran>
   )
 }

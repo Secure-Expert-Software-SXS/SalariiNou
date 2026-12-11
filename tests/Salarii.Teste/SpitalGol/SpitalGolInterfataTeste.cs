@@ -318,9 +318,10 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         // lui C continuă; D nu mai are concediu medical.
         await p.GotoAsync("/calcul");
         await Expect(p.GetByText("octombrie 2026", new() { Exact = true })).ToBeVisibleAsync();
-        await Expect(p.GetByText("4 angajați de calculat.", new() { Exact = false })).ToBeVisibleAsync();
+        // Verificarea lunii poate dura mai mult pe un calculator încă ocupat (prima rulare după construirea interfeței).
+        await Expect(p.GetByText("4 angajați de calculat.", new() { Exact = false })).ToBeVisibleAsync(new() { Timeout = 60_000 });
         await p.GetByRole(AriaRole.Button, new() { Name = "Calculează luna", Exact = true }).ClickAsync();
-        await Expect(p.GetByText("Luna a fost calculată pe")).ToBeVisibleAsync();
+        await Expect(p.GetByText("Luna a fost calculată pe")).ToBeVisibleAsync(new() { Timeout = 60_000 });
         await p.GetByRole(AriaRole.Link, new() { Name = "Vezi statul de plată" }).ClickAsync();
         await Expect(p).ToHaveURLAsync(new Regex("/stat-de-plata"));
         await Expect(p.GetByRole(AriaRole.Cell, new() { Name = "Secția Chirurgie", Exact = true })).ToBeVisibleAsync();
@@ -340,7 +341,35 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         var sep = (await CitesteStat(p))[-1];
         Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2919 + 3698 + 2699)), (sep["Venit brut"], sep["De plată"]));
 
+        await PontajDeLaTastatura(p, a, d);
         await Capturi(p, a);
+    }
+
+    /// <summary>
+    /// ---- 11. Pontajul tuturor, doar de la tastatură, ca în Excel: orele de noapte ale lui A, Enter coboară la B pe aceeași
+    /// coloană, săgeata dreapta trece la orele suplimentare, Ctrl+S salvează. Orele se văd apoi și în luna angajatului.
+    /// </summary>
+    private static async Task PontajDeLaTastatura(IPage p, long a, long d)
+    {
+        await p.GotoAsync("/luna?vedere=pontaj");
+        var noapteA = p.GetByRole(AriaRole.Textbox, new() { Name = "Ore de noapte, POPESCU Test" });
+        await noapteA.ClickAsync();
+        await p.Keyboard.TypeAsync("12");
+        await p.Keyboard.PressAsync("Enter");
+        await Expect(p.GetByRole(AriaRole.Textbox, new() { Name = "Ore de noapte, IONESCU Test" })).ToBeFocusedAsync();
+        await p.Keyboard.PressAsync("ArrowRight");
+        await Expect(p.GetByRole(AriaRole.Textbox, new() { Name = "Ore suplimentare plătite cu 150%, IONESCU Test" })).ToBeFocusedAsync();
+        await p.Keyboard.TypeAsync("4,5");
+        await Expect(p.GetByText("2 rânduri modificate.")).ToBeVisibleAsync();
+        await p.Keyboard.PressAsync("Control+s");
+        await Expect(p.GetByText("Pontajul a fost salvat.")).ToBeVisibleAsync();
+        await Expect(p.GetByText("Nimic de salvat.")).ToBeVisibleAsync();
+        await Expect(p.GetByRole(AriaRole.Row, new() { Name = "Total" })).ToContainTextAsync("12");
+
+        await p.GotoAsync($"/luna?marca={a}&sectiune=pontaj");
+        await Expect(p.GetByLabel("Ore de noapte")).ToHaveValueAsync("12");
+        await p.GotoAsync($"/luna?marca={d}&sectiune=pontaj");
+        await Expect(p.GetByLabel("Ore de noapte")).ToHaveValueAsync("");
     }
 
     /// <summary>
@@ -358,7 +387,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         (string Nume, string Adresa)[] ecrane =
         [
             ("01-start", "/"), ("02-angajati", "/angajati"), ("03-fisa", $"/angajati/{marca}"),
-            ("04-pontaj", $"/luna?marca={marca}&sectiune=pontaj"), ("05-calcul", "/calcul"),
+            ("04-pontaj", $"/luna?marca={marca}&sectiune=pontaj"), ("04b-pontaj-tuturor", "/luna?vedere=pontaj"), ("05-calcul", "/calcul"),
             ("06-stat", "/stat-de-plata?luna=2026-10"), ("07-recapitulatie", "/recapitulatie"),
             ("08-nota-contabila", "/nota-contabila"), ("09-plata-card", "/plata-card"), ("10-inchidere", "/inchidere"),
             ("11-d112", "/declaratii/d112"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),

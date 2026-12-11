@@ -190,6 +190,48 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     [Fact]
+    public async Task Pontajul_tuturor_se_citeste_si_se_salveaza_odata_iar_o_greseala_opreste_tot()
+    {
+        var (c, n) = await Spital("pontajtoti");
+        long a = await Angajeaza(c, n, "1891010400159", "PRIMUL");
+        long b = await Angajeaza(c, n, "2891215400161", "ALDOILEA");
+        // Al doilea primește salariu nou de la 15 septembrie: are două rânduri, câte unul pentru fiecare parte a lunii.
+        await Citeste<FisaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{b}/incadrari", new { deLa = "2026-09-15", incadrare = new DateIncadrare
+        {
+            FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 6500, SalariuMartie2018 = 6000,
+        } }, OptiuniJson, Ct));
+
+        var pontaj = await Citeste<PontajLunii>(await c.GetAsync("/api/spital/luna/pontaj", Ct));
+        Assert.True(pontaj.Modificabila);
+        Assert.Equal(22, pontaj.ZileLucratoare);
+        Assert.Empty(pontaj.Sarbatori);
+        Assert.Equal([(a, false, 1), (b, true, 1), (b, true, 15)], pontaj.Randuri.Select(r => (r.Marca, r.ParteDinLuna, r.DeLa.Day)));
+        Assert.Equal("Secția Chirurgie", pontaj.Randuri[0].LocMunca);
+
+        // Un rând greșit (al treilea): nu se salvează nici rândurile bune, iar greșeala e la celula ei.
+        var sfarsit = new DateOnly(2026, 9, 30);
+        var p = await Probleme(await c.PutAsJsonAsync("/api/spital/luna/pontaj", new PontajDate(Septembrie,
+        [
+            new RandPontajDate(a, Septembrie, sfarsit, OreNoapte: 24),
+            new RandPontajDate(b, Septembrie, new(2026, 9, 14), Ore150: 4),
+            new RandPontajDate(b, new(2026, 9, 15), sfarsit, ZileNelucrate: 40),
+        ]), OptiuniJson, Ct));
+        Assert.StartsWith($"Marca {b}:", Assert.Single(p["randuri[2].zileNelucrate"]));
+        Assert.All((await Citeste<PontajLunii>(await c.GetAsync("/api/spital/luna/pontaj", Ct))).Randuri, r => Assert.Equal(0, r.OreNoapte + r.Ore150));
+
+        pontaj = await Citeste<PontajLunii>(await c.PutAsJsonAsync("/api/spital/luna/pontaj", new PontajDate(Septembrie,
+        [
+            new RandPontajDate(a, Septembrie, sfarsit, OreNoapte: 24),
+            new RandPontajDate(b, Septembrie, new(2026, 9, 14), Ore150: 4),
+            new RandPontajDate(b, new(2026, 9, 15), sfarsit, ZileNelucrate: 2),
+        ]), OptiuniJson, Ct));
+        Assert.Equal([(24m, 0m, 0m), (0m, 4m, 0m), (0m, 0m, 2m)], pontaj.Randuri.Select(r => (r.OreNoapte, r.Ore150, r.ZileNelucrate)));
+        // E același pontaj ca în luna fiecărui angajat.
+        var luna = await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{b}/luna", Ct));
+        Assert.Equal([(4m, 0m), (0m, 2m)], luna.OreSpeciale.Select(o => (o.Ore150, o.ZileNelucrate)));
+    }
+
+    [Fact]
     public async Task Motorul_calculeaza_angajatul_cu_datele_lunii()
     {
         var (c, n) = await Spital("luna");

@@ -17,6 +17,10 @@ public static class EndpointuriLuna
         spital.MapGet("/luna", (SpitalCurent s) => Results.Ok(Serviciu(s).Stare()));
         spital.MapPost("/luna/pornire", (CererePornireLuna c, SpitalCurent s) => Results.Ok(Serviciu(s).PornestePrimaLuna(c.Luna)))
             .RequireAuthorization(Politici.SpitalScriere);
+        // Pontajul tuturor angajaților (orele în plus și absențele), ca într-o foaie de calcul.
+        spital.MapGet("/luna/pontaj", (DateOnly? luna, SpitalCurent s) => Results.Ok(Serviciu(s).Pontaj(luna)));
+        spital.MapPut("/luna/pontaj", (PontajDate d, SpitalCurent s) => Results.Ok(Serviciu(s).SalveazaPontaj(d)))
+            .RequireAuthorization(Politici.SpitalScriere);
 
         var a = spital.MapGroup("/angajati/{marca:long}");
         a.MapGet("/luna", (long marca, DateOnly? luna, SpitalCurent s) => Results.Ok(Serviciu(s).LunaAngajat(marca, luna)));
