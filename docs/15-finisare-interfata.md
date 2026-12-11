@@ -63,3 +63,12 @@ Andrei înainte de commit-ul final al etapei.
   (datele inventate ale testului).
 - Fonturile erau deja incluse în aplicație (pachetele `@fontsource-variable`), deci programul merge și fără internet.
 
+## Ecranele care lipseau (11 decembrie 2026)
+
+- **Zile libere** (`/zile-libere`): calendarul anului, cu sărbătorile legale numite. O zi se face liberă sau lucrătoare
+  dintr-un clic, cu confirmare; lunile închise nu se schimbă. Concediile și certificatele medicale care cuprind ziua își
+  refac zilele lucrătoare (le păstrează de la introducere), iar luna cere un calcul nou, ca după orice modificare.
+- **Jurnalul modificărilor** (`/jurnal`, administratorul spitalului și salarizarea): cine, când, ce, valorile de dinainte
+  și de după, cu filtre (perioada, cine, ce, marca). Din fișa angajatului, „Istoricul modificărilor” deschide jurnalul lui.
+- **Fluturașii în fișa angajatului** (secțiunea „Fluturași”): lunile calculate ale angajatului, fluturașul pe ecran și în PDF.
+

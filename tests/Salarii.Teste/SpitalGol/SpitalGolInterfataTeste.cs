@@ -342,7 +342,45 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2919 + 3698 + 2699)), (sep["Venit brut"], sep["De plată"]));
 
         await PontajDeLaTastatura(p, a, d);
+        await ZileLibereJurnalSiFluturas(p, a);
         await Capturi(p, a);
+    }
+
+    /// <summary>
+    /// ---- 12. O zi liberă dată de Guvern (joi, 15 octombrie) și luată înapoi; jurnalul arată cine a schimbat-o; fluturașul
+    /// din fișa angajatului, pe lunile calculate.
+    /// </summary>
+    private static async Task ZileLibereJurnalSiFluturas(IPage p, long a)
+    {
+        await p.GotoAsync("/zile-libere?an=2026");
+        var octombrie = p.GetByRole(AriaRole.Region, new() { Name = "Octombrie 2026" });
+        await Expect(octombrie).ToContainTextAsync("22 zile lucrătoare");
+        await p.GetByRole(AriaRole.Button, new() { Name = "joi 15.10.2026, zi lucrătoare" }).ClickAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "Fă ziua liberă" }).ClickAsync();
+        await Expect(p.GetByText("15.10.2026 e acum zi liberă.")).ToBeVisibleAsync();
+        await Expect(octombrie).ToContainTextAsync("21 zile lucrătoare");
+        // Sărbătorile legale au numele lor; lunile închise (septembrie) nu se mai schimbă.
+        await Expect(p.GetByRole(AriaRole.Button, new() { Name = "marți 01.12.2026, zi liberă, Ziua Națională" })).ToBeVisibleAsync();
+        await Expect(p.GetByRole(AriaRole.Button, new() { Name = "luni 14.09.2026, zi lucrătoare" })).ToBeDisabledAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "joi 15.10.2026, zi liberă, schimbată de spital" }).ClickAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "Fă ziua lucrătoare" }).ClickAsync();
+        await Expect(octombrie).ToContainTextAsync("22 zile lucrătoare");
+
+        await p.GotoAsync("/jurnal?ce=Zile%20libere");
+        var randuri = p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Zile libere" });
+        await Expect(randuri).ToHaveCountAsync(2);
+        await Expect(randuri.First).ToContainTextAsync("salarizare@");
+        await Expect(randuri.First).ToContainTextAsync("ziua 15.10.2026");
+        await Expect(randuri.First).ToContainTextAsync("Zi lucrătoare");
+
+        await p.GotoAsync($"/angajati/{a}?sectiune=fluturasi");
+        await Expect(p.GetByLabel("Luna")).ToHaveValueAsync("2026-10-01");
+        await Expect(p.GetByRole(AriaRole.Region, new() { Name = "Fluturașul din octombrie 2026" })).ToContainTextAsync("De plată");
+        await p.GetByLabel("Luna").SelectOptionAsync(new SelectOptionValue { Label = "septembrie 2026" });
+        await Expect(p.GetByRole(AriaRole.Region, new() { Name = "Fluturașul din septembrie 2026" })).ToContainTextAsync("Venit brut");
+        await p.GetByRole(AriaRole.Link, new() { Name = "Istoricul modificărilor" }).ClickAsync();
+        await Expect(p.GetByLabel("Marca")).ToHaveValueAsync(a.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await Expect(p.GetByRole(AriaRole.Row).Filter(new() { HasText = "Date personale" }).First).ToBeVisibleAsync();
     }
 
     /// <summary>
@@ -391,6 +429,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             ("06-stat", "/stat-de-plata?luna=2026-10"), ("07-recapitulatie", "/recapitulatie"),
             ("08-nota-contabila", "/nota-contabila"), ("09-plata-card", "/plata-card"), ("10-inchidere", "/inchidere"),
             ("11-d112", "/declaratii/d112"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),
+            ("14-zile-libere", "/zile-libere?an=2026"), ("15-jurnal", "/jurnal"), ("16-fluturas", $"/angajati/{marca}?sectiune=fluturasi"),
         ];
         foreach (var (latime, inaltime) in new[] { (1366, 768), (1920, 1080) })
         {

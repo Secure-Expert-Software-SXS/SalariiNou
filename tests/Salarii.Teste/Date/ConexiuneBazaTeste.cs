@@ -92,6 +92,7 @@ public class ConexiuneBazaTeste
         Assert.Equal(100m, Valoare(luna[1].ValoriVechi, "Premii"));
         Assert.Equal(250m, Valoare(luna[1].ValoriNoi, "Premii"));
         Assert.DoesNotContain("Diferente", luna[1].ValoriNoi);  // la modificare: doar ce s-a schimbat
+        Assert.Contains("ContractId", luna[1].ValoriNoi);       // ... și al cui e rândul
         Assert.Null(luna[2].ValoriNoi);
 
         tranzactie.Rollback();

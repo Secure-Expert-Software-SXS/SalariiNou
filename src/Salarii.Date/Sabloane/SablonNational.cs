@@ -135,33 +135,43 @@ public static class SarbatoriLegale
     public static bool EsteZiLucratoare(DateOnly zi) =>
         zi.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && !Lista(zi.Year).Contains(zi);
 
-    public static IReadOnlySet<DateOnly> Lista(int an)
+    public static IReadOnlySet<DateOnly> Lista(int an) => Denumiri(an).Keys.ToHashSet();
+
+    /// <summary>Sărbătorile anului, cu numele lor (două sărbători în aceeași zi au numele despărțite prin „și”).</summary>
+    public static IReadOnlyDictionary<DateOnly, string> Denumiri(int an)
     {
         var paste = PasteOrtodox(an);
-        var zile = new HashSet<DateOnly>
+        var zile = new Dictionary<DateOnly, string>();
+        void Adauga(DateOnly zi, string nume) => zile[zi] = zile.TryGetValue(zi, out var altul) ? $"{altul} și {nume}" : nume;
+        Adauga(new(an, 1, 1), "Anul Nou");
+        Adauga(new(an, 1, 2), "Anul Nou");
+        if (an >= 2024)
         {
-            new(an, 1, 1), new(an, 1, 2),
-            paste, paste.AddDays(1),             // Paștele (duminică și luni)
-            new(an, 5, 1),
-            paste.AddDays(49), paste.AddDays(50), // Rusaliile (duminică și luni)
-            new(an, 8, 15),
-            new(an, 11, 30), new(an, 12, 1),
-            new(an, 12, 25), new(an, 12, 26),
-        };
+            Adauga(new(an, 1, 6), "Boboteaza");
+            Adauga(new(an, 1, 7), "Sfântul Ioan Botezătorul");
+        }
         if (an >= 2017)
         {
-            zile.Add(new(an, 1, 24));   // Ziua Unirii Principatelor
-            zile.Add(new(an, 6, 1));    // Ziua Copilului
+            Adauga(new(an, 1, 24), "Ziua Unirii Principatelor Române");
         }
         if (an >= 2018)
         {
-            zile.Add(paste.AddDays(-2)); // Vinerea Mare
+            Adauga(paste.AddDays(-2), "Vinerea Mare");
         }
-        if (an >= 2024)
+        Adauga(paste, "Paștele");
+        Adauga(paste.AddDays(1), "a doua zi de Paște");
+        Adauga(new(an, 5, 1), "Ziua Muncii");
+        if (an >= 2017)
         {
-            zile.Add(new(an, 1, 6));    // Boboteaza
-            zile.Add(new(an, 1, 7));    // Sf. Ioan Botezătorul
+            Adauga(new(an, 6, 1), "Ziua Copilului");
         }
+        Adauga(paste.AddDays(49), "Rusaliile");
+        Adauga(paste.AddDays(50), "a doua zi de Rusalii");
+        Adauga(new(an, 8, 15), "Adormirea Maicii Domnului");
+        Adauga(new(an, 11, 30), "Sfântul Andrei");
+        Adauga(new(an, 12, 1), "Ziua Națională");
+        Adauga(new(an, 12, 25), "Crăciunul");
+        Adauga(new(an, 12, 26), "a doua zi de Crăciun");
         return zile;
     }
 

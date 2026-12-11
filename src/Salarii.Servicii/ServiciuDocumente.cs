@@ -43,6 +43,15 @@ public sealed class ServiciuDocumente(SalariiDbContext db, ProtectieCnp protecti
         return (nume, FluturasPdf.Scrie(fluturasi, stat.Luna, Antet()));
     }
 
+    /// <summary>Lunile în care angajatul are salariul calculat, cea mai nouă prima (pentru fluturașii din fișa lui).</summary>
+    public List<DateOnly> LuniCalculate(long marca)
+    {
+        var contract = db.Contracte.AsNoTracking().Where(c => c.Marca == marca).Select(c => (long?)c.Id).SingleOrDefault()
+            ?? throw new CerereInvalidaException($"Nu există angajatul cu marca {marca}.");
+        return db.Rezultate.AsNoTracking().Where(r => r.ContractId == contract).Select(r => r.Luna).Distinct()
+            .OrderByDescending(l => l).ToList();
+    }
+
     /// <summary>Fluturașii (datele lor), în ordinea statului; folosit și de teste.</summary>
     public List<FluturasSalariu> Fluturasi(DateOnly? luna = null, long? marca = null) => Fluturasi(Stat(luna), marca);
 

@@ -82,7 +82,10 @@ public sealed class JurnalizareAudit(DbContext db)
                         .Select(p => p.Metadata.Name).ToList();
                     if (schimbate.Count > 0)
                     {
-                        lista.Add(new(r, tabel, "Modificare", Json(r, schimbate, originale: true), schimbate, Cheie(r)));
+                        // Cu ce s-a schimbat se scrie și al cui e rândul (contractul, persoana), ca jurnalul unui angajat
+                        // să-și găsească și modificările.
+                        var cuAl = schimbate.Concat(Identificare.Where(i => r.Metadata.FindProperty(i) is not null && !schimbate.Contains(i))).ToList();
+                        lista.Add(new(r, tabel, "Modificare", Json(r, cuAl, originale: true), cuAl, Cheie(r)));
                     }
                     break;
                 case EntityState.Deleted:
@@ -108,6 +111,9 @@ public sealed class JurnalizareAudit(DbContext db)
             ValoriNoi = m.Operatie == "Stergere" ? null : Json(m.Rand, m.Proprietati, originale: false),
         }).ToList();
     }
+
+    /// <summary>Câmpurile care spun al cui e un rând (contractul, persoana, codul unei setări); se scriu și la modificările care nu le schimbă.</summary>
+    private static readonly string[] Identificare = ["ContractId", "PersoanaId", "Cod"];
 
     private static List<string> ToateProprietatile(EntityEntry r) => r.Properties.Select(p => p.Metadata.Name).ToList();
 

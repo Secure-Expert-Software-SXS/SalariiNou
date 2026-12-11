@@ -1,8 +1,8 @@
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { ArrowLeft, History, Pencil } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -20,9 +20,11 @@ import {
 import { EroareApi } from '@/lib/api'
 import { formatData, formatLei } from '@/lib/format'
 import { poateScrie, useEu } from '@/lib/sesiune'
+import { cn } from '@/lib/utils'
 import { CorectareVechime } from './fisa/CorectareVechime'
 import { EditareContract } from './fisa/EditareContract'
 import { EditarePersonale } from './fisa/EditarePersonale'
+import { Fluturasi } from './fisa/Fluturasi'
 import { Incetare } from './fisa/Incetare'
 import { SchimbareIncadrare } from './fisa/SchimbareIncadrare'
 import { SporuriFisa } from './fisa/SporuriFisa'
@@ -33,6 +35,7 @@ const sectiuni = [
   { cheie: 'incadrare', text: 'Încadrare și salariu' },
   { cheie: 'sporuri', text: 'Sporuri' },
   { cheie: 'vechime', text: 'Vechime' },
+  { cheie: 'fluturasi', text: 'Fluturași' },
 ] as const
 
 /** Ce formular e deschis în fișă (unul singur odată). */
@@ -105,10 +108,18 @@ export function FisaAngajat() {
             {curenta?.locMuncaId && `, ${denumire(nom.data?.locuriMunca, curenta.locMuncaId)}`}
           </p>
         </div>
-        {scrie && editare === null && (
-          <Button variant="outline" className="h-9" onClick={() => setEditare('incetare')}>
-            {plecat ? 'Modifică plecarea' : 'Încetează contractul'}
-          </Button>
+        {scrie && (
+          <div className="flex flex-wrap gap-2">
+            <Link to={`/jurnal?marca=${f.marca}`} className={cn(buttonVariants({ variant: 'ghost' }), 'h-9')}>
+              <History />
+              Istoricul modificărilor
+            </Link>
+            {editare === null && (
+              <Button variant="outline" className="h-9" onClick={() => setEditare('incetare')}>
+                {plecat ? 'Modifică plecarea' : 'Încetează contractul'}
+              </Button>
+            )}
+          </div>
         )}
       </header>
 
@@ -179,6 +190,9 @@ export function FisaAngajat() {
               </p>
             </Panou>
           )}
+        </TabsContent>
+        <TabsContent value="fluturasi">
+          <Fluturasi marca={f.marca} />
         </TabsContent>
       </Tabs>
     </Pagina>

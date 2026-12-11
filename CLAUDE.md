@@ -326,7 +326,15 @@ Note tehnice:
   doar de citit; formula sindicatului se alcătuiește din procent/bază și se verifică la salvare); setările: `pagini/Setari.tsx`
   (`?grupa=`; rândurile în `pagini/setari/SetareRand.tsx`, parametrii legali în `ParametriLegali.tsx`, unde administratorul spitalului poate adăuga o valoare nouă dintr-o lună deschisă;
   formula sindicatului în `lib/formulaSindicat.ts`); tipurile și cererile lor în `lib/calcul.ts` (folosite și de
-  pagina de start). Conturile colegilor (doar administratorul spitalului): `pagini/Utilizatori.tsx` (`lib/utilizatori.ts`);
+  pagina de start). Zilele libere (calendarul spitalului): `pagini/ZileLibere.tsx`, `Salarii.Servicii/ServiciuCalendar.cs` (API
+  `/api/spital/calendar`; o zi schimbată reface zilele lucrătoare ale concediilor și certificatelor medicale care o cuprind;
+  sărbătorile cu numele lor în `SarbatoriLegale.Denumiri`). Jurnalul modificărilor (administratorul și salarizarea):
+  `pagini/Jurnal.tsx`, `Salarii.Servicii/ServiciuJurnal.cs` (API `/api/spital/jurnal`, cu filtre; tabelele și câmpurile în
+  cuvintele ecranelor; la o modificare jurnalul păstrează și `ContractId`/`PersoanaId`/`Cod`, ca să se știe al cui e rândul).
+  Fluturașii unui angajat, în fișa lui: `pagini/fisa/Fluturasi.tsx` (`/api/spital/luna/fluturasi/luni?marca=`). Pontajul
+  tuturor: `pagini/luna/PontajTuturor.tsx` (`/api/spital/luna/pontaj`). Tastatura: `lib/tastatura.ts`; datele scrise ca în
+  România: `components/data.tsx` (`InputData`, `AlegereLuna`).
+  Conturile colegilor (doar administratorul spitalului): `pagini/Utilizatori.tsx` (`lib/utilizatori.ts`);
   propria parolă: `pagini/ParolaMea.tsx`, singurul ecran deschis cât contul are parola provizorie (`Cadru` duce acolo).
   Spitalul local
   `demo` (din șablon, fără date) are un cont de test de salarizare și unul de administrator; datele lor sunt în

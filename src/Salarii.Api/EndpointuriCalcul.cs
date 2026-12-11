@@ -32,6 +32,7 @@ public static class EndpointuriCalcul
             var (nume, continut) = Documente(s).StatExcel(luna);
             return Results.File(continut, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nume);
         });
+        spital.MapGet("/luna/fluturasi/luni", (long marca, SpitalCurent s) => Results.Ok(Documente(s).LuniCalculate(marca)));
         spital.MapGet("/luna/fluturasi/date", (DateOnly? luna, long? marca, SpitalCurent s) =>
             Results.Ok(Documente(s).Fluturasi(luna, marca)));
         spital.MapGet("/luna/fluturasi", (DateOnly? luna, long? marca, SpitalCurent s) =>

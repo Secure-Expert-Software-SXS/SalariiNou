@@ -232,6 +232,47 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     [Fact]
+    public async Task O_zi_libera_noua_scade_zilele_concediilor_si_apare_in_jurnal()
+    {
+        var (c, n) = await Spital("calendar");
+        long marca = await Angajeaza(c, n, "2910202400174", "CALENDAR");
+        string a = $"/api/spital/angajati/{marca}";
+
+        var an = await Citeste<CalendarAnDto>(await c.GetAsync("/api/spital/calendar?an=2026", Ct));
+        Assert.Equal(365, an.Zile.Count);
+        var nationala = an.Zile.Single(z => z.Data == new DateOnly(2026, 12, 1));
+        Assert.Equal((false, false, "Ziua Națională", true), (nationala.Lucratoare, nationala.DupaLege, nationala.Sarbatoare, nationala.Modificabila));
+
+        var luna = await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"{a}/concedii", new ConcediuDate(ConcediuOdihna, new(2026, 9, 14), new(2026, 9, 18)), OptiuniJson, Ct));
+        Assert.Equal(5, Assert.Single(luna.Concedii).ZileLucratoare);
+
+        // Guvernul dă liberă miercurea de 16 septembrie: concediul are o zi lucrătoare mai puțin, la fel luna.
+        an = await Citeste<CalendarAnDto>(await c.PutAsJsonAsync("/api/spital/calendar", new SchimbareZiDate(new(2026, 9, 16), false), OptiuniJson, Ct));
+        var zi = an.Zile.Single(z => z.Data == new DateOnly(2026, 9, 16));
+        Assert.Equal((false, true, 1), (zi.Lucratoare, zi.DupaLege, an.Concedii));
+        luna = await Citeste<LunaAngajat>(await c.GetAsync($"{a}/luna", Ct));
+        Assert.Equal(4, Assert.Single(luna.Concedii).ZileLucratoare);
+        Assert.Equal(21, (await Citeste<PontajLunii>(await c.GetAsync("/api/spital/luna/pontaj", Ct))).ZileLucratoare);
+
+        // Jurnalul angajatului: concediul adăugat și ziua lui schimbată, în cuvintele ecranelor.
+        var jurnal = await Citeste<JurnalDto>(await c.GetAsync($"/api/spital/jurnal?marca={marca}&ce=Concedii", Ct));
+        Assert.All(jurnal.Randuri, r => Assert.Equal((marca, "Concedii"), (r.Marca, r.Ce)));
+        var adaugare = jurnal.Randuri.Single(r => r.Operatie == "Adăugare");
+        Assert.Equal($"salarizare@calendar.test.ro", adaugare.Utilizator);
+        Assert.Contains(new CampModificatDto("De la", null, "14.09.2026"), adaugare.Campuri);
+        Assert.Contains(new CampModificatDto("Tip concediu", null, "Concediu de odihnă"), adaugare.Campuri);
+        Assert.Contains(new CampModificatDto("Nr zile lucrătoare", "5", "4"), jurnal.Randuri.Single(r => r.Operatie == "Modificare").Campuri);
+        var ziua = Assert.Single((await Citeste<JurnalDto>(await c.GetAsync("/api/spital/jurnal?ce=Zile%20libere", Ct))).Randuri);
+        Assert.Equal(("ziua 16.09.2026", (long?)null), (ziua.Detaliu, ziua.Marca));
+        Assert.Equal([new CampModificatDto("Zi lucrătoare", "da", "nu")], ziua.Campuri);
+
+        Assert.Contains("1990", await Detaliu(await c.GetAsync("/api/spital/calendar?an=1900", Ct)));
+        // Ziua redevine lucrătoare: concediul are iar 5 zile.
+        await Citeste<CalendarAnDto>(await c.PutAsJsonAsync("/api/spital/calendar", new SchimbareZiDate(new(2026, 9, 16), true), OptiuniJson, Ct));
+        Assert.Equal(5, Assert.Single((await Citeste<LunaAngajat>(await c.GetAsync($"{a}/luna", Ct))).Concedii).ZileLucratoare);
+    }
+
+    [Fact]
     public async Task Motorul_calculeaza_angajatul_cu_datele_lunii()
     {
         var (c, n) = await Spital("luna");

@@ -1,4 +1,4 @@
-import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, Calculator, ClipboardList, CreditCard, FileText, Home, Keyboard, KeyRound, ListTree, LogOut, Scale, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
+import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, CalendarOff, Calculator, History, ClipboardList, CreditCard, FileText, Home, Keyboard, KeyRound, ListTree, LogOut, Scale, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
 import { type ComponentType, useCallback, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Ajutor } from '@/components/Ajutor'
@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useLuna } from '@/lib/angajati'
 import { usePrimaLuna } from '@/lib/comparare'
 import { numeLuna } from '@/lib/format'
-import { NumeRol, Roluri, useEu, useIesire } from '@/lib/sesiune'
+import { NumeRol, poateScrie, Roluri, useEu, useIesire } from '@/lib/sesiune'
 import { useTastaturaGlobala } from '@/lib/tastatura'
 import { cn } from '@/lib/utils'
 
@@ -29,8 +29,11 @@ const meniuSpital: Legatura[] = [
   { la: '/inchidere', text: 'Închiderea lunii', icon: CalendarCheck },
   { la: '/declaratii/d112', text: 'Declarația D112', icon: FileText },
   { la: '/nomenclatoare', text: 'Nomenclatoare', icon: ListTree },
+  { la: '/zile-libere', text: 'Zile libere', icon: CalendarOff },
   { la: '/setari', text: 'Setări', icon: SlidersHorizontal },
 ]
+// Pentru cine modifică datele (administratorul spitalului și salarizarea).
+const meniuScriere: Legatura[] = [{ la: '/jurnal', text: 'Jurnalul modificărilor', icon: History }]
 // Doar pentru administratorul spitalului.
 const meniuAdministratorSpital: Legatura[] = [{ la: '/utilizatori', text: 'Utilizatori', icon: UserCog }]
 const meniuAdministrare: Legatura[] = [
@@ -66,9 +69,7 @@ export function Cadru() {
     ? []
     : u.roluri.includes(Roluri.SuperAdmin)
       ? meniuAdministrare
-      : u.roluri.includes(Roluri.AdministratorSpital)
-        ? [...spital, ...meniuAdministratorSpital]
-        : spital
+      : [...spital, ...(poateScrie(u) ? meniuScriere : []), ...(u.roluri.includes(Roluri.AdministratorSpital) ? meniuAdministratorSpital : [])]
   return (
     <div className="flex min-h-svh">
       {/* Meniul rămâne pe loc când ecranul se derulează (tabelele lungi). */}
