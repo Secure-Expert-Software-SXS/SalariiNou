@@ -17,3 +17,22 @@ instituțiile respective. Structurile XSD se descarcă de pe site-urile oficiale
 | S1, S1 trimestrial, S2 | Statistică INS | `rap_s1*`, `rap_cercetarestatistica_*` |
 
 Ordinea recomandată în noul program: D112, export bancă, state de plată și fluturași, apoi restul.
+
+## Ce nu mai trebuie (verificat decembrie 2026)
+
+- **D205 pentru salarii:** din veniturile anului 2016, salariile nu se mai declară în D205, ci nominal în D112
+  (Codul fiscal; confirmat de ANAF și de presa de specialitate). Programul vechi a făcut D205 ultima dată pentru 2015.
+  D205 rămâne pentru alte venituri cu impozit reținut la sursă (dividende, dobânzi, premii), pe care un spital nu le
+  plătește prin salarizare. Nu se face.
+- **Exportul FNUASS** (`exp_fnuass`: anexele 3A, A2, 3B): declarația dinainte de D112 (contribuția de 6,5%). Concediile
+  medicale se declară acum în D112, secțiunea D. Cererea de recuperare a sumelor din FNUASS e un formular pe hârtie sau
+  PDF, fără format electronic stabilit. Nu se face (eventual, mai târziu, un raport cu certificatele de recuperat).
+
+## Ce rămâne
+
+- **D100, codul 810** (`expd100`): vărsământul lunar pentru persoanele cu handicap neîncadrate (Legea 448/2006 art. 78),
+  socotit în programul vechi de `SumeUnitate` (`FondHandicap`). Noul program nu îl socotește încă (nici în nota contabilă).
+- **L153** și **M500**: raportările anuale ale salarizării din sectorul public și ale personalului sanitar (de verificat
+  dacă și în ce format se mai cer).
+- **Transparența veniturilor salariale** (Legea 153/2017 art. 33): lista pe funcții, publicată de două ori pe an.
+- **Statistica INS** (S1, S1 trimestrial, S2).
