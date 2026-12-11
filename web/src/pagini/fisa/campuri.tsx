@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input'
 import { type Nomenclatoare, numeCategorieOug63, numeFelContract, numeRuda } from '@/lib/angajati'
 import { esteNumar, numar } from '@/lib/formular'
 import type { ValoriIntretinut } from '@/lib/valoriAngajat'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 // Câmpurile unui angajat, folosite la angajare (cu prefix: „persoana.”, „contract.” ...) și la modificările din fișă
 // (fără prefix). Stau într-un <FormProvider>; valorile au forma din `@/lib/valoriAngajat`.
@@ -53,7 +55,7 @@ export function CampuriPersonale({ prefix = '', nom, faraCnp }: { prefix?: strin
         {text('serieActIdentitate', 'Serie și număr act')}
         {text('actEliberatDe', 'Eliberat de')}
         <Camp id={id('dataActIdentitate')} eticheta="Data eliberării" eroare={eroare('dataActIdentitate')}>
-          <Input id={id('dataActIdentitate')} type="date" className="h-9" {...form.register(cale('dataActIdentitate'))} />
+          <InputData id={id('dataActIdentitate')} className="h-9" {...form.register(cale('dataActIdentitate'), { validate: esteData })} />
         </Camp>
         {text('strada', 'Strada', { lat: true })}
         {text('numar', 'Număr')}
@@ -271,7 +273,7 @@ export function CampuriVechime({ prefix = '', explicatieData = 'Gol înseamnă d
       {cifra('luni', 'Luni')}
       {cifra('zile', 'Zile')}
       <Camp id={id('laData')} eticheta="La data" eroare={eroare('laData')} explicatie={explicatieData}>
-        <Input id={id('laData')} type="date" className="h-9" {...form.register(cale('laData'))} />
+        <InputData id={id('laData')} className="h-9" {...form.register(cale('laData'), { validate: esteData })} />
       </Camp>
     </GrilaCampuri>
   )

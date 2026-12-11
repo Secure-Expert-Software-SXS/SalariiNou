@@ -58,7 +58,8 @@ public sealed class ImportExcelInterfataTeste(MediuMultiSpital m) : TesteApi(m)
             var model = await File.ReadAllBytesAsync(cale, Ct);
 
             // Un fișier cu o greșeală: se vede la foaia, rândul și coloana ei, iar importul nu se oferă.
-            await a.GetByLabel("Prima lună lucrată în program").FillAsync("2026-09");
+            await a.GetByLabel("Prima lună lucrată în program").SelectOptionAsync(new SelectOptionValue { Label = "septembrie" });
+            await a.GetByLabel("Anul").FillAsync("2026");
             var gresit = Temporar(ExcelImportTest.Completeaza(model, spor: null, wb =>
                 ExcelImportTest.Scrie(wb.Worksheet("Angajați"), 3, (Salarii.Servicii.ImportExcel.ModelExcel.Angajati.Cnp, "2850519400222"))));
             await a.GetByLabel("Fișierul Excel completat").SetInputFilesAsync(gresit);

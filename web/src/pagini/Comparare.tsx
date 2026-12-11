@@ -243,7 +243,7 @@ function Rezultat({ c }: { c: ComparareLuna }) {
               decât în programul de dinainte. Deschideți fișa angajatului și comparați cu statul vechi.
             </p>
           )}
-          <Table aria-label="Diferențele pe angajați">
+          <Table lunga aria-label="Diferențele pe angajați">
             <TableHeader>
               <TableRow>
                 <TableHead className="text-right">Marca</TableHead>

@@ -12,6 +12,7 @@ import { poateDescarcaDeclaratii } from '@/lib/d112'
 import { formatDataOra, formatLei, numeLuna } from '@/lib/format'
 import { type BancaPlata, descarcaFisierBanca, usePlataCard } from '@/lib/plataCard'
 import { useEu } from '@/lib/sesiune'
+import { InputData } from '@/components/data'
 
 const legatura = 'font-medium text-primary underline-offset-4 hover:underline'
 const BANCI = '/nomenclatoare?lista=banci'
@@ -216,7 +217,7 @@ function FisierBcr({ luna, banca, detaliiImplicite, poateDescarca }: { luna: str
       {poateDescarca && (
         <div className="flex flex-wrap items-end gap-4">
           <Camp id={`${id}-data`} eticheta="Data plății">
-            <Input id={`${id}-data`} type="date" className="cifre h-9 w-44" min={azi()} value={data} onChange={(e) => setData(e.target.value)} />
+            <InputData id={`${id}-data`} className="cifre h-9 w-44" value={data} onChange={async (e) => setData(e.target.value)} />
           </Camp>
           <Camp id={`${id}-detalii`} eticheta="Textul plății">
             <Input id={`${id}-detalii`} className="h-9 w-72" maxLength={140} value={detalii} onChange={(e) => setDetalii(e.target.value)} />

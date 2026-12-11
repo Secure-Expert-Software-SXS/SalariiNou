@@ -46,6 +46,8 @@ import {
   valoriVechime,
 } from '@/lib/valoriAngajat'
 import { CampuriContract, CampuriIncadrare, CampuriPersonale, CampuriVechime } from './fisa/campuri'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 interface SporNou {
   sporId: string
@@ -436,12 +438,11 @@ function PasContract({ nom, lunaDeLucru }: { nom: Nomenclatoare; lunaDeLucru: st
     <div className="space-y-6">
       <GrilaCampuri>
         <Camp id="dataAngajare" eticheta="Data angajării" eroare={e.dataAngajare?.message} explicatie={`Luna de lucru începe pe ${formatData(lunaDeLucru)}.`}>
-          <Input
+          <InputData
             id="dataAngajare"
-            type="date"
             className="h-9"
             aria-invalid={!!e.dataAngajare}
-            {...form.register('dataAngajare', { required: 'Scrieți data angajării.' })}
+            {...form.register('dataAngajare', { required: 'Scrieți data angajării.', validate: esteData })}
           />
         </Camp>
         <Camp id="marca" eticheta="Marca" eroare={e.marca?.message} explicatie="Gol: următoarea marcă liberă.">

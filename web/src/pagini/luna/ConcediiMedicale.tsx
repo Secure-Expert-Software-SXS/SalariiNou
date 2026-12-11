@@ -16,6 +16,8 @@ import {
   cheiLuna,
 } from '@/lib/luna'
 import { ListaLunii } from './comun'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 interface Valori {
   tipConcediuMedicalId: string
@@ -238,10 +240,10 @@ function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomen
                 <Input id="numar" className="cifre h-9" inputMode="numeric" autoComplete="off" aria-invalid={!!e.numar} {...form.register('numar', { required: 'Scrieți numărul certificatului.' })} />
               </Camp>
               <Camp id="deLa" eticheta="De la" eroare={e.deLa?.message}>
-                <Input id="deLa" type="date" className="h-9" aria-invalid={!!e.deLa} {...form.register('deLa', { required: 'Scrieți prima zi a concediului.' })} />
+                <InputData id="deLa" className="h-9" aria-invalid={!!e.deLa} {...form.register('deLa', { required: 'Scrieți prima zi a concediului.', validate: esteData })} />
               </Camp>
               <Camp id="panaLa" eticheta="Până la (inclusiv)" eroare={e.panaLa?.message}>
-                <Input id="panaLa" type="date" className="h-9" aria-invalid={!!e.panaLa} {...form.register('panaLa', { required: 'Scrieți ultima zi a concediului.' })} />
+                <InputData id="panaLa" className="h-9" aria-invalid={!!e.panaLa} {...form.register('panaLa', { required: 'Scrieți ultima zi a concediului.', validate: esteData })} />
               </Camp>
               <Camp id="codDiagnostic" eticheta="Codul de diagnostic" eroare={e.codDiagnostic?.message}>
                 <Input id="codDiagnostic" className="h-9 uppercase" autoComplete="off" aria-invalid={!!e.codDiagnostic} {...form.register('codDiagnostic')} />
@@ -258,7 +260,7 @@ function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomen
                 </Alegere>
               </Camp>
               <Camp id="dataCertificat" eticheta="Data eliberării" eroare={e.dataCertificat?.message} explicatie="Goală: prima zi a concediului.">
-                <Input id="dataCertificat" type="date" className="h-9" aria-invalid={!!e.dataCertificat} {...form.register('dataCertificat')} />
+                <InputData id="dataCertificat" className="h-9" aria-invalid={!!e.dataCertificat} {...form.register('dataCertificat', { validate: esteData })} />
               </Camp>
               {cere.cnpCopil && (
                 <Camp id="cnpCopil" eticheta="CNP-ul copilului" eroare={e.cnpCopil?.message}>

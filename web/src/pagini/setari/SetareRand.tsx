@@ -10,6 +10,8 @@ import { esteNumar, numar, useTrimitere } from '@/lib/formular'
 import { citesteFormula, explicatieFormula, type FelCotizatie, scrieFormula, textFormula } from '@/lib/formulaSindicat'
 import type { ElementCod, Setare } from '@/lib/setari'
 import { Istoric } from './Istoric'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 export interface Context {
   nom: Nomenclatoare
@@ -194,7 +196,7 @@ function FormularSetare({ s, ctx, gata }: { s: Setare; ctx: Context; gata: () =>
     case 'Data':
       camp = (
         <Camp id="valoare" eticheta="Data" eroare={eroare} explicatie={sensGol(s.explicatie, 'Gol') ? `Fără dată: ${sensGol(s.explicatie, 'Gol')!.toLowerCase()}.` : undefined}>
-          <Input id="valoare" type="date" className="cifre h-9" autoFocus aria-invalid={!!eroare} {...form.register('valoare')} />
+          <InputData id="valoare" className="cifre h-9" autoFocus aria-invalid={!!eroare} {...form.register('valoare', { validate: esteData })} />
         </Camp>
       )
       break

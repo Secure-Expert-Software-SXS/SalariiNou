@@ -7,6 +7,8 @@ import { formatData } from '@/lib/format'
 import { esteNumar, numar, useTrimitere } from '@/lib/formular'
 import { type Concediu, type LunaAngajat, cheiLuna } from '@/lib/luna'
 import { ListaLunii } from './comun'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 interface Valori {
   tipConcediuId: string
@@ -76,10 +78,10 @@ function FormularConcediu({ marca, nom, rand, gata }: { marca: number; nom: Nome
           </Alegere>
         </Camp>
         <Camp id="deLa" eticheta="De la" eroare={e.deLa?.message}>
-          <Input id="deLa" type="date" className="h-9" aria-invalid={!!e.deLa} {...form.register('deLa', { required: 'Scrieți prima zi a concediului.' })} />
+          <InputData id="deLa" className="h-9" aria-invalid={!!e.deLa} {...form.register('deLa', { required: 'Scrieți prima zi a concediului.', validate: esteData })} />
         </Camp>
         <Camp id="panaLa" eticheta="Până la (inclusiv)" eroare={e.panaLa?.message}>
-          <Input id="panaLa" type="date" className="h-9" aria-invalid={!!e.panaLa} {...form.register('panaLa', { required: 'Scrieți ultima zi a concediului.' })} />
+          <InputData id="panaLa" className="h-9" aria-invalid={!!e.panaLa} {...form.register('panaLa', { required: 'Scrieți ultima zi a concediului.', validate: esteData })} />
         </Camp>
         <Camp id="marcaInlocuitor" eticheta="Înlocuit de (marca)" eroare={e.marcaInlocuitor?.message} explicatie="Opțional.">
           <Input id="marcaInlocuitor" className="cifre h-9" inputMode="numeric" aria-invalid={!!e.marcaInlocuitor} {...form.register('marcaInlocuitor', { validate: esteNumar })} />

@@ -1,12 +1,13 @@
 import { FormProvider, useForm } from 'react-hook-form'
 import { ButoaneFormular, Camp, ProblemeFormular } from '@/components/formular'
-import { Input } from '@/components/ui/input'
 import { type FisaAngajat, type Nomenclatoare, cheiAngajat } from '@/lib/angajati'
 import { api } from '@/lib/api'
 import { formatData } from '@/lib/format'
 import { useTrimitere } from '@/lib/formular'
 import { type ValoriIncadrare, dateIncadrare, valoriIncadrare } from '@/lib/valoriAngajat'
 import { CampuriIncadrare } from './campuri'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 type Valori = ValoriIncadrare & { deLa: string }
 
@@ -36,7 +37,7 @@ export function SchimbareIncadrare({ f, nom, lunaDeLucru, gata }: { f: FisaAngaj
               eroare={eroare}
               explicatie={lunaDeLucru ? `Cel mai devreme ${formatData(lunaDeLucru)} (luna de lucru).` : undefined}
             >
-              <Input id="deLa" type="date" className="h-9" aria-invalid={!!eroare} {...form.register('deLa', { required: 'Scrieți data de la care se aplică.' })} />
+              <InputData id="deLa" className="h-9" aria-invalid={!!eroare} {...form.register('deLa', { required: 'Scrieți data de la care se aplică.', validate: esteData })} />
             </Camp>
           }
         />

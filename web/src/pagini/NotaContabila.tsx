@@ -149,7 +149,7 @@ function NotaLunii({ laRanduri }: { laRanduri: () => void }) {
         </Alert>
       )}
 
-      <Table containerClassName="rounded-lg border" aria-label="Nota contabilă">
+      <Table lunga containerClassName="rounded-lg border" aria-label="Nota contabilă">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead className="w-12">Nr.</TableHead>

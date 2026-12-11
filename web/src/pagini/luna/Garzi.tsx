@@ -7,6 +7,8 @@ import { formatData, formatLei } from '@/lib/format'
 import { esteNumar, numar, useTrimitere } from '@/lib/formular'
 import { type Garda, type LunaAngajat, cheiLuna } from '@/lib/luna'
 import { ListaLunii } from './comun'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 interface Valori {
   tipGardaId: string
@@ -91,7 +93,7 @@ function FormularGarda({ marca, nom, rand, gata }: { marca: number; nom: Nomencl
       <ProblemeFormular probleme={probleme} />
       <GrilaCampuri>
         <Camp id="data" eticheta="Ziua" eroare={e.data?.message}>
-          <Input id="data" type="date" className="h-9" autoFocus aria-invalid={!!e.data} {...form.register('data', { required: 'Scrieți ziua gărzii.' })} />
+          <InputData id="data" className="h-9" autoFocus aria-invalid={!!e.data} {...form.register('data', { required: 'Scrieți ziua gărzii.', validate: esteData })} />
         </Camp>
         <Camp id="tipGardaId" eticheta="Tipul gărzii" eroare={e.tipGardaId?.message}>
           <Alegere id="tipGardaId" aria-invalid={!!e.tipGardaId} {...form.register('tipGardaId', { required: 'Alegeți tipul gărzii.' })}>

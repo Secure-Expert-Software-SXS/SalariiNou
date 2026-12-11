@@ -7,6 +7,8 @@ import { formatData, formatLei } from '@/lib/format'
 import { esteNumar, numar, useTrimitere } from '@/lib/formular'
 import { type LunaAngajat, type Prima, cheiLuna } from '@/lib/luna'
 import { ListaLunii } from './comun'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 interface Valori {
   tipPrimaId: string
@@ -68,7 +70,7 @@ function FormularPrima({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomenclato
           <Input id="valoare" className="cifre h-9" inputMode="decimal" autoFocus aria-invalid={!!e.valoare} {...form.register('valoare', { required: 'Scrieți suma primei.', validate: esteNumar })} />
         </Camp>
         <Camp id="data" eticheta="Data" eroare={e.data?.message} explicatie="O zi din luna de lucru.">
-          <Input id="data" type="date" className="h-9" aria-invalid={!!e.data} {...form.register('data', { required: 'Scrieți data primei.' })} />
+          <InputData id="data" className="h-9" aria-invalid={!!e.data} {...form.register('data', { required: 'Scrieți data primei.', validate: esteData })} />
         </Camp>
       </GrilaCampuri>
       <ButoaneFormular seSalveaza={seSalveaza} laRenunta={gata} text={rand ? 'Salvează prima' : 'Adaugă prima'} />

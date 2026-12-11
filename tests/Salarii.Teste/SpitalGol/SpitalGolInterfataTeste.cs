@@ -146,7 +146,9 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
 
         // ---- 4. Prima lună de lucru.
         await p.GotoAsync("/luna");
-        await p.GetByLabel("Luna", new() { Exact = true }).FillAsync("2026-09");
+        // Luna se alege în română (lista lunilor și anul), oricare ar fi limba browserului.
+        await p.GetByLabel("Luna", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "septembrie" });
+        await p.GetByLabel("Anul").FillAsync("2026");
         await p.GetByRole(AriaRole.Button, new() { Name = "Pornește luna" }).ClickAsync();
         await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "septembrie 2026" })).ToBeVisibleAsync();
 
@@ -173,13 +175,13 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         {
             await p.GetByLabel("Tipul primei").SelectOptionAsync(new SelectOptionValue { Label = "Primă (sumă brută)" });
             await p.GetByLabel("Suma (lei)").FillAsync("500");
-            await p.GetByLabel("Data", new() { Exact = true }).FillAsync("2026-09-25");
+            await p.GetByLabel("Data", new() { Exact = true }).FillAsync("25.09.2026");
         });
         await InLuna(p, cc, "concedii", "Adaugă un concediu", "Adaugă concediul", "14.09.2026", async () =>
         {
             await p.GetByLabel("Tipul concediului").SelectOptionAsync(new SelectOptionValue { Label = "Concediu de odihnă" });
-            await p.GetByLabel("De la").FillAsync("2026-09-14");
-            await p.GetByLabel("Până la (inclusiv)").FillAsync("2026-09-16");
+            await p.GetByLabel("De la").FillAsync("14.09.2026");
+            await p.GetByLabel("Până la (inclusiv)").FillAsync("16.9.26");
         });
         await InLuna(p, cc, "garzi", "Adaugă o gardă", "Adaugă garda", "10.09.2026", async () =>
         {
@@ -451,7 +453,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await continua.ClickAsync();
 
         await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "Contract" })).ToBeVisibleAsync();
-        await p.GetByLabel("Data angajării").FillAsync("2026-01-15");
+        await p.GetByLabel("Data angajării").FillAsync("150126");
         if (card)
         {
             await p.GetByLabel("Banca", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "Banca de test" });

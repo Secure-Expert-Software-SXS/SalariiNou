@@ -37,6 +37,7 @@ import {
 import { api, descarca } from '@/lib/api'
 import { formatData, formatNumar, numeLuna } from '@/lib/format'
 import { useTrimitere } from '@/lib/formular'
+import { AlegereLuna } from '@/components/data'
 
 /** Fișa unui spital (super-admin): datele lui, starea, configurarea din șablon (dacă e gol) și conturile. */
 export function Spital() {
@@ -395,9 +396,9 @@ function ImportExcel({ s }: { s: StareSpital }) {
       <div className="flex flex-wrap items-end gap-3 border-t pt-4">
         <div className="space-y-1.5">
           <Label htmlFor="luna-import">Prima lună lucrată în program</Label>
-          <Input id="luna-import" type="month" className="h-9 w-48" value={luna} disabled={lucreaza || !!s.lunaDeLucru}
-            onChange={(e) => {
-              setLuna(e.target.value)
+          <AlegereLuna id="luna-import" valoare={luna} disabled={lucreaza || !!s.lunaDeLucru}
+            schimba={(l) => {
+              setLuna(l)
               schimbat()
             }} />
         </div>

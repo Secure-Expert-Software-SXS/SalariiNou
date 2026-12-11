@@ -12,6 +12,7 @@ import { descarca } from '@/lib/api'
 import { type RandStat, schimbatDupaCalcul, useStatDePlata, useVerificareInchidere } from '@/lib/calcul'
 import { formatDataOra, formatLei, normalizeaza, numeLuna } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { AlegereLuna } from '@/components/data'
 
 type Vedere = 'toate' | 'venituri' | 'retineri'
 
@@ -124,7 +125,7 @@ export function StatPlata() {
     <Ecran subtitlu={numeLuna(luna)}>
       <div className="flex flex-wrap items-end gap-4">
         <Camp id="luna" eticheta="Luna">
-          <Input id="luna" type="month" className="h-9 w-48" value={luna.slice(0, 7)} onChange={(e) => alegeLuna(e.target.value)} />
+          <AlegereLuna id="luna" valoare={luna.slice(0, 7)} schimba={alegeLuna} />
         </Camp>
         {s.dataCalcul && (
           <p className="pb-2 text-sm text-muted-foreground">
@@ -207,10 +208,10 @@ export function StatPlata() {
                     <TableRow key={r.marca} className="group">
                       <TableCell className="cifre sticky left-0 w-16 max-w-16 min-w-16 bg-background text-right group-hover:bg-muted">{r.marca}</TableCell>
                       <TableCell className="sticky left-16 bg-background group-hover:bg-muted">
-                        <Link to={`/angajati/${r.marca}`} className="rounded-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+                        {/* Funcția apare la trecerea cu mouse-ul, ca rândurile să rămână joase (un rând = o linie). */}
+                        <Link to={`/angajati/${r.marca}`} title={r.functie || undefined} className="rounded-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
                           {r.nume}
                         </Link>
-                        {r.functie && <span className="block text-xs text-muted-foreground">{r.functie}</span>}
                       </TableCell>
                       {vizibile.map((c) => (
                         <TableCell key={c.cheie} className={cn('cifre text-right', c.in === 'mereu' && 'font-medium')}>{suma(r, c, false)}</TableCell>

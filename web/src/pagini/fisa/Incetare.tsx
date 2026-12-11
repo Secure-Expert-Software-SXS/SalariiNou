@@ -1,10 +1,11 @@
 import { useForm } from 'react-hook-form'
 import { ButoaneFormular, Camp, ProblemeFormular } from '@/components/formular'
 import { useTrimitere } from '@/lib/formular'
-import { Input } from '@/components/ui/input'
 import { type FisaAngajat, cheiAngajat } from '@/lib/angajati'
 import { api } from '@/lib/api'
 import { formatData } from '@/lib/format'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 /**
  * Încetarea contractului (ultima zi lucrată) sau anularea unei încetări greșite. Nimic nu se șterge: angajatul rămâne
@@ -43,7 +44,7 @@ export function Incetare({ f, gata }: { f: FisaAngajat; gata: () => void }) {
         <ProblemeFormular probleme={[...probleme, ...anuleaza.probleme]} />
         <div className="max-w-xs">
           <Camp id="dataIncetare" eticheta="Ultima zi lucrată" eroare={e.dataIncetare?.message}>
-            <Input id="dataIncetare" type="date" className="h-9" aria-invalid={!!e.dataIncetare} {...form.register('dataIncetare', { required: 'Scrieți data încetării.' })} />
+            <InputData id="dataIncetare" className="h-9" aria-invalid={!!e.dataIncetare} {...form.register('dataIncetare', { required: 'Scrieți data încetării.', validate: esteData })} />
           </Camp>
         </div>
         <ButoaneFormular seSalveaza={seSalveaza || anuleaza.seSalveaza} laRenunta={gata} text={plecat ? 'Salvează data' : 'Încetează contractul'} />

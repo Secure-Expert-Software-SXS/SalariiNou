@@ -7,6 +7,8 @@ import { formatData, formatLei } from '@/lib/format'
 import { esteNumar, numar, sauNull, useTrimitere } from '@/lib/formular'
 import { type LunaAngajat, type Retinere, cheiLuna, numeModCalculRetinere } from '@/lib/luna'
 import { ListaLunii } from './comun'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 interface Valori {
   tipRetinereId: string
@@ -131,10 +133,10 @@ function FormularRetinere({ marca, nom, rand, gata }: { marca: number; nom: Nome
           <Input id="comision" className="cifre h-9" inputMode="decimal" readOnly={doarSfarsit} aria-invalid={!!e.comision} {...form.register('comision', { validate: esteNumar })} />
         </Camp>
         <Camp id="deLa" eticheta="De la" eroare={e.deLa?.message} explicatie="Gol: din luna de lucru.">
-          <Input id="deLa" type="date" className="h-9" readOnly={doarSfarsit} aria-invalid={!!e.deLa} {...form.register('deLa')} />
+          <InputData id="deLa" className="h-9" readOnly={doarSfarsit} aria-invalid={!!e.deLa} {...form.register('deLa', { validate: esteData })} />
         </Camp>
         <Camp id="panaLa" eticheta="Până la" eroare={e.panaLa?.message} explicatie="Gol: până se încheie.">
-          <Input id="panaLa" type="date" className="h-9" aria-invalid={!!e.panaLa} {...form.register('panaLa')} />
+          <InputData id="panaLa" className="h-9" aria-invalid={!!e.panaLa} {...form.register('panaLa', { validate: esteData })} />
         </Camp>
         <Camp id="act" eticheta="Actul (titlu executoriu, contract)" eroare={e.act?.message} lat>
           <Input id="act" className="h-9" readOnly={doarSfarsit} {...form.register('act')} />

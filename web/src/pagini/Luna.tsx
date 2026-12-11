@@ -20,6 +20,7 @@ import { Garzi } from './luna/Garzi'
 import { Pontaj } from './luna/Pontaj'
 import { Prime } from './luna/Prime'
 import { Retineri } from './luna/Retineri'
+import { AlegereLuna } from '@/components/data'
 
 /**
  * Luna de lucru: în stânga angajații activi, în dreapta luna angajatului ales (pontaj, concedii, gărzi, prime,
@@ -84,7 +85,7 @@ function Pornire({ stare, scrie }: { stare: StareLuni; scrie: boolean }) {
                 }}
               >
                 <Camp id="luna" eticheta="Luna" eroare={greseala}>
-                  <Input id="luna" type="month" className="h-9 w-48" value={luna} onChange={(e) => setLuna(e.target.value)} aria-invalid={!!greseala} />
+                  <AlegereLuna id="luna" valoare={luna} schimba={setLuna} invalid={!!greseala} />
                 </Camp>
                 <Button type="submit" className="h-9" disabled={pornire.isPending || !luna}>
                   {pornire.isPending ? 'Se pornește…' : 'Pornește luna'}

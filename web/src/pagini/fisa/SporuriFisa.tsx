@@ -9,6 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { type FisaAngajat, type Nomenclatoare, type SporAcordat, cheiAngajat } from '@/lib/angajati'
 import { api } from '@/lib/api'
 import { formatData, formatLei } from '@/lib/format'
+import { InputData } from '@/components/data'
+import { esteData } from '@/lib/data'
 
 interface Valori {
   sporId: string
@@ -151,10 +153,10 @@ function FormularSpor({ f, nom, acordat, gata }: { f: FisaAngajat; nom?: Nomencl
           </Camp>
         )}
         <Camp id="deLa" eticheta="De la" eroare={e.deLa?.message} explicatie="Gol: de la angajare (sau de la luna de lucru).">
-          <Input id="deLa" type="date" className="h-9" aria-invalid={!!e.deLa} {...form.register('deLa')} />
+          <InputData id="deLa" className="h-9" aria-invalid={!!e.deLa} {...form.register('deLa', { validate: esteData })} />
         </Camp>
         <Camp id="panaLa" eticheta="Până la" eroare={e.panaLa?.message} explicatie={acordat ? 'Pentru a încheia sporul, scrieți ultima zi.' : 'Gol: fără sfârșit.'}>
-          <Input id="panaLa" type="date" className="h-9" aria-invalid={!!e.panaLa} {...form.register('panaLa')} />
+          <InputData id="panaLa" className="h-9" aria-invalid={!!e.panaLa} {...form.register('panaLa', { validate: esteData })} />
         </Camp>
       </GrilaCampuri>
       <ButoaneFormular seSalveaza={seSalveaza} laRenunta={gata} text={acordat ? 'Salvează sporul' : 'Acordă sporul'} />
