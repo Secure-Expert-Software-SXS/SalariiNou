@@ -72,3 +72,19 @@ Andrei înainte de commit-ul final al etapei.
   și de după, cu filtre (perioada, cine, ce, marca). Din fișa angajatului, „Istoricul modificărilor” deschide jurnalul lui.
 - **Fluturașii în fișa angajatului** (secțiunea „Fluturași”): lunile calculate ale angajatului, fluturașul pe ecran și în PDF.
 
+## Indexarea salariilor (11 decembrie 2026)
+
+- Din pagina Angajați, „Indexare salarii” (`/angajati/indexare`): data, procentul sau suma fixă, opțional un loc de muncă sau
+  o funcție; lista arată salariul de acum și cel nou pentru fiecare, cu bife; „Indexează” cere confirmare.
+- Ca în programul vechi (`indexari.scx`): salariul nou = salariul vechi plus procentul, rotunjit la bani și apoi în sus la leu
+  întreg (în favoarea angajatului); fiecare primește o perioadă nouă de salariu de la dată. Cine are deja un salariu de la o dată
+  ulterioară nu se poate indexa. Cei în concediu fără plată, cu contractul suspendat sau în concediu de creștere a copilului la
+  acea dată apar nebifați (programul vechi îi scotea de tot); se pot bifa.
+- Nu s-au făcut încă: lista indexărilor (raportul vechi `rap_indexari`), până la răspunsul la întrebarea 42.
+
+## De urmărit
+
+- Testul prin interfață (`SpitalGolInterfataTeste`) s-a oprit de două ori, în aproximativ 20 de rulări, la verificarea lunii
+  octombrie („Se verifică datele lunii…” peste un minut), imediat după o reconstruire; în 11 rulări la rând nu s-a mai repetat.
+  Data viitoare se păstrează tot ce scrie testul (și mesajele serverului) ca să se vadă unde stă cererea.
+

@@ -273,6 +273,49 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     [Fact]
+    public async Task Indexarea_creste_salariile_alese_de_la_o_data_rotunjit_in_sus()
+    {
+        var (c, n) = await Spital("indexare");
+        long a = await Angajeaza(c, n, "1860404400196", "INDEXAT", 6000);
+        long b = await Angajeaza(c, n, "2870505400192", "ROTUNJIT", 4325);
+        long s = await Angajeaza(c, n, "1850606400190", "SUSPENDAT", 5280);
+        const long ContractSuspendat = 7;
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{s}/concedii",
+            new ConcediuDate(ContractSuspendat, new(2026, 9, 1), new(2026, 9, 30)), OptiuniJson, Ct));
+        var deLa = new DateOnly(2026, 9, 15);
+
+        var p = await Probleme(await c.PostAsJsonAsync("/api/spital/indexare/previzualizare", new IndexareDate(deLa, Procent: 5, Suma: 100), OptiuniJson, Ct));
+        Assert.Contains("fie procentul, fie suma", p["procent"][0]);
+        p = await Probleme(await c.PostAsJsonAsync("/api/spital/indexare/previzualizare", new IndexareDate(deLa, Procent: 0), OptiuniJson, Ct));
+        Assert.Contains("între 0 și 100", p["procent"][0]);
+
+        // 4.325 + 5% = 4.541,25 → 4.542 (în sus, la leu întreg). Cel suspendat la acea dată nu e bifat, dar se poate alege.
+        var lista = await Citeste<IndexarePrevizualizare>(await c.PostAsJsonAsync("/api/spital/indexare/previzualizare", new IndexareDate(deLa, Procent: 5), OptiuniJson, Ct));
+        Assert.Equal([(a, 6000m, 6300m, true), (b, 4325m, 4542m, true), (s, 5280m, 5544m, false)],
+            lista.Randuri.Select(r => (r.Marca, r.SalariuActual, r.SalariuNou, r.Propus)));
+        Assert.Contains("Contract suspendat", lista.Randuri[2].Motiv);
+        Assert.True(lista.Randuri[2].Posibil);
+
+        var rezultat = await Citeste<IndexareRezultat>(await c.PostAsJsonAsync("/api/spital/indexare", new IndexareAplicare(new IndexareDate(deLa, Procent: 5), [a, b]), OptiuniJson, Ct));
+        Assert.Equal((2, 10325m, 10842m), (rezultat.Indexati, rezultat.TotalInainte, rezultat.TotalDupa));
+        var fisa = await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{b}", Ct));
+        Assert.Equal([(4325m, (DateOnly?)new DateOnly(2026, 9, 14)), (4542m, null)], fisa.Salarii.Select(x => (x.Valoare, x.PanaLa)));
+        Assert.Equal(deLa, fisa.Salarii[1].DeLa);
+
+        // O a doua indexare de la aceeași dată nu se mai poate face la cei indexați; una cu sumă fixă, la cel rămas.
+        lista = await Citeste<IndexarePrevizualizare>(await c.PostAsJsonAsync("/api/spital/indexare/previzualizare", new IndexareDate(deLa, Suma: 300), OptiuniJson, Ct));
+        Assert.Equal([(false, "Are deja un salariu nou de la 15.09.2026."), (false, "Are deja un salariu nou de la 15.09.2026.")],
+            lista.Randuri.Take(2).Select(r => (r.Posibil, r.Motiv)));
+        Assert.Equal(5580m, lista.Randuri[2].SalariuNou);
+        p = await Probleme(await c.PostAsJsonAsync("/api/spital/indexare", new IndexareAplicare(new IndexareDate(deLa, Suma: 300), [a]), OptiuniJson, Ct));
+        Assert.Equal($"Marca {a}: Are deja un salariu nou de la 15.09.2026.", p["marci"][0]);
+        Assert.Equal(1, (await Citeste<IndexareRezultat>(await c.PostAsJsonAsync("/api/spital/indexare", new IndexareAplicare(new IndexareDate(deLa, Suma: 300), [s]), OptiuniJson, Ct))).Indexati);
+
+        var jurnal = await Citeste<JurnalDto>(await c.GetAsync("/api/spital/jurnal?ce=Salariul%20tarifar", Ct));
+        Assert.Contains(jurnal.Randuri, r => r.Operatie == "Indexare cu 5% de la 15.09.2026: 2 angajați");
+    }
+
+    [Fact]
     public async Task Motorul_calculeaza_angajatul_cu_datele_lunii()
     {
         var (c, n) = await Spital("luna");

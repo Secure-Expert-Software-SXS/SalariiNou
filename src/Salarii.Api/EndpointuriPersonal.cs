@@ -22,6 +22,12 @@ public static class EndpointuriPersonal
         spital.MapPut("/persoane/{id:long}", (long id, DatePersonale d, SpitalCurent s) => Results.Ok(Serviciu(s).ModificaPersoana(id, d)))
             .RequireAuthorization(Politici.SpitalScriere);
 
+        // Indexarea salariilor tarifare: întâi lista (cine, cât avea, cât va avea), apoi aplicarea pentru cei aleși.
+        spital.MapPost("/indexare/previzualizare", (IndexareDate d, SpitalCurent s) => Results.Ok(new ServiciuIndexare(s.Baza).Previzualizare(d)))
+            .RequireAuthorization(Politici.SpitalScriere);
+        spital.MapPost("/indexare", (IndexareAplicare a, SpitalCurent s) => Results.Ok(new ServiciuIndexare(s.Baza).Aplica(a)))
+            .RequireAuthorization(Politici.SpitalScriere);
+
         var g = spital.MapGroup("/angajati");
 
         g.MapGet("", (bool? activi, SpitalCurent s) => Results.Ok(Serviciu(s).Lista(activi ?? true)));

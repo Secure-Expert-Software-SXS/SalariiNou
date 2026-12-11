@@ -10,7 +10,7 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, Search, UserPlus } from 'lucide-react'
+import { ArrowDown, ArrowUp, Search, TrendingUp, UserPlus } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -121,10 +121,16 @@ export function Angajati() {
           </p>
         </div>
         {poateScrie(eu.data) && (
-          <Link to="/angajati/nou" className={buttonVariants({ className: 'h-9' })}>
-            <UserPlus />
-            Angajează
-          </Link>
+          <div className="flex gap-2">
+            <Link to="/angajati/indexare" className={buttonVariants({ variant: 'outline', className: 'h-9' })}>
+              <TrendingUp />
+              Indexare salarii
+            </Link>
+            <Link to="/angajati/nou" className={buttonVariants({ className: 'h-9' })}>
+              <UserPlus />
+              Angajează
+            </Link>
+          </div>
         )}
       </header>
 

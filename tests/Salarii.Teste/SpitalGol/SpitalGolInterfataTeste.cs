@@ -343,7 +343,31 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
 
         await PontajDeLaTastatura(p, a, d);
         await ZileLibereJurnalSiFluturas(p, a);
+        await Indexare(p);
         await Capturi(p, a);
+    }
+
+    /// <summary>
+    /// ---- 13. Indexarea salariilor cu 5% din noiembrie (după luna calculată): lista arată salariul nou, unul se scoate,
+    /// ceilalți trei se indexează.
+    /// </summary>
+    private static async Task Indexare(IPage p)
+    {
+        await p.GotoAsync("/angajati");
+        await p.GetByRole(AriaRole.Link, new() { Name = "Indexare salarii" }).ClickAsync();
+        await p.GetByLabel("De la data").FillAsync("01.11.2026");
+        await p.GetByLabel("Creșterea (%)").FillAsync("5");
+        await p.GetByRole(AriaRole.Button, new() { Name = "Arată cine se indexează" }).ClickAsync();
+        var popescu = p.GetByRole(AriaRole.Row).Filter(new() { HasText = "POPESCU" });
+        await Expect(popescu).ToContainTextAsync("6.300");
+        await p.GetByRole(AriaRole.Checkbox, new() { Name = "Indexează IONESCU Test" }).UncheckAsync();
+        if (Environment.GetEnvironmentVariable("CAPTURI_DIR") is { Length: > 0 } dosar)
+        {
+            await p.ScreenshotAsync(new() { Path = Path.Combine(dosar, "17-indexare-lista-1366.png") });
+        }
+        await p.GetByRole(AriaRole.Button, new() { Name = "Indexează 3 salarii" }).ClickAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "Indexează", Exact = true }).ClickAsync();
+        await Expect(p.GetByText("3 salarii au fost indexate de la 01.11.2026.")).ToBeVisibleAsync();
     }
 
     /// <summary>
@@ -430,6 +454,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             ("08-nota-contabila", "/nota-contabila"), ("09-plata-card", "/plata-card"), ("10-inchidere", "/inchidere"),
             ("11-d112", "/declaratii/d112"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),
             ("14-zile-libere", "/zile-libere?an=2026"), ("15-jurnal", "/jurnal"), ("16-fluturas", $"/angajati/{marca}?sectiune=fluturasi"),
+            ("17-indexare", "/angajati/indexare"),
         ];
         foreach (var (latime, inaltime) in new[] { (1366, 768), (1920, 1080) })
         {

@@ -20,6 +20,7 @@ import { NotaContabila } from '@/pagini/NotaContabila'
 import { Recapitulatie } from '@/pagini/Recapitulatie'
 import { Setari } from '@/pagini/Setari'
 import { ZileLibere } from './pagini/ZileLibere'
+import { Indexare } from './pagini/Indexare'
 import { Jurnal } from './pagini/Jurnal'
 import { Start } from '@/pagini/Start'
 import { StatPlata } from '@/pagini/StatPlata'
@@ -49,6 +50,7 @@ const rute = createBrowserRouter([
       { index: true, element: <Start /> },
       { path: 'angajati', element: <Angajati /> },
       { path: 'angajati/nou', element: <Angajare /> },
+      { path: 'angajati/indexare', element: <Indexare /> },
       { path: 'angajati/:marca', element: <FisaAngajat /> },
       { path: 'luna', element: <Luna /> },
       { path: 'calcul', element: <Calcul /> },

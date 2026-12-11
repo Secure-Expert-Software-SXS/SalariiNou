@@ -331,6 +331,10 @@ Note tehnice:
   sărbătorile cu numele lor în `SarbatoriLegale.Denumiri`). Jurnalul modificărilor (administratorul și salarizarea):
   `pagini/Jurnal.tsx`, `Salarii.Servicii/ServiciuJurnal.cs` (API `/api/spital/jurnal`, cu filtre; tabelele și câmpurile în
   cuvintele ecranelor; la o modificare jurnalul păstrează și `ContractId`/`PersoanaId`/`Cod`, ca să se știe al cui e rândul).
+  Indexarea salariilor tarifare (din pagina Angajați): `pagini/Indexare.tsx`, `Salarii.Servicii/ServiciuIndexare.cs` (API
+  `/api/spital/indexare[/previzualizare]`; procent sau sumă fixă de la o dată, salariul nou rotunjit în sus la leu întreg ca în
+  programul vechi; cei suspendați sau în concediu fără plată la acea dată apar nebifați; încadrarea și salariul din martie 2018
+  nu se schimbă).
   Fluturașii unui angajat, în fișa lui: `pagini/fisa/Fluturasi.tsx` (`/api/spital/luna/fluturasi/luni?marca=`). Pontajul
   tuturor: `pagini/luna/PontajTuturor.tsx` (`/api/spital/luna/pontaj`). Tastatura: `lib/tastatura.ts`; datele scrise ca în
   România: `components/data.tsx` (`InputData`, `AlegereLuna`).
