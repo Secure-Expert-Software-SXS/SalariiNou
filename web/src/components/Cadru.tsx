@@ -1,9 +1,13 @@
-import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, Calculator, ClipboardList, CreditCard, FileText, Home, KeyRound, ListTree, LogOut, Scale, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
-import type { ComponentType } from 'react'
+import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, Calculator, ClipboardList, CreditCard, FileText, Home, Keyboard, KeyRound, ListTree, LogOut, Scale, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
+import { type ComponentType, useCallback, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Ajutor } from '@/components/Ajutor'
 import { Button } from '@/components/ui/button'
+import { useLuna } from '@/lib/angajati'
 import { usePrimaLuna } from '@/lib/comparare'
+import { numeLuna } from '@/lib/format'
 import { NumeRol, Roluri, useEu, useIesire } from '@/lib/sesiune'
+import { useTastaturaGlobala } from '@/lib/tastatura'
 import { cn } from '@/lib/utils'
 
 interface Legatura {
@@ -47,6 +51,10 @@ export function Cadru() {
   const locatie = useLocation()
   const deSpital = !!eu.data?.spital && !eu.data.accesProvizoriu
   const primaLuna = usePrimaLuna(deSpital)
+  const [ajutor, setAjutor] = useState(false)
+  const deschideAjutor = useCallback(() => setAjutor(true), [])
+  const mergiLa = useCallback((la: string) => navigheaza(la), [navigheaza])
+  useTastaturaGlobala(mergiLa, deschideAjutor)
 
   if (eu.isPending) return null
   if (!eu.data) return <Navigate to="/logare" replace state={{ de: locatie.pathname }} />
@@ -63,7 +71,8 @@ export function Cadru() {
         : spital
   return (
     <div className="flex min-h-svh">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      {/* Meniul rămâne pe loc când ecranul se derulează (tabelele lungi). */}
+      <aside className="sticky top-0 flex h-svh w-60 shrink-0 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
         <div className="border-b border-sidebar-border px-4 py-4">
           <div className="font-heading text-lg font-semibold">Salarii</div>
           <div className="truncate text-sm text-sidebar-muted">{u.spital?.nume ?? 'Administrare generală'}</div>
@@ -121,9 +130,57 @@ export function Cadru() {
           </Button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-6">
-        <Outlet />
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {deSpital ? <BaraLunii ajutor={deschideAjutor} /> : <BaraSimpla ajutor={deschideAjutor} />}
+        <main className="min-w-0 flex-1 p-6">
+          <Outlet />
+        </main>
+      </div>
+      <Ajutor deschis={ajutor} schimba={setAjutor} />
     </div>
+  )
+}
+
+/** Bara de sus: luna de lucru a spitalului, mereu la vedere, pe orice ecran. */
+function BaraLunii({ ajutor }: { ajutor: () => void }) {
+  const luna = useLuna()
+  const s = luna.data
+  return (
+    <div className="sticky top-0 z-20 flex h-11 items-center gap-3 border-b bg-card px-6 text-sm">
+      <span className="text-muted-foreground">Luna de lucru</span>
+      {s ? (
+        <>
+          <span className="font-medium first-letter:uppercase">{numeLuna(s.lunaDeLucru)}</span>
+          <span
+            className={cn(
+              'rounded-md px-2 py-0.5 text-xs font-medium',
+              s.pornita ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground',
+            )}
+          >
+            {s.pornita ? 'deschisă' : 'nepornită'}
+          </span>
+        </>
+      ) : (
+        <span className="text-muted-foreground">…</span>
+      )}
+      <ButonAjutor ajutor={ajutor} />
+    </div>
+  )
+}
+
+function BaraSimpla({ ajutor }: { ajutor: () => void }) {
+  return (
+    <div className="sticky top-0 z-20 flex h-11 items-center border-b bg-card px-6 text-sm">
+      <ButonAjutor ajutor={ajutor} />
+    </div>
+  )
+}
+
+function ButonAjutor({ ajutor }: { ajutor: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" className="ml-auto text-muted-foreground" onClick={ajutor} title="Scurtăturile de tastatură (F1)">
+      <Keyboard />
+      Scurtături (F1)
+    </Button>
   )
 }

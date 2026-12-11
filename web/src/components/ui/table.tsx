@@ -1,11 +1,20 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-function Table({ className, containerClassName, ...props }: React.ComponentProps<"table"> & { containerClassName?: string }) {
+/**
+ * `lunga`: tabelul se derulează în interiorul lui, cu antetul fix sus și rândul de total (tfoot) fix jos, ca la listele
+ * cu sute de rânduri (angajați, stat de plată, nota contabilă).
+ */
+function Table({ className, containerClassName, lunga, ...props }: React.ComponentProps<"table"> & { containerClassName?: string; lunga?: boolean }) {
   return (
     <div
       data-slot="table-container"
-      className={cn("relative w-full overflow-x-auto", containerClassName)}
+      className={cn(
+        "relative w-full overflow-x-auto",
+        lunga &&
+          "max-h-[calc(100svh-12rem)] overflow-y-auto [&_tfoot_td]:sticky [&_tfoot_td]:bottom-0 [&_tfoot_td]:bg-muted [&_tfoot_td]:shadow-[inset_0_1px_0_var(--border)] [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-muted [&_thead_th]:shadow-[inset_0_-1px_0_var(--border)]",
+        containerClassName
+      )}
     >
       <table
         data-slot="table"

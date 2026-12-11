@@ -20,6 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { type AngajatInLista, numeFelContract, useAngajati } from '@/lib/angajati'
 import { formatData, normalizeaza } from '@/lib/format'
 import { poateScrie, useEu } from '@/lib/sesiune'
+import { laSageti } from '@/lib/tastatura'
 import { cn } from '@/lib/utils'
 
 // Căutarea: toate cuvintele scrise apar în marcă, nume, funcție sau loc (fără diacritice, fără majuscule).
@@ -139,8 +140,12 @@ export function Angajati() {
             value={cauta}
             onChange={(e) => schimba('cauta', e.target.value || null)}
             onKeyDown={(e) => {
-              // Enter cu un singur rezultat deschide direct fișa.
+              // Enter cu un singur rezultat deschide direct fișa; săgeata în jos trece în listă.
               if (e.key === 'Enter' && randuri.length === 1) navigheaza(`/angajati/${randuri[0].original.marca}`)
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                document.querySelector<HTMLElement>('[data-rand]')?.focus()
+              }
             }}
           />
         </div>
@@ -182,7 +187,7 @@ export function Angajati() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border bg-card">
-          <Table>
+          <Table lunga>
             <TableHeader className="bg-muted/60">
               {tabel.getHeaderGroups().map((g) => (
                 <TableRow key={g.id}>
@@ -209,7 +214,7 @@ export function Angajati() {
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody>
+            <TableBody onKeyDown={laSageti}>
               {randuri.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={coloane.length} className="py-8 text-center text-muted-foreground">
@@ -221,7 +226,13 @@ export function Angajati() {
                 </TableRow>
               ) : (
                 randuri.map((r) => (
-                  <TableRow key={r.id} className="cursor-pointer" onClick={() => navigheaza(`/angajati/${r.original.marca}`)}>
+                  <TableRow
+                    key={r.id}
+                    data-rand
+                    tabIndex={0}
+                    className="cursor-pointer focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                    onClick={() => navigheaza(`/angajati/${r.original.marca}`)}
+                  >
                     {r.getAllCells().map((c) => (
                       <TableCell key={c.id} className={cn(numerice.has(c.column.id) && 'cifre text-right')}>
                         <tabel.FlexRender cell={c} />

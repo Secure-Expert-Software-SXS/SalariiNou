@@ -337,6 +337,44 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await Expect(p.GetByRole(AriaRole.Cell, new() { Name = "Secția Chirurgie", Exact = true })).ToBeVisibleAsync();
         var sep = (await CitesteStat(p))[-1];
         Assert.Equal((Lei(6847 + 4672 + 6744 + 4480), Lei(4005 + 2919 + 3698 + 2699)), (sep["Venit brut"], sep["De plată"]));
+
+        await Capturi(p, a);
+    }
+
+    /// <summary>
+    /// Pozele ecranelor principale, cu datele inventate ale testului, la 1366×768 (ecranul cel mai des întâlnit în spitale)
+    /// și la 1920×1080. Se fac doar dacă e dat dosarul în variabila CAPTURI_DIR (ex. la sfârșitul unei etape de interfață).
+    /// </summary>
+    private static async Task Capturi(IPage p, long marca)
+    {
+        string? dosar = Environment.GetEnvironmentVariable("CAPTURI_DIR");
+        if (string.IsNullOrWhiteSpace(dosar))
+        {
+            return;
+        }
+        Directory.CreateDirectory(dosar);
+        (string Nume, string Adresa)[] ecrane =
+        [
+            ("01-start", "/"), ("02-angajati", "/angajati"), ("03-fisa", $"/angajati/{marca}"),
+            ("04-pontaj", $"/luna?marca={marca}&sectiune=pontaj"), ("05-calcul", "/calcul"),
+            ("06-stat", "/stat-de-plata?luna=2026-10"), ("07-recapitulatie", "/recapitulatie"),
+            ("08-nota-contabila", "/nota-contabila"), ("09-plata-card", "/plata-card"), ("10-inchidere", "/inchidere"),
+            ("11-d112", "/declaratii/d112"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),
+        ];
+        foreach (var (latime, inaltime) in new[] { (1366, 768), (1920, 1080) })
+        {
+            await p.SetViewportSizeAsync(latime, inaltime);
+            foreach (var (nume, adresa) in ecrane)
+            {
+                await p.GotoAsync(adresa);
+                await p.WaitForLoadStateAsync(LoadState.NetworkIdle);
+                await p.ScreenshotAsync(new() { Path = Path.Combine(dosar, $"{nume}-{latime}.png") });
+            }
+            await p.Keyboard.PressAsync("F1");
+            await Expect(p.GetByRole(AriaRole.Dialog, new() { Name = "Lucrul de la tastatură" })).ToBeVisibleAsync();
+            await p.ScreenshotAsync(new() { Path = Path.Combine(dosar, $"14-scurtaturi-{latime}.png") });
+            await p.Keyboard.PressAsync("Escape");
+        }
     }
 
     private static readonly System.Globalization.CultureInfo Ro = System.Globalization.CultureInfo.GetCultureInfo("ro-RO");

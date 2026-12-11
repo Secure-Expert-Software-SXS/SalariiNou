@@ -97,10 +97,10 @@ export function ProblemeFormular({ probleme }: { probleme: string[] }) {
 export function ButoaneFormular({ seSalveaza, laRenunta, text = 'Salvează' }: { seSalveaza: boolean; laRenunta: () => void; text?: string }) {
   return (
     <div className="flex flex-wrap gap-2 pt-2">
-      <Button type="submit" className="h-9" disabled={seSalveaza}>
+      <Button type="submit" className="h-9" disabled={seSalveaza} title="Ctrl+S">
         {seSalveaza ? 'Se salvează…' : text}
       </Button>
-      <Button type="button" variant="outline" className="h-9" onClick={laRenunta} disabled={seSalveaza}>
+      <Button type="button" variant="outline" className="h-9" onClick={laRenunta} disabled={seSalveaza} data-renunta title="Esc">
         Renunță
       </Button>
     </div>

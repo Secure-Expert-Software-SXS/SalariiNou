@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Camp } from '@/components/formular'
@@ -155,6 +155,19 @@ function ListaAngajati({ marca, alege }: { marca: number | null; alege: (marca: 
   })
   const pozitie = lista.findIndex((a) => a.marca === marca)
 
+  // Alt+↓ / Alt+↑, de oriunde din ecran (și din formularele angajatului): angajatul următor / de dinainte.
+  useEffect(() => {
+    const asculta = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || lista.length === 0) return
+      if (e.target instanceof HTMLSelectElement) return
+      e.preventDefault()
+      const urm = pozitie < 0 ? 0 : Math.min(lista.length - 1, Math.max(0, pozitie + (e.key === 'ArrowDown' ? 1 : -1)))
+      alege(lista[urm].marca)
+    }
+    document.addEventListener('keydown', asculta)
+    return () => document.removeEventListener('keydown', asculta)
+  }, [lista, pozitie, alege])
+
   function taste(e: React.KeyboardEvent) {
     if (lista.length === 0) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -182,7 +195,7 @@ function ListaAngajati({ marca, alege }: { marca: number | null; alege: (marca: 
           onKeyDown={taste}
         />
       </div>
-      <p className="px-1 text-xs text-muted-foreground">Săgețile sus și jos trec la angajatul următor.</p>
+      <p className="px-1 text-xs text-muted-foreground">Săgețile sus și jos trec la angajatul următor; din formulare, Alt+↓ și Alt+↑.</p>
       <div className="max-h-56 overflow-y-auto rounded-lg border bg-card lg:max-h-[70vh]">
         {angajati.isPending ? (
           <div className="space-y-2 p-2">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-9" />)}</div>
