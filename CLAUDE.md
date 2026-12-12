@@ -318,7 +318,7 @@ Note tehnice:
   Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Spitalul de exersare (`Salarii.Servicii/Exersare/SpitalExersare.cs`, comanda
   `exersare`) are 28 de angajați inventați și noiembrie 2026 început; `SpitalExersareTeste` parcurge cele 14 sarcini din ghid
-  (`docs/18-test-cu-utilizator.md`), deci un ecran sau o regulă schimbată se actualizează și în ghid. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
+  (`docs/18-test-cu-utilizator.md`) prin API, iar `RepetitieTestInterfataTeste` prin ecrane (poze în `%TEMP%/salarii_repetitie`), deci un ecran sau o regulă schimbată se actualizează și în ghid. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.
 - Interfața (`web/`): React + TypeScript + Vite + Tailwind + shadcn/ui, React Router, TanStack Query/Table,

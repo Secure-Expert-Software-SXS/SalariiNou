@@ -69,7 +69,8 @@ public static class CalculLuna
     /// <summary>Mesajul pentru o bază de calcul necompletată (vezi <see cref="RezultatCalcul.BazeLipsa"/>).</summary>
     public static string MesajBazaLipsa(string camp) => camp == ExpresieBaza.SalariuMartie2018
         ? "Lipsește salariul tarifar din martie 2018, la care se calculează gărzile și orele (suplimentare, de noapte, " +
-          "duble): ele au ieșit 0 lei. Completați-l în fișa angajatului, la încadrare."
+          "duble): ele au ieșit 0 lei. Completați-l în fișa angajatului, la „Încadrare și salariu”, cu „Schimbă încadrarea sau salariul”, " +
+          "de la începutul lunii."
         : $"Câmpul „{camp}” al fișei, bază de calcul pentru ore sau gărzi, nu are valoare: sumele lui au ieșit 0 lei.";
 
     /// <summary>

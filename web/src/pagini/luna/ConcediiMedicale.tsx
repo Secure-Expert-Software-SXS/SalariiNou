@@ -221,7 +221,7 @@ function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomen
         <div className="min-w-0 space-y-6">
           <fieldset className="space-y-3">
             <legend className="mb-2 text-sm font-medium">Certificatul</legend>
-            <GrilaCampuri>
+            <GrilaCampuri ingusta>
               <Camp id="tipConcediuMedicalId" eticheta="Codul de indemnizație" eroare={e.tipConcediuMedicalId?.message} lat>
                 <Alegere
                   id="tipConcediuMedicalId"
@@ -298,7 +298,7 @@ function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomen
 
           <fieldset className="space-y-3">
             <legend className="mb-2 text-sm font-medium">Plata</legend>
-            <GrilaCampuri>
+            <GrilaCampuri ingusta>
               <Camp
                 id="motivPlataPrimaZi"
                 eticheta="Prima zi de concediu"
@@ -357,7 +357,7 @@ function AlteDate({ form, deschis, schimba, spitalizare }: {
         Alte date de pe certificat (pentru declarații)
       </summary>
       <div className="mt-4">
-        <GrilaCampuri>
+        <GrilaCampuri ingusta>
           <Camp id="prescris" eticheta="Prescris în" eroare={e.prescris?.message}>
             <Alegere id="prescris" {...form.register('prescris')}>
               <option value="">Nu e trecut</option>
@@ -376,7 +376,7 @@ function AlteDate({ form, deschis, schimba, spitalizare }: {
           <Camp id="nrAvizMedicExpert" eticheta="Avizul medicului expert" explicatie="Numărul, dacă există.">
             <Input id="nrAvizMedicExpert" className="h-9" {...form.register('nrAvizMedicExpert')} />
           </Camp>
-          <div className="space-y-1 sm:col-span-2 lg:col-span-4">
+          <div className="space-y-1 sm:col-span-2 2xl:col-span-4">
             <Bifa id="urgenta" text="Urgență" {...form.register('urgenta')} />
             <Bifa id="programNationalSanatate" text="Bolnav dintr-un program național de sănătate" {...form.register('programNationalSanatate')} />
             <Bifa id="itmDsp" text="Avizat de ITM sau DSP" {...form.register('itmDsp')} />

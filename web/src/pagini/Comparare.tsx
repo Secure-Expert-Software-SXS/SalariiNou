@@ -305,7 +305,7 @@ function Cifra({ eticheta, evidentiat = false, children }: { eticheta: string; e
   return (
     <div className="bg-card p-4">
       <dt className="text-sm text-muted-foreground">{eticheta}</dt>
-      <dd className={cn('cifre mt-1 font-heading text-2xl', evidentiat && 'text-destructive')}>{children}</dd>
+      <dd className={cn('mt-1 font-heading text-2xl', evidentiat && 'text-destructive')}>{children}</dd>
     </div>
   )
 }

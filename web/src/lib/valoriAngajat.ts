@@ -1,5 +1,6 @@
 import type { CategorieOug63, Contract, FelContract, Incadrare, Persoana, RudaIntretinere, Salariu, Vechime } from './angajati'
 import { numar, sauNull } from './formular'
+import { formatNumar } from './format'
 
 // Valorile din formularele unui angajat (date personale, contract, încadrare, vechime), cum le țin câmpurile (text),
 // și conversia lor în ce așteaptă serverul. Aceleași la angajare și la modificările din fișă.
@@ -141,8 +142,8 @@ export function valoriIncadrare(inc?: Incadrare, salariu?: Salariu): ValoriIncad
     functieId: inc?.functieId ? String(inc.functieId) : '',
     locMuncaId: inc?.locMuncaId ? String(inc.locMuncaId) : '',
     regimLucruId: inc?.regimLucruId ? String(inc.regimLucruId) : '',
-    salariuTarifar: salariu ? String(salariu.valoare).replace('.', ',') : '',
-    salariuMartie2018: inc?.salariuMartie2018 ? String(inc.salariuMartie2018).replace('.', ',') : '',
+    salariuTarifar: salariu ? formatNumar(salariu.valoare) : '',
+    salariuMartie2018: inc?.salariuMartie2018 ? formatNumar(inc.salariuMartie2018) : '',
     categorieOug63: inc?.categorieOug63 ?? '',
     specialitate: inc?.specialitate ?? '',
     grad: inc?.grad ?? '',

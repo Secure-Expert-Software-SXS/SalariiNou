@@ -107,7 +107,7 @@ export function Liste() {
         <Documente alegere={{ ...alegere, luna: l.luna }} />
       </div>
       <p className="text-sm text-muted-foreground">
-        {tip?.descriere}
+        {tipuri.find((t) => t.cod === l.cod)?.descriere}
         {l.dataCalcul && <> Din calculul făcut pe <span className="cifre">{formatDataOra(l.dataCalcul)}</span>.</>}
         {lista.isFetching && ' Se actualizează…'}
       </p>
@@ -115,7 +115,11 @@ export function Liste() {
       {l.grupe.every((g) => g.randuri.length === 0) ? (
         <p className="rounded-lg border bg-card p-6 text-center text-muted-foreground">Nu e nimic de arătat pentru această alegere.</p>
       ) : (
-        <div className={cn('overflow-hidden rounded-lg border bg-card', l.coloane.length <= 12 && 'max-w-5xl')}>
+        // Până vine lista nouă, cea de dinainte rămâne pe ecran, estompată, ca să nu fie luată drept cea aleasă.
+        <div
+          aria-busy={lista.isPlaceholderData || undefined}
+          className={cn('overflow-hidden rounded-lg border bg-card transition-opacity', l.coloane.length <= 12 && 'max-w-5xl', lista.isPlaceholderData && 'opacity-40')}
+        >
           <Table lunga containerClassName="max-h-[calc(100svh-19rem)]" aria-label={l.titlu}>
             <TableHeader>
               <TableRow className="hover:bg-transparent">

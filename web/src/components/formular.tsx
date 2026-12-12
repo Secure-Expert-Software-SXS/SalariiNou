@@ -64,9 +64,12 @@ export function Bifa({ id, text, ...props }: ComponentProps<'input'> & { id: str
   )
 }
 
-/** Grila câmpurilor unui formular. */
-export function GrilaCampuri({ children }: { children: ReactNode }) {
-  return <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
+/**
+ * Grila câmpurilor unui formular. `ingusta`: formularul împarte rândul cu altceva (o listă în stânga, un calcul în
+ * dreapta), deci patru câmpuri pe rând încap abia pe un ecran mare; până atunci sunt două.
+ */
+export function GrilaCampuri({ children, ingusta = false }: { children: ReactNode; ingusta?: boolean }) {
+  return <div className={cn('grid gap-x-6 gap-y-4 sm:grid-cols-2', ingusta ? '2xl:grid-cols-4' : 'lg:grid-cols-4')}>{children}</div>
 }
 
 /** Problemele care nu țin de un câmp anume (sau de câmpuri care nu sunt pe ecran). */

@@ -211,7 +211,7 @@ function Cifra({ eticheta, valoare }: { eticheta: string; valoare: string }) {
   return (
     <div className="space-y-1 border-t pt-3">
       <dt className="text-sm text-muted-foreground">{eticheta}</dt>
-      <dd className="cifre font-heading text-2xl">{valoare}</dd>
+      <dd className="font-heading text-2xl">{valoare}</dd>
     </div>
   )
 }

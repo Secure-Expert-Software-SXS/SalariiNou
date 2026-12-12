@@ -213,6 +213,15 @@ function Probleme({ probleme }: { probleme: ProblemaLuna[] }) {
 /** Tipul problemelor D112 (ca `VerificareD112.TipProbleme` pe server): nu opresc calculul, dar opresc închiderea. */
 const tipD112 = 'Greșeli în declarația D112'
 
+/** Partea fișei unde se repară o problemă de acest fel (butonul „Fișa” duce direct acolo). */
+const sectiuneFisa: Record<string, string> = {
+  'Baze de calcul necompletate': 'incadrare',
+  'Salariul de încadrare sub nivelul salariului minim pe economie': 'incadrare',
+  'Angajați cu grad / gradație eronată': 'incadrare',
+  'Angajați care au schimbat sporul de vechime': 'vechime',
+  'Angajați fără cont bancar': 'contract',
+}
+
 function GrupaProbleme({ tip, probleme }: { tip: string; probleme: ProblemaLuna[] }) {
   const [toate, setToate] = useState(false)
   const grava = probleme.some((p) => p.grava)
@@ -247,7 +256,7 @@ function GrupaProbleme({ tip, probleme }: { tip: string; probleme: ProblemaLuna[
               <TableCell className="text-right">
                 {p.marca !== 0 && (
                   <div className="inline-flex gap-1">
-                    <Link to={`/angajati/${p.marca}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Fișa</Link>
+                    <Link to={`/angajati/${p.marca}${sectiuneFisa[tip] ? `?sectiune=${sectiuneFisa[tip]}` : ''}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Fișa</Link>
                     <Link to={`/luna?marca=${p.marca}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Luna</Link>
                   </div>
                 )}

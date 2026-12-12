@@ -46,7 +46,7 @@ Documentul are trei părți: **A** pentru cel care conduce testul (Andrei), **B*
 | 3 | Angajați, butonul „Angajează” (pas cu pas) | Marca se dă singură; banca se alege din listă. |
 | 4–7 | Luna de lucru, angajatul, filele Concedii / Concedii medicale / Gărzi / Rețineri | Fiecare apare imediat în luna angajatului. Indemnizația certificatului se vede înainte de salvare. |
 | 8 | Fișa angajatului, „Încetează contractul” | Data de încetare apare în fișă. |
-| 9 | Calculul lunii (lista de probleme apare înainte de „Calculează luna”) | O problemă gravă la RADU Andrei (lipsește salariul din martie 2018, deci gărzile ies 0) și o observație la BRATU Gheorghe (fără cont, plată în numerar). Repararea: fișa lui RADU, „Schimbă încadrarea sau salariul” de la 01.11.2026, cu salariul din martie 2018 = 9.870 lei. |
+| 9 | Calculul lunii (lista de probleme apare înainte de „Calculează luna”) | O problemă gravă la RADU Andrei (lipsește salariul din martie 2018, deci gărzile ies 0) și o observație la BRATU Gheorghe (fără cont, plată în numerar). Repararea: „Fișa” de lângă problemă deschide fișa lui RADU la „Încadrare și salariu”; acolo „Schimbă încadrarea sau salariul” de la 01.11.2026, cu salariul din martie 2018 = 9.870 lei. |
 | 10 | Calculul lunii, „Calculează luna”, apoi Stat de plată | 29 de angajați calculați, niciunul necalculat. Fluturașul din fișă sau din statul de plată. |
 | 11 | Liste lunare | „Foaia colectivă de prezență” cu locul de muncă ales; „Centralizatorul reținerilor”. |
 | 12 | Plata pe card | Două bănci: Banca Transilvania și BRD; lista Excel a fiecăreia. |
@@ -55,6 +55,15 @@ Documentul are trei părți: **A** pentru cel care conduce testul (Andrei), **B*
 
 Testul automat `tests/Salarii.Teste/MultiSpital/SpitalExersareTeste.cs` face aceleași 14 sarcini, cu aceleași date; dacă
 un ecran sau o regulă se schimbă, ghidul se actualizează odată cu el.
+
+**Repetiția prin ecrane** (`tests/Salarii.Teste/SpitalGol/RepetitieTestInterfataTeste.cs`) face cele 14 sarcini în browser,
+cum le-ar face omul: din meniu, cu căutarea și cu butoanele de pe ecran. După fiecare sarcină lasă o poză a ecranului
+în dosarul temporar (`salarii_repetitie`); pozele se pot răsfoi înainte de test, ca să știți ce va vedea omul. La prima
+repetiție (decembrie 2026) s-au reparat: formularul certificatului medical, prea înghesuit pe un ecran de laptop (datele
+apăreau tăiate); butonul „Fișa” din lista de probleme a calculului, care ducea la datele personale în loc de partea
+fișei unde se repară problema; salariul de acum, scris fără punct la mii la schimbarea încadrării; sumele mari de pe
+paginile de start, D112, închidere și comparare, scrise „279 . 432”; lista lunară de dinainte, care rămânea pe ecran
+cât se încărca cea nouă, ca și cum ar fi fost cea aleasă (acum e estompată).
 
 ### După test
 
