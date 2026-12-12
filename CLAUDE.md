@@ -240,6 +240,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Angajați inventați în spitalul demo (o dată, cu API-ul pornit) | `python tools/demo_spital.py` |
 | Măsurarea vitezei pe un spital mare (copia × 4, ~1.200 de angajați; rezultate în `docs/17-viteza.md`) | `MASURARE_VITEZA=1 dotnet test --project tests/Salarii.Teste --filter-class "*VitezaTeste"` |
 | Spitalul de exersare pentru testul cu un om de la salarizare (date inventate; ghidul în `docs/18-test-cu-utilizator.md`) | `dotnet run --project src/Salarii.Administrare -- exersare [--cod <cod>]` |
+| Pachetul de instalare pentru serverul unui spital (`pachete\Salarii-<versiune>.zip`; ghidul pentru IT în `tools/instalare/CITESTE.md`, detalii în `docs/19-instalare-spital.md`) | `powershell -ExecutionPolicy Bypass -File tools\pachet.ps1` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:
@@ -319,6 +320,10 @@ Note tehnice:
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Spitalul de exersare (`Salarii.Servicii/Exersare/SpitalExersare.cs`, comanda
   `exersare`) are 28 de angajați inventați și noiembrie 2026 început; `SpitalExersareTeste` parcurge cele 14 sarcini din ghid
   (`docs/18-test-cu-utilizator.md`) prin API, iar `RepetitieTestInterfataTeste` prin ecrane (poze în `%TEMP%/salarii_repetitie`), deci un ecran sau o regulă schimbată se actualizează și în ghid. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
+- Instalarea la spital (etapa 5, `docs/19-instalare-spital.md`): API-ul rulează ca serviciu Windows („Salarii”) când e
+  pornit de Windows; setările vin din `SALARII_SETARI`, `.env.local` sau `%ProgramData%\Salarii\setari.env`
+  (`ConfigurareLocala.Fisier`; `__` din chei devine `:`), cu `CHEI_SESIUNI_DIR` pentru cheile sesiunilor și adresele
+  Kestrel. Scripturile din `tools/instalare/` (salvate cu BOM, ca PowerShell 5.1 să citească diacriticele) pleacă în pachet.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.
 - Interfața (`web/`): React + TypeScript + Vite + Tailwind + shadcn/ui, React Router, TanStack Query/Table,

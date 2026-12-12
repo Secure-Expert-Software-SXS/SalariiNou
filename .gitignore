@@ -41,3 +41,6 @@ dist/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Pachetele de instalare (tools/pachet.ps1)
+pachete/

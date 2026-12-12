@@ -38,6 +38,7 @@
 | 2026-12-07 | Importul din programul vechi se face din fișa spitalului, dintr-o **arhivă ZIP** a dosarului programului, încărcată de super-admin (merge la fel în cloud și local). Întâi se arată ce s-a găsit și ce oprește importul; datele se scriu doar la confirmare. Arhiva nu se păstrează. Pasul 2 e făcut. |
 | 2026-12-11 | D205 și exportul FNUASS nu se fac (salariile se declară în D112 din 2016; vezi `06-declaratii.md`). Găzduirea în cloud se amână (Andrei o reia mai târziu; variantele propuse: Azure, OVHcloud, server închiriat). Andrei a cerut începerea etapei 4c, finisarea interfeței. |
 | 2026-12-06 | Testul „spital gol” prin interfață rulează împreună cu celelalte teste (`dotnet test`), cu Playwright pentru .NET în browserul instalat pe calculator (Edge sau Chrome, nimic de descărcat). API-ul servește interfața construită (aceeași adresă), ca la spital; testul pornește API-ul pe un port liber, pe bazele de test care se șterg la final. |
+| 2026-12-12 | Rularea în paralel (etapa 5) la primul spital: programul **pe serverul Windows al spitalului** (datele rămân acolo; cloud-ul rămâne varianta principală, pentru după), **copiile de siguranță în rețeaua spitalului**, pe alt disc sau calculator, cu cheile CNP păstrate separat, iar **actualizarea o pornește omul de IT** cu un pachet și o comandă (copie întâi, întoarcere la versiunea de dinainte la greșeală). Detalii și pașii: `19-instalare-spital.md`. |
 
 ## De decis
 

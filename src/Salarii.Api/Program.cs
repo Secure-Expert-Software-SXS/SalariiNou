@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration.Memory;
 using Salarii.Api;
@@ -6,15 +7,36 @@ using Salarii.Catalog;
 using Salarii.Domeniu;
 
 // API-ul web: logarea, spitalul utilizatorului și administrarea spitalelor (super-admin).
-// Configurarea: variabile de mediu, appsettings sau .env.local (DB_CONEXIUNE, CHEI_CNP_DIR, opțional CATALOG_BAZA și
-// PREFIX_BAZE_SPITALE). Aceeași configurare în cloud și la instalarea locală.
-var builder = WebApplication.CreateBuilder(args);
+// Configurarea: variabile de mediu, appsettings sau fișierul de setări (.env.local la dezvoltare,
+// %ProgramData%\Salarii\setari.env pe serverul unui spital; vezi ConfigurareLocala): DB_CONEXIUNE, CHEI_CNP_DIR,
+// opțional CATALOG_BAZA, PREFIX_BAZE_SPITALE, CHEI_SESIUNI_DIR și adresele (Kestrel__Endpoints__...).
+// Aceeași configurare în cloud și la instalarea locală.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    // Ca serviciu Windows, dosarul curent e System32: fișierele programului (wwwroot) se caută lângă el.
+    ContentRootPath = Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : null,
+});
+// Pe serverul unui spital programul rulează ca serviciu Windows (pornește odată cu serverul); altfel nu schimbă nimic.
+builder.Host.UseWindowsService(o => o.ServiceName = "Salarii");
 
 // .env.local are prioritatea cea mai mică: orice variabilă de mediu sau setare din appsettings o înlocuiește.
 builder.Configuration.Sources.Insert(0, new MemoryConfigurationSource
 {
     InitialData = ConfigurareLocala.ToateDinFisierEnv(Directory.GetCurrentDirectory()),
 });
+
+// Cheile care semnează sesiunile (cookie-ul de logare): într-un dosar, ca o repornire să nu scoată pe toți din cont.
+if (builder.Configuration["CHEI_SESIUNI_DIR"] is { Length: > 0 } cheiSesiuni)
+{
+    var protectie = builder.Services.AddDataProtection()
+        .SetApplicationName("Salarii")
+        .PersistKeysToFileSystem(new DirectoryInfo(cheiSesiuni));
+    if (OperatingSystem.IsWindows())
+    {
+        protectie.ProtectKeysWithDpapi();
+    }
+}
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUtilizatorAudit, UtilizatorAuditHttp>();
