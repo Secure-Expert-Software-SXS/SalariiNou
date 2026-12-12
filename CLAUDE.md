@@ -241,6 +241,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Măsurarea vitezei pe un spital mare (copia × 4, ~1.200 de angajați; rezultate în `docs/17-viteza.md`) | `MASURARE_VITEZA=1 dotnet test --project tests/Salarii.Teste --filter-class "*VitezaTeste"` |
 | Spitalul de exersare pentru testul cu un om de la salarizare (date inventate; ghidul în `docs/18-test-cu-utilizator.md`) | `dotnet run --project src/Salarii.Administrare -- exersare [--cod <cod>]` |
 | Pachetul de instalare pentru serverul unui spital (`pachete\Salarii-<versiune>.zip`; ghidul pentru IT în `tools/instalare/CITESTE.md`, detalii în `docs/19-instalare-spital.md`) | `powershell -ExecutionPolicy Bypass -File tools\pachet.ps1` |
+| Copia de siguranță a tuturor bazelor (criptată; dosarul din `COPII_DIR` sau `--dosar`), lista, verificarea și refacerea (pentru IT: `Reface.ps1`) | `dotnet run --project src/Salarii.Administrare -- copie`, `copii`, `verifica-copie --fisier <f> [--complet]`, `reface --fisier <f> [--spital <cod>]` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:
@@ -324,6 +325,10 @@ Note tehnice:
   pornit de Windows; setările vin din `SALARII_SETARI`, `.env.local` sau `%ProgramData%\Salarii\setari.env`
   (`ConfigurareLocala.Fisier`; `__` din chei devine `:`), cu `CHEI_SESIUNI_DIR` pentru cheile sesiunilor și adresele
   Kestrel. Scripturile din `tools/instalare/` (salvate cu BOM, ca PowerShell 5.1 să citească diacriticele) pleacă în pachet.
+  Copiile de siguranță (`src/Salarii.Catalog/Copii/`, `ServiciuCopii`): un fișier criptat pe noapte cu toate bazele (pg_dump →
+  AES-GCM pe blocuri, fără nimic necriptat pe disc), cheia `copii-de-siguranta.cheie` lângă cheile CNP (care nu sunt în copie);
+  refacerea trece prin baze `<baza>_refacere` verificate (inclusiv cheia CNP) și înlocuiește bazele de acum doar dacă totul a
+  reușit; proba (`--complet`) le șterge la sfârșit. Instalarea programează copia zilnică și proba la 4 săptămâni (sarcini Windows).
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.
 - Interfața (`web/`): React + TypeScript + Vite + Tailwind + shadcn/ui, React Router, TanStack Query/Table,

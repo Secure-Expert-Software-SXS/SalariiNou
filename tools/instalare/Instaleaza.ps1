@@ -11,7 +11,8 @@ fie deja instalat pe server (vezi CITESTE.md). Scriptul:
   4. copiază programul în -Dosar și pregătește baza de date;
   5. creează serviciul Windows „Salarii”, care pornește odată cu serverul, și deschide portul în firewall;
   6. dacă se dă -EmailSuperAdmin, face contul de super-admin (parola se tastează);
-  7. pornește programul și verifică că răspunde.
+  7. face prima copie de siguranță (și cheia copiilor), o reface de probă și programează copia de noapte și proba lunară;
+  8. pornește programul și verifică că răspunde.
 Nimic nu se șterge: dacă programul e deja instalat, scriptul se oprește (actualizarea se face cu Actualizeaza.ps1).
 
 .EXAMPLE
@@ -39,7 +40,12 @@ param(
     # Certificatul spitalului (.pfx), dacă au unul; altfel se face unul nou, valabil 5 ani.
     [string]$Certificat,
     [string]$EmailSuperAdmin,
-    [string]$NumeSuperAdmin
+    [string]$NumeSuperAdmin,
+    # Dosarul copiilor de siguranță: de preferat pe alt disc sau pe alt calculator din rețeaua spitalului
+    # (ex. \\nas\salarii-copii). Implicit, lângă setări (se poate muta după, din setari.env, COPII_DIR).
+    [string]$DosarCopii,
+    # Ora copiei de noapte.
+    [string]$OraCopie = '02:00'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -48,6 +54,9 @@ $serviciu = 'Salarii'
 $contServiciu = "NT SERVICE\$serviciu"
 $date = Join-Path $env:ProgramData 'Salarii'
 $setari = Join-Path $date 'setari.env'
+if (-not $DosarCopii) { $DosarCopii = Join-Path $date 'copii' }
+$sarcinaCopie = 'Salarii - copie de siguranta'
+$sarcinaProba = 'Salarii - proba de refacere'
 
 function Pas([string]$text) { Write-Host ''; Write-Host "== $text" -ForegroundColor Cyan }
 function Opreste([string]$text) { Write-Host ''; Write-Host $text -ForegroundColor Red; exit 1 }
@@ -86,9 +95,12 @@ if (-not $Psql -or -not (Test-Path $Psql)) {
     Opreste 'Nu găsesc PostgreSQL pe acest server. Instalați-l întâi (vezi CITESTE.md) sau dați calea: -Psql "C:\Program Files\PostgreSQL\17\bin\psql.exe".'
 }
 if ($Certificat -and -not (Test-Path $Certificat)) { Opreste "Nu găsesc certificatul $Certificat." }
+if (-not (Test-Path (Join-Path (Split-Path $Psql) 'pg_dump.exe'))) { Opreste "Lângă $Psql lipsește pg_dump.exe (necesar pentru copiile de siguranță)." }
+try { [datetime]::ParseExact($OraCopie, 'HH:mm', $null) | Out-Null } catch { Opreste "Ora copiei se scrie ca 02:00 (acum: $OraCopie)." }
 Write-Host "PostgreSQL: $Psql"
 Write-Host "Programul se instalează în: $Dosar"
 Write-Host "Adresa programului va fi: https://$NumeServer$(if ($Port -ne 443) { ":$Port" })/"
+Write-Host "Copiile de siguranță: $DosarCopii, în fiecare noapte la $OraCopie"
 
 # ---- 1. Utilizatorul programului în PostgreSQL (poate crea câte o bază pentru fiecare spital, nu e administrator).
 Pas 'Pregătesc PostgreSQL'
@@ -154,6 +166,8 @@ $linii = @(
     "PREFIX_BAZE_SPITALE=$PrefixBaze",
     "CHEI_CNP_DIR=$(Join-Path $date 'chei')",
     "CHEI_SESIUNI_DIR=$(Join-Path $date 'sesiuni')",
+    "COPII_DIR=$DosarCopii",
+    "PG_BIN=$(Split-Path $Psql)",
     "Kestrel__Endpoints__Https__Url=https://*:$Port",
     "Kestrel__Endpoints__Https__Certificate__Path=$pfx",
     "Kestrel__Endpoints__Https__Certificate__Password=$parolaCertText"
@@ -192,7 +206,38 @@ finally {
     Pop-Location
 }
 
-# ---- 6. Serviciul Windows, drepturile pe dosare și firewall-ul.
+# ---- 6. Copiile de siguranță: prima copie (face și cheia copiilor), proba de refacere, apoi copia de noapte și proba
+# lunară, pornite de Windows (programul de activități), sub contul sistemului. Dacă dosarul copiilor e pe alt
+# calculator, contul acestui server în domeniu (NUMESERVER$) trebuie să aibă drept de scriere acolo.
+Pas 'Fac prima copie de siguranță și o refac de probă'
+if (-not $DosarCopii.StartsWith('\\')) {
+    New-Item -ItemType Directory -Force -Path $DosarCopii | Out-Null
+    # Doar administratorii și sistemul (copiile sunt criptate, dar nu au ce căuta la alții).
+    icacls $DosarCopii /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
+}
+Push-Location (Join-Path $Dosar 'consola')
+try {
+    & $consola copie
+    if ($LASTEXITCODE -ne 0) { Opreste "Prima copie de siguranță nu s-a putut face în $DosarCopii (mesajul e mai sus)." }
+    & $consola verifica-copie --ultima --complet
+    if ($LASTEXITCODE -ne 0) { Opreste 'Proba de refacere din prima copie nu a reușit (mesajul e mai sus).' }
+}
+finally {
+    Pop-Location
+}
+$sistem = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+$optiuniSarcina = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 4)
+$actiune = New-ScheduledTaskAction -Execute $consola -Argument 'copie' -WorkingDirectory (Join-Path $Dosar 'consola')
+Register-ScheduledTask -TaskName $sarcinaCopie -Action $actiune -Principal $sistem -Settings $optiuniSarcina `
+    -Trigger (New-ScheduledTaskTrigger -Daily -At $OraCopie) -Description 'Copia de siguranță a programului de salarizare (toate bazele, criptată). Jurnalul: jurnal-copii.txt, în dosarul copiilor.' -Force | Out-Null
+$actiune = New-ScheduledTaskAction -Execute $consola -Argument 'verifica-copie --ultima --complet' -WorkingDirectory (Join-Path $Dosar 'consola')
+$oraProba = ([datetime]::ParseExact($OraCopie, 'HH:mm', $null)).AddHours(2).ToString('HH:mm')
+Register-ScheduledTask -TaskName $sarcinaProba -Action $actiune -Principal $sistem -Settings $optiuniSarcina `
+    -Trigger (New-ScheduledTaskTrigger -Weekly -WeeksInterval 4 -DaysOfWeek Sunday -At $oraProba) `
+    -Description 'Proba lunară: reface ultima copie de siguranță în baze separate, o verifică și le șterge.' -Force | Out-Null
+Write-Host "Copia de noapte (la $OraCopie) și proba de refacere (la 4 săptămâni, duminica la $oraProba) sunt programate."
+
+# ---- 7. Serviciul Windows, drepturile pe dosare și firewall-ul.
 Pas 'Creez serviciul Windows „Salarii”'
 New-Service -Name $serviciu -BinaryPathName "`"$(Join-Path $Dosar 'program\Salarii.Api.exe')`"" -DisplayName 'Salarii (program de salarizare)' `
     -Description 'Programul de salarizare: interfața web și calculul. Setările: %ProgramData%\Salarii\setari.env.' -StartupType Automatic | Out-Null
@@ -209,7 +254,7 @@ $porturi = @($Port) + @($PortHttp | Where-Object { $_ -gt 0 })
 New-NetFirewallRule -DisplayName 'Salarii (program de salarizare)' -Direction Inbound -Protocol TCP -LocalPort $porturi `
     -Action Allow -Profile Domain, Private | Out-Null
 
-# ---- 7. Pornirea și verificarea.
+# ---- 8. Pornirea și verificarea.
 Pas 'Pornesc programul'
 Start-Service $serviciu
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -228,9 +273,13 @@ Write-Host ''
 Write-Host 'Programul de salarizare e instalat și pornit.' -ForegroundColor Green
 Write-Host "  Adresa, din rețeaua spitalului: https://$NumeServer$(if ($Port -ne 443) { ":$Port" })/"
 Write-Host "  Setările și cheile: $date (doar administratorii au acces)"
+Write-Host "  Copiile de siguranță: $DosarCopii (jurnalul lor: jurnal-copii.txt)"
+if ($DosarCopii.StartsWith($date)) {
+    Write-Host '  Atenție: copiile sunt pe același disc cu programul. Mutați-le pe alt disc sau alt calculator (CITESTE.md).' -ForegroundColor Yellow
+}
 if (-not $Certificat) {
     Write-Host "  Certificatul de pus pe calculatoarele de la salarizare: $(Join-Path $date 'certificat-pentru-calculatoare.cer')"
 }
 Write-Host ''
 Write-Host 'Urmează (vezi CITESTE.md): certificatul pe calculatoarele utilizatorilor, spitalul pus în funcțiune din pagina de'
-Write-Host 'administrare, apoi copia cheilor CNP pe un stick păstrat separat.'
+Write-Host "administrare, apoi copia dosarului $(Join-Path $date 'chei') (cheile CNP și cheia copiilor) pe un stick păstrat separat."

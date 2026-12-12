@@ -34,6 +34,8 @@ Programul rulează pe un server Windows al spitalului. Colegii de la salarizare 
    Parolele nu apar pe ecran.
 
    Alte variante, dacă e nevoie:
+   - dosarul copiilor de siguranță, de preferat pe alt disc sau pe alt calculator: `-DosarCopii \\nas\salarii-copii`
+     sau `-DosarCopii D:\CopiiSalarii` (vezi „Copiile de siguranță” mai jos); ora copiei de noapte: `-OraCopie 02:00`;
    - alt port, dacă 443 e ocupat: `-Port 8443 -PortHttp 0` (adresa devine `https://<server>:8443/`);
    - certificatul spitalului, dacă aveți unul pentru server: `-Certificat C:\cale\server.pfx` (parola lui se cere);
    - alt dosar pentru program: `-Dosar D:\Salarii`.
@@ -43,7 +45,8 @@ Programul rulează pe un server Windows al spitalului. Colegii de la salarizare 
 Ce face scriptul: creează în PostgreSQL utilizatorul `salarii` (fără drepturi de administrator), copiază programul în
 `C:\Program Files\Salarii`, scrie setările în `C:\ProgramData\Salarii` (accesibil doar administratorilor și programului),
 creează serviciul Windows **Salarii**, care pornește singur odată cu serverul, și deschide portul în firewall (doar în
-rețelele de domeniu și private). Dacă programul e deja instalat, scriptul nu schimbă nimic.
+rețelele de domeniu și private). Face prima copie de siguranță, o reface de probă și programează copiile (vezi mai jos).
+Dacă programul e deja instalat, scriptul nu schimbă nimic.
 
 ## Calculatoarele de la salarizare
 
@@ -59,10 +62,47 @@ Apoi adresa programului se poate pune pe desktop, ca scurtătură.
 ## După instalare
 
 1. Super-adminul pune spitalul în funcțiune din pagina de administrare („Spital nou”) și face conturile colegilor.
-2. **Cheile CNP.** În `C:\ProgramData\Salarii\chei` e câte un fișier `<cod>.cheie` pentru fiecare spital. Fără el,
-   CNP-urile din baza de date nu se mai pot citi. Copiați dosarul `chei` pe un stick, păstrat încuiat, separat de server
-   și de copiile de siguranță. Fișierele nu se deschid și nu se trimit nimănui.
+2. **Cheile.** În `C:\ProgramData\Salarii\chei` e câte un fișier `<cod>.cheie` pentru fiecare spital (fără el, CNP-urile
+   din baza de date nu se mai pot citi) și `copii-de-siguranta.cheie` (fără ea, nicio copie de siguranță nu se mai poate
+   citi). Copiați dosarul `chei` pe un stick, păstrat încuiat, separat de server și de copiile de siguranță; din nou după
+   fiecare spital nou pus în funcțiune. Fișierele nu se deschid și nu se trimit nimănui.
 3. Nu ștergeți și nu trimiteți nimănui `C:\ProgramData\Salarii\setari.env`: conține parolele programului.
+
+## Copiile de siguranță
+
+În fiecare noapte (implicit la 02:00) Windows pornește copia de siguranță a tuturor datelor programului: un singur
+fișier `salarii-copie-<data>_<ora>.copie`, criptat, în dosarul copiilor. Copia se verifică imediat după ce s-a scris.
+Se păstrează copiile din ultimele 30 de zile și câte una pe lună (prima din lună) pentru ultimele 12 luni; cele mai vechi
+se șterg singure. La 4 săptămâni, duminică dimineața, Windows face și o **probă de refacere**: reface ultima copie în
+baze separate, verifică că cheile de pe server citesc datele din ea, apoi le șterge (datele de lucru nu se ating).
+
+- **Unde.** Copiile trebuie să fie pe alt disc sau, mai bine, pe alt calculator din rețeaua spitalului (un NAS, un alt
+  server). Dosarul se alege la instalare (`-DosarCopii`) sau se schimbă după, în `C:\ProgramData\Salarii\setari.env`,
+  la linia `COPII_DIR=`. Copia rulează sub contul sistemului: dacă dosarul e pe alt calculator, contul serverului în
+  domeniu (`NUMESERVER$`) trebuie să aibă drept de scriere în acel dosar partajat.
+- **Ce verificați, o dată pe săptămână.** În dosarul copiilor, fișierul `jurnal-copii.txt` are câte o linie pentru
+  fiecare copie și probă; o problemă apare cu majuscule („COPIA NU S-A FĂCUT”, „PROBA DE REFACERE NU A REUȘIT”), cu
+  motivul. Sarcinile se văd și în Task Scheduler: „Salarii - copie de siguranta” și „Salarii - proba de refacere”.
+- **O copie în plus, oricând** (de exemplu înaintea unei schimbări pe server), din PowerShell ca administrator:
+
+  ```powershell
+  & "C:\Program Files\Salarii\consola\Salarii.Administrare.exe" copie
+  ```
+
+- **Refacerea datelor** dintr-o copie (după o defecțiune a serverului sau o greșeală mare), din PowerShell ca
+  administrator. Fără `-Fisier`, scriptul arată copiile existente:
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File "C:\Program Files\Salarii\Reface.ps1"
+  powershell -ExecutionPolicy Bypass -File "C:\Program Files\Salarii\Reface.ps1" -Fisier "D:\CopiiSalarii\salarii-copie-2026-12-12_020000.copie"
+  ```
+
+  Cu `-Spital <cod>` se refac doar datele unui spital. Scriptul verifică întâi copia, cere confirmarea (REFAC), oprește
+  programul, reface, pornește programul din nou. Tot ce s-a lucrat după momentul copiei se pierde. Dacă refacerea nu
+  reușește, datele de dinainte rămân cum erau.
+- **Pe un server nou** (după o defecțiune): PostgreSQL, apoi `Instaleaza.ps1` din pachet, apoi dosarul `chei` de pe
+  stick pus înapoi în `C:\ProgramData\Salarii\chei` (înlocuind cheia copiilor făcută la instalare), apoi `Reface.ps1`
+  cu ultima copie.
 
 ## Dacă ceva nu merge
 

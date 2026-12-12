@@ -19,7 +19,7 @@ public sealed class UtilizatorAuditFix(string nume) : IUtilizatorAudit
 
 /// <summary>
 /// Înregistrarea comună a catalogului, folosită și de API, și de consola de administrare: baza catalogului, conturile
-/// (ASP.NET Identity, cu regulile de parolă și blocare de mai jos), cheile CNP și serviciul spitalelor.
+/// (ASP.NET Identity, cu regulile de parolă și blocare de mai jos), cheile CNP, serviciul spitalelor și copiile de siguranță.
 /// Configurarea se citește abia când e nevoie de ea, din <paramref name="setare"/>.
 /// </summary>
 public static class ServiciiCatalog
@@ -42,6 +42,8 @@ public static class ServiciiCatalog
         s.AddScoped<ServiciuConturiSpital>();
         s.AddScoped<ServiciuAdministrare>();
         s.AddScoped<ServiciuParametriCentrali>();
+        s.AddSingleton(sp => Copii.OptiuniCopii.DinConfigurare(setare(sp)));
+        s.AddScoped<Copii.ServiciuCopii>();
 
         return s.AddIdentityCore<Utilizator>(o =>
             {

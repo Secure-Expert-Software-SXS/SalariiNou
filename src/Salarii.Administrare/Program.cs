@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Salarii.Catalog;
+using Salarii.Catalog.Copii;
 using Salarii.Date;
 using Salarii.Domeniu;
 using Salarii.Import;
@@ -19,6 +20,10 @@ using Salarii.Servicii.Exersare;
 //   dotnet run --project src/Salarii.Administrare -- import --spital <cod> [--reface]
 //   dotnet run --project src/Salarii.Administrare -- migreaza
 //   dotnet run --project src/Salarii.Administrare -- exersare [--cod <cod>] [--nume "<nume>"]
+//   dotnet run --project src/Salarii.Administrare -- copie [--dosar <dosar>]
+//   dotnet run --project src/Salarii.Administrare -- copii [--dosar <dosar>]
+//   dotnet run --project src/Salarii.Administrare -- verifica-copie (--fisier <fisier> | --ultima) [--complet]
+//   dotnet run --project src/Salarii.Administrare -- reface --fisier <fisier> [--spital <cod>] [--da]
 //
 // Configurarea: DB_CONEXIUNE, CHEI_CNP_DIR (și DATA_DIR pentru import), din mediu sau din .env.local.
 // Nu afișează date personale, parole sau chei.
@@ -41,6 +46,15 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "ajutor")
           migreaza                                             aduce la zi catalogul și bazele tuturor spitalelor
           exersare [--cod <cod>] [--nume "<nume>"]             spitalul de exersare pentru testul cu un om de la salarizare
                                                                (date inventate; implicit codul „exersare”)
+          copie [--dosar <dosar>]                              copia de siguranță a tuturor bazelor (criptată, verificată);
+                                                               șterge copiile vechi (păstrează 30 de zile + una pe lună, un an)
+          copii [--dosar <dosar>]                              lista copiilor de siguranță
+          verifica-copie (--fisier <fisier> | --ultima) [--complet]
+                                                               citește toată copia (sau cea mai nouă din COPII_DIR) și verifică
+                                                               fiecare bază din ea; cu --complet o și reface, de probă, în baze
+                                                               separate (cu cheile CNP), apoi le șterge: datele de acum nu se ating
+          reface --fisier <fisier> [--spital <cod>] [--da]     reface bazele din copie (toate sau doar a unui spital);
+                                                               bazele de acum se înlocuiesc doar dacă refacerea a reușit
         """);
     return 0;
 }
@@ -176,12 +190,60 @@ try
             Console.WriteLine("Catalogul și bazele spitalelor active sunt la zi.");
             return 0;
 
+        case "copie":
+            return FaCopie();
+
+        case "copii":
+        {
+            var copii = scope.ServiceProvider.GetRequiredService<ServiciuCopii>();
+            var dosar = copii.Dosar(Optiune("--dosar"));
+            var gasite = CopieGasita.DinDosar(dosar);
+            Console.WriteLine(gasite.Count == 0 ? $"Nu există copii în {dosar}." : $"Copiile din {dosar} (cea mai nouă prima):");
+            foreach (var c in gasite)
+            {
+                Console.WriteLine($"  {c.Data:dd.MM.yyyy HH:mm}  {Marime(c.Octeti),10}  {Path.GetFileName(c.Fisier)}");
+            }
+            return 0;
+        }
+
+        case "verifica-copie":
+            return VerificaCopie();
+
+        case "reface":
+        {
+            var copii = scope.ServiceProvider.GetRequiredService<ServiciuCopii>();
+            var fisier = Necesar("--fisier");
+            var cod = Optiune("--spital");
+            var continut = copii.Continut(fisier);
+            Console.WriteLine($"Copia din {continut.Data:dd.MM.yyyy HH:mm} (programul {continut.Program}).");
+            Console.WriteLine(cod is null
+                ? "Se refac TOATE bazele programului (conturile, lista spitalelor și datele fiecărui spital) cum erau atunci."
+                : $"Se refac datele spitalului „{cod}” cum erau atunci.");
+            Console.WriteLine("Tot ce s-a lucrat după momentul copiei se pierde. Programul trebuie să fie oprit cât durează refacerea.");
+            if (!args.Contains("--da"))
+            {
+                Console.Write("Scrieți REFAC ca să confirmați: ");
+                if (Console.ReadLine()?.Trim() != "REFAC")
+                {
+                    Console.WriteLine("Nu am schimbat nimic.");
+                    return 1;
+                }
+            }
+            foreach (var linie in copii.Reface(fisier, cod))
+            {
+                Console.WriteLine(linie);
+            }
+            Console.WriteLine("Refacerea s-a încheiat. Dacă programul a fost actualizat între timp, rulați și „migreaza”.");
+            return 0;
+        }
+
         default:
             Console.Error.WriteLine($"Comandă necunoscută: {args[0]}. Rulează fără argumente pentru lista comenzilor.");
             return 1;
     }
 }
-catch (Exception e) when (e is CerereInvalidaException or ArgumentException or CheieCnpException or InvalidOperationException)
+catch (Exception e) when (e is CerereInvalidaException or ArgumentException or CheieCnpException or InvalidOperationException or CopieException
+    or Npgsql.NpgsqlException or IOException or UnauthorizedAccessException)
 {
     Console.Error.WriteLine($"Eroare: {e.Message}");
     return 2;
@@ -220,6 +282,110 @@ int Importa(Spital spital, bool reface)
     Console.WriteLine(raport);
     return 0;
 }
+
+// Copia de noapte (pornită de Windows, din programul de activități): fiecare încercare se trece și în jurnalul copiilor,
+// lângă ele, ca omul de IT să vadă ce s-a întâmplat; o greșeală dă cod de ieșire diferit de 0 (se vede în programul de
+// activități).
+int FaCopie()
+{
+    var copii = scope.ServiceProvider.GetRequiredService<ServiciuCopii>();
+    var dosar = copii.Dosar(Optiune("--dosar"));
+    try
+    {
+        Console.WriteLine($"Fac copia de siguranță în {dosar}...");
+        var r = copii.FaCopie(dosar, VersiuneProgram());
+        var mesaj = $"copie bună: {Path.GetFileName(r.Fisier)}, {Marime(r.Octeti)}, {r.Baze.Count} baze" +
+            (r.Sterse.Count > 0 ? $"; șterse {r.Sterse.Count} copii vechi" : "");
+        Jurnal(dosar, mesaj);
+        Console.WriteLine($"Copia e făcută și verificată: {r.Fisier} ({Marime(r.Octeti)}).");
+        Console.WriteLine($"Baze: {string.Join(", ", r.Baze.Select(b => b.CodSpital ?? "catalogul"))}.");
+        foreach (var c in r.Sterse)
+        {
+            Console.WriteLine($"Ștearsă copia veche din {c.Data:dd.MM.yyyy HH:mm}.");
+        }
+        if (r.CheieNoua)
+        {
+            Console.WriteLine();
+            Console.WriteLine($"Important: s-a făcut cheia copiilor de siguranță ({r.CaleCheie}).");
+            Console.WriteLine("Copiați-o pe stick-ul cu cheile CNP: fără ea, nicio copie nu se mai poate citi.");
+        }
+        return 0;
+    }
+    catch (Exception e)
+    {
+        Jurnal(dosar, $"COPIA NU S-A FĂCUT: {e.Message}");
+        throw;
+    }
+}
+
+// Verificarea unei copii (și proba lunară, pornită de Windows cu --ultima --complet), trecută și în jurnalul copiilor.
+int VerificaCopie()
+{
+    var copii = scope.ServiceProvider.GetRequiredService<ServiciuCopii>();
+    string? dosar = null;
+    string fisier;
+    if (args.Contains("--ultima"))
+    {
+        dosar = copii.Dosar(Optiune("--dosar"));
+        fisier = CopieGasita.DinDosar(dosar).FirstOrDefault()?.Fisier
+            ?? throw new CopieException($"Nu există nicio copie de siguranță în {dosar}.");
+    }
+    else
+    {
+        fisier = Necesar("--fisier");
+    }
+    bool complet = args.Contains("--complet");
+    try
+    {
+        Console.WriteLine($"Verific {fisier}...");
+        var continut = copii.Verifica(fisier);
+        Console.WriteLine($"Copia e bună: făcută la {continut.Data:dd.MM.yyyy HH:mm} cu programul {continut.Program}, " +
+            $"{continut.Baze.Count} baze ({string.Join(", ", continut.Baze.Select(b => b.CodSpital ?? "catalogul"))}).");
+        if (complet)
+        {
+            Console.WriteLine("Refac copia, de probă, în baze separate...");
+            foreach (var linie in copii.Reface(fisier, null, proba: true))
+            {
+                Console.WriteLine(linie);
+            }
+        }
+        if (dosar is not null)
+        {
+            Jurnal(dosar, $"{(complet ? "proba de refacere a reușit" : "copie verificată")}: {Path.GetFileName(fisier)}");
+        }
+        return 0;
+    }
+    catch (Exception e)
+    {
+        if (dosar is not null)
+        {
+            Jurnal(dosar, $"{(complet ? "PROBA DE REFACERE NU A REUȘIT" : "COPIA NU E BUNĂ")}: {Path.GetFileName(fisier)}: {e.Message}");
+        }
+        throw;
+    }
+}
+
+static void Jurnal(string dosar, string mesaj)
+{
+    try
+    {
+        Directory.CreateDirectory(dosar);
+        File.AppendAllText(Path.Combine(dosar, "jurnal-copii.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {mesaj}{Environment.NewLine}");
+    }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    {
+        // dosarul nu e accesibil: greșeala se vede oricum în codul de ieșire
+    }
+}
+
+// Versiunea din pachet (versiune.txt, lângă dosarul consolei), altfel „dezvoltare”.
+static string VersiuneProgram()
+{
+    var fisier = Path.Combine(AppContext.BaseDirectory, "..", "versiune.txt");
+    return File.Exists(fisier) ? File.ReadAllText(fisier).Trim() : "dezvoltare";
+}
+
+static string Marime(long octeti) => octeti >= 1 << 20 ? $"{octeti / (1024.0 * 1024):0.#} MB" : $"{Math.Max(1, octeti / 1024)} KB";
 
 string? Optiune(string nume)
 {

@@ -1,11 +1,13 @@
 ﻿<#
 .SYNOPSIS
-Scoate programul de salarizare de pe server: serviciul Windows, regula din firewall și dosarul programului.
+Scoate programul de salarizare de pe server: serviciul Windows, copiile programate, regula din firewall și dosarul
+programului.
 
 .DESCRIPTION
 Se rulează într-un PowerShell deschis ca administrator. Implicit datele rămân neatinse: bazele de date din PostgreSQL,
 setările și cheile CNP din %ProgramData%\Salarii; o instalare nouă le găsește. Cu -StergeDatele se șterg definitiv și
-ele (bazele spitalelor, catalogul, utilizatorul programului din PostgreSQL, setările, cheile, certificatul): doar după
+ele (bazele spitalelor, catalogul, utilizatorul programului din PostgreSQL, setările, cheile, certificatul și copiile de
+siguranță din dosarul copiilor): doar după
 exportul datelor fiecărui spital, la încetarea contractului, sau după o instalare de probă. Ștergerea se confirmă
 scriind STERG.
 #>
@@ -38,7 +40,7 @@ if (Test-Path $setari) {
 if ($StergeDatele) {
     if (-not $bazaSetari['DB_CONEXIUNE']) { Opreste "Nu găsesc setările ($setari): nu știu ce baze să șterg. Nu am schimbat nimic." }
     Write-Host 'Se vor șterge DEFINITIV toate datele programului de pe acest server: bazele de date ale spitalelor,' -ForegroundColor Yellow
-    Write-Host 'conturile, setările și cheile CNP. Exportul datelor fiecărui spital trebuie făcut înainte.' -ForegroundColor Yellow
+    Write-Host 'conturile, setările, cheile CNP și copiile de siguranță. Exportul datelor fiecărui spital trebuie făcut înainte.' -ForegroundColor Yellow
     if ((Read-Host 'Scrieți STERG ca să confirmați') -cne 'STERG') { Opreste 'Nu am schimbat nimic.' }
 }
 
@@ -48,12 +50,15 @@ if (Get-Service -Name $serviciu -ErrorAction SilentlyContinue) {
     sc.exe delete $serviciu | Out-Null
     Write-Host 'Serviciul „Salarii” a fost scos.'
 }
+foreach ($sarcina in 'Salarii - copie de siguranta', 'Salarii - proba de refacere') {
+    if (Get-ScheduledTask -TaskName $sarcina -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName $sarcina -Confirm:$false }
+}
 Get-NetFirewallRule -DisplayName 'Salarii (program de salarizare)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 if (Test-Path $Dosar) { Remove-Item $Dosar -Recurse -Force; Write-Host "Dosarul $Dosar a fost șters." }
 
 if (-not $StergeDatele) {
     Write-Host ''
-    Write-Host "Programul a fost scos. Datele au rămas: bazele din PostgreSQL și $date." -ForegroundColor Green
+    Write-Host "Programul a fost scos. Datele au rămas: bazele din PostgreSQL, $date și copiile de siguranță." -ForegroundColor Green
     exit 0
 }
 
@@ -88,7 +93,14 @@ finally {
     Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
 }
 
-Pas 'Șterg setările, cheile și certificatul'
+Pas 'Șterg copiile de siguranță, setările, cheile și certificatul'
+$copii = $bazaSetari['COPII_DIR']
+if ($copii -and (Test-Path $copii)) {
+    # Doar fișierele programului (copiile și jurnalul lor); dosarul rămâne dacă mai conține altceva.
+    Get-ChildItem $copii -File | Where-Object { $_.Name -like 'salarii-copie-*' -or $_.Name -eq 'jurnal-copii.txt' } | Remove-Item -Force
+    if (-not (Get-ChildItem $copii -Force)) { Remove-Item $copii -Force }
+    Write-Host "Copiile de siguranță din $copii au fost șterse."
+}
 Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.FriendlyName -eq 'Salarii (program de salarizare)' } | Remove-Item
 if (Test-Path $date) { Remove-Item $date -Recurse -Force }
 Write-Host ''
