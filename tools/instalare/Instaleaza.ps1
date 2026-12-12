@@ -69,6 +69,30 @@ function ParolaNoua([int]$lungime = 32) {
     -join ($octeti | ForEach-Object { $litere[$_ % $litere.Length] })
 }
 
+# Verificarea de la sfârșit cere https://localhost/stare. Certificatul programului poate să nu cuprindă numele
+# „localhost” (certificatul spitalului), deci pentru adresa locală se acceptă oricum. Trebuie compilat: un bloc de
+# script ({ $true }) nu merge în PowerShell 5.1 (rulează pe alt fir de execuție).
+function PregatesteVerificarea {
+    if (-not ('SalariiVerificareLocala' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
+public static class SalariiVerificareLocala {
+    static bool Accepta(object cerere, X509Certificate certificat, X509Chain lant, SslPolicyErrors erori) {
+        var w = cerere as HttpWebRequest;
+        return erori == SslPolicyErrors.None || (w != null && w.RequestUri.IsLoopback);
+    }
+    public static void Porneste() {
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+        ServicePointManager.ServerCertificateValidationCallback = Accepta;
+    }
+}
+'@
+    }
+    [SalariiVerificareLocala]::Porneste()
+}
+
 function ScrieFisier([string]$cale, [string[]]$linii) {
     [IO.File]::WriteAllLines($cale, $linii, (New-Object Text.UTF8Encoding($false)))
 }
@@ -81,7 +105,7 @@ foreach ($parte in 'program\Salarii.Api.exe', 'consola\Salarii.Administrare.exe'
     if (-not (Test-Path (Join-Path $pachet $parte))) { Opreste "Pachetul e incomplet: lipsește $parte. Dezarhivați din nou tot fișierul .zip." }
 }
 if (Test-Path $setari) { Opreste "Programul e deja instalat pe acest server ($setari există). Pentru o versiune nouă folosiți Actualizeaza.ps1." }
-if (Get-Service -Name $serviciu -ErrorAction SilentlyContinue) { Opreste "Există deja un serviciu Windows „$serviciu”. Programul pare instalat; folosiți Actualizeaza.ps1." }
+if (Get-Service -Name $serviciu -ErrorAction SilentlyContinue) { Opreste "Există deja un serviciu Windows `„$serviciu`”. Programul pare instalat; folosiți Actualizeaza.ps1." }
 foreach ($p in @($Port, $PortHttp) | Where-Object { $_ -gt 0 }) {
     if (Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) {
         Opreste "Portul $p e deja folosit de alt program (de exemplu IIS). Alegeți altul: -Port 8443 -PortHttp 0."
@@ -104,7 +128,7 @@ Write-Host "Copiile de siguranță: $DosarCopii, în fiecare noapte la $OraCopie
 
 # ---- 1. Utilizatorul programului în PostgreSQL (poate crea câte o bază pentru fiecare spital, nu e administrator).
 Pas 'Pregătesc PostgreSQL'
-$parolaPg = Read-Host "Parola utilizatorului „$PostgresAdmin” din PostgreSQL (nu apare pe ecran și nu se păstrează)" -AsSecureString
+$parolaPg = Read-Host "Parola utilizatorului `„$PostgresAdmin`” din PostgreSQL (nu apare pe ecran și nu se păstrează)" -AsSecureString
 $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($parolaPg))
 $parolaSalarii = ParolaNoua
 try {
@@ -124,7 +148,7 @@ END `$`$;
 finally {
     Remove-Item Env:\PGPASSWORD -ErrorAction SilentlyContinue
 }
-Write-Host "Utilizatorul „$Utilizator” e pregătit."
+Write-Host "Utilizatorul `„$Utilizator`” e pregătit."
 
 # ---- 2. Dosarul setărilor, al cheilor CNP și al sesiunilor.
 Pas 'Pregătesc dosarul cu setări și chei'
@@ -257,8 +281,7 @@ New-NetFirewallRule -DisplayName 'Salarii (program de salarizare)' -Direction In
 # ---- 8. Pornirea și verificarea.
 Pas 'Pornesc programul'
 Start-Service $serviciu
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-[Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
+PregatesteVerificarea
 $adresa = "https://localhost:$Port/stare"
 $raspunde = $false
 for ($i = 0; $i -lt 30 -and -not $raspunde; $i++) {
@@ -266,7 +289,7 @@ for ($i = 0; $i -lt 30 -and -not $raspunde; $i++) {
     try { $raspunde = (Invoke-WebRequest $adresa -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { }
 }
 if (-not $raspunde) {
-    Opreste "Serviciul a pornit, dar programul nu răspunde la $adresa. Vedeți Event Viewer, Windows Logs, Application, sursa „Salarii.Api”."
+    Opreste "Serviciul a pornit, dar programul nu răspunde la $adresa. Vedeți Event Viewer, Windows Logs, Application, sursa `„Salarii.Api`”."
 }
 
 Write-Host ''

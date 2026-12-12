@@ -21,7 +21,10 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital m) : TesteApi(m)
         Mediu.SariDacaLipseste();
         var client = Api.CreateClient();
         var ct = TestContext.Current.CancellationToken;
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/stare", ct)).StatusCode);
+        // Starea e deschisă oricui (scripturile de instalare și actualizare o citesc): spune versiunea, fără alte date.
+        var stare = await client.GetAsync("/stare", ct);
+        Assert.Equal(HttpStatusCode.OK, stare.StatusCode);
+        Assert.Equal("""{"stare":"ok","versiune":"dezvoltare"}""", await stare.Content.ReadAsStringAsync(ct));
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/eu", ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/spital/rezumat", ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/admin/spitale", ct)).StatusCode);

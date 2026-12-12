@@ -324,7 +324,12 @@ Note tehnice:
 - Instalarea la spital (etapa 5, `docs/19-instalare-spital.md`): API-ul rulează ca serviciu Windows („Salarii”) când e
   pornit de Windows; setările vin din `SALARII_SETARI`, `.env.local` sau `%ProgramData%\Salarii\setari.env`
   (`ConfigurareLocala.Fisier`; `__` din chei devine `:`), cu `CHEI_SESIUNI_DIR` pentru cheile sesiunilor și adresele
-  Kestrel. Scripturile din `tools/instalare/` (salvate cu BOM, ca PowerShell 5.1 să citească diacriticele) pleacă în pachet.
+  Kestrel. Scripturile din `tools/instalare/` (salvate cu BOM, ca PowerShell 5.1 să citească diacriticele) pleacă în pachet;
+  în PowerShell 5.1 „ ” sunt ghilimele, deci într-un text "..." se scriu `` `„ `` și `` `” ``, iar verificarea certificatului
+  e compilată (`PregatesteVerificarea`), nu `{ $true }`; `ScripturiInstalareTeste` le verifică. Actualizarea: `Actualizeaza.ps1`
+  din pachetul nou (copie cu consola veche, `<Dosar>\anterior`, programul nou, `migreaza`, `/stare` cu versiunea nouă; la
+  greșeală, întoarcere cu datele refăcute din copie; `-ProbaIntoarcere` pentru probă). `/stare` dă versiunea
+  (`VersiuneProgram`, din `versiune.txt`) și 503 dacă catalogul nu răspunde sau nu e la zi.
   Copiile de siguranță (`src/Salarii.Catalog/Copii/`, `ServiciuCopii`): un fișier criptat pe noapte cu toate bazele (pg_dump →
   AES-GCM pe blocuri, fără nimic necriptat pe disc), cheia `copii-de-siguranta.cheie` lângă cheile CNP (care nu sunt în copie);
   refacerea trece prin baze `<baza>_refacere` verificate (inclusiv cheia CNP) și înlocuiește bazele de acum doar dacă totul a

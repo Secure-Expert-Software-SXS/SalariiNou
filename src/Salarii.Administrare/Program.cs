@@ -293,7 +293,7 @@ int FaCopie()
     try
     {
         Console.WriteLine($"Fac copia de siguranță în {dosar}...");
-        var r = copii.FaCopie(dosar, VersiuneProgram());
+        var r = copii.FaCopie(dosar, VersiuneProgram.Citeste());
         var mesaj = $"copie bună: {Path.GetFileName(r.Fisier)}, {Marime(r.Octeti)}, {r.Baze.Count} baze" +
             (r.Sterse.Count > 0 ? $"; șterse {r.Sterse.Count} copii vechi" : "");
         Jurnal(dosar, mesaj);
@@ -376,13 +376,6 @@ static void Jurnal(string dosar, string mesaj)
     {
         // dosarul nu e accesibil: greșeala se vede oricum în codul de ieșire
     }
-}
-
-// Versiunea din pachet (versiune.txt, lângă dosarul consolei), altfel „dezvoltare”.
-static string VersiuneProgram()
-{
-    var fisier = Path.Combine(AppContext.BaseDirectory, "..", "versiune.txt");
-    return File.Exists(fisier) ? File.ReadAllText(fisier).Trim() : "dezvoltare";
 }
 
 static string Marime(long octeti) => octeti >= 1 << 20 ? $"{octeti / (1024.0 * 1024):0.#} MB" : $"{Math.Max(1, octeti / 1024)} KB";

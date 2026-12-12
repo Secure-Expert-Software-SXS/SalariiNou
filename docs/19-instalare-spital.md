@@ -93,12 +93,60 @@ separat are exact aceleași rânduri ca originalul (47 de tabele, 147.221 de râ
 în 6 secunde; cu altă cheie a copiilor, mesajul spune că e altă cheie. **Neverificat încă:** sarcinile programate
 (cer drepturi de administrator) și scrierea pe un dosar din rețea sub contul sistemului.
 
+## Actualizarea (2026-12-12)
+
+`tools/instalare/Actualizeaza.ps1`, rulat de omul de IT din dosarul pachetului nou (ghidul în `CITESTE.md`):
+
+1. Verifică pachetul, că programul e instalat și că nu rulează chiar atunci consola (copia de noapte); refuză aceeași
+   versiune și una mai veche (după data din versiune: bazele aduse la o versiune nouă nu merg cu una veche). Cere DA.
+2. Oprește copia de noapte și proba (sarcinile Windows) până la sfârșit, apoi serviciul.
+3. Face copia de siguranță cu **consola de acum** (formatul copiei e al ei, deci o poate reface la întoarcere). Programul
+   rămâne oprit de la copie până la sfârșit, deci la o întoarcere nu se pierde nimic lucrat.
+4. Păstrează programul de acum în `<Dosar>\anterior` (dosarele `program`, `consola`, `versiune.txt` și scripturile).
+5. Copiază programul nou (robocopy /MIR), rulează `migreaza` cu consola nouă, pornește serviciul și așteaptă ca
+   `/stare` să răspundă „ok” **cu versiunea nouă** (un program vechi rămas pornit nu trece drept actualizare).
+6. La o greșeală la pasul 5: oprește serviciul, pune la loc programul vechi, reface toate bazele din copia de la pasul 3
+   (doar dacă `migreaza` apucase să pornească) cu consola veche, pornește și verifică. Dacă nici întoarcerea nu merge,
+   spune unde sunt copia și programul vechi (cod de ieșire 2).
+
+Totul se trece în `%ProgramData%\Salarii\jurnal-actualizari.txt`. `-ProbaIntoarcere` face toată actualizarea și apoi
+întoarcerea, ca după o greșeală, ca să se vadă că întoarcerea merge.
+
+`/stare` spune acum versiunea programului (`VersiuneProgram`, din `versiune.txt` din dosarul programului) și răspunde
+503 dacă nu ajunge la catalog sau catalogul nu e adus la versiunea programului.
+
+Când o versiune nouă va avea nevoie de o setare nouă în `setari.env`, `Actualizeaza.ps1` trebuie să o adauge (și
+`Instaleaza.ps1` să o scrie); până acum nu a fost nevoie.
+
+**Două greșeli găsite în scripturi**, valabile și pentru `Instaleaza.ps1`, `Reface.ps1`, `Dezinstaleaza.ps1`:
+
+- În PowerShell 5.1 ghilimelele românești „ ” sunt ghilimele obișnuite: într-un text cu variabile ("...") tăiau
+  textul. Unele mesaje ieșeau pe jumătate, iar întrebarea pentru parola PostgreSQL de la instalare ar fi dat o eroare.
+  În "..." se scriu acum `` `„ `` și `` `” ``.
+- Verificarea certificatului ca bloc de script (`{ $true }`) nu merge în PowerShell 5.1 („There is no Runspace
+  available”): verificarea de la sfârșit ar fi spus că programul nu răspunde când certificatul nu cuprinde „localhost”
+  (certificatul spitalului). Acum e o funcție compilată (`PregatesteVerificarea`), doar pentru adresa locală.
+
+`ScripturiInstalareTeste` verifică toate scripturile cu PowerShell-ul din Windows: BOM, sintaxa, ghilimelele și
+verificarea certificatului.
+
+**Verificat (2026-12-12), pe uscat** (fără drepturi de administrator: serviciul înlocuit cu pornirea directă a
+programului, sarcinile lipsă). Programul 962f264 a fost pus într-un dosar de probă, cu baze separate și spitalul de
+exersare. Peste el s-a rulat `Actualizeaza.ps1` din pachetul nou:
+
+- `-ProbaIntoarcere`: copia, programul nou pornit și verificat cu versiunea lui, apoi întoarcerea la 962f264, cu
+  bazele refăcute din copie.
+- Actualizarea normală: reușită; a doua rulare refuză aceeași versiune.
+- Un pachet stricat (programul nou nu pornește): întoarcere singură la versiunea de dinainte, cu datele refăcute.
+
+**Neverificat încă:** oprirea și pornirea serviciului Windows adevărat și a sarcinilor programate.
+
 ## Ce urmează
 
 1. Proba completă a instalării, ca administrator, pe calculatorul lui Andrei (cu `-Utilizator salarii_proba
    -PrefixBaze salarii_proba_ -Port 8443 -PortHttp 0`), apoi `Dezinstaleaza.ps1 -StergeDatele`. Sau într-un Windows
-   Sandbox, ca un calculator curat. Acum include și prima copie, proba de refacere și sarcinile programate.
+   Sandbox, ca un calculator curat. Acum include și prima copie, proba de refacere și sarcinile programate. Apoi, din același
+   pachet, `Actualizeaza.ps1 -ProbaIntoarcere` (serviciul și sarcinile adevărate). Pachetul 962f264 nu se mai folosește:
+   `Instaleaza.ps1` din el se oprea la întrebarea pentru parola PostgreSQL (greșeala cu ghilimelele).
 2. Starea copiilor în program: super-adminul (și administratorul spitalului) să vadă pe pagina de start data ultimei
    copii bune și un avertisment dacă n-a mai fost una de peste o zi; omul de IT poate uita să citească jurnalul.
-3. Actualizarea: `Actualizeaza.ps1` din pachetul nou (copie, oprirea serviciului, programul nou, `migreaza`, pornire,
-   verificare; la greșeală, programul vechi și baza din copie).

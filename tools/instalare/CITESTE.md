@@ -104,6 +104,23 @@ baze separate, verifică că cheile de pe server citesc datele din ea, apoi le �
   stick pus înapoi în `C:\ProgramData\Salarii\chei` (înlocuind cheia copiilor făcută la instalare), apoi `Reface.ps1`
   cu ultima copie.
 
+## Actualizarea (o versiune nouă a programului)
+
+Firma trimite un pachet nou (`Salarii-<versiune>.zip`). Dezarhivați-l într-un dosar nou (nu peste cel vechi și nu în
+`C:\Program Files\Salarii`) și rulați din acel dosar, într-un PowerShell deschis ca administrator, când nu lucrează
+nimeni în program (programul se oprește câteva minute):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Actualizeaza.ps1
+```
+
+Scriptul arată versiunea instalată și pe cea nouă și cere confirmarea (DA). Apoi oprește programul, face o copie de
+siguranță a tuturor datelor, păstrează programul de acum în `C:\Program Files\Salarii\anterior`, copiază programul nou,
+aduce bazele de date la versiunea nouă, îl pornește și verifică că răspunde cu versiunea nouă. Dacă un pas nu reușește,
+se întoarce singur la versiunea de dinainte, cu datele de dinainte (refăcute din copia de la început), și spune motivul:
+trimiteți-l firmei. O versiune mai veche nu se poate pune peste una mai nouă. Fiecare actualizare se trece în
+`C:\ProgramData\Salarii\jurnal-actualizari.txt`. Copia de noapte și proba nu pornesc cât durează actualizarea.
+
 ## Dacă ceva nu merge
 
 - Serviciul **Salarii** se vede în „Services” (services.msc): se poate opri și porni de acolo.

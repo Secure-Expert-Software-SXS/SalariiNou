@@ -73,7 +73,7 @@ if (-not $Psql) {
 if (-not $Psql -or -not (Test-Path $Psql)) { Opreste 'Nu găsesc psql.exe; dați calea cu -Psql. Setările și cheile nu au fost șterse.' }
 $server = if ($bazaSetari['DB_CONEXIUNE'] -match 'Host=([^;]+)') { $Matches[1] } else { 'localhost' }
 $port = if ($bazaSetari['DB_CONEXIUNE'] -match 'Port=(\d+)') { $Matches[1] } else { '5432' }
-$parolaPg = Read-Host "Parola utilizatorului „$PostgresAdmin” din PostgreSQL" -AsSecureString
+$parolaPg = Read-Host "Parola utilizatorului `„$PostgresAdmin`” din PostgreSQL" -AsSecureString
 $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($parolaPg))
 try {
     # Doar bazele cu numele programului (catalogul și cele care încep cu prefixul), deținute de utilizatorul lui.

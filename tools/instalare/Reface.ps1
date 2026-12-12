@@ -28,6 +28,30 @@ $consola = Join-Path $Dosar 'consola\Salarii.Administrare.exe'
 function Pas([string]$text) { Write-Host ''; Write-Host "== $text" -ForegroundColor Cyan }
 function Opreste([string]$text) { Write-Host ''; Write-Host $text -ForegroundColor Red; exit 1 }
 
+# Verificarea de la sfârșit cere https://localhost/stare. Certificatul programului poate să nu cuprindă numele
+# „localhost” (certificatul spitalului), deci pentru adresa locală se acceptă oricum. Trebuie compilat: un bloc de
+# script ({ $true }) nu merge în PowerShell 5.1 (rulează pe alt fir de execuție).
+function PregatesteVerificarea {
+    if (-not ('SalariiVerificareLocala' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
+public static class SalariiVerificareLocala {
+    static bool Accepta(object cerere, X509Certificate certificat, X509Chain lant, SslPolicyErrors erori) {
+        var w = cerere as HttpWebRequest;
+        return erori == SslPolicyErrors.None || (w != null && w.RequestUri.IsLoopback);
+    }
+    public static void Porneste() {
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+        ServicePointManager.ServerCertificateValidationCallback = Accepta;
+    }
+}
+'@
+    }
+    [SalariiVerificareLocala]::Porneste()
+}
+
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) { Opreste 'Scriptul trebuie rulat într-un PowerShell deschis ca administrator.' }
 if (-not (Test-Path $consola)) { Opreste "Nu găsesc programul în $Dosar." }
@@ -47,7 +71,7 @@ Pas 'Verific copia (fără să schimb ceva)'
 if ($LASTEXITCODE -ne 0) { Opreste 'Copia nu se poate folosi (mesajul e mai sus). Nu am schimbat nimic; alegeți altă copie.' }
 
 Write-Host ''
-if ($Spital) { Write-Host "Se refac datele spitalului „$Spital” cum erau în momentul copiei." -ForegroundColor Yellow }
+if ($Spital) { Write-Host "Se refac datele spitalului `„$Spital`” cum erau în momentul copiei." -ForegroundColor Yellow }
 else { Write-Host 'Se refac TOATE datele programului (conturile, spitalele și datele lor) cum erau în momentul copiei.' -ForegroundColor Yellow }
 Write-Host 'Tot ce s-a lucrat după momentul copiei se pierde. Programul se oprește cât durează refacerea.' -ForegroundColor Yellow
 if ((Read-Host 'Scrieți REFAC ca să confirmați') -cne 'REFAC') { Opreste 'Nu am schimbat nimic.' }
@@ -79,14 +103,13 @@ finally {
     Start-Service $serviciu
 }
 
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-[Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
+PregatesteVerificarea
 $raspunde = $false
 for ($i = 0; $i -lt 30 -and -not $raspunde; $i++) {
     Start-Sleep -Seconds 2
     try { $raspunde = (Invoke-WebRequest "https://localhost:$port/stare" -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { }
 }
 if (-not $reusit) { Opreste 'Refacerea nu a reușit (mesajul e mai sus). Datele de dinainte au rămas cum erau; programul a fost pornit din nou.' }
-if (-not $raspunde) { Opreste "Datele au fost refăcute, dar programul nu răspunde. Vedeți Event Viewer, Windows Logs, Application, sursa „Salarii.Api”." }
+if (-not $raspunde) { Opreste "Datele au fost refăcute, dar programul nu răspunde. Vedeți Event Viewer, Windows Logs, Application, sursa `„Salarii.Api`”." }
 Write-Host ''
 Write-Host 'Datele au fost refăcute din copie și programul e pornit.' -ForegroundColor Green

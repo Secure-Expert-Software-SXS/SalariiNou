@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.Memory;
 using Salarii.Api;
 using Salarii.Catalog;
@@ -89,7 +90,24 @@ app.UseInterfata();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/stare", () => Results.Ok(new { stare = "ok" })).AllowAnonymous();
+// Starea programului, pentru instalare și actualizare (și pentru un monitor al IT-ului): versiunea care rulează și dacă
+// ajunge la catalog, adus la versiunea programului. Altfel 503, ca scripturile să știe că ceva nu e în ordine.
+var versiune = VersiuneProgram.Citeste();
+app.MapGet("/stare", async (CatalogDbContext catalog, CancellationToken ct) =>
+{
+    try
+    {
+        if ((await catalog.Database.GetPendingMigrationsAsync(ct)).Any())
+        {
+            return Results.Json(new { stare = "catalogul nu e adus la versiunea programului", versiune }, statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    }
+    catch (Exception e) when (e is Npgsql.NpgsqlException or InvalidOperationException)
+    {
+        return Results.Json(new { stare = "baza de date nu răspunde", versiune }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    return Results.Ok(new { stare = "ok", versiune });
+}).AllowAnonymous();
 app.MapAutentificare();
 app.MapAdministrare();
 app.MapSpital();
