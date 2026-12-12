@@ -337,17 +337,13 @@ int VerificaCopie()
     bool complet = args.Contains("--complet");
     try
     {
-        Console.WriteLine($"Verific {fisier}...");
-        var continut = copii.Verifica(fisier);
+        Console.WriteLine(complet ? $"Verific {fisier} și o refac, de probă, în baze separate..." : $"Verific {fisier}...");
+        var (continut, mesaje) = complet ? copii.Proba(fisier, VersiuneProgram.Citeste()) : (copii.Verifica(fisier), []);
         Console.WriteLine($"Copia e bună: făcută la {continut.Data:dd.MM.yyyy HH:mm} cu programul {continut.Program}, " +
             $"{continut.Baze.Count} baze ({string.Join(", ", continut.Baze.Select(b => b.CodSpital ?? "catalogul"))}).");
-        if (complet)
+        foreach (var linie in mesaje)
         {
-            Console.WriteLine("Refac copia, de probă, în baze separate...");
-            foreach (var linie in copii.Reface(fisier, null, proba: true))
-            {
-                Console.WriteLine(linie);
-            }
+            Console.WriteLine(linie);
         }
         if (dosar is not null)
         {

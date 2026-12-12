@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Salarii.Date;
 
@@ -36,8 +37,79 @@ public sealed class ServiciuCopii(CatalogDbContext catalog, OptiuniSalarii optiu
     private string CaleCheie => copii.CaleCheie
         ?? throw new CopieException("Nu știu unde e cheia copiilor de siguranță: treceți CHEIE_COPII (sau CHEI_CNP_DIR) în setări.");
 
-    /// <summary>Copia tuturor bazelor, verificată după scriere; apoi se șterg copiile vechi (vezi <see cref="PastrareCopii"/>).</summary>
+    /// <summary>
+    /// Copia tuturor bazelor, verificată după scriere; apoi se șterg copiile vechi (vezi <see cref="PastrareCopii"/>).
+    /// Încercarea, reușită sau nu, se trece în jurnalul copiilor din catalog.
+    /// </summary>
     public RezultatCopie FaCopie(string? dosar, string versiuneProgram, DateTime? acum = null)
+    {
+        try
+        {
+            var r = FaCopieFaraJurnal(dosar, versiuneProgram, acum);
+            Noteaza(FelCopie.Copie, true, r.Fisier, r.Octeti, null, versiuneProgram);
+            return r;
+        }
+        catch (Exception e)
+        {
+            Noteaza(FelCopie.Copie, false, null, null, e.Message, versiuneProgram);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Proba de refacere: copia verificată, refăcută în baze separate (inclusiv citirea CNP-urilor cu cheile de pe server)
+    /// și ștearsă; trecută în jurnalul copiilor.
+    /// </summary>
+    public (ContinutCopie Continut, List<string> Mesaje) Proba(string fisier, string versiuneProgram)
+    {
+        try
+        {
+            var continut = Verifica(fisier);
+            var mesaje = RefaceFaraJurnal(fisier, null, proba: true);
+            Noteaza(FelCopie.Proba, true, fisier, new FileInfo(fisier).Length, null, versiuneProgram);
+            return (continut, mesaje);
+        }
+        catch (Exception e)
+        {
+            Noteaza(FelCopie.Proba, false, fisier, null, e.Message, versiuneProgram);
+            throw;
+        }
+    }
+
+    /// <summary>Starea copiilor, din jurnalul din catalog (avertismentele: <see cref="RegulileCopiilor"/>).</summary>
+    public async Task<StareCopii> StareAsync(DateTimeOffset acum, CancellationToken ct = default)
+    {
+        // Ajung ultimele luni (două evenimente pe zi): ultima copie, ultima probă și prima copie pentru regula probei.
+        var evenimente = await catalog.JurnalCopii.AsNoTracking().OrderByDescending(e => e.Data).Take(400).ToListAsync(ct);
+        return RegulileCopiilor.Stare(copii.Dosar is not null, evenimente, acum);
+    }
+
+    // Jurnalul nu are voie să strice copia: dacă nu se poate scrie (catalogul nu răspunde sau e încă la o versiune
+    // veche, înaintea lui „migreaza”), rămâne jurnalul din dosarul copiilor și codul de ieșire al consolei.
+    private void Noteaza(FelCopie fel, bool reusita, string? fisier, long? octeti, string? mesaj, string versiune)
+    {
+        try
+        {
+            catalog.ChangeTracker.Clear();
+            catalog.JurnalCopii.Add(new EvenimentCopie
+            {
+                Data = DateTimeOffset.UtcNow,
+                Fel = fel,
+                Reusita = reusita,
+                Fisier = fisier is null ? null : Path.GetFileName(fisier),
+                Octeti = octeti,
+                Mesaj = mesaj is { Length: > 1000 } ? mesaj[..1000] : mesaj,
+                Versiune = versiune,
+            });
+            catalog.SaveChanges();
+        }
+        catch (Exception e) when (e is NpgsqlException or DbUpdateException or InvalidOperationException)
+        {
+            catalog.ChangeTracker.Clear();
+        }
+    }
+
+    private RezultatCopie FaCopieFaraJurnal(string? dosar, string versiuneProgram, DateTime? acum)
     {
         var tinta = Dosar(dosar);
         var momentul = acum ?? DateTime.Now;
@@ -136,6 +208,27 @@ public sealed class ServiciuCopii(CatalogDbContext catalog, OptiuniSalarii optiu
     /// șterg la sfârșit, fără să înlocuiască nimic: dovada că din copie se poate reface tot.
     /// </summary>
     public List<string> Reface(string fisier, string? codSpital, bool proba = false)
+    {
+        if (proba)
+        {
+            return RefaceFaraJurnal(fisier, codSpital, proba: true);
+        }
+        string versiune = VersiuneProgram.Citeste();
+        try
+        {
+            var mesaje = RefaceFaraJurnal(fisier, codSpital, proba: false);
+            // Se trece în catalogul refăcut (sau în cel de acum, dacă s-a refăcut doar un spital).
+            Noteaza(FelCopie.Refacere, true, fisier, null, codSpital is null ? "toate bazele" : $"spitalul {codSpital}", versiune);
+            return mesaje;
+        }
+        catch (Exception e)
+        {
+            Noteaza(FelCopie.Refacere, false, fisier, null, e.Message, versiune);
+            throw;
+        }
+    }
+
+    private List<string> RefaceFaraJurnal(string fisier, string? codSpital, bool proba)
     {
         var cheie = CheieCopii.Citeste(CaleCheie);
         var unelte = UneltePostgres.Pregateste(copii.DosarPostgres, optiuni.ConexiuneServer);

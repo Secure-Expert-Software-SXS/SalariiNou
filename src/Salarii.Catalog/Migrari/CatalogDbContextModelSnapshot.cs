@@ -17,7 +17,7 @@ namespace Salarii.Catalog.Migrari
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -174,6 +174,53 @@ namespace Salarii.Catalog.Migrari
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("utilizatori_coduri", (string)null);
+                });
+
+            modelBuilder.Entity("Salarii.Catalog.Copii.EvenimentCopie", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("Data")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data");
+
+                    b.Property<string>("Fel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("fel");
+
+                    b.Property<string>("Fisier")
+                        .HasColumnType("text")
+                        .HasColumnName("fisier");
+
+                    b.Property<string>("Mesaj")
+                        .HasColumnType("text")
+                        .HasColumnName("mesaj");
+
+                    b.Property<long?>("Octeti")
+                        .HasColumnType("bigint")
+                        .HasColumnName("octeti");
+
+                    b.Property<bool>("Reusita")
+                        .HasColumnType("boolean")
+                        .HasColumnName("reusita");
+
+                    b.Property<string>("Versiune")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("versiune");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Data");
+
+                    b.ToTable("jurnal_copii", (string)null);
                 });
 
             modelBuilder.Entity("Salarii.Catalog.Spital", b =>

@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
+import { StareCopiiAdministrare } from '@/components/StareCopii'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -64,6 +65,8 @@ export function Spitale() {
           </TableBody>
         </Table>
       )}
+
+      <StareCopiiAdministrare />
     </div>
   )
 }

@@ -334,6 +334,9 @@ Note tehnice:
   AES-GCM pe blocuri, fără nimic necriptat pe disc), cheia `copii-de-siguranta.cheie` lângă cheile CNP (care nu sunt în copie);
   refacerea trece prin baze `<baza>_refacere` verificate (inclusiv cheia CNP) și înlocuiește bazele de acum doar dacă totul a
   reușit; proba (`--complet`) le șterge la sfârșit. Instalarea programează copia zilnică și proba la 4 săptămâni (sarcini Windows).
+  Fiecare copie, probă și refacere se trece și în catalog (`jurnal_copii`); `RegulileCopiilor` dă avertismentele (copie mai veche
+  de 26 de ore, probă mai veche de 35 de zile, ultima încercare nereușită), arătate super-adminului (lista spitalelor) și
+  administratorului spitalului (pagina de start), doar când `COPII_DIR` e în setări (`components/StareCopii.tsx`).
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.
 - Interfața (`web/`): React + TypeScript + Vite + Tailwind + shadcn/ui, React Router, TanStack Query/Table,

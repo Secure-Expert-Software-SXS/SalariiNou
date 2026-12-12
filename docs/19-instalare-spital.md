@@ -141,12 +141,37 @@ exersare. Peste el s-a rulat `Actualizeaza.ps1` din pachetul nou:
 
 **Neverificat încă:** oprirea și pornirea serviciului Windows adevărat și a sarcinilor programate.
 
+## Starea copiilor în program (2026-12-12)
+
+Consola trece fiecare copie, probă și refacere, reușită sau nu (cu motivul), și în catalog, în tabelul `jurnal_copii`
+(`EvenimentCopie`, scris de `ServiciuCopii`; nu intră în jurnalul modificărilor, `IFaraJurnalAudit`). Programul nu are
+nevoie de acces la dosarul copiilor (care e doar al administratorilor și al sistemului). Dacă jurnalul nu se poate scrie
+(catalogul încă nemigrat), copia merge mai departe; rămâne `jurnal-copii.txt`.
+
+`RegulileCopiilor.Stare` (`src/Salarii.Catalog/Copii/StareCopii.cs`) spune ce nu e în ordine:
+
+| Avertisment | Când |
+| --- | --- |
+| `FaraCopie` | nicio copie bună |
+| `CopieVeche` | ultima copie bună e mai veche de 26 de ore (copia de noapte nu a mers sau nu a pornit) |
+| `CopieNereusita` | ultima încercare de copie nu a reușit (cu motivul) |
+| `ProbaNereusita` | ultima probă de refacere nu a reușit (cu motivul) |
+| `ProbaVeche` | ultima probă bună e mai veche de 35 de zile (se face la 4 săptămâni) |
+| `FaraProba` | nicio probă, deși prima copie bună e mai veche de 35 de zile |
+
+Fără `COPII_DIR` în setări (dezvoltare, cloud) copiile nu sunt ale programului și nu se arată avertismente.
+API: `/api/admin/copii` (super-admin) și `/api/spital/copii` (administratorul spitalului). Ecranele
+(`web/src/components/StareCopii.tsx`, `lib/copii.ts`): pe pagina super-adminului (lista spitalelor), secțiunea
+„Copiile de siguranță” cu ultima copie bună, ultima probă și avertismentele; pe pagina de start a administratorului
+spitalului, doar avertismentul, cu îndemnul să anunțe pe cine se ocupă de server. Testele: `StareCopiiTeste` (regulile),
+`CopiiSigurantaBazaTeste` (copia și proba adevărate ajung în jurnal), `ApiMultiSpitalTeste` (cine vede starea),
+`StareCopiiInterfataTeste` (ecranele; poze `salarii_copii_administrare.png` și `salarii_copii_spital.png` în dosarul
+temporar).
+
 ## Ce urmează
 
 1. Proba completă a instalării, ca administrator, pe calculatorul lui Andrei (cu `-Utilizator salarii_proba
    -PrefixBaze salarii_proba_ -Port 8443 -PortHttp 0`), apoi `Dezinstaleaza.ps1 -StergeDatele`. Sau într-un Windows
    Sandbox, ca un calculator curat. Acum include și prima copie, proba de refacere și sarcinile programate. Apoi, din același
    pachet, `Actualizeaza.ps1 -ProbaIntoarcere` (serviciul și sarcinile adevărate). Pachetul 962f264 nu se mai folosește:
-   `Instaleaza.ps1` din el se oprea la întrebarea pentru parola PostgreSQL (greșeala cu ghilimelele).
-2. Starea copiilor în program: super-adminul (și administratorul spitalului) să vadă pe pagina de start data ultimei
-   copii bune și un avertisment dacă n-a mai fost una de peste o zi; omul de IT poate uita să citească jurnalul.
+   `Instaleaza.ps1` din el se oprea la întrebarea pentru parola PostgreSQL (greșeala cu ghilimelele). După instalare, pagina super-adminului trebuie să arate prima copie și proba, fără avertismente.

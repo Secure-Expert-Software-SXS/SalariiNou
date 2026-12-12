@@ -163,6 +163,10 @@ public static class Endpointuri
 
         g.MapGet("/spitale", async (ServiciuAdministrare a) => Results.Ok(await a.SpitaleAsync()));
 
+        // Starea copiilor de siguranță (ultima copie bună, ultima probă, ce nu e în ordine), din jurnalul din catalog.
+        g.MapGet("/copii", async (Salarii.Catalog.Copii.ServiciuCopii c, CancellationToken ct) =>
+            Results.Ok(await c.StareAsync(DateTimeOffset.UtcNow, ct)));
+
         // Parametrii legali centrali: valorile (șablonul cu cele adăugate aici), o valoare nouă, ce s-ar schimba în
         // spitale și trimiterea la toate spitalele.
         g.MapGet("/parametri", (ServiciuParametriCentrali p) => Results.Ok(p.Parametri()));
@@ -276,6 +280,11 @@ public static class Endpointuri
                 primaLuna = !await db.Luni.AnyAsync(l => l.DataInchiderii != null),
             });
         });
+
+        // Administratorul spitalului vede și el dacă copiile de siguranță nu sunt în ordine (la instalarea pe serverul
+        // spitalului copiile sunt ale tuturor datelor programului; omul de IT e al spitalului).
+        g.MapGet("/copii", async (Salarii.Catalog.Copii.ServiciuCopii c, CancellationToken ct) =>
+            Results.Ok(await c.StareAsync(DateTimeOffset.UtcNow, ct))).RequireAuthorization(Politici.SpitalAdministrator);
 
         g.MapNomenclatoare();
         g.MapPersonal();

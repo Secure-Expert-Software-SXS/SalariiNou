@@ -21,7 +21,8 @@ public sealed class InterfataPornita : IAsyncDisposable
     public IBrowser Browser { get; private set; } = null!;
     public string Adresa { get; private set; } = "";
 
-    public static async Task<InterfataPornita> PornesteAsync(MediuMultiSpital mediu)
+    /// <param name="setariInPlus">Setări ale serverului doar pentru un test (de exemplu dosarul copiilor de siguranță).</param>
+    public static async Task<InterfataPornita> PornesteAsync(MediuMultiSpital mediu, IReadOnlyDictionary<string, string>? setariInPlus = null)
     {
         mediu.SariDacaLipseste();
         string web = Path.Combine(RadacinaProiect(), "web");
@@ -40,6 +41,10 @@ public sealed class InterfataPornita : IAsyncDisposable
         p._api = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             foreach (var (cheie, valoare) in mediu.Setari)
+            {
+                b.UseSetting(cheie, valoare);
+            }
+            foreach (var (cheie, valoare) in setariInPlus ?? new Dictionary<string, string>())
             {
                 b.UseSetting(cheie, valoare);
             }

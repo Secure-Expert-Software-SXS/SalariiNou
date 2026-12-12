@@ -152,6 +152,24 @@ public sealed class ApiMultiSpitalTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     [Fact]
+    public async Task Starea_copiilor_o_vad_super_adminul_si_administratorul_spitalului()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await ContCuParolaTest("alfa", "copii-admin@alfa.test.ro", Roluri.AdministratorSpital);
+        await ContCuParolaTest("alfa", "copii-salarizare@alfa.test.ro", Roluri.Salarizare);
+
+        // În teste copiile nu sunt făcute de program (fără COPII_DIR): starea spune asta, fără avertismente.
+        var stare = await Json(await (await Logat(MediuMultiSpital.SuperAdmin)).GetAsync("/api/admin/copii", ct));
+        Assert.False(stare.GetProperty("configurat").GetBoolean());
+        Assert.Equal(0, stare.GetProperty("avertismente").GetArrayLength());
+        Assert.Equal(HttpStatusCode.OK, (await (await Logat("copii-admin@alfa.test.ro")).GetAsync("/api/spital/copii", ct)).StatusCode);
+
+        var salarizare = await Logat("copii-salarizare@alfa.test.ro");
+        Assert.Equal(HttpStatusCode.Forbidden, (await salarizare.GetAsync("/api/spital/copii", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await salarizare.GetAsync("/api/admin/copii", ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task Dupa_cinci_parole_gresite_contul_se_blocheaza()
     {
         var ct = TestContext.Current.CancellationToken;

@@ -67,7 +67,7 @@ public sealed class JurnalizareAudit(DbContext db)
         var lista = new List<ModificareInCurs>();
         foreach (var r in db.ChangeTracker.Entries())
         {
-            if (r.Entity is JurnalAudit || r.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            if (r.Entity is JurnalAudit or IFaraJurnalAudit || r.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
             {
                 continue;
             }

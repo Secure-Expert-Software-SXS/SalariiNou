@@ -134,6 +134,11 @@ public class CopiiSigurantaBazaTeste(MediuMultiSpital mediu)
     public async Task O_copie_stricata_nu_atinge_bazele_de_acum()
     {
         SariDacaLipsesc();
+        long inceput;
+        await using (var scope = mediu.Scope())
+        {
+            inceput = scope.ServiceProvider.GetRequiredService<CatalogDbContext>().JurnalCopii.Max(e => (long?)e.Id) ?? 0;
+        }
         var dosar = Directory.CreateTempSubdirectory("salarii_test_copii_").FullName;
         try
         {
@@ -153,6 +158,20 @@ public class CopiiSigurantaBazaTeste(MediuMultiSpital mediu)
                 var serviciu = Serviciu(scope, dosar);
                 Assert.Throws<CopieException>(() => serviciu.Verifica(fisier));
                 Assert.Throws<CopieException>(() => serviciu.Reface(fisier, null));
+                Assert.Throws<CopieException>(() => serviciu.Proba(fisier, "test"));
+
+                // Jurnalul din catalog are copia bună, refacerea și proba nereușite; starea spune că proba nu a reușit.
+                var jurnal = scope.ServiceProvider.GetRequiredService<CatalogDbContext>().JurnalCopii
+                    .Where(e => e.Id > inceput).OrderBy(e => e.Id).ToList();
+                Assert.Equal([(FelCopie.Copie, true), (FelCopie.Refacere, false), (FelCopie.Proba, false)],
+                    jurnal.Select(e => (e.Fel, e.Reusita)).ToList());
+                Assert.Equal(Path.GetFileName(fisier), jurnal[0].Fisier);
+                Assert.Equal(new FileInfo(fisier).Length, jurnal[0].Octeti);
+                Assert.Contains("deteriorată", jurnal[2].Mesaj);
+                var stare = await serviciu.StareAsync(DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
+                Assert.True(stare.Configurat);
+                Assert.Equal(jurnal[0].Data, stare.UltimaCopie);
+                Assert.Equal([FelAvertismentCopii.ProbaNereusita], stare.Avertismente.Select(a => a.Fel));
             }
             await using (var scope = mediu.Scope())
             {

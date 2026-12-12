@@ -83,6 +83,8 @@ baze separate, verifică că cheile de pe server citesc datele din ea, apoi le �
 - **Ce verificați, o dată pe săptămână.** În dosarul copiilor, fișierul `jurnal-copii.txt` are câte o linie pentru
   fiecare copie și probă; o problemă apare cu majuscule („COPIA NU S-A FĂCUT”, „PROBA DE REFACERE NU A REUȘIT”), cu
   motivul. Sarcinile se văd și în Task Scheduler: „Salarii - copie de siguranta” și „Salarii - proba de refacere”.
+  Programul arată și el, pe pagina de start a administratorului spitalului, când copia de noapte nu s-a mai făcut de
+  peste o zi sau când o copie ori o probă nu a reușit: dacă vă anunță cineva de la salarizare, începeți cu jurnalul.
 - **O copie în plus, oricând** (de exemplu înaintea unei schimbări pe server), din PowerShell ca administrator:
 
   ```powershell

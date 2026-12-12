@@ -81,6 +81,12 @@ public class ProblemaLuna
 }
 
 /// <summary>
+/// Rândurile care nu sunt date salariale și nu intră în jurnalul modificărilor (de exemplu jurnalul copiilor de
+/// siguranță, scris de program, nu de utilizatori).
+/// </summary>
+public interface IFaraJurnalAudit;
+
+/// <summary>
 /// O modificare de date: cine, când, ce tabel și rând, valorile vechi și noi (JSON). Rândurile se adaugă automat la
 /// fiecare salvare și nu se modifică niciodată.
 /// </summary>

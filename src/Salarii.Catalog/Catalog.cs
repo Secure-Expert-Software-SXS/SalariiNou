@@ -83,6 +83,7 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : Iden
     public DbSet<Spital> Spitale => Set<Spital>();
     public DbSet<JurnalAudit> Jurnal => Set<JurnalAudit>();
     public DbSet<ValoareParametruCentrala> ValoriParametriCentrale => Set<ValoareParametruCentrala>();
+    public DbSet<Copii.EvenimentCopie> JurnalCopii => Set<Copii.EvenimentCopie>();
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -106,6 +107,12 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : Iden
         {
             e.ToTable("valori_parametri_centrale");
             e.Property(x => x.Valoare).HasPrecision(18, 4);
+        });
+        m.Entity<Copii.EvenimentCopie>(e =>
+        {
+            e.ToTable("jurnal_copii");
+            e.Property(x => x.Fel).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => x.Data);
         });
         m.Entity<JurnalAudit>(e =>
         {

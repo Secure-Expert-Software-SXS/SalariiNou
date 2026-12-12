@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
+import { AvertismentCopiiSpital } from '@/components/StareCopii'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { api, EroareApi } from '@/lib/api'
 import { type StatDePlata, type VerificareInchidere, schimbatDupaCalcul, useStatDePlata, useVerificareInchidere } from '@/lib/calcul'
@@ -91,6 +92,8 @@ export function Start() {
 
 /** Pagina de start a unui spital: luna de lucru și cei patru pași ai ei. */
 function StartSpital() {
+  const eu = useEu()
+  const administrator = eu.data?.roluri.includes(Roluri.AdministratorSpital) === true
   const rezumat = useQuery({ queryKey: ['rezumat'], queryFn: () => api.get<Rezumat>('/api/spital/rezumat') })
   const luna = useQuery({ queryKey: ['luna'], queryFn: () => api.get<StareLuni>('/api/spital/luna') })
   const pornita = luna.data?.pornita === true
@@ -114,6 +117,7 @@ function StartSpital() {
   if (!pornita) {
     return (
       <Ecran spital={r.spital.nume} titlu={numeLuna(luna.data.lunaDeLucru)}>
+        {administrator && <AvertismentCopiiSpital />}
         <div className="max-w-xl space-y-3 rounded-lg border bg-card p-6">
           <h2 className="text-lg">Luna nu e pornită</h2>
           <p className="text-muted-foreground">
@@ -131,6 +135,7 @@ function StartSpital() {
   const lista = pasii(s, inchidere.data)
   return (
     <Ecran spital={r.spital.nume} titlu={numeLuna(luna.data.lunaDeLucru)} subtitlu="Luna de lucru">
+      {administrator && <AvertismentCopiiSpital />}
       <ol className="grid max-w-5xl gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-4">
         {lista.map((p, i) => (
           <li key={p.titlu} className={cn('flex flex-col gap-3 bg-card p-5', p.stare === 'acum' && 'bg-accent')}>
