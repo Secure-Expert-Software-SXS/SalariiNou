@@ -81,7 +81,11 @@ public sealed class InterfataPornita : IAsyncDisposable
     public async Task<IPage> PaginaNouaAsync()
     {
         var context = await Browser.NewContextAsync(new() { BaseURL = Adresa, ViewportSize = new() { Width = 1366, Height = 850 }, Locale = "ro-RO" });
-        context.SetDefaultTimeout(15_000);
+        // Când testele rulează toate odată, calculatorul e ocupat și primele pagini (programul abia pornit) se pot încărca
+        // în peste 15 secunde; testul a picat așa, fără ca ceva să fie greșit. Cu 30 de secunde pentru o acțiune și 15
+        // pentru un text așteptat pe ecran, o greșeală adevărată tot oprește testul.
+        context.SetDefaultTimeout(30_000);
+        Assertions.SetDefaultExpectTimeout(15_000);
         return await context.NewPageAsync();
     }
 
