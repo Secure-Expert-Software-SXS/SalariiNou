@@ -6,6 +6,7 @@ using Salarii.Catalog;
 using Salarii.Date;
 using Salarii.Domeniu;
 using Salarii.Import;
+using Salarii.Servicii.Exersare;
 
 // Consola de administrare, până când modulul de administrare din interfață e gata (etapa 4b). Aceleași operații ca
 // acolo, prin același cod (ServiciuSpitale):
@@ -17,6 +18,7 @@ using Salarii.Import;
 //   dotnet run --project src/Salarii.Administrare -- utilizator --spital <cod> --email <email> --nume "<nume complet>" --rol <rol>
 //   dotnet run --project src/Salarii.Administrare -- import --spital <cod> [--reface]
 //   dotnet run --project src/Salarii.Administrare -- migreaza
+//   dotnet run --project src/Salarii.Administrare -- exersare [--cod <cod>] [--nume "<nume>"]
 //
 // Configurarea: DB_CONEXIUNE, CHEI_CNP_DIR (și DATA_DIR pentru import), din mediu sau din .env.local.
 // Nu afișează date personale, parole sau chei.
@@ -37,6 +39,8 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "ajutor")
                                                                AdministratorSpital, Salarizare, Contabilitate, Consultare
           import --spital <cod> [--reface]                     importă datele din programul vechi (DATA_DIR)
           migreaza                                             aduce la zi catalogul și bazele tuturor spitalelor
+          exersare [--cod <cod>] [--nume "<nume>"]             spitalul de exersare pentru testul cu un om de la salarizare
+                                                               (date inventate; implicit codul „exersare”)
         """);
     return 0;
 }
@@ -145,6 +149,24 @@ try
 
         case "import":
             return Importa(spitale.Gaseste(Necesar("--spital")), args.Contains("--reface"));
+
+        case "exersare":
+        {
+            spitale.PregatesteCatalog();
+            var s = spitale.Creeaza(new SpitalNou(Optiune("--cod") ?? "exersare", Optiune("--nume") ?? "Spitalul de exersare",
+                "11223342", "Str. Exersării nr. 1, Iași"));
+            spitale.AplicaSablonNational(s, $"consola ({Environment.UserName})");
+            int angajati;
+            using (var db = spitale.DeschideBaza(s, $"consola ({Environment.UserName})"))
+            {
+                angajati = SpitalExersare.Completeaza(db, spitale.ProtectieCnp(s));
+            }
+            Console.WriteLine($"Spitalul de exersare „{s.Nume}” (codul {s.Cod}) e gata: {angajati} de angajați inventați, luna de lucru " +
+                $"{SpitalExersare.Luna:MM.yyyy} începută.");
+            Console.WriteLine("Pasul următor: din administrare (fișa spitalului, Conturi) faceți contul celui care testează, cu rolul Salarizare;");
+            Console.WriteLine("parola provizorie apare o singură dată. Ghidul testului: docs/18-test-cu-utilizator.md.");
+            return 0;
+        }
 
         case "migreaza":
             foreach (var linie in spitale.MigreazaToate())

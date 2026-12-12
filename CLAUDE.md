@@ -239,6 +239,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Verificarea interfeței | `cd web`, `npm run build` și `npm run lint` |
 | Angajați inventați în spitalul demo (o dată, cu API-ul pornit) | `python tools/demo_spital.py` |
 | Măsurarea vitezei pe un spital mare (copia × 4, ~1.200 de angajați; rezultate în `docs/17-viteza.md`) | `MASURARE_VITEZA=1 dotnet test --project tests/Salarii.Teste --filter-class "*VitezaTeste"` |
+| Spitalul de exersare pentru testul cu un om de la salarizare (date inventate; ghidul în `docs/18-test-cu-utilizator.md`) | `dotnet run --project src/Salarii.Administrare -- exersare [--cod <cod>]` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:
@@ -315,7 +316,9 @@ Note tehnice:
   trecerea la o tranșă nouă de vechime din rândul lunii (`ValoriLunaContract`); foaia colectivă de prezență are PDF-ul ei
   (`Documente/FoaiePrezenta.cs`). Detalii și listele următoare: `docs/16-liste-lunare.md`.
   Setările spitalului au nume
-  (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
+  (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Spitalul de exersare (`Salarii.Servicii/Exersare/SpitalExersare.cs`, comanda
+  `exersare`) are 28 de angajați inventați și noiembrie 2026 început; `SpitalExersareTeste` parcurge cele 14 sarcini din ghid
+  (`docs/18-test-cu-utilizator.md`), deci un ecran sau o regulă schimbată se actualizează și în ghid. Testele `tests/Salarii.Teste/MultiSpital` folosesc baze `<baza>_test_*`, șterse la final.
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.
 - Interfața (`web/`): React + TypeScript + Vite + Tailwind + shadcn/ui, React Router, TanStack Query/Table,
