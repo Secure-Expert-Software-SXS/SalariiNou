@@ -27,8 +27,14 @@ interface Valori {
   panaLa: string
   dataCertificat: string
   codDiagnostic: string
-  /** „” = se stabilește singur; „da” / „nu” = ales de mână. */
-  continuare: '' | 'da' | 'nu'
+  /**
+   * „” = se stabilește singur; „da” / „nu” = ales de mână; „afara” = în continuarea unui certificat care nu e în program
+   * (de la alt angajator sau de dinainte de acest program), cu datele celui inițial scrise de mână.
+   */
+  continuare: '' | 'da' | 'nu' | 'afara'
+  seriaInitial: string
+  numarInitial: string
+  dataInceputInitial: string
   cnpCopil: string
   codUrgenta: string
   codBoalaContagioasa: string
@@ -94,7 +100,11 @@ function corp(v: Valori, nom: Nomenclatoare) {
     panaLa: v.panaLa,
     dataCertificat: sauNull(v.dataCertificat),
     codDiagnostic: sauNull(v.codDiagnostic),
-    continuare: v.continuare === '' ? null : v.continuare === 'da',
+    continuare: v.continuare === '' ? null : v.continuare !== 'nu',
+    // Datele certificatului inițial se trimit doar când acela nu e în program.
+    seriaInitial: v.continuare === 'afara' ? v.seriaInitial.trim() : null,
+    numarInitial: v.continuare === 'afara' ? v.numarInitial.trim() : null,
+    dataInceputInitial: v.continuare === 'afara' ? sauNull(v.dataInceputInitial) : null,
     // Câmpurile pe care tipul nu le cere nu se trimit (o valoare rămasă de la alt tip ar fi verificată degeaba).
     cnpCopil: cere.cnpCopil ? sauNull(v.cnpCopil) : null,
     codUrgenta: cere.codUrgenta ? sauNull(v.codUrgenta) : null,
@@ -158,7 +168,10 @@ function valoriInitiale(rand?: ConcediuMedical): Valori {
     // Data eliberării se arată doar când diferă de prima zi (gol înseamnă prima zi).
     dataCertificat: rand?.dataCertificat && rand.dataCertificat !== rand.deLa ? rand.dataCertificat : '',
     codDiagnostic: rand?.codDiagnostic ?? '',
-    continuare: rand ? (rand.continuare ? 'da' : 'nu') : '',
+    continuare: rand ? (rand.continuareDinAfara ? 'afara' : rand.continuare ? 'da' : 'nu') : '',
+    seriaInitial: rand?.continuareDinAfara ? rand.seriaInitial : '',
+    numarInitial: rand?.continuareDinAfara ? rand.numarInitial : '',
+    dataInceputInitial: rand?.continuareDinAfara ? (rand.dataInceputInitial ?? '') : '',
     cnpCopil: rand?.cnpCopil ?? '',
     codUrgenta: rand?.codUrgenta ?? '',
     codBoalaContagioasa: rand?.codBoalaContagioasa ?? '',
@@ -290,9 +303,30 @@ function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomen
                 <Alegere id="continuare" aria-invalid={!!e.continuare} {...form.register('continuare')}>
                   <option value="">Se stabilește singur</option>
                   <option value="da">Da</option>
+                  <option value="afara">Da, al unui certificat care nu e în program</option>
                   <option value="nu">Nu, e certificat inițial</option>
                 </Alegere>
               </Camp>
+              {v.continuare === 'afara' && (
+                <>
+                  <p className="text-sm text-muted-foreground sm:col-span-full">
+                    Certificatul inițial e de la alt angajator sau de dinainte de acest program: scrieți datele lui.
+                  </p>
+                  <Camp id="seriaInitial" eticheta="Seria certificatului inițial" eroare={e.seriaInitial?.message}>
+                    <Input id="seriaInitial" className="h-9 uppercase" autoComplete="off" aria-invalid={!!e.seriaInitial}
+                      {...form.register('seriaInitial', { required: 'Scrieți seria certificatului inițial.' })} />
+                  </Camp>
+                  <Camp id="numarInitial" eticheta="Numărul certificatului inițial" eroare={e.numarInitial?.message}>
+                    <Input id="numarInitial" className="cifre h-9" inputMode="numeric" autoComplete="off" aria-invalid={!!e.numarInitial}
+                      {...form.register('numarInitial', { required: 'Scrieți numărul certificatului inițial.' })} />
+                  </Camp>
+                  <Camp id="dataInceputInitial" eticheta="Prima zi a certificatului inițial" eroare={e.dataInceputInitial?.message}
+                    explicatie="Zilele de atunci până acum se adună la zilele de concediu.">
+                    <InputData id="dataInceputInitial" className="h-9" aria-invalid={!!e.dataInceputInitial}
+                      {...form.register('dataInceputInitial', { required: 'Scrieți prima zi a certificatului inițial.', validate: esteData })} />
+                  </Camp>
+                </>
+              )}
             </GrilaCampuri>
           </fieldset>
 

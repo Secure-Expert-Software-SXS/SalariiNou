@@ -391,8 +391,9 @@ Codul e în `src/Salarii.Calcul/CalculLuna.cs` (`CalculLuna.Calculeaza(angajați
 - **Diferență de comportament (de confirmat)**: programul vechi, cu setarea 85, **corecta singur** gradația în fișă
   înainte de calcul, iar cu setarea 83 mărea singur salariul tarifar la trecerea într-o nouă tranșă de vechime.
   Noul program doar semnalează; corectarea rămâne o acțiune a utilizatorului (de făcut în interfață, etapa 3).
-- Contractele de gărzi apar în lista „sub salariul minim” (salariul lor tarifar e doar baza gărzilor); programul
-  vechi le semnala la fel.
+- Contractele doar pentru gărzi **nu** mai apar în lista „sub salariul minim” (decembrie 2026): salariul lor tarifar e
+  doar baza gărzilor (salariul din martie 2018), iar în noul program avertismentul oprește închiderea lunii. Programul
+  vechi le semnala și pe ele, doar ca listă (testul complet, `docs/21-test-complet.md`).
 - **Neimplementat încă**: verificarea salariului de încadrare față de anexele OUG 20/2016 și față de maximul pe
   funcție din unitate (`verificasalincadrare_oug20_2016` ~2372, setările 117–118), avertismentul de configurare pentru
   setările 124/125 lipsă, ramura „salariul 13”.
@@ -400,7 +401,7 @@ Codul e în `src/Salarii.Calcul/CalculLuna.cs` (`CalculLuna.Calculeaza(angajați
   vărsământul pentru persoanele cu handicap în `FondHandicap.cs` (`docs/20-fond-handicap-d100.md`).
 
 În septembrie 2026: 0 gradații greșite (programul vechi le corectase deja), 1 angajat cu tranșă nouă de vechime,
-14 contracte de gărzi sub salariul minim, 0 resturi de plată negative, 0 angajați necalculați.
+14 contracte de gărzi sub salariul minim (nu mai apar în listă, vezi mai sus), 0 resturi de plată negative, 0 angajați necalculați.
 
 ## Date introduse în noul program (decembrie 2026)
 

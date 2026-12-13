@@ -253,7 +253,8 @@ public static partial class VerificareD112
             if (d.D_3 != "" && d.D_4 != "" && d.Data_CMI is null)
             {
                 yield return $"{cm}: e în continuare, dar nu se știe data de început a certificatului inițial (Data_CMI). " +
-                    "Introduceți și certificatul inițial.";
+                    "Dacă certificatul inițial nu e în program, scrieți data lui de început la corectarea certificatului (Declarația D112, " +
+                    "Certificatele medicale declarate); altfel introduceți și certificatul inițial.";
             }
             if (d.D_5 is null)
             {

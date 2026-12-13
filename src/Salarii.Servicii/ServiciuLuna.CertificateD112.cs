@@ -7,14 +7,19 @@ namespace Salarii.Servicii;
 /// Datele unui certificat medical care se declară în D112 (secțiunea D), dar nu schimbă banii: seria, numărul, data
 /// acordării, CNP-ul copilului și codurile. Se pot corecta și într-o lună închisă, pentru o D112 rectificativă.
 /// </summary>
+/// <param name="DataInceputInitial">Prima zi a certificatului inițial, la un certificat în continuarea unuia care nu e în
+/// program (D112: Data_CMI).</param>
 public sealed record DateDeclarareCertificat(string Seria, string Numar, DateOnly? DataCertificat, string CnpCopil, string CodDiagnostic,
-    string CodUrgenta, string CodBoalaContagioasa, string NrAvizMedicExpert);
+    string CodUrgenta, string CodBoalaContagioasa, string NrAvizMedicExpert, DateOnly? DataInceputInitial = null);
 
 /// <summary>Un certificat medical plătit într-o lună, cu datele care se declară în D112.</summary>
 /// <param name="CereCnpCopil">Tipul concediului cere CNP-ul copilului (îngrijirea copilului bolnav).</param>
+/// <param name="CereDataInitial">E în continuarea unui certificat care nu e în program: data de început a celui inițial se
+/// scrie de mână (<see cref="DataInceputInitial"/>).</param>
 public sealed record CertificatD112Dto(long Id, long Marca, string Nume, string Tip, string CodIndemnizatie, DateOnly? DeLa, DateOnly? PanaLa,
     bool Continuare, string Seria, string Numar, DateOnly? DataCertificat, string CnpCopil, string CodDiagnostic, string CodUrgenta,
-    string CodBoalaContagioasa, string NrAvizMedicExpert, bool CereCnpCopil, bool CereCodUrgenta, bool CereCodBoalaContagioasa);
+    string CodBoalaContagioasa, string NrAvizMedicExpert, bool CereCnpCopil, bool CereCodUrgenta, bool CereCodBoalaContagioasa,
+    string SeriaInitial = "", string NumarInitial = "", bool CereDataInitial = false, DateOnly? DataInceputInitial = null);
 
 public sealed partial class ServiciuLuna
 {
@@ -26,11 +31,21 @@ public sealed partial class ServiciuLuna
         var contracte = db.Contracte.AsNoTracking().Select(c => new { c.Id, c.Marca, c.PersoanaId }).ToDictionary(c => c.Id);
         var persoane = db.Persoane.AsNoTracking().Select(p => new { p.Id, p.Nume, p.Prenume })
             .ToDictionary(p => p.Id, p => $"{p.Nume.Trim()} {p.Prenume.Trim()}");
-        return db.CertificateMedicale.AsNoTracking().Where(m => m.LunaPlata == l).AsEnumerable()
-            .Where(m => contracte.ContainsKey(m.ContractId))
+        var certificate = db.CertificateMedicale.AsNoTracking().Where(m => m.LunaPlata == l).AsEnumerable()
+            .Where(m => contracte.ContainsKey(m.ContractId)).ToList();
+        // Certificatele inițiale din program ale persoanelor din listă (seria și numărul, pe persoană).
+        var persoaneLuna = certificate.Select(m => contracte[m.ContractId].PersoanaId).ToHashSet();
+        var contractePersoane = contracte.Values.Where(c => persoaneLuna.Contains(c.PersoanaId)).ToDictionary(c => c.Id, c => c.PersoanaId);
+        var idContracte = contractePersoane.Keys.ToList();
+        var inProgram = db.CertificateMedicale.AsNoTracking().Where(m => idContracte.Contains(m.ContractId))
+            .Select(m => new { m.ContractId, m.Seria, m.Numar }).AsEnumerable()
+            .Select(m => (contractePersoane[m.ContractId], m.Seria.Trim(), m.Numar.Trim())).ToHashSet();
+        return certificate
             .Select(m =>
             {
                 var c = contracte[m.ContractId];
+                bool cereDataInitial = !m.Initial && m.SerieInitial.Trim() != "" && m.NumarInitial.Trim() != ""
+                    && !inProgram.Contains((c.PersoanaId, m.SerieInitial.Trim(), m.NumarInitial.Trim()));
                 var tip = m.TipConcediuMedicalId is { } t ? tipuri.GetValueOrDefault(t) : null;
                 string categorie = tip?.Categorie ?? "";
                 return new CertificatD112Dto(m.Id, c.Marca, persoane.GetValueOrDefault(c.PersoanaId, ""), tip?.Denumire.Trim() ?? "",
@@ -38,7 +53,8 @@ public sealed partial class ServiciuLuna
                     m.CnpCopilCriptat is { Length: > 0 } cnp && protectie is not null ? protectie.Decripteaza(cnp) : "",
                     m.CodDiagnostic.Trim(), m.CodUrgenta.Trim(), m.CodBoalaContagioasa.Trim(), m.NrAvizMedicExpert.Trim(),
                     categorie.Contains("CopilBolnav", StringComparison.Ordinal), categorie.Contains("Urgenta", StringComparison.Ordinal),
-                    categorie.Contains("BoalaInfectoContagioasa", StringComparison.Ordinal));
+                    categorie.Contains("BoalaInfectoContagioasa", StringComparison.Ordinal), m.SerieInitial.Trim(), m.NumarInitial.Trim(),
+                    cereDataInitial, cereDataInitial ? DataInitialScrisa(m) : null);
             })
             .OrderBy(x => x.Marca).ThenBy(x => x.DeLa).ToList();
     }
@@ -65,6 +81,8 @@ public sealed partial class ServiciuLuna
         }
         v.Verifica(d.DataCertificat is null || m.PanaLa is null || d.DataCertificat <= m.PanaLa, "dataCertificat",
             "Data acordării e după sfârșitul concediului.");
+        v.Verifica(d.DataInceputInitial is null || m.DeLa is null || (d.DataInceputInitial < m.DeLa && d.DataInceputInitial >= m.DeLa.Value.AddYears(-2)),
+            "dataInceputInitial", "Prima zi a certificatului inițial e o dată dinaintea acestui certificat.");
         if (m.Initial && d.DataCertificat is { } nou && nou != (m.DataCertificat ?? m.DeLa) && tip is not null)
         {
             var vechi = m.DataCertificat ?? m.DeLa ?? nou;
@@ -116,7 +134,31 @@ public sealed partial class ServiciuLuna
         m.CodUrgenta = Text(d.CodUrgenta);
         m.CodBoalaContagioasa = Text(d.CodBoalaContagioasa);
         m.NrAvizMedicExpert = Text(d.NrAvizMedicExpert);
+        // Prima zi a certificatului inițial care nu e în program: aceeași pe toate certificatele în continuarea lui.
+        if (!m.Initial && d.DataInceputInitial is { } inceput)
+        {
+            string serie = m.SerieInitial.Trim(), nrInitial = m.NumarInitial.Trim();
+            foreach (var x in db.CertificateMedicale.Where(x => x.ContractId == m.ContractId && !x.Initial).ToList()
+                .Where(x => x.SerieInitial.Trim() == serie && x.NumarInitial.Trim() == nrInitial))
+            {
+                x.DataInceputInitial = inceput;
+            }
+            m.DataInceputInitial = inceput;
+        }
         db.SaveChanges();
         return CertificateD112(m.LunaPlata ?? LuniSpital.PrimaZiDinLuna(m.DeLa ?? DateOnly.MinValue)).Single(x => x.Id == id);
+    }
+
+    /// <summary>Prima zi a certificatului inițial scrisă pe acest certificat sau pe altul în continuarea aceluiași inițial.</summary>
+    private DateOnly? DataInitialScrisa(CertificatMedical m)
+    {
+        if (m.DataInceputInitial is { } d)
+        {
+            return d;
+        }
+        string serie = m.SerieInitial.Trim(), numar = m.NumarInitial.Trim();
+        return db.CertificateMedicale.AsNoTracking().Where(x => x.ContractId == m.ContractId && x.DataInceputInitial != null)
+            .AsEnumerable().Where(x => x.SerieInitial.Trim() == serie && x.NumarInitial.Trim() == numar)
+            .Select(x => x.DataInceputInitial).FirstOrDefault();
     }
 }

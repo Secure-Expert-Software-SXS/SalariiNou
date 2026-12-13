@@ -92,7 +92,7 @@ function Rand({ c, poateModifica, deschis, deschide, inchide }: {
   )
 }
 
-type Valori = Omit<DateDeclarareCertificat, 'dataCertificat'> & { dataCertificat: string }
+type Valori = Omit<DateDeclarareCertificat, 'dataCertificat' | 'dataInceputInitial'> & { dataCertificat: string; dataInceputInitial: string }
 
 function Formular({ c, gata }: { c: CertificatD112; gata: () => void }) {
   const form = useForm<Valori>({
@@ -105,11 +105,16 @@ function Formular({ c, gata }: { c: CertificatD112; gata: () => void }) {
       codUrgenta: c.codUrgenta,
       codBoalaContagioasa: c.codBoalaContagioasa,
       nrAvizMedicExpert: c.nrAvizMedicExpert,
+      dataInceputInitial: c.dataInceputInitial ?? '',
     },
   })
   const { trimite, seSalveaza, probleme } = useTrimitere(
     form,
-    (v) => api.put<CertificatD112>(`/api/spital/luna/certificate-d112/${c.id}`, { ...v, dataCertificat: sauNull(v.dataCertificat) }),
+    (v) => api.put<CertificatD112>(`/api/spital/luna/certificate-d112/${c.id}`, {
+      ...v,
+      dataCertificat: sauNull(v.dataCertificat),
+      dataInceputInitial: c.cereDataInitial ? sauNull(v.dataInceputInitial) : null,
+    }),
     { deReincarcat: [['certificate-d112'], ['d112']], confirmare: 'Certificatul a fost corectat.', dupa: gata },
   )
   const e = form.formState.errors
@@ -131,6 +136,13 @@ function Formular({ c, gata }: { c: CertificatD112; gata: () => void }) {
             explicatie="O dată care ar schimba procentul indemnizației nu se primește aici.">
             <InputData id="dataCertificat" className="h-9" aria-invalid={!!e.dataCertificat}
               {...form.register('dataCertificat', { validate: (x) => !x || esteData(x) })} />
+          </Camp>
+        )}
+        {c.cereDataInitial && (
+          <Camp id="dataInceputInitial" eticheta={`Prima zi a certificatului inițial ${c.seriaInitial} ${c.numarInitial}`}
+            eroare={e.dataInceputInitial?.message} explicatie="Certificatul inițial nu e în program; D112 cere data lui de început." lat>
+            <InputData id="dataInceputInitial" className="h-9" aria-invalid={!!e.dataInceputInitial}
+              {...form.register('dataInceputInitial', { required: 'Scrieți prima zi a certificatului inițial.', validate: esteData })} />
           </Camp>
         )}
         <Camp id="codDiagnostic" eticheta="Codul de diagnostic" eroare={e.codDiagnostic?.message}>

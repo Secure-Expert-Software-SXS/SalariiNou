@@ -161,6 +161,10 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("date")
                         .HasColumnName("data_certificat");
 
+                    b.Property<DateOnly?>("DataInceputInitial")
+                        .HasColumnType("date")
+                        .HasColumnName("data_inceput_initial");
+
                     b.Property<DateOnly?>("DataSfarsitSume")
                         .HasColumnType("date")
                         .HasColumnName("data_sfarsit_sume");

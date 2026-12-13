@@ -65,6 +65,11 @@ public class CertificatMedical
     public bool Initial { get; set; } = true;
     public string SerieInitial { get; set; } = "";
     public string NumarInitial { get; set; } = "";
+    /// <summary>
+    /// Data de început a certificatului inițial, scrisă de mână când acela nu e în program (dat înainte de trecerea pe
+    /// acest program sau la alt angajator). D112 o cere (Data_CMI); când certificatul inițial e în program se ia de acolo.
+    /// </summary>
+    public DateOnly? DataInceputInitial { get; set; }
     public string CodIndemnizatie { get; set; } = "";
     public string CodDiagnostic { get; set; } = "";
     public string CodUrgenta { get; set; } = "";

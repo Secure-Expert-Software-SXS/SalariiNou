@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -115,6 +116,59 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
     }
 
     [Fact]
+    public async Task Continuarea_unui_certificat_care_nu_e_in_program()
+    {
+        // Prima lună a unui spital nou: angajatul era deja în concediu medical; certificatul inițial (de la 27.08) nu e în
+        // program. Zilele anterioare sunt cele calendaristice de la 27.08 la 06.09 = 11; prima zi nu se reține.
+        var (c, n) = await Spital();
+        long marca = await Angajeaza(c, n, "1860722400168", "CONTINUARE");
+        string a = $"/api/spital/angajati/{marca}/concedii-medicale";
+        var fara = new ConcediuMedicalDate
+        {
+            TipConcediuMedicalId = BoalaObisnuita, Seria = "CCMAB", Numar = "6001", DeLa = new(2026, 9, 7), PanaLa = new(2026, 9, 11),
+            CodDiagnostic = "J06", BazaCalcul = 36000, ZileBazaCalcul = 126, Continuare = true,
+            SeriaInitial = "ccmxy", NumarInitial = "9001", DataInceputInitial = new(2026, 8, 27),
+        };
+        // Data inițialului după începutul acestui certificat nu se primește.
+        var p = await Probleme(await c.PostAsJsonAsync(a, new ConcediuMedicalDate
+        {
+            TipConcediuMedicalId = BoalaObisnuita, Seria = "CCMAB", Numar = "6001", DeLa = new(2026, 9, 7), PanaLa = new(2026, 9, 11),
+            CodDiagnostic = "J06", BazaCalcul = 36000, ZileBazaCalcul = 126, Continuare = true,
+            SeriaInitial = "ccmxy", NumarInitial = "9001", DataInceputInitial = new(2026, 9, 8),
+        }, OptiuniJson, Ct));
+        Assert.Contains("prima zi a certificatului inițial", p["dataInceputInitial"][0]);
+
+        var calcul = await Citeste<CalculConcediuMedical>(await c.PostAsJsonAsync($"{a}/calcul", fara, OptiuniJson, Ct));
+        Assert.Equal((true, "CCMXY", "9001", 11), (calcul.Continuare, calcul.SeriaInitial, calcul.NumarInitial, calcul.ZileAnterioare));
+        var luna = await Citeste<LunaAngajat>(await c.PostAsJsonAsync(a, fara, OptiuniJson, Ct));
+        var cm = Assert.Single(luna.ConcediiMedicale);
+        Assert.Equal((true, true, new DateOnly(2026, 8, 27), 11), (cm.Continuare, cm.ContinuareDinAfara, cm.DataInceputInitial, cm.ZileAnterioare));
+
+        // Continuarea lui din program (12–16.09) moștenește certificatul inițial de afară și zilele lui: 11 + 5 = 16.
+        var urmator = await Citeste<CalculConcediuMedical>(await c.PostAsJsonAsync($"{a}/calcul",
+            Certificat(BoalaObisnuita, new(2026, 9, 12), new(2026, 9, 16), "6002", baza: null, zile: null), OptiuniJson, Ct));
+        Assert.Equal((true, "CCMXY", "9001", 16), (urmator.Continuare, urmator.SeriaInitial, urmator.NumarInitial, urmator.ZileAnterioare));
+
+        // La calcul, zilele 12–16 ale concediului se plătesc din buget (după primele 5), inclusiv prima zi a certificatului:
+        // 7–11.09 sunt 5 zile lucrătoare.
+        var rezultat = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        cm = Assert.Single((await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}/luna", Ct))).ConcediiMedicale);
+        Assert.Equal((0, 5), (cm.ZileUnitate, cm.ZileBuget));
+        // D112 știe data de început a certificatului inițial (Data_CMI), deci nu e problemă.
+        Assert.DoesNotContain(rezultat.Probleme, x => x.Marca == marca && x.Mesaj.Contains("Data_CMI", StringComparison.Ordinal));
+
+        // În D112 se declară data de început a certificatului inițial; se poate corecta din ecranul declarației.
+        var d112 = (await Citeste<List<CertificatD112Dto>>(await c.GetAsync("/api/spital/luna/certificate-d112?luna=2026-09-01", Ct)))
+            .Single(x => x.Marca == marca);
+        Assert.Equal((true, "CCMXY", "9001", new DateOnly(2026, 8, 27)), (d112.CereDataInitial, d112.SeriaInitial, d112.NumarInitial, d112.DataInceputInitial));
+        var corectat = await Citeste<CertificatD112Dto>(await c.PutAsJsonAsync($"/api/spital/luna/certificate-d112/{d112.Id}",
+            new DateDeclarareCertificat("CCMAB", "6001", d112.DataCertificat, "", "J06", "", "", "", new DateOnly(2026, 8, 26)), OptiuniJson, Ct));
+        Assert.Equal(new DateOnly(2026, 8, 26), corectat.DataInceputInitial);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/spital/luna/certificate-d112/{d112.Id}",
+            new DateDeclarareCertificat("CCMAB", "6001", d112.DataCertificat, "", "J06", "", "", "", new DateOnly(2026, 9, 7)), OptiuniJson, Ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task Prima_zi_se_plateste_la_spitalizare()
     {
         var (c, n) = await Spital();
@@ -202,7 +256,7 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
         p = await Probleme(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 28), new(2026, 10, 2), "4002"), OptiuniJson, Ct));
         Assert.Contains("singură lună", p["panaLa"][0]);
         p = await Probleme(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 7), new(2026, 9, 9), "4003", continuare: true), OptiuniJson, Ct));
-        Assert.Contains("Nu există niciun certificat care să se termine pe 06.09.2026", p["continuare"][0]);
+        Assert.Contains("Nu există în program niciun certificat care să se termine pe 06.09.2026", p["continuare"][0]);
         p = await Probleme(await c.PostAsJsonAsync(a, Certificat(CopilBolnav, new(2026, 9, 7), new(2026, 9, 9), "4004"), OptiuniJson, Ct));
         Assert.Contains("CNP-ul copilului", p["cnpCopil"][0]);
         p = await Probleme(await c.PostAsJsonAsync(a, Certificat(Urgenta, new(2026, 9, 7), new(2026, 9, 9), "4005"), OptiuniJson, Ct));

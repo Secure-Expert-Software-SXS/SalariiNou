@@ -57,6 +57,7 @@ public sealed partial class ServiciuLuna
         m.Initial = !k.Continuare;
         m.SerieInitial = k.SeriaInitial;
         m.NumarInitial = k.NumarInitial;
+        m.DataInceputInitial = p.DinAfara ? d.DataInceputInitial : null;
         m.ZileInitiale = k.ZileAnterioare;
         m.CodDiagnostic = Text(d.CodDiagnostic);
         m.CodUrgenta = Text(d.CodUrgenta);
@@ -107,7 +108,8 @@ public sealed partial class ServiciuLuna
 
     // ------------------------------------------------------------------ verificări și calcul
 
-    private sealed record PregatireConcediuMedical(TipConcediuMedical Tip, string Seria, string Numar, CalculConcediuMedical Calcul);
+    /// <param name="DinAfara">În continuarea unui certificat care nu e în program (datele celui inițial scrise de mână).</param>
+    private sealed record PregatireConcediuMedical(TipConcediuMedical Tip, string Seria, string Numar, CalculConcediuMedical Calcul, bool DinAfara);
 
     private PregatireConcediuMedical Pregateste(Contract c, CertificatMedical? existent, ConcediuMedicalDate d, bool doarCalcul = false)
     {
@@ -174,10 +176,30 @@ public sealed partial class ServiciuLuna
         var anterior = Anterior(c, d.DeLa, existent?.Id);
         bool continuare = d.Continuare ?? (anterior is not null && Text(d.CodDiagnostic).Length > 0
             && anterior.CodDiagnostic.Trim() == Text(d.CodDiagnostic));
-        if (continuare && anterior is null)
+        // În continuarea unui certificat care nu e în program: datele celui inițial vin scrise de mână.
+        bool cuInitialScris = d.SeriaInitial is not null || d.NumarInitial is not null || d.DataInceputInitial is not null;
+        bool dinAfara = continuare && anterior is null && cuInitialScris;
+        if (continuare && anterior is null && !dinAfara)
         {
-            v.Adauga("continuare", $"Nu există niciun certificat care să se termine pe {d.DeLa.AddDays(-1):dd.MM.yyyy}; " +
-                "certificatul nu poate fi în continuare.");
+            v.Adauga("continuare", $"Nu există în program niciun certificat care să se termine pe {d.DeLa.AddDays(-1):dd.MM.yyyy}. " +
+                "Dacă certificatul anterior nu e în program (de la alt angajator sau de dinainte de acest program), alegeți " +
+                "„Da, al unui certificat care nu e în program” și scrieți datele certificatului inițial.");
+        }
+        if (continuare && anterior is not null && cuInitialScris)
+        {
+            v.Adauga("continuare", $"Certificatul seria {anterior.Seria.Trim()} nr. {anterior.Numar.Trim()} din program se termină în ziua " +
+                "dinainte: alegeți „Da” (în continuarea lui), fără datele certificatului inițial.");
+        }
+        string seriaAfara = Text(d.SeriaInitial).ToUpperInvariant(), numarAfara = Text(d.NumarInitial);
+        if (dinAfara)
+        {
+            v.Verifica(seriaAfara.Length is > 0 and <= 7, "seriaInitial", "Scrieți seria certificatului inițial (cel mult 7 caractere).");
+            v.Verifica(numarAfara.Length is > 0 and <= 10 && numarAfara.All(char.IsAsciiDigit), "numarInitial",
+                "Scrieți numărul certificatului inițial (cel mult 10 cifre).");
+            v.Verifica(d.DataInceputInitial is { } di && di < d.DeLa && di >= d.DeLa.AddYears(-2), "dataInceputInitial",
+                "Scrieți prima zi a certificatului inițial: o dată dinaintea acestui certificat.");
+            v.Verifica(!(seriaAfara == Text(d.Seria).ToUpperInvariant() && numarAfara == Text(d.Numar)), "numarInitial",
+                "Certificatul inițial e altul decât acesta: scrieți seria și numărul certificatului inițial.");
         }
         var transe = db.TranseConcediuMedical.AsNoTracking().OrderBy(t => t.Id).ToList();
         var observatii = new List<string>();
@@ -190,16 +212,38 @@ public sealed partial class ServiciuLuna
         var lunaCm = LuniSpital.PrimaZiDinLuna(d.DeLa);
         if (continuare && anterior is not null)
         {
-            // Zilele certificatelor anterioare, până la cel inițial (fiecare în zilele tipului lui).
+            // Zilele certificatelor anterioare, până la cel inițial (fiecare în zilele tipului lui). Dacă lanțul ajunge la
+            // un certificat în continuarea unuia care nu e în program, se iau datele scrise pe el.
             var initial = anterior;
-            for (var x = anterior; x is not null; x = x.Initial ? null : Anterior(c, x.DeLa!.Value, x.Id))
+            CertificatMedical? dinAfaraLant = null;
+            for (var x = anterior; x is not null;)
             {
                 zileAnterioare += ZileCertificat(x, transe);
                 initial = x;
+                if (x.Initial)
+                {
+                    break;
+                }
+                var precedent = Anterior(c, x.DeLa!.Value, x.Id);
+                if (precedent is null)
+                {
+                    zileAnterioare += x.ZileInitiale;
+                    dinAfaraLant = x;
+                }
+                x = precedent;
             }
-            seriaInitial = initial.Seria.Trim();
-            numarInitial = initial.Numar.Trim();
-            dataCertificat = initial.DataCertificat ?? initial.DeLa ?? dataCertificat;
+            if (dinAfaraLant is not null)
+            {
+                seriaInitial = dinAfaraLant.SerieInitial.Trim();
+                numarInitial = dinAfaraLant.NumarInitial.Trim();
+                dataCertificat = dinAfaraLant.DataInceputInitial ?? dinAfaraLant.DataCertificat ?? dinAfaraLant.DeLa ?? dataCertificat;
+            }
+            else
+            {
+                seriaInitial = initial.Seria.Trim();
+                numarInitial = initial.Numar.Trim();
+                dataCertificat = initial.DataCertificat ?? initial.DeLa ?? dataCertificat;
+            }
             baza = anterior.BazaCalcul;
             zileBaza = anterior.ZileBazaCalcul;
             if ((d.BazaCalcul is { } b && b != baza) || (d.ZileBazaCalcul is { } z && z != zileBaza))
@@ -210,6 +254,7 @@ public sealed partial class ServiciuLuna
         }
         else if (d.BazaCalcul is not null || d.ZileBazaCalcul is not null)
         {
+            CertificatInitialDinAfara();
             baza = d.BazaCalcul ?? 0;
             zileBaza = d.ZileBazaCalcul ?? 0;
             v.Verifica(d.BazaCalcul is >= 0, "bazaCalcul", "Scrieți baza de calcul (suma veniturilor), împreună cu numărul de zile.");
@@ -217,6 +262,12 @@ public sealed partial class ServiciuLuna
         }
         else
         {
+            CertificatInitialDinAfara();
+            if (dinAfara)
+            {
+                observatii.Add("La un certificat în continuare baza de calcul e cea a certificatului inițial. Dacă diferă de cea de " +
+                    "mai jos, scrieți-o de mână (din certificatul inițial sau din adeverință).");
+            }
             var salariuMinim = db.ParametriLegali.AsNoTracking()
                 .Where(p => p.Cod == CoduriParametri.SalariuMinim && p.ValabilDeLa <= lunaCm && (p.ValabilPanaLa == null || p.ValabilPanaLa >= lunaCm))
                 .OrderByDescending(p => p.ValabilDeLa).Select(p => (decimal?)p.Valoare).FirstOrDefault();
@@ -262,7 +313,45 @@ public sealed partial class ServiciuLuna
 
         return new PregatireConcediuMedical(tip, seria, numar, new CalculConcediuMedical(continuare, seriaInitial, numarInitial,
             zileAnterioare, zileCalendaristice, zileLucratoare, baza, zileBaza, dinIstoric, luniIstoric, tip.LuniBazaCalcul, medie,
-            procent * 100, peZi, observatii));
+            procent * 100, peZi, observatii), dinAfara);
+
+        // Zilele de la începutul certificatului inițial până în ziua dinaintea acestuia (certificatele în continuare se țin
+        // lanț, fără pauze), în felul de zile al tipului.
+        void CertificatInitialDinAfara()
+        {
+            if (!dinAfara || d.DataInceputInitial is not { } inceput)
+            {
+                return;
+            }
+            seriaInitial = seriaAfara;
+            numarInitial = numarAfara;
+            dataCertificat = inceput;
+            bool calendaristice = transe.Where(t => t.TipConcediuMedicalId == tip!.Id).Any(t => t.TipZile.Trim().StartsWith('C'));
+            zileAnterioare = ZileIntre(inceput, d.DeLa.AddDays(-1), calendaristice);
+        }
+    }
+
+    /// <summary>Zilele dintre două date (inclusiv): calendaristice sau lucrătoare (din calendarul spitalului; în afara lui, luni–vineri).</summary>
+    private int ZileIntre(DateOnly deLa, DateOnly panaLa, bool calendaristice)
+    {
+        if (panaLa < deLa)
+        {
+            return 0;
+        }
+        if (calendaristice)
+        {
+            return panaLa.DayNumber - deLa.DayNumber + 1;
+        }
+        var calendar = db.Calendar.AsNoTracking().Where(z => z.Data >= deLa && z.Data <= panaLa).ToDictionary(z => z.Data, z => z.Lucratoare);
+        int zile = 0;
+        for (var z = deLa; z <= panaLa; z = z.AddDays(1))
+        {
+            if (calendar.TryGetValue(z, out var lucratoare) ? lucratoare : z.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+            {
+                zile++;
+            }
+        }
+        return zile;
     }
 
     /// <summary>Certificatul aceluiași contract care se termină în ziua dinaintea datei date.</summary>
@@ -281,7 +370,7 @@ public sealed partial class ServiciuLuna
         return calendaristice ? m.NrZile : m.ZileLucratoare;
     }
 
-    private ConcediuMedicalDto ConcediuMedicalDto(CertificatMedical m, Dictionary<long, string> tipuri, bool modificabil) => new(
+    private ConcediuMedicalDto ConcediuMedicalDto(Contract c, CertificatMedical m, Dictionary<long, string> tipuri, bool modificabil) => new(
         m.Id, m.TipConcediuMedicalId, m.TipConcediuMedicalId is { } t ? tipuri.GetValueOrDefault(t, "") : "", m.CodIndemnizatie.Trim(),
         m.Seria.Trim(), m.Numar.Trim(), m.DataCertificat, m.DeLa, m.PanaLa, !m.Initial, m.SerieInitial.Trim(), m.NumarInitial.Trim(),
         m.ZileInitiale, m.NrZile, m.ZileLucratoare, m.BazaCalcul, m.ZileBazaCalcul, m.MedieZilnicaBaza, m.ProcentIndemnizatie,
@@ -289,7 +378,8 @@ public sealed partial class ServiciuLuna
         m.CnpCopilCriptat is { Length: > 0 } cnp && protectie is not null ? protectie.Decripteaza(cnp) : "",
         Vocabular.MotivPlataPrimaZi(m.MotivNeretinereZi1), Enum.IsDefined((LocPrescriere)m.LocPrescriere) ? (LocPrescriere)m.LocPrescriere : LocPrescriere.Nespecificat,
         m.PrescrisInAmbulatoriu, m.PrescrisInSpital, m.SectieSpital.Trim(), m.PrescrisPns, m.NrAvizMedicExpert.Trim(), m.NumeMedic.Trim(),
-        m.ItmDsp, m.Urgenta, m.ZileAngajator, m.SumaAngajator, m.ZileBuget, m.SumaBuget, m.ZileFaambp, m.SumaFaambp, modificabil);
+        m.ItmDsp, m.Urgenta, m.ZileAngajator, m.SumaAngajator, m.ZileBuget, m.SumaBuget, m.ZileFaambp, m.SumaFaambp, modificabil,
+        !m.Initial && m.DeLa is { } deLa && Anterior(c, deLa, m.Id) is null, m.DataInceputInitial);
 
     private static string Text(string? s) => (s ?? "").Trim();
 }

@@ -120,12 +120,20 @@ public static partial class CalculSalariu
             : Rotunjire.LaLeu(tarifar);
     }
 
-    /// <summary>FoxPro ~10310: salariul de încadrare sub salariul minim (doar un avertisment, calculul continuă).</summary>
+    /// <summary>
+    /// FoxPro ~10310: salariul de încadrare sub salariul minim (doar un avertisment, calculul continuă). Nu se dă la un
+    /// contract doar pentru gărzi: acolo „salariul” e baza gărzilor (salariul din martie 2018), nu un salariu lunar, deci
+    /// comparația cu salariul minim nu are sens (programul vechi o făcea; aici avertismentul oprește închiderea lunii).
+    /// </summary>
     private static List<string> Avertismente(Stare s)
     {
         var a = s.Intrare;
         var fisc = s.Parametri.Fiscal;
         var lista = new List<string>();
+        if (a.TipContract.Contains("GARZI", StringComparison.Ordinal))
+        {
+            return lista;
+        }
         bool studiiSuperioare = s.Parametri.Luna >= new DateOnly(2019, 1, 1) && a.SalariuMinimStudiiSuperioare;
         decimal salariuMinim = studiiSuperioare ? fisc.SalariuMinimStudiiSuperioare : fisc.SalariuMinim;
         decimal incadrare = SalariuTarifarFisa(a, s.Luna, s.Perioade.Count, s.Neangajat, s.SalariuTarifar)

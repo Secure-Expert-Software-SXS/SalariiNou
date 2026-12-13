@@ -85,6 +85,9 @@ export interface ConcediuMedical {
   zileFaambp: number
   sumaFaambp: number
   modificabil: boolean
+  /** În continuarea unui certificat care nu e în program (datele celui inițial scrise de mână). */
+  continuareDinAfara: boolean
+  dataInceputInitial: string | null
 }
 
 /** Ce rezultă din certificat înainte de salvare (baza, procentul, indemnizația pe zi). */

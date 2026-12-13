@@ -168,6 +168,13 @@ public class CalculPlataTeste
         Assert.Empty(Calculeaza(Angajat(5000)).Plata.Avertismente);
     }
 
+    [Fact]
+    public void Contractul_doar_pentru_garzi_nu_are_avertismentul_de_salariu_minim()
+    {
+        // La gărzi „salariul” e baza gărzilor (salariul din martie 2018), nu un salariu lunar.
+        Assert.Empty(Calculeaza(Angajat(3000) with { TipContract = "GARZI" }).Plata.Avertismente);
+    }
+
     // ---------------------------------------------------------------- deces, bursă
 
     [Fact]

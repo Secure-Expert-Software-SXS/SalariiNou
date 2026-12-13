@@ -294,7 +294,9 @@ Note tehnice:
   CUI cu cifra de control). Rectificativa (`RectificativaD112`, alegerea pe același ecran): sumele lunii ca la inițială, datele
   de acum ale angajaților; fiecare D112 descărcată se ține minte (`DeclaratieD112Descarcata`, tabelul `declaratii_unice`) ca
   să se arate ce s-a schimbat și să se pună `cnpAnt`/`numeAnt`; datele de declarat ale certificatelor medicale se corectează
-  și într-o lună închisă (`ServiciuLuna.CertificateD112.cs`, `pagini/declaratii/CertificateD112.tsx`). Banii greșiți se
+  și într-o lună închisă (`ServiciuLuna.CertificateD112.cs`, `pagini/declaratii/CertificateD112.tsx`), inclusiv prima zi a
+  certificatului inițial care nu e în program (`CertificatMedical.DataInceputInitial`, D112 `Data_CMI`; la introducere: „în
+  continuarea unui certificat care nu e în program”). Banii greșiți se
   corectează în luna de lucru, nu prin rectificativă (`docs/09-d112.md`, pasul 7). Setările `SetariSpital.DoarPentruDeclaratii` (CAEN, declarantul, adresele) se iau cu valoarea de
   acum, nu a lunii (D112 se depune după închidere). Sumele de venit introduse (salariul tarifar, sporurile în sumă fixă, primele,
   suma suplimentară a gărzii) se cer în lei întregi (`Salarii.Servicii/Lei.cs`), ca în D112. Gărzile și orele (suplimentare,

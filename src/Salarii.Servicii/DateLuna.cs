@@ -44,6 +44,14 @@ public sealed class ConcediuMedicalDate
     /// continuare dacă există un astfel de certificat cu același cod de diagnostic.
     /// </summary>
     public bool? Continuare { get; init; }
+    /// <summary>
+    /// Certificatul inițial, când certificatul e în continuarea unuia care nu e în program (dat înainte de trecerea pe acest
+    /// program sau la alt angajator): seria, numărul și prima lui zi. Se folosesc doar cu <see cref="Continuare"/> = da și
+    /// numai dacă în program nu există un certificat care să se termine în ziua dinainte.
+    /// </summary>
+    public string? SeriaInitial { get; init; }
+    public string? NumarInitial { get; init; }
+    public DateOnly? DataInceputInitial { get; init; }
     public string? CodDiagnostic { get; init; }
     /// <summary>Codul de urgență medico-chirurgicală (cerut la urgențe).</summary>
     public string? CodUrgenta { get; init; }
@@ -80,13 +88,16 @@ public sealed record CalculConcediuMedical(bool Continuare, string SeriaInitial,
     int LuniCerute, decimal MedieZilnica, decimal Procent, decimal IndemnizatieZilnica, List<string> Observatii);
 
 /// <param name="ZileUnitate">Zilele și sumele pe plătitori, scrise la calculul lunii (0 până atunci).</param>
+/// <param name="ContinuareDinAfara">În continuarea unui certificat care nu e în program (seria, numărul și prima zi a
+/// celui inițial sunt scrise de mână).</param>
 public sealed record ConcediuMedicalDto(long Id, long? TipConcediuMedicalId, string Tip, string CodIndemnizatie, string Seria,
     string Numar, DateOnly? DataCertificat, DateOnly? DeLa, DateOnly? PanaLa, bool Continuare, string SeriaInitial, string NumarInitial,
     int ZileAnterioare, int ZileCalendaristice, int ZileLucratoare, decimal BazaCalcul, int ZileBazaCalcul, decimal MedieZilnica,
     decimal Procent, decimal IndemnizatieZilnica, string CodDiagnostic, string CodUrgenta, string CodBoalaContagioasa, string CnpCopil,
     MotivPlataPrimaZi MotivPlataPrimaZi, LocPrescriere LocPrescriere, bool Ambulatoriu, bool Spitalizare, string SectieSpital,
     bool ProgramNationalSanatate, string NrAvizMedicExpert, string NumeMedic, bool ItmDsp, bool Urgenta,
-    int ZileUnitate, decimal SumaUnitate, int ZileBuget, decimal SumaBuget, int ZileFaambp, decimal SumaFaambp, bool Modificabil);
+    int ZileUnitate, decimal SumaUnitate, int ZileBuget, decimal SumaBuget, int ZileFaambp, decimal SumaFaambp, bool Modificabil,
+    bool ContinuareDinAfara = false, DateOnly? DataInceputInitial = null);
 
 public sealed record GardaDate(long TipGardaId, DateOnly Data, decimal NrOre, decimal ValoareSuplimentara = 0, int NrLiniiOug63 = 0);
 

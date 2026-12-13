@@ -239,18 +239,22 @@ public sealed class ConversieMotor
 
     /// <summary>
     /// Datele certificatului pentru secțiunea D. Data_CMI e data de început a certificatului inițial, căutat după serie
-    /// și număr la aceeași persoană (null dacă nu e în program).
+    /// și număr la aceeași persoană; dacă nu e în program, data scrisă de mână (<see cref="CertificatMedical.DataInceputInitial"/>).
     /// </summary>
     private C.D112.CertificatD112 CertificatD112(Contract c, CertificatMedical x)
     {
         DateOnly? dataInitial = null;
         if (!string.IsNullOrWhiteSpace(x.SerieInitial) || !string.IsNullOrWhiteSpace(x.NumarInitial))
         {
-            dataInitial = _contractePeCnp[_cnpContract[c.Marca]]
-                .SelectMany(k => k.CertificateMedicale)
+            var ale = _contractePeCnp[_cnpContract[c.Marca]].SelectMany(k => k.CertificateMedicale).ToList();
+            dataInitial = ale
                 .Where(i => i.Seria.Trim() == x.SerieInitial.Trim() && i.Numar.Trim() == x.NumarInitial.Trim())
                 .Select(i => i.DeLa)
-                .FirstOrDefault(d => d is not null);
+                .FirstOrDefault(d => d is not null)
+                // Certificatul inițial nu e în program: data scrisă de mână pe unul dintre certificatele în continuarea lui.
+                ?? ale.Where(i => i.SerieInitial.Trim() == x.SerieInitial.Trim() && i.NumarInitial.Trim() == x.NumarInitial.Trim())
+                    .Select(i => i.DataInceputInitial)
+                    .FirstOrDefault(d => d is not null);
         }
         return new C.D112.CertificatD112
         {

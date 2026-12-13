@@ -444,7 +444,7 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
                     k.DeLa, k.PanaLa, k.NrZileLucratoare, k.DinAnulTrecut, k.MarcaInlocuitor == 0 ? null : k.MarcaInlocuitor, Mod(k.DeLa))).ToList(),
             // Certificatele plătite în lună și cele care ating luna.
             c.CertificateMedicale.Where(m => m.LunaPlata == luna || ((m.DeLa ?? DateOnly.MaxValue) <= sfarsit && (m.PanaLa ?? DateOnly.MinValue) >= luna))
-                .OrderBy(m => m.DeLa).Select(m => ConcediuMedicalDto(m, tipuriCm, Mod(m.DeLa))).ToList(),
+                .OrderBy(m => m.DeLa).Select(m => ConcediuMedicalDto(c, m, tipuriCm, Mod(m.DeLa))).ToList(),
             c.Garzi.Where(g => InLuna(g.Data)).OrderBy(g => g.Data).Select(g => new GardaDto(g.Id, g.TipGardaId,
                 tipuriGarda.GetValueOrDefault(g.TipGardaId, ""), g.Data, g.NrOre, g.ValoareSuplimentara, g.NrLiniiOug63, Mod(g.Data))).ToList(),
             // Ca la calcul: reținerea ține pe luni întregi; o dată lipsă înseamnă luna curentă.

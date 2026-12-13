@@ -104,6 +104,11 @@ export interface CertificatD112 {
   cereCnpCopil: boolean
   cereCodUrgenta: boolean
   cereCodBoalaContagioasa: boolean
+  seriaInitial: string
+  numarInitial: string
+  /** În continuarea unui certificat care nu e în program: prima zi a celui inițial se scrie de mână (Data_CMI în D112). */
+  cereDataInitial: boolean
+  dataInceputInitial: string | null
 }
 
 export interface DateDeclarareCertificat {
@@ -115,6 +120,7 @@ export interface DateDeclarareCertificat {
   codUrgenta: string
   codBoalaContagioasa: string
   nrAvizMedicExpert: string
+  dataInceputInitial: string | null
 }
 
 /** Tipurile de probleme pe care le pune serverul (ServiciuD112, VerificareD112). */
