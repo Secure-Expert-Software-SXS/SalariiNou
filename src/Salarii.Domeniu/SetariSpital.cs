@@ -91,9 +91,24 @@ public static class SetariSpital
     public const string Telefon = "Telefon";
     public const string Fax = "Fax";
     public const string Email = "Email";
+    public const string TransparentaTemeiGarzi = "TransparentaTemeiGarzi";
+    public const string TransparentaTemeiOreDuble = "TransparentaTemeiOreDuble";
+    public const string TransparentaTemeiOreNoapte = "TransparentaTemeiOreNoapte";
+    public const string TransparentaTemeiOreSuplimentare = "TransparentaTemeiOreSuplimentare";
+    public const string TransparentaTemeiOug63 = "TransparentaTemeiOug63";
+    public const string TransparentaTemeiNormaHrana = "TransparentaTemeiNormaHrana";
+    public const string TransparentaVouchere = "TransparentaVouchere";
+    public const string TransparentaLimitari = "TransparentaLimitari";
     public const string DeclarantNume = "DeclarantNume";
     public const string DeclarantPrenume = "DeclarantPrenume";
     public const string DeclarantFunctie = "DeclarantFunctie";
+
+    /// <summary>Textele pentru transparența veniturilor salariale (în ordinea din setări).</summary>
+    public static readonly IReadOnlyList<string> Transparenta =
+    [
+        TransparentaTemeiGarzi, TransparentaTemeiOreDuble, TransparentaTemeiOreNoapte, TransparentaTemeiOreSuplimentare, TransparentaTemeiOug63,
+        TransparentaTemeiNormaHrana, TransparentaVouchere, TransparentaLimitari,
+    ];
 
     /// <summary>Semnăturile de la sfârșitul statului de plată (funcția și numele), în ordine; ca Date_Soc.Func_Semnat1..4.</summary>
     public static readonly IReadOnlyList<(string Functie, string Nume)> SemnaturiStat =
@@ -165,6 +180,24 @@ public static class SetariSpital
         new(DeclarantPrenume, "Prenumele celui care semnează declarațiile", TipSetare.Text, "", "", null, 75),
         new(DeclarantFunctie, "Funcția celui care semnează declarațiile", TipSetare.Text, "", "", null, 50),
 
+        // Textele din „Transparența veniturilor salariale” (Legea-cadru nr. 153/2017 art. 33): temeiurile legale ale drepturilor
+        // care nu sunt sporuri din nomenclator (acelea au temeiul la Nomenclatoare, Sporuri), voucherele și limitările.
+        // Valorile implicite sunt cele din programul vechi (exp_transparentaveniturisalariale), de verificat de spital.
+        new(TransparentaTemeiGarzi, "Temeiul legal al gărzilor", TipSetare.Text,
+            "cap. II art. 3 alin. (2) și (3) din anexa nr. II la Legea-cadru nr. 153/2017", "", null, 300),
+        new(TransparentaTemeiOreDuble, "Temeiul legal al muncii în zilele de repaus și de sărbătoare", TipSetare.Text,
+            "cap. II art. 2 alin. (1) din anexa nr. II la Legea-cadru nr. 153/2017", "", null, 300),
+        new(TransparentaTemeiOreNoapte, "Temeiul legal al sporului pentru munca de noapte", TipSetare.Text, "", "", null, 300),
+        new(TransparentaTemeiOreSuplimentare, "Temeiul legal al plății orelor suplimentare", TipSetare.Text, "", "", null, 300),
+        new(TransparentaTemeiOug63, "Temeiul legal al sumelor din OUG 63/2023", TipSetare.Text, "art. 3^1 din OG nr. 42/2023", "", null, 300),
+        new(TransparentaTemeiNormaHrana, "Temeiul legal al indemnizației de hrană", TipSetare.Text,
+            "art. 18 alin. (5) din Legea-cadru nr. 153/2017", "", null, 300),
+        new(TransparentaVouchere, "Voucherele de vacanță: valoarea anuală și temeiul legal", TipSetare.Text, "",
+            "Ex.: „Nu se acordă în 2027 (temeiul legal care le suspendă)” sau „1.450 lei pe an, ...”.", null, 300),
+        new(TransparentaLimitari, "Limitările venitului salarial și temeiul lor", TipSetare.Text,
+            "Suma sporurilor, compensațiilor, adaosurilor, primelor, premiilor și indemnizațiilor nu poate depăși 30% din suma salariilor de bază (art. 25 din Legea-cadru nr. 153/2017).",
+            "", null, 300),
+
         // Semnăturile de pe statul de plată (în programul vechi, Date_Soc.dbf).
         .. SemnaturiStat.SelectMany((x, i) => new DefinitieSetare[]
         {
@@ -181,7 +214,8 @@ public static class SetariSpital
     /// </summary>
     public static readonly IReadOnlySet<string> DoarPentruDeclaratii = new HashSet<string>(
         new[] { CodCaen, RegistrulComertului, AdresaSediu, AdresaFiscala, Telefon, Fax, Email, DeclarantNume, DeclarantPrenume, DeclarantFunctie }
-            .Concat(SemnaturiStat.SelectMany(x => new[] { x.Functie, x.Nume })));
+            .Concat(SemnaturiStat.SelectMany(x => new[] { x.Functie, x.Nume })).Concat(Transparenta));
+
 
     /// <summary>Setările pe grupe, în ordinea din ecranul de setări (fiecare setare e într-o singură grupă).</summary>
     public static readonly IReadOnlyList<(string Titlu, string[] Coduri)> Grupe =
@@ -200,6 +234,7 @@ public static class SetariSpital
         ("Datele spitalului pentru declarații", [CodCaen, CasaSanatateSpital, RegistrulComertului, AdresaSediu, AdresaFiscala, Telefon, Fax, Email,
             DeclarantNume, DeclarantPrenume, DeclarantFunctie]),
         ("Semnăturile de pe statul de plată", [.. SemnaturiStat.SelectMany(x => new[] { x.Functie, x.Nume })]),
+        ("Transparența veniturilor salariale", [.. Transparenta]),
     ];
 
     /// <summary>

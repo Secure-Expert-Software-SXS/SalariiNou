@@ -34,10 +34,11 @@ Ordinea recomandată în noul program: D112, export bancă, state de plată și 
 - **D100, codul 810** (`expd100`): vărsământul lunar pentru persoanele cu handicap neîncadrate (Legea 448/2006 art. 78).
   Făcut (13 decembrie 2026): socoteala după lege, nota contabilă, recapitulația, lista lunară, fișierul și ecranul lui;
   detalii în `docs/20-fond-handicap-d100.md`.
+- **Transparența veniturilor salariale** (Legea 153/2017 art. 33): lista pe funcții, între listele lunare; detalii în
+  `docs/16-liste-lunare.md`.
 
 ## Ce rămâne
 
 - **L153** și **M500**: raportările anuale ale salarizării din sectorul public și ale personalului sanitar (de verificat
   dacă și în ce format se mai cer).
-- **Transparența veniturilor salariale** (Legea 153/2017 art. 33): lista pe funcții, publicată de două ori pe an.
 - **Statistica INS** (S1, S1 trimestrial, S2).

@@ -182,6 +182,16 @@ Rămân de lămurit (detalii în `docs/20-fond-handicap-d100.md`):
     corecție de impozit), și intră în D112 a lunii de lucru. Așa lucrați și acum, sau depuneți rectificativă cu sumele
     recalculate pe luna veche?
 
+## Întrebare nouă, 13 decembrie (transparența veniturilor salariale)
+
+49. **Temeiurile legale din lista pentru transparență** (art. 33 din Legea 153/2017): programul propune textele din
+    programul vechi, pe care le puteți schimba la Setări: gărzile „cap. II art. 3 alin. (2) și (3) din anexa nr. II la
+    Legea-cadru nr. 153/2017”, munca în zilele de repaus și sărbătoare „cap. II art. 2 alin. (1) din anexa nr. II”,
+    sumele din OUG 63/2023 „art. 3^1 din OG nr. 42/2023”, indemnizația de hrană „art. 18 alin. (5) din Legea-cadru nr.
+    153/2017”, limitarea „art. 25 din Legea-cadru nr. 153/2017 (30%)”. Sunt cele corecte acum? Care e temeiul pentru munca
+    de noapte și orele suplimentare și ce scrieți la voucherele de vacanță? Din ce lună luați valorile pentru 31 martie și
+    30 septembrie?
+
 ## D. Ce ar trebui adus de la spital
 
 26. **Copiile lunare din programul vechi** (dosarul de istoric, setarea 138), măcar pentru 2025 și 2026: cu ele se

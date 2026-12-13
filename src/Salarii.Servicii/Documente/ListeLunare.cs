@@ -69,6 +69,7 @@ public static class ListeLunare
     public const string Vechime = "vechime";
     public const string Prezenta = "prezenta";
     public const string FondHandicap = "fond-handicap";
+    public const string Transparenta = "transparenta";
 
     public static readonly IReadOnlyList<TipLista> Tipuri =
     [
@@ -82,6 +83,7 @@ public static class ListeLunare
         new(Personal, "Angajații pe locuri de muncă", "Angajații activi în lună, pe locuri de muncă, cu funcția și data angajării.", true, DinCalcul: false),
         new(Miscari, "Angajați și plecați", "Cine a fost angajat și cine a plecat în lună.", false, DinCalcul: false),
         new(Handicap, "Persoanele cu handicap", "Angajații activi cu grad de handicap, pe grade.", true, DinCalcul: false),
+        new(Transparenta, "Transparența veniturilor salariale", "Lista funcțiilor, de publicat pe 31 martie și 30 septembrie (Legea 153/2017 art. 33): salariul de bază, sporurile și celelalte drepturi, cu temeiul legal. Fără nume.", false),
         new(Prezenta, "Foaia colectivă de prezență", "Foaia de pontaj pe zile a fiecărui loc de muncă, de completat la secție. Zilele libere sunt umbrite, iar concediile deja introduse sunt trecute.", false, DinCalcul: false),
         new(Vechime, "Trecerea la o tranșă nouă de vechime", "Angajații care împlinesc în lună anii unei tranșe noi de vechime, cu procentul vechi și cel nou.", false, DinCalcul: false),
     ];
@@ -646,6 +648,11 @@ public static class ListaLunaraExcel
                         break;
                     case string text:
                         cel.Value = text;
+                        if (text.Contains('\n'))
+                        {
+                            cel.Style.Alignment.WrapText = true;
+                            ws.Row(rand).Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+                        }
                         break;
                 }
             }

@@ -21,9 +21,10 @@ public sealed record LocMuncaDate(string Denumire, string? Ordine = null);
 /// <param name="ValoareImplicita">Suma propusă la acordare (sporurile cu sumă fixă au suma pe fiecare angajat).</param>
 /// <param name="SePlatesteSiInConcediu">Se alege doar la sporurile obișnuite; la celelalte o hotărăște felul sporului.</param>
 public sealed record SporDto(long Id, string Denumire, string DenumireScurta, FelSpor Fel, ModCalculSpor ModCalcul, decimal Procent,
-    decimal ValoareImplicita, bool SePlatesteSiInConcediu, bool IntraInSalariulDeBaza);
+    decimal ValoareImplicita, bool SePlatesteSiInConcediu, bool IntraInSalariulDeBaza, string TemeiLegal = "");
+/// <param name="TemeiLegal">Temeiul legal al sporului (pentru transparența veniturilor salariale); gol = necompletat.</param>
 public sealed record SporDate(string Denumire, string? DenumireScurta, FelSpor Fel, ModCalculSpor ModCalcul, decimal Procent = 0,
-    decimal ValoareImplicita = 0, bool SePlatesteSiInConcediu = false, bool IntraInSalariulDeBaza = false);
+    decimal ValoareImplicita = 0, bool SePlatesteSiInConcediu = false, bool IntraInSalariulDeBaza = false, string? TemeiLegal = null);
 
 /// <param name="Procent">În procente (1 = 1%).</param>
 public sealed record TipRetinereDto(long Id, string Denumire, ModCalculRetinere ModCalcul, decimal Procent, CategorieRetinere Categorie,
@@ -149,6 +150,7 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
         v.Verifica(d.ModCalcul != ModCalculSpor.ProcentDinSalariu || d.Procent is > 0 and <= 1000, "procent",
             "La un spor în procente, procentul trebuie să fie între 0 și 1000.");
         v.Verifica(d.ValoareImplicita >= 0, "valoareImplicita", "Suma nu poate fi negativă.");
+        v.Verifica((d.TemeiLegal?.Trim().Length ?? 0) <= 300, "temeiLegal", "Temeiul legal are cel mult 300 de caractere.");
         v.AruncaDacaAreProbleme();
 
         var s = existent ?? Nou(db.Sporuri, new Spor());
@@ -163,6 +165,11 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
         s.Procent = d.ModCalcul == ModCalculSpor.SumaFixa ? 0 : d.Procent;
         s.Valoare = d.ValoareImplicita;
         s.IntraInSalariulDeBaza = d.IntraInSalariulDeBaza;
+        // Fără câmp (ecrane sau scripturi vechi), temeiul rămâne cel de dinainte.
+        if (d.TemeiLegal is not null)
+        {
+            s.TemeiLegal = d.TemeiLegal.Trim();
+        }
         db.SaveChanges();
         return SporDto(s, covid);
     }
@@ -276,7 +283,7 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
 
     private static SporDto SporDto(Spor s, IReadOnlySet<int> covid) => new(s.Id, s.Denumire.Trim(), s.Abreviere.Trim(),
         Vocabular.Fel(s.Tip, s.Abreviere, covid), Vocabular.ModSpor(s.ModCalcul), s.Procent, s.Valoare,
-        s.Tip >= Vocabular.TipPlatitSiInConcediu, s.IntraInSalariulDeBaza);
+        s.Tip >= Vocabular.TipPlatitSiInConcediu, s.IntraInSalariulDeBaza, s.TemeiLegal.Trim());
 
     private static TipRetinereDto RetinereDto(TipRetinere r) => new(r.Id, r.Denumire.Trim(), Vocabular.ModRetinere(r.ModCalcul),
         r.Procent * 100, Vocabular.CategorieRetinere(r.Tip), r.Avans, r.AvansConcediu);

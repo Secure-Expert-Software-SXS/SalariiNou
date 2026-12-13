@@ -324,7 +324,9 @@ Note tehnice:
   scris în PDF și Excel de `ListaLunaraPdf`/`ListaLunaraExcel`), construit în `ServiciuDocumente.Liste.cs`; centralizatoarele
   reținerilor și sporurilor pornesc de la aceleași sume ca recapitulația; concediile, gărzile și primele, tot din calcul, iar
   trecerea la o tranșă nouă de vechime din rândul lunii (`ValoriLunaContract`); foaia colectivă de prezență are PDF-ul ei
-  (`Documente/FoaiePrezenta.cs`). Detalii și listele următoare: `docs/16-liste-lunare.md`.
+  (`Documente/FoaiePrezenta.cs`). Detalii și listele următoare: `docs/16-liste-lunare.md`. Transparența veniturilor salariale (Legea 153/2017 art. 33) e lista
+  lunară `transparenta` (`ServiciuDocumente.Transparenta.cs`): pe funcții, fără nume, cu temeiul legal din `Spor.TemeiLegal` și din
+  setările `SetariSpital.Transparenta` (valoarea de acum).
   Vărsământul pentru persoanele cu handicap neîncadrate (Legea 448/2006 art. 78, Ordinul ANPDPD 1001/2022):
   `Salarii.Calcul/FondHandicap.cs` (numărul mediu de angajați pe zile calendaristice și normă), datele din
   `ConversieMotor.FondHandicap()`, parametrii legali `FondHandicap*`; intră în nota contabilă și recapitulație (`SumeLuna`,

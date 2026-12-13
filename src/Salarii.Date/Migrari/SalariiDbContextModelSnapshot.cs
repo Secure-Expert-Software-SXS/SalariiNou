@@ -1951,6 +1951,11 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("numeric(9,4)")
                         .HasColumnName("procent");
 
+                    b.Property<string>("TemeiLegal")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("temei_legal");
+
                     b.Property<int>("Tip")
                         .HasColumnType("integer")
                         .HasColumnName("tip");

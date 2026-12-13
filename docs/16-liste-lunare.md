@@ -72,8 +72,31 @@ rând în `ListeLunare.Tipuri` și un caz în `ServiciuDocumente.Liste.cs`.
   înalte, de scris de mână, legenda codurilor și semnăturile.
 - Test: `SpitalGolTeste` (zilele libere din septembrie 2026, concediul lui C, certificatul lui D, PDF-ul de o pagină).
 
+## Transparența veniturilor salariale (decembrie 2026)
+
+- Legea-cadru nr. 153/2017 art. 33 alin. (1): pe 31 martie și 30 septembrie spitalul publică pe site și la sediu lista
+  tuturor funcțiilor, cu salariul de bază; tipul, baza de calcul, cota, valoarea brută și temeiul legal ale sporurilor,
+  compensațiilor, adaosurilor, primelor și premiilor; valoarea anuală a voucherelor de vacanță și a indemnizației de hrană;
+  alte drepturi și limitările venitului (amendă 5.000–10.000 lei, verifică Inspecția Muncii). Nu există un model oficial.
+- **Pe funcții, fără nume** (hotărât cu Andrei, 13 decembrie): programul vechi (`exp_transparentaveniturisalariale`) scotea
+  câte un rând pe angajat, cu numele, deci lista nu se putea publica așa. Acum: un rând pe funcție și grad (la conducere)
+  sau gradație, cu numărul de posturi ocupate, salariile de bază la normă întreagă (de la–până la) și drepturile plătite în
+  lună celor cu funcția: sporurile din nomenclator (procentul din salariul de bază și valoarea lui la normă întreagă, sau
+  suma fixă plătită), gărzile (procentul tipului de gardă și baza lui, suma), munca în zilele de repaus, de noapte, orele
+  suplimentare, sumele din OUG 63/2023 și indemnizația de hrană (pe lună și pe an). La sfârșit, pentru toate funcțiile:
+  voucherele de vacanță și limitările.
+- Din calculul păstrat al lunii alese (lista `transparenta`, `ServiciuDocumente.Transparenta.cs`); pentru 31 martie se
+  alege de obicei februarie sau martie, pentru 30 septembrie august sau septembrie.
+- **Temeiul legal:** fiecare spor are câmpul „Temeiul legal” (Nomenclatoare, Sporuri; `Spor.TemeiLegal`); celelalte
+  drepturi, voucherele și limitările sunt setări cu valoarea de acum (Setări, „Transparența veniturilor salariale”,
+  `SetariSpital.Transparenta`), cu valorile implicite din programul vechi (întrebarea 49 pentru specialist). Un temei
+  necompletat apare în listă ca „temeiul legal nu e completat”, cu locul unde se completează.
+- Textele pe mai multe rânduri trec la rând nou în PDF (`Pdf.Text`), în Excel (celula cu text pe mai multe rânduri) și pe
+  ecran.
+- Test: `SpitalGolTeste` (funcția celor patru, sporul lui C la normă întreagă, garda, indemnizația de hrană, fără nume).
+
 ## Urmează
 
-Celelalte rapoarte din programul vechi, după răspunsul specialistului la întrebarea 42 (care se mai folosesc) și 41
+Celelalte rapoarte din programul vechi (în afara transparenței, făcută), după răspunsul specialistului la întrebarea 42 (care se mai folosesc) și 41
 (listele de rețineri pentru creditori): centralizatoarele pe mai multe luni (au nevoie de istoric), listele de prime,
 statul de funcții, raportările statistice.

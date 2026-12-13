@@ -64,7 +64,8 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         long loc = (await Citeste<LocMuncaDto>(await c.PostAsJsonAsync($"{n}/locuri-munca", new LocMuncaDate("Secția Chirurgie"), OptiuniJson, Ct))).Id;
         long banca = (await Citeste<BancaDto>(await c.PostAsJsonAsync($"{n}/banci", new BancaDate("Banca de test"), OptiuniJson, Ct))).Id;
         long spor = (await Citeste<SporDto>(await c.PostAsJsonAsync($"{n}/sporuri",
-            new SporDate("Spor pentru condiții deosebit de periculoase", "Spor cond.", FelSpor.Obisnuit, ModCalculSpor.ProcentDinSalariu, 15), OptiuniJson, Ct))).Id;
+            new SporDate("Spor pentru condiții deosebit de periculoase", "Spor cond.", FelSpor.Obisnuit, ModCalculSpor.ProcentDinSalariu, 15,
+                TemeiLegal: "temeiul de test"), OptiuniJson, Ct))).Id;
         long sindicat = (await Citeste<SindicatDto>(await c.PostAsJsonAsync($"{n}/sindicate",
             new SindicatDate("Sindicatul de test", "SalBazaZl * 1 / 100"), OptiuniJson, Ct))).Id;
         long car = (await Citeste<TipRetinereDto>(await c.PostAsJsonAsync($"{n}/tipuri-retinere",
@@ -331,6 +332,25 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         var prime = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/prime?centralizat=true", Ct))).Lista;
         Assert.Equal(("Primă (sumă brută)", 1m, 500m), Assert.Single(prime.Grupe[0].Randuri).Valori is var pr
             ? (Text(pr[0]), Numar(pr[1]), Numar(pr[2])) : default);
+        // Transparența veniturilor salariale: o singură funcție (toți patru sunt asistenți medicali), fără nume. Salariile de
+        // bază la normă întreagă 4.325–6.000; sporul lui C: 15% × 5.280 = 792 lei pe lună; garda lui C: 100% din tariful orar
+        // al salariului din martie 2018, 480 lei; indemnizația de hrană 347 lei pe lună, 347 × 12 = 4.164 lei pe an.
+        var transparenta = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/transparenta", Ct))).Lista;
+        var randFunctie = Assert.Single(transparenta.Grupe[0].Randuri).Valori;
+        Assert.Equal(("Asistent medical", 4m, "4.325 – 6.000"), (Text(randFunctie[1]), Numar(randFunctie[3]), Text(randFunctie[4])));
+        Assert.Equal(
+            [
+                "Spor pentru condiții deosebit de periculoase: 15% din salariul de bază, 792 lei pe lună (temeiul de test)",
+                "Gărzi: 100% din tariful orar al salariului din martie 2018, 480 lei în luna septembrie 2026 " +
+                    "(cap. II art. 3 alin. (2) și (3) din anexa nr. II la Legea-cadru nr. 153/2017)",
+                "Indemnizația de hrană: 347 lei pe lună, 4.164 lei pe an (art. 18 alin. (5) din Legea-cadru nr. 153/2017)",
+            ], Text(randFunctie[5]).Split('\n'));
+        Assert.DoesNotContain(transparenta.Grupe.SelectMany(x => x.Randuri).SelectMany(x => x.Valori).OfType<string>(),
+            t => t.Contains("POPESCU", StringComparison.Ordinal) || t.Contains("GEORGESCU", StringComparison.Ordinal));
+        Assert.Equal(["Voucherele de vacanță", "Limitările venitului salarial"], transparenta.Grupe[1].Randuri.Select(x => Text(x.Valori[1])));
+        var pdfTransparenta = await (await Document("/api/spital/luna/liste/transparenta/pdf", "application/pdf",
+            "Transparenta_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_transparenta.pdf"), pdfTransparenta, Ct);
         var pdfConcedii = await (await Document("/api/spital/luna/liste/concedii/pdf", "application/pdf", "Concedii_2026_09.pdf")).Content.ReadAsByteArrayAsync(Ct);
         await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "salarii_spital_gol_concedii.pdf"), pdfConcedii, Ct);
         // Nimeni nu intră în septembrie într-o tranșă nouă de vechime (toți au 4 ani).

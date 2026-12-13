@@ -253,6 +253,8 @@ export interface Spor {
   valoareImplicita: number
   sePlatesteSiInConcediu: boolean
   intraInSalariulDeBaza: boolean
+  /** Temeiul legal, pentru transparența veniturilor salariale (gol = necompletat). */
+  temeiLegal: string
 }
 
 export type ModCalculRetinere =

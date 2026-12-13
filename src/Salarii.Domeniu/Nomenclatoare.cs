@@ -19,6 +19,8 @@ public class Spor
     public bool IntraInSalariulDeBaza { get; set; }
     /// <summary>Sporuri_Config: sporul nu se acordă când angajatul are sporul Covid.</summary>
     public bool AnulatDeSporCovid { get; set; }
+    /// <summary>Temeiul legal al sporului (ex. „art. 7 din anexa nr. II la Legea-cadru nr. 153/2017”), pentru transparența veniturilor.</summary>
+    public string TemeiLegal { get; set; } = "";
 }
 
 /// <summary>O plafonare a sumei brute a unui spor pe o perioadă (Plafonari + Plafonari_Cataloage).</summary>

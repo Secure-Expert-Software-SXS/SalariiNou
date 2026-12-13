@@ -76,7 +76,17 @@ internal static class Pdf
 
     public static Paragraph Text(Cell c, string text, bool aldin = false, ParagraphAlignment aliniere = ParagraphAlignment.Left)
     {
-        var p = c.AddParagraph(text);
+        // Un text pe mai multe rânduri („\n”) se scrie cu treceri la rând nou.
+        var p = c.AddParagraph();
+        var linii = text.Split('\n');
+        for (int i = 0; i < linii.Length; i++)
+        {
+            if (i > 0)
+            {
+                p.AddLineBreak();
+            }
+            p.AddText(linii[i]);
+        }
         p.Format.Alignment = aliniere;
         if (aldin)
         {

@@ -189,6 +189,7 @@ export function Sporuri({ nom, poateModifica }: Props) {
         { antet: 'Calculul', valoare: textModSpor },
         { antet: 'Și în concediu', valoare: (r) => da(r.sePlatesteSiInConcediu) },
         { antet: 'Intră în salariul de bază', valoare: (r) => da(r.intraInSalariulDeBaza) },
+        { antet: 'Temeiul legal', valoare: (r) => r.temeiLegal || 'necompletat' },
       ]}
       gol="Niciun spor încă."
       textAdauga="Adaugă un spor"
@@ -209,6 +210,7 @@ function FormularSpor({ rand, gata }: { rand?: Spor; gata: () => void }) {
       valoareImplicita: rand ? procentText(rand.valoareImplicita) : '',
       sePlatesteSiInConcediu: rand?.sePlatesteSiInConcediu ?? false,
       intraInSalariulDeBaza: rand?.intraInSalariulDeBaza ?? false,
+      temeiLegal: rand?.temeiLegal ?? '',
     },
   })
   const { trimite, seSalveaza, probleme } = useSalvareNomenclator(form, 'sporuri', rand?.id,
@@ -221,6 +223,7 @@ function FormularSpor({ rand, gata }: { rand?: Spor; gata: () => void }) {
       valoareImplicita: v.modCalcul === 'SumaFixa' ? (numar(v.valoareImplicita) ?? 0) : 0,
       sePlatesteSiInConcediu: v.fel === 'Obisnuit' && v.sePlatesteSiInConcediu,
       intraInSalariulDeBaza: v.intraInSalariulDeBaza,
+      temeiLegal: v.temeiLegal.trim(),
     }), gata, { adaugat: 'Sporul a fost adăugat.', modificat: 'Sporul a fost modificat.' })
   const e = form.formState.errors
   const [fel, mod] = useWatch({ control: form.control, name: ['fel', 'modCalcul'] })
@@ -260,6 +263,10 @@ function FormularSpor({ rand, gata }: { rand?: Spor; gata: () => void }) {
               {...form.register('valoareImplicita', { validate: esteNumar })} />
           </Camp>
         )}
+        <Camp id="temeiLegal" eticheta="Temeiul legal" eroare={e.temeiLegal?.message} lat
+          explicatie="Ex.: art. 7 din anexa nr. II la Legea-cadru nr. 153/2017. Apare în transparența veniturilor salariale.">
+          <Input id="temeiLegal" className="h-9" maxLength={300} aria-invalid={!!e.temeiLegal} {...form.register('temeiLegal')} />
+        </Camp>
         <div className="space-y-1 sm:col-span-2 lg:col-span-4">
           {fel === 'Obisnuit' && <Bifa id="sePlatesteSiInConcediu" text="Se plătește și în zilele de concediu de odihnă" {...form.register('sePlatesteSiInConcediu')} />}
           <Bifa id="intraInSalariulDeBaza" text="Intră în salariul de bază" {...form.register('intraInSalariulDeBaza')} />

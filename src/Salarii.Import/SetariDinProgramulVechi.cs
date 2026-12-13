@@ -88,6 +88,11 @@ public static class SetariDinProgramulVechi
             valori[SemnaturiStat[i].Functie] = functii[i];
             valori[SemnaturiStat[i].Nume] = nume[i];
         }
+        // Textele pentru transparența veniturilor erau scrise în codul programului vechi: se iau cele implicite (aceleași).
+        foreach (var cod in Transparenta)
+        {
+            valori[cod] = Definitie(cod).ValoareImplicita;
+        }
         // O valoare veche pe care noul program n-o primește (ex. un cod CAEN greșit) se lasă goală, de completat în setări.
         foreach (var cod in valori.Keys.ToList().Where(c => Verifica(c, valori[c]) is not null && Definitie(c).NumarVechi is null))
         {

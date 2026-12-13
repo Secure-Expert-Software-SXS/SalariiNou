@@ -124,7 +124,7 @@ export function Liste() {
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 {l.coloane.map((c, i) => (
-                  <TableHead key={i} className={cn(c.tip !== 'Text' && 'text-right', ingusta(c) && 'px-1 text-center', c.umbrita && 'bg-muted')}>{c.titlu}</TableHead>
+                  <TableHead key={i} className={cn(c.tip !== 'Text' && 'text-right', ingusta(c) && 'px-1 text-center', c.umbrita && 'bg-muted', c.latime > 100 && 'whitespace-normal')}>{c.titlu}</TableHead>
                 ))}
               </TableRow>
             </TableHeader>
@@ -171,7 +171,8 @@ function Rand({ coloane, r, total }: { coloane: ColoanaLista[]; r: RandLista; to
         <TableCell
           key={i}
           className={cn(
-            c.tip === 'Text' ? (coloane.length > 12 ? 'whitespace-nowrap' : 'whitespace-normal') : 'cifre text-right',
+            'align-top',
+            c.tip === 'Text' ? (coloane.length > 12 ? 'whitespace-nowrap' : cn('whitespace-pre-line', c.latime > 100 && 'min-w-[20rem] max-w-[30rem]')) : 'cifre text-right',
             c.tip === 'Cod' && 'text-muted-foreground',
             ingusta(c) && 'px-1 text-center text-xs',
             c.umbrita && 'bg-muted',
