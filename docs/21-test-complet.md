@@ -51,6 +51,27 @@ spital, cu o comparație cu aplicația veche”.
    certificatele deja introduse sau importate, data se scrie la corectarea din ecranul D112, și într-o lună închisă
    (`docs/09-d112.md`, Data_CMI).
 
+### După reparații: septembrie închis, octombrie lucrat
+
+- Cu cele două reparații, D112 din septembrie s-a făcut complet din ecrane: data certificatului inițial scrisă o dată la
+  corectarea din ecranul D112 (a trecut pe ambele certificate în continuare), CNP-ul copilului corectat. Luna s-a
+  recalculat (aceleași sume) și s-a închis; vechimea a crescut, s-a deschis octombrie.
+- Octombrie: o angajare pas cu pas (cu bancă și IBAN), un concediu de odihnă și un certificat în continuarea unuia de la
+  angajatorul anterior (noua alegere din formular; procentul socotit cu zilele de dinainte, prima zi nereținută).
+  Calculul: sub o secundă; sumele angajatei noi verificate de mână (salariu pe 12 zile, concediu de odihnă, concediu
+  medical împărțit între spital și buget, CAS, CASS, impozit, contribuția la sindicat pentru nemembri din setări).
+- D112 și D100 din septembrie și din octombrie trec prin DUKIntegrator; singurele greșeli sunt CNP-urile false ale
+  copiei (persoana angajată în octombrie, cu CNP valid, nu are niciuna).
+
+**De hotărât: gradația la trecerea într-o tranșă nouă de vechime.** După închiderea lui septembrie, 3 angajați au
+trecut într-o tranșă nouă și octombrie nu se putea închide („gradația ar trebui să fie 3, nu 2”). În fișă gradația nu are
+câmp: se pune singură la o încadrare nouă, deci contabilul trebuie să știe să salveze încadrarea neschimbată de la 1 a
+lunii (mesajul nu spune asta). Salariul de încadrare nu crește odată cu gradația. Programul vechi le făcea singur, cu
+setările 85 (gradația) și 83 (salariul) (`02-calcul-salariu.md`, „Diferență de comportament”). Variante: (a) la
+închiderea lunii programul pune singur gradația nouă (și, la cerere, salariul funcției la noua gradație, din
+`Functie.SalariuGradatie0–5`); (b) un buton „Pune gradația nouă” în lista de probleme; (c) rămâne de mână, cu mesajul
+care spune ce e de făcut.
+
 ### Mărunte
 
 - O cerere fără un parametru obligatoriu (ex. lista băncii fără bancă) primește „eroare a serverului” (500) în loc de un
@@ -60,6 +81,11 @@ spital, cu o comparație cu aplicația veche”.
 - Adresa scrisă de super-admin la spitalul nou nu e cea din declarații: după import, D112 și D100 folosesc setarea
   „Adresa sediului” venită din programul vechi. Două adrese pentru același lucru pot ajunge să difere.
 - În panoul îngust (sub 1.000 de pixeli), tabelul certificatelor din ecranul D112 taie prima coloană (marca).
+- Ecranul D112: „Declarația are o greșeală; fișierul se poate descărca după ce le reparați” („o repărați”).
+- Încadrările importate fără dată de început apar „de la 01.01.0001” în fișă.
+- Pe fluturaș, contribuția la sindicat a celor care nu sunt membri se numește tot „Cotizația de sindicat”.
+- Statul de plată al lui octombrie nu se poate verifica cu programul vechi (copia are doar septembrie); pentru rularea
+  în paralel e nevoie de lunile următoare din programul vechi (întrebarea 26).
 
 ### Din datele copiei, nu din program
 
