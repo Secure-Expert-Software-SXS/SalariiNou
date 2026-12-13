@@ -568,6 +568,63 @@ namespace Salarii.Date.Migrari
                     b.ToTable("contracte", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.DeclaratieD112Descarcata", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Asigurati")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("asigurati");
+
+                    b.Property<DateTimeOffset>("Data")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data");
+
+                    b.Property<DateOnly>("Luna")
+                        .HasColumnType("date")
+                        .HasColumnName("luna");
+
+                    b.Property<string>("NumeFisier")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nume_fisier");
+
+                    b.Property<string>("Obligatii")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("obligatii");
+
+                    b.Property<bool>("Rectificativa")
+                        .HasColumnType("boolean")
+                        .HasColumnName("rectificativa");
+
+                    b.Property<int?>("TipRec")
+                        .HasColumnType("integer")
+                        .HasColumnName("tip_rec");
+
+                    b.Property<decimal>("TotalPlata")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_plata");
+
+                    b.Property<string>("Utilizator")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("utilizator");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Luna");
+
+                    b.ToTable("declaratii_unice", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.Functie", b =>
                 {
                     b.Property<long>("Id")

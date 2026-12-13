@@ -481,6 +481,48 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         var inchisa = await Citeste<InchidereLunaDto>(await c.PostAsync("/api/spital/luna/inchidere", null, Ct));
         Assert.Equal((Septembrie, Octombrie, 4), (inchisa.LunaInchisa, inchisa.LunaNoua, inchisa.Contracte));
 
+        // ---- 9a. D112 rectificativă pe septembrie (închis). D112 a fost descărcată o dată, deci acum se propune rectificativa;
+        // fără corecturi nu schimbă nimic.
+        var rect = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));
+        Assert.Equal((true, 1, 0, 0), (rect.Rectificativa, rect.Descarcari.Count, rect.Schimbari.Count, rect.DiferenteObligatii.Count));
+        Assert.False(rect.Descarcari[0].Rectificativa);
+        // Corecturi după depunere: CNP-ul lui A era greșit (se corectează în fișă) și numărul certificatului lui D (în luna
+        // închisă se pot corecta datele de declarat ale certificatului, fără să se schimbe banii).
+        var fisaA = await Citeste<FisaAngajat>(await c.GetAsync(L(a), Ct));
+        await Citeste<JsonElement>(await c.PutAsJsonAsync($"/api/spital/persoane/{fisaA.Persoana.Id}",
+            new DatePersonale { Cnp = "1780312400231", Nume = "POPESCU", Prenume = "Test" }, OptiuniJson, Ct));
+        var certificateSep = await Citeste<List<CertificatD112Dto>>(await c.GetAsync("/api/spital/luna/certificate-d112?luna=2026-09-01", Ct));
+        var cmD = Assert.Single(certificateSep);
+        Assert.Equal((d, "CCMAB", "5001"), (cmD.Marca, cmD.Seria, cmD.Numar));
+        var cmCorectat = await Citeste<CertificatD112Dto>(await c.PutAsJsonAsync($"/api/spital/luna/certificate-d112/{cmD.Id}",
+            new DateDeclarareCertificat("CCMAB", "5002", cmD.DataCertificat, "", "J06", "", "", ""), OptiuniJson, Ct));
+        Assert.Equal("5002", cmCorectat.Numar);
+        // O dată de acordare după sfârșitul concediului nu se primește.
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"/api/spital/luna/certificate-d112/{cmD.Id}",
+            new DateDeclarareCertificat("CCMAB", "5002", new DateOnly(2026, 9, 30), "", "J06", "", "", ""), OptiuniJson, Ct)).StatusCode);
+
+        rect = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));
+        Assert.True(rect.SePoateDescarca, string.Join("; ", rect.Probleme.Select(p => p.Mesaj)));
+        Assert.Equal([(a, "CnpCorectat"), (d, "DateSchimbate")], rect.Schimbari.Select(s => (s.Marca, s.Fel)));
+        // Banii nu se schimbă.
+        Assert.Empty(rect.DiferenteObligatii);
+        Assert.Equal(1279 + 5636 + 2254 + 507, rect.TotalPlata);
+        var fisierRect = await c.GetAsync($"{adresaD112}/fisier?rectificativa=true&tip=9", Ct);
+        Assert.Equal(HttpStatusCode.OK, fisierRect.StatusCode);
+        Assert.Equal("D112_12345674_2026_09_rectificativa.xml", fisierRect.Content.Headers.ContentDisposition?.FileName);
+        var xmlRect = XDocument.Load(await fisierRect.Content.ReadAsStreamAsync(Ct));
+        Assert.Equal(("1", "9"), ((string?)xmlRect.Root!.Attribute("d_rec"), (string?)xmlRect.Root.Attribute("tip_rec")));
+        var asigA = xmlRect.Root.Elements(ns + "asigurat").Single(e => (string?)e.Attribute("cnpAsig") == "1780312400231");
+        Assert.Equal(("1780312400213", null), ((string?)asigA.Attribute("cnpAnt"), (string?)asigA.Attribute("numeAnt")));
+        Assert.Equal("5002", (string?)xmlRect.Descendants(ns + "asiguratD").Single().Attribute("D_2"));
+        Assert.DoesNotContain(FisierD112.VerificaSchema(xmlRect, []), p => !p.AbatereSchema);
+        // A doua rectificativă se compară cu prima: nimic schimbat. Inițiala se poate alege în continuare.
+        rect = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));
+        Assert.Equal((2, true, 9, 0), (rect.Descarcari.Count, rect.Descarcari[0].Rectificativa, rect.Descarcari[0].TipRec, rect.Schimbari.Count));
+        var initiala = await Citeste<D112Dto>(await c.GetAsync($"{adresaD112}?rectificativa=false", Ct));
+        Assert.Equal((false, "D112_12345674_2026_09.xml"), (initiala.Rectificativa, initiala.NumeFisier));
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{adresaD112}?rectificativa=true&tip=2", Ct)).StatusCode);
+
         // Vechimea: toți aveau 4 ani la 1.09; septembrie are 30 de zile, toate socotite (concediul de odihnă și cel
         // medical intră în vechime) → 4 ani și o lună. C mai are 16 ore de gardă, la 8 ore pe zi = 2 zile.
         async Task<VechimeDate> Vechime(long marca) => (await Citeste<FisaAngajat>(await c.GetAsync($"{L(marca)}", Ct))).Vechime;
@@ -525,6 +567,11 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         var d112Oct = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));
         Assert.Equal((Octombrie, true), (d112Oct.Luna, d112Oct.SePoateDescarca));
         Assert.Equal([Octombrie, Septembrie], d112Oct.LuniCalculate);
+        // O corectură a certificatului din septembrie (închis), pentru rectificativă, nu cere un calcul nou al lui octombrie.
+        await Citeste<CertificatD112Dto>(await c.PutAsJsonAsync($"/api/spital/luna/certificate-d112/{cmD.Id}",
+            new DateDeclarareCertificat("CCMAB", "5003", cmD.DataCertificat, "", "J06", "", "", ""), OptiuniJson, Ct));
+        var inchidereOct = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
+        Assert.True(inchidereOct.SePoateInchide, string.Join("; ", inchidereOct.Probleme));
         await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"{L(a)}/prime", new PrimaDate(prima, new(2026, 10, 20), 100), OptiuniJson, Ct));
         d112Oct = await Citeste<D112Dto>(await c.GetAsync(adresaD112, Ct));
         var schimbat = Assert.Single(d112Oct.Probleme);

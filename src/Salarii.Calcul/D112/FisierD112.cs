@@ -194,13 +194,16 @@ public static partial class FisierD112
 
     // ------------------------------------------------------------------ asigurații
 
-    private static XElement Asigurat(AsiguratD112 a, int id)
+    internal static XElement Asigurat(AsiguratD112 a, int id)
     {
         var e = new XElement(Ns + "asigurat");
         Atribut(e, "cnpAsig", a.CnpAsig);
         Atribut(e, "idAsig", id);
         Atribut(e, "numeAsig", a.NumeAsig);
         Atribut(e, "prenAsig", a.PrenAsig);
+        Atribut(e, "cnpAnt", a.CnpAnt.Length > 0 ? a.CnpAnt : null);
+        Atribut(e, "numeAnt", a.NumeAnt.Length > 0 ? a.NumeAnt : null);
+        Atribut(e, "prenAnt", a.PrenAnt.Length > 0 ? a.PrenAnt : null);
         Atribut(e, "dataAng", a.DataAng);
         Atribut(e, "dataSf", a.DataSf);
         Atribut(e, "casaSn", a.CasaSn);

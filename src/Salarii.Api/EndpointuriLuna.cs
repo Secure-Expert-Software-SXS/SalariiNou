@@ -22,6 +22,12 @@ public static class EndpointuriLuna
         spital.MapPut("/luna/pontaj", (PontajDate d, SpitalCurent s) => Results.Ok(Serviciu(s).SalveazaPontaj(d)))
             .RequireAuthorization(Politici.SpitalScriere);
 
+        // Certificatele medicale plătite într-o lună, cu datele care se declară în D112, și corectarea acestor date (și într-o
+        // lună închisă: nu schimbă banii), pentru D112 rectificativă.
+        spital.MapGet("/luna/certificate-d112", (DateOnly luna, SpitalCurent s) => Results.Ok(Serviciu(s).CertificateD112(luna)));
+        spital.MapPut("/luna/certificate-d112/{id:long}", (long id, DateDeclarareCertificat d, SpitalCurent s) =>
+            Results.Ok(Serviciu(s).CorecteazaCertificatD112(id, d))).RequireAuthorization(Politici.SpitalScriere);
+
         var a = spital.MapGroup("/angajati/{marca:long}");
         a.MapGet("/luna", (long marca, DateOnly? luna, SpitalCurent s) => Results.Ok(Serviciu(s).LunaAngajat(marca, luna)));
 

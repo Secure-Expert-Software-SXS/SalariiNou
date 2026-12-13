@@ -289,7 +289,11 @@ Note tehnice:
   pune greșelile D112 în lista de la calculul lunii; ele opresc închiderea. Ecranul D112 (`web/src/pagini/D112.tsx`, `lib/d112.ts`)
   folosește `ServiciuD112` (`/api/spital/declaratii/d112` și `.../fisier`; fișierul cu politica `SpitalDeclaratii`): reface
   calculul lunii, cere un calcul nou dacă datele s-au schimbat și verifică datele spitalului (`VerificareD112.ProblemeIdentitate`,
-  CUI cu cifra de control). Setările `SetariSpital.DoarPentruDeclaratii` (CAEN, declarantul, adresele) se iau cu valoarea de
+  CUI cu cifra de control). Rectificativa (`RectificativaD112`, alegerea pe același ecran): sumele lunii ca la inițială, datele
+  de acum ale angajaților; fiecare D112 descărcată se ține minte (`DeclaratieD112Descarcata`, tabelul `declaratii_unice`) ca
+  să se arate ce s-a schimbat și să se pună `cnpAnt`/`numeAnt`; datele de declarat ale certificatelor medicale se corectează
+  și într-o lună închisă (`ServiciuLuna.CertificateD112.cs`, `pagini/declaratii/CertificateD112.tsx`). Banii greșiți se
+  corectează în luna de lucru, nu prin rectificativă (`docs/09-d112.md`, pasul 7). Setările `SetariSpital.DoarPentruDeclaratii` (CAEN, declarantul, adresele) se iau cu valoarea de
   acum, nu a lunii (D112 se depune după închidere). Sumele de venit introduse (salariul tarifar, sporurile în sumă fixă, primele,
   suma suplimentară a gărzii) se cer în lei întregi (`Salarii.Servicii/Lei.cs`), ca în D112. Gărzile și orele (suplimentare,
   de noapte, duble) se calculează la salariul din martie 2018 al încadrării (`IncadrareContract.SalariuMartie2018`, în motor

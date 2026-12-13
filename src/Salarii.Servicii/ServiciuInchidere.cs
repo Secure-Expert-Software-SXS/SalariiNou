@@ -58,10 +58,17 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
                 .Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
             var dupa = db.Jurnal.AsNoTracking().Where(j => j.Id > calcul.Id && !(j.Tabel == "setari" && setariDeclaratii.Contains(j.Cheie)) && j.Tabel != "banci"
                 && j.Tabel != "note_contabile_randuri" && j.Tabel != PrimaLuna.ServiciuComparare.TabelJurnal);
-            int modificari = dupa.Count();
+            // Corecturile datelor de declarat ale certificatelor din lunile închise (pentru D112 rectificativă) nu schimbă luna.
+            var schimbari = dupa.Select(j => new { j.Id, j.Tabel, j.Cheie, j.Data, j.Utilizator }).ToList();
+            var certificate = schimbari.Where(j => j.Tabel == "certificate_medicale" && long.TryParse(j.Cheie, out _))
+                .Select(j => long.Parse(j.Cheie, System.Globalization.CultureInfo.InvariantCulture)).Distinct().ToList();
+            var dinLuniInchise = db.CertificateMedicale.AsNoTracking().Where(c => certificate.Contains(c.Id) && c.LunaPlata < luna)
+                .Select(c => c.Id).AsEnumerable().Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
+            schimbari.RemoveAll(j => j.Tabel == "certificate_medicale" && dinLuniInchise.Contains(j.Cheie));
+            int modificari = schimbari.Count;
             if (modificari > 0)
             {
-                var ultima = dupa.OrderByDescending(j => j.Id).First();
+                var ultima = schimbari.MaxBy(j => j.Id)!;
                 probleme.Add($"Datele s-au schimbat după ultimul calcul ({(modificari == 1 ? "o modificare" : $"{modificari} modificări")}, ultima pe " +
                              $"{ultima.Data.ToLocalTime():dd.MM.yyyy HH:mm}, de {ultima.Utilizator}). Calculați luna din nou.");
             }

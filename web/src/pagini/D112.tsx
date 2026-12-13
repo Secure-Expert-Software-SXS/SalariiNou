@@ -1,14 +1,16 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { CertificateD112 } from '@/pagini/declaratii/CertificateD112'
 import { Alegere, Camp } from '@/components/formular'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ProblemaLuna } from '@/lib/calcul'
-import { adresaFisierD112, poateDescarcaDeclaratii, TipuriD112, useD112 } from '@/lib/d112'
+import { adresaFisierD112, type DeclaratieD112, type FelD112, poateDescarcaDeclaratii, TipuriD112, useD112 } from '@/lib/d112'
 import { formatDataOra, formatLei, numeLuna } from '@/lib/format'
-import { useEu } from '@/lib/sesiune'
+import { poateScrie, useEu } from '@/lib/sesiune'
 
 /** Grupa de setări cu datele spitalului pentru declarații (cheia din adresa ecranului Setări). */
 const SETARI_DECLARATII = '/setari?grupa=datele-spitalului-pentru-declaratii'
@@ -23,8 +25,12 @@ export function D112() {
   const [parametri, setParametri] = useSearchParams()
   const aleasa = parametri.get('luna')
   const luna = aleasa && /^\d{4}-\d{2}$/.test(aleasa) ? `${aleasa}-01` : undefined
-  const d112 = useD112(luna)
-  const descarca = poateDescarcaDeclaratii(useEu().data)
+  // Felul declarației: fără alegere, serverul propune rectificativa dacă luna are deja o D112 descărcată.
+  const [fel, setFel] = useState<FelD112>({})
+  const d112 = useD112(luna, fel)
+  const eu = useEu().data
+  const descarca = poateDescarcaDeclaratii(eu)
+  const qc = useQueryClient()
 
   if (d112.error) {
     return (
@@ -62,8 +68,17 @@ export function D112() {
     )
   }
 
-  const alegeLuna = (valoare: string) => setParametri({ luna: valoare.slice(0, 7) }, { replace: true })
+  const alegeLuna = (valoare: string) => {
+    setFel({})
+    setParametri({ luna: valoare.slice(0, 7) }, { replace: true })
+  }
   const nr = d.probleme.length
+  const textButon = d.rectificativa ? 'Descarcă rectificativa D112' : 'Descarcă fișierul D112'
+  // Descărcarea se ține minte pe server: lista descărcărilor se reîncarcă, iar felul ales rămâne pe ecran.
+  const dupaDescarcare = () => {
+    setFel({ rectificativa: d.rectificativa, tip: d.tipRec })
+    setTimeout(() => void qc.invalidateQueries({ queryKey: ['d112'] }), 1500)
+  }
 
   return (
     <Ecran subtitlu={numeLuna(d.luna)}>
@@ -75,12 +90,31 @@ export function D112() {
             ))}
           </Alegere>
         </Camp>
+        <Camp id="fel" eticheta="Declarația">
+          <Alegere id="fel" className="w-48" value={d.rectificativa ? 'r' : 'i'}
+            onChange={(e) => setFel({ rectificativa: e.target.value === 'r', tip: null })}>
+            <option value="i">Inițială</option>
+            <option value="r">Rectificativă</option>
+          </Alegere>
+        </Camp>
+        {d.rectificativa && (
+          <Camp id="motiv" eticheta="Motivul rectificativei">
+            <Alegere id="motiv" className="w-96 max-w-full" value={d.tipRec ?? ''}
+              onChange={(e) => setFel({ rectificativa: true, tip: e.target.value ? Number(e.target.value) : null })}>
+              {d.motiveRectificativa.map((m) => (
+                <option key={m.cod ?? 0} value={m.cod ?? ''}>{m.denumire}</option>
+              ))}
+            </Alegere>
+          </Camp>
+        )}
         {d.dataCalcul && (
           <p className="pb-2 text-sm text-muted-foreground">
             Din calculul făcut pe <span className="cifre">{formatDataOra(d.dataCalcul)}</span>.
           </p>
         )}
       </div>
+
+      {d.rectificativa && <DespreRectificativa d={d} />}
 
       <section aria-labelledby="fisier" className="max-w-3xl space-y-3">
         <h2 id="fisier" className="sr-only">Fișierul pentru ANAF</h2>
@@ -94,14 +128,15 @@ export function D112() {
         <div className="flex flex-wrap items-center gap-3">
           {descarca ? (
             d.sePoateDescarca ? (
-              <a href={adresaFisierD112(d.luna)} download={d.numeFisier} className={buttonVariants({ className: 'h-10 px-5' })}>
+              <a href={adresaFisierD112(d.luna, { rectificativa: d.rectificativa, tip: d.tipRec })} download={d.numeFisier}
+                className={buttonVariants({ className: 'h-10 px-5' })} onClick={dupaDescarcare}>
                 <Download />
-                Descarcă fișierul D112
+                {textButon}
               </a>
             ) : (
               <Button className="h-10 px-5" disabled>
                 <Download />
-                Descarcă fișierul D112
+                {textButon}
               </Button>
             )
           ) : (
@@ -171,7 +206,122 @@ export function D112() {
           </Table>
         </section>
       )}
+
+      {d.descarcari.length > 0 && <Descarcari d={d} />}
+
+      <CertificateD112 luna={d.luna} poateModifica={poateScrie(eu)} />
     </Ecran>
+  )
+}
+
+const denumiriFel: Record<string, string> = {
+  Adaugat: 'Adăugat',
+  Scos: 'Scos',
+  CnpCorectat: 'CNP corectat',
+  NumeCorectat: 'Nume corectat',
+  DateSchimbate: 'Date schimbate',
+}
+
+/** Ce face rectificativa și ce schimbă față de ultima declarație descărcată din program. */
+function DespreRectificativa({ d }: { d: DeclaratieD112 }) {
+  return (
+    <section aria-labelledby="rectificativa" className="max-w-3xl space-y-3">
+      <h2 id="rectificativa" className="text-xl">
+        {d.comparatCu ? `Ce se schimbă față de declarația din ${formatDataOra(d.comparatCu.data)}` : 'Rectificativa'}
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Rectificativa înlocuiește toată declarația lunii: cuprinde toți angajații, cu datele corectate în fișă și la
+        certificatele medicale de mai jos. Sumele sunt cele plătite în lună; o sumă plătită greșit se corectează în luna de
+        lucru, la „Alte sume”. ANAF nu primește în aceeași zi declarația inițială și rectificativa pentru aceeași lună.
+      </p>
+      {!d.comparatCu ? (
+        <p>
+          Programul nu are declarația depusă pentru această lună (a fost făcută în alt program), deci nu poate arăta ce se
+          schimbă. Verificați datele înainte de depunere.
+        </p>
+      ) : d.schimbari.length === 0 && d.diferenteObligatii.length === 0 ? (
+        <p>Nimic nu s-a schimbat față de declarația descărcată atunci.</p>
+      ) : (
+        <>
+          {d.schimbari.length > 0 && (
+            <Table containerClassName="rounded-lg border" aria-label="Persoanele cu date schimbate">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-20">Marca</TableHead>
+                  <TableHead>Nume</TableHead>
+                  <TableHead>Schimbarea</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {d.schimbari.map((s) => (
+                  <TableRow key={`${s.marca}-${s.fel}`}>
+                    <TableCell className="cifre">{s.marca}</TableCell>
+                    <TableCell>{s.nume}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      <span className="font-medium">{denumiriFel[s.fel] ?? s.fel}</span>: {s.mesaj}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          {d.diferenteObligatii.length > 0 && (
+            <Table containerClassName="rounded-lg border" aria-label="Obligațiile de plată schimbate">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-16">Cod</TableHead>
+                  <TableHead>Obligația de plată</TableHead>
+                  <TableHead className="text-right">Declarat înainte</TableHead>
+                  <TableHead className="text-right">Acum</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {d.diferenteObligatii.map((o) => (
+                  <TableRow key={o.cod}>
+                    <TableCell className="cifre">{o.cod}</TableCell>
+                    <TableCell className="whitespace-normal">{o.denumire}</TableCell>
+                    <TableCell className="cifre text-right">{formatLei(o.inainte)}</TableCell>
+                    <TableCell className="cifre text-right">{formatLei(o.acum)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+/** D112 descărcate din program pentru lună, cea mai nouă prima. */
+function Descarcari({ d }: { d: DeclaratieD112 }) {
+  const motiv = (tip: number | null) => d.motiveRectificativa.find((m) => m.cod === tip)?.denumire
+  return (
+    <section aria-labelledby="descarcari" className="max-w-3xl space-y-3 border-t pt-6">
+      <h2 id="descarcari" className="text-xl">Declarații descărcate pentru această lună</h2>
+      <Table containerClassName="rounded-lg border" aria-label="Declarațiile descărcate">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>Data</TableHead>
+            <TableHead>Felul</TableHead>
+            <TableHead>Cine</TableHead>
+            <TableHead className="text-right">Total de plată</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {d.descarcari.map((x) => (
+            <TableRow key={x.data}>
+              <TableCell className="cifre">{formatDataOra(x.data)}</TableCell>
+              <TableCell className="whitespace-normal">
+                {x.rectificativa ? `Rectificativă${x.tipRec ? ` (${motiv(x.tipRec)?.toLowerCase()})` : ''}` : 'Inițială'}
+              </TableCell>
+              <TableCell>{x.utilizator}</TableCell>
+              <TableCell className="cifre text-right">{formatLei(x.totalPlata)} lei</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </section>
   )
 }
 

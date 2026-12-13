@@ -328,6 +328,25 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         var xml = System.Xml.Linq.XDocument.Load(await descarcare.PathAsync());
         Assert.Equal(4, xml.Descendants().Count(e => e.Name.LocalName == "asigurat"));
 
+        // D112 rectificativă: numărul certificatului medical al lui D era greșit. Se corectează pe același ecran (luna e
+        // închisă, banii nu se schimbă), iar ecranul arată ce se schimbă față de declarația descărcată.
+        await p.ReloadAsync();
+        await Expect(p.GetByLabel("Declarația", new() { Exact = true })).ToHaveValueAsync("r");
+        await Expect(p.GetByRole(AriaRole.Table, new() { Name = "Declarațiile descărcate" })).ToContainTextAsync("Inițială");
+        await Expect(p.GetByText("Nimic nu s-a schimbat față de declarația descărcată atunci.")).ToBeVisibleAsync();
+        await p.GetByRole(AriaRole.Button, new() { Name = "Corectează certificatul CCMAB 5001" }).ClickAsync();
+        var corectare = p.GetByRole(AriaRole.Form, new() { Name = "Corectarea certificatului CCMAB 5001" });
+        await corectare.GetByLabel("Numărul").FillAsync("5002");
+        await corectare.GetByRole(AriaRole.Button, new() { Name = "Salvează" }).ClickAsync();
+        await Expect(p.GetByText("Certificatul a fost corectat.")).ToBeVisibleAsync();
+        await Expect(p.GetByRole(AriaRole.Table, new() { Name = "Persoanele cu date schimbate" })).ToContainTextAsync("Date schimbate");
+        var rectificativa = await p.RunAndWaitForDownloadAsync(() =>
+            p.GetByRole(AriaRole.Link, new() { Name = "Descarcă rectificativa D112" }).ClickAsync());
+        Assert.Equal("D112_23456783_2026_09_rectificativa.xml", rectificativa.SuggestedFilename);
+        var xmlRect = System.Xml.Linq.XDocument.Load(await rectificativa.PathAsync());
+        Assert.Equal("1", (string?)xmlRect.Root!.Attribute("d_rec"));
+        Assert.Equal("5002", (string?)xmlRect.Descendants().Single(e => e.Name.LocalName == "asiguratD").Attribute("D_2"));
+
         // D100: cu 4 angajați spitalul e sub pragul de 50, deci nu datorează vărsământul pentru persoanele cu handicap.
         await p.GetByRole(AriaRole.Link, new() { Name = "Declarația D100" }).ClickAsync();
         await Expect(p.GetByText("nu e nimic de declarat în D100", new() { Exact = false })).ToBeVisibleAsync();
@@ -526,7 +545,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             ("04-pontaj", $"/luna?marca={marca}&sectiune=pontaj"), ("04c-alte-sume", $"/luna?marca={marca}&sectiune=sume"), ("04b-pontaj-tuturor", "/luna?vedere=pontaj"), ("05-calcul", "/calcul"),
             ("06-stat", "/stat-de-plata?luna=2026-10"), ("07-recapitulatie", "/recapitulatie"),
             ("08-nota-contabila", "/nota-contabila"), ("09-plata-card", "/plata-card"), ("10-inchidere", "/inchidere"),
-            ("11-d112", "/declaratii/d112"), ("11b-d100", "/declaratii/d100"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),
+            ("11-d112", "/declaratii/d112?luna=2026-09"), ("11b-d100", "/declaratii/d100"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),
             ("14-zile-libere", "/zile-libere?an=2026"), ("15-jurnal", "/jurnal"), ("16-fluturas", $"/angajati/{marca}?sectiune=fluturasi"),
             ("17-indexare", "/angajati/indexare"),
             ("18-incadrare", "/angajati/incadrare"),

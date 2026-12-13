@@ -105,10 +105,12 @@ public static class EndpointuriCalcul
         // D112 a unei luni calculate: rezumatul și problemele (oricine din spital), fișierul pentru ANAF (cu CNP-urile).
         static ServiciuD112 D112(SpitalCurent s) =>
             new(s.Baza, s.Cnp, new SpitalCatalogD112(s.Spital!.Cui, s.Spital.Nume, s.Spital.Adresa));
-        spital.MapGet("/declaratii/d112", (DateOnly? luna, SpitalCurent s) => Results.Ok(D112(s).Rezumat(luna)));
-        spital.MapGet("/declaratii/d112/fisier", (DateOnly? luna, SpitalCurent s) =>
+        // Fără „rectificativa”: rectificativă dacă luna are deja o D112 descărcată; „tip” = motivul rectificativei.
+        spital.MapGet("/declaratii/d112", (DateOnly? luna, bool? rectificativa, int? tip, SpitalCurent s) =>
+            Results.Ok(D112(s).Rezumat(luna, rectificativa, tip)));
+        spital.MapGet("/declaratii/d112/fisier", (DateOnly? luna, bool? rectificativa, int? tip, SpitalCurent s) =>
         {
-            var (nume, continut) = D112(s).Fisier(luna);
+            var (nume, continut) = D112(s).Fisier(luna, rectificativa, tip);
             return Results.File(continut, "application/xml", nume);
         }).RequireAuthorization(Politici.SpitalDeclaratii);
 

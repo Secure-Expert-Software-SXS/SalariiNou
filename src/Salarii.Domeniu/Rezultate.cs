@@ -103,3 +103,26 @@ public class JurnalAudit
     public string? ValoriVechi { get; set; }
     public string? ValoriNoi { get; set; }
 }
+
+/// <summary>
+/// O declarație D112 descărcată din program (inițială sau rectificativă), ca rectificativa de mai târziu să arate ce
+/// schimbă și să treacă CNP-ul sau numele declarate greșit. Rândul e el însuși o urmă a descărcării (cine, când), deci nu
+/// mai intră în jurnalul de audit; nu schimbă calculul.
+/// </summary>
+public class DeclaratieD112Descarcata : IFaraJurnalAudit
+{
+    public long Id { get; set; }
+    /// <summary>Prima zi a lunii declarate.</summary>
+    public DateOnly Luna { get; set; }
+    public bool Rectificativa { get; set; }
+    /// <summary>Motivul rectificativei (tip_rec din structura ANAF); null la cea obișnuită și la inițială.</summary>
+    public int? TipRec { get; set; }
+    public DateTimeOffset Data { get; set; }
+    public string Utilizator { get; set; } = "";
+    public string NumeFisier { get; set; } = "";
+    public decimal TotalPlata { get; set; }
+    /// <summary>JSON: obligațiile de plată (cod, datorat, de plată).</summary>
+    public string Obligatii { get; set; } = "[]";
+    /// <summary>JSON: asigurații (mărcile, CNP-ul criptat, numele, prenumele, amprenta datelor declarate).</summary>
+    public string Asigurati { get; set; } = "[]";
+}

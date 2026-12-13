@@ -174,6 +174,14 @@ Rămân de lămurit (detalii în `docs/20-fond-handicap-d100.md`):
 47. **Articolul bugetar** al rândului din nota contabilă pentru vărsământ: am pus 59.40 („Sume aferente persoanelor cu
     handicap neîncadrate”). E cel folosit de spital?
 
+## Întrebare nouă, 13 decembrie (D112 rectificativă)
+
+48. **Sumele plătite greșit într-o lună închisă:** programul face rectificativa D112 doar pentru datele declarate greșit
+    (CNP, nume, casa de sănătate, condiții de muncă, datele certificatelor medicale), cu sumele plătite atunci. O sumă
+    plătită greșit se corectează în luna de lucru, prin diferențe la „Alte sume” (diferență de salariu, de concediu medical,
+    corecție de impozit), și intră în D112 a lunii de lucru. Așa lucrați și acum, sau depuneți rectificativă cu sumele
+    recalculate pe luna veche?
+
 ## D. Ce ar trebui adus de la spital
 
 26. **Copiile lunare din programul vechi** (dosarul de istoric, setarea 138), măcar pentru 2025 și 2026: cu ele se

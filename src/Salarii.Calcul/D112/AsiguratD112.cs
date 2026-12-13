@@ -73,6 +73,10 @@ public sealed record AsiguratD112
     public required string CnpAsig { get; init; }
     public required string NumeAsig { get; init; }
     public required string PrenAsig { get; init; }
+    /// <summary>Doar în rectificativă: CNP-ul, numele sau prenumele declarate greșit înainte (gol când nu s-au schimbat).</summary>
+    public string CnpAnt { get; init; } = "";
+    public string NumeAnt { get; init; } = "";
+    public string PrenAnt { get; init; } = "";
     /// <summary>Data intrării în categoria de asigurat (data angajării).</summary>
     public required DateOnly DataAng { get; init; }
     /// <summary>Data ieșirii, doar dacă e în luna declarației sau înainte.</summary>

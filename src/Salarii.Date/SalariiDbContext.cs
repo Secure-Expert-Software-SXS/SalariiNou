@@ -61,6 +61,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
     public DbSet<SumePlatiteAnterior> SumeAnterioare => Set<SumePlatiteAnterior>();
     public DbSet<ProblemaLuna> Probleme => Set<ProblemaLuna>();
     public DbSet<JurnalAudit> Jurnal => Set<JurnalAudit>();
+    public DbSet<DeclaratieD112Descarcata> DeclaratiiD112 => Set<DeclaratieD112Descarcata>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -287,6 +288,13 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<ProblemaLuna>(e =>
         {
             e.ToTable("probleme_luna");
+            e.HasIndex(x => x.Luna);
+        });
+        m.Entity<DeclaratieD112Descarcata>(e =>
+        {
+            e.ToTable("declaratii_unice");
+            e.Property(x => x.Obligatii).HasColumnType("jsonb");
+            e.Property(x => x.Asigurati).HasColumnType("jsonb");
             e.HasIndex(x => x.Luna);
         });
         m.Entity<JurnalAudit>(e =>
