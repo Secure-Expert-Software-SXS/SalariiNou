@@ -72,7 +72,14 @@
     { "Cod": "SumaNeimpozabilaFaraNormaHrana", "Valoare": 1, "ValabilDeLa": "2026-01-01", "ValabilPanaLa": "2026-06-30" },
     { "Cod": "SumaNeimpozabilaSalariuMinim", "Valoare": 200, "ValabilDeLa": "2026-07-01", "ValabilPanaLa": "2026-12-31" },
     { "Cod": "SumaNeimpozabilaPlafonVenit", "Valoare": 4600, "ValabilDeLa": "2026-07-01", "ValabilPanaLa": "2026-12-31" },
-    { "Cod": "SumaNeimpozabilaFaraNormaHrana", "Valoare": 1, "ValabilDeLa": "2026-07-01", "ValabilPanaLa": "2026-12-31" }
+    { "Cod": "SumaNeimpozabilaFaraNormaHrana", "Valoare": 1, "ValabilDeLa": "2026-07-01", "ValabilPanaLa": "2026-12-31" },
+
+    // Vărsământul pentru persoanele cu handicap neîncadrate (Legea 448/2006, art. 78 alin. 2 și 3 lit. a): cine are cel
+    // puțin 50 de angajați (număr mediu) și nu are 4% angajați cu handicap plătește lunar salariul minim pentru fiecare
+    // loc neocupat. Din 1 septembrie 2017 (OUG 60/2017) suma e 100% din salariul minim; înainte era 50%.
+    { "Cod": "FondHandicapProcentAngajati", "Valoare": 4, "ValabilDeLa": "2017-09-01" },
+    { "Cod": "FondHandicapPragAngajati", "Valoare": 50, "ValabilDeLa": "2017-09-01" },
+    { "Cod": "FondHandicapProcentSalariuMinim", "Valoare": 100, "ValabilDeLa": "2017-09-01" }
   ],
 
   // Impozitul pe venit: cotă unică 10%.
@@ -189,7 +196,9 @@
     { "Id": 2, "Denumire": "Handicap mediu", "InclusFondHandicap": true, "ScutitImpozit": false, "ScutitCas": false, "ScutitCass": false },
     { "Id": 3, "Denumire": "Handicap accentuat", "InclusFondHandicap": true, "ScutitImpozit": true, "ScutitCas": true, "ScutitCass": true },
     { "Id": 4, "Denumire": "Handicap grav", "InclusFondHandicap": true, "ScutitImpozit": true, "ScutitCas": true, "ScutitCass": true },
-    { "Id": 5, "Denumire": "Deficiență funcțională gravă", "InclusFondHandicap": true, "ScutitImpozit": true, "ScutitCas": true, "ScutitCass": true }
+    { "Id": 5, "Denumire": "Deficiență funcțională gravă", "InclusFondHandicap": true, "ScutitImpozit": true, "ScutitCas": true, "ScutitCass": true },
+    // Invaliditatea de gradul III se socotește handicap la angajare (Legea 448/2006, art. 77 alin. 2), fără scutiri.
+    { "Id": 6, "Denumire": "Invaliditate gradul III", "InclusFondHandicap": true, "ScutitImpozit": false, "ScutitCas": false, "ScutitCass": false }
   ],
 
   // Regimurile de lucru obișnuite; spitalul le poate completa. Norma = orele zilei la normă întreagă.
@@ -268,7 +277,10 @@
     {"Id": 28, "Ordine": 280, "Explicatie": "Angajator – CAS pentru condiții speciale de muncă", "ContDebit": "645.01.00", "ContCredit": "431.01.00", "ArticolBugetar": "10.03.01", "Sume": ["CasConditiiSpeciale"]},
     {"Id": 29, "Ordine": 290, "Explicatie": "Angajator – CAS plătit în numele salariaților", "ContDebit": "645.08.00.02", "ContCredit": "431.01.00", "ArticolBugetar": "10.03.08", "Sume": ["CasPlatitDeSpital"]},
     {"Id": 30, "Ordine": 300, "Explicatie": "Angajator – CASS plătit în numele salariaților", "ContDebit": "645.08.00.02", "ContCredit": "431.03.00", "ArticolBugetar": "10.03.08", "Sume": ["CassPlatitDeSpital"]},
-    {"Id": 31, "Ordine": 310, "Explicatie": "Tichete și vouchere de vacanță", "ContDebit": "642.00.00", "ContCredit": "532.08.00", "ArticolBugetar": "10.02.06", "Sume": ["TicheteVouchere"]}
+    {"Id": 31, "Ordine": 310, "Explicatie": "Tichete și vouchere de vacanță", "ContDebit": "642.00.00", "ContCredit": "532.08.00", "ArticolBugetar": "10.02.06", "Sume": ["TicheteVouchere"]},
+    // Vărsământul pentru persoanele cu handicap neîncadrate (D100, obligația 810): conturile din programul vechi;
+    // titlul 59.40 „Sume aferente persoanelor cu handicap neîncadrate” (clasificația bugetară). VERIFICAT?
+    {"Id": 32, "Ordine": 320, "Explicatie": "Angajator – vărsământ pentru persoanele cu handicap neîncadrate", "ContDebit": "635.01.00", "ContCredit": "446.01.00", "ArticolBugetar": "59.40", "Sume": ["FondHandicap"]}
   ],
   "Banci": [
     { "Id": 1, "Nume": "BCR", "Card": true, "CodIban": "RNCB", "FormatFisier": "Bcr", "Conventie": "OPM" },

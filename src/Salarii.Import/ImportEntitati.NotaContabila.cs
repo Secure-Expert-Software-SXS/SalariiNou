@@ -67,8 +67,7 @@ public static partial class ImportEntitati
         ["FondAccidenteUnitate"] = [],
         ["FnuassUnitate"] = [],
         ["FondRiscUnitate"] = [],
-        // Contribuția la fondul de handicap nu e încă socotită de program (docs/13-recapitulatie-si-nota-contabila.md).
-        ["FondHandicap"] = [],
+        ["FondHandicap"] = ["FondHandicap"],
     };
 
     /// <summary>
@@ -225,7 +224,7 @@ public static partial class ImportEntitati
         if (faraCorespondent.Count > 0)
         {
             r.Observatii.Add("Nota contabilă: rânduri lăsate deoparte, pentru sume care nu mai există (contribuții desființate din 2018, " +
-                $"CAS-ul separat pe norma de hrană, fondul de handicap încă nesocotit): {string.Join(", ", faraCorespondent)}.");
+                $"CAS-ul separat pe norma de hrană): {string.Join(", ", faraCorespondent)}.");
         }
         if (necunoscute.Count > 0)
         {

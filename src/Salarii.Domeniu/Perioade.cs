@@ -170,7 +170,9 @@ public static partial class ValoriParametri
             "lei" when decimal.Round(n, 2) != n => "Scrieți suma cu cel mult două zecimale.",
             "ore" when n <= 0 || n > 24 => "Scrieți un număr de ore între 1 și 24.",
             "ani" when !intreg || n < 0 || n > 100 => "Scrieți numărul de ani, fără zecimale.",
-            "%" or "% din salariul minim" or "puncte procentuale" when n < 0 || n > 100 => "Scrieți un procent între 0 și 100.",
+            "%" or "% din salariul minim" or "% din numărul mediu de angajați" or "puncte procentuale" when n < 0 || n > 100 =>
+                "Scrieți un procent între 0 și 100.",
+            "angajați" when !intreg || n < 0 || n > 100_000 => "Scrieți numărul de angajați, fără zecimale.",
             _ when decimal.Round(n, 4) != n => "Scrieți numărul cu cel mult patru zecimale.",
             _ => null,
         };

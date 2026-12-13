@@ -159,6 +159,21 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
     sau al unei rude (de exemplu din contractul colectiv)? Dacă da, din ce sumă, cu ce impozit și contribuții, și pe ce
     stat?
 
+## Întrebări noi, 13 decembrie (vărsământul pentru persoanele cu handicap, D100)
+
+Programul socotește acum vărsământul după Legea 448/2006 și Ordinul ANPDPD 1001/2022 (răspunde în mare la întrebarea 40).
+Rămân de lămurit (detalii în `docs/20-fond-handicap-d100.md`):
+
+44. **Concediul medical** în numărul mediu de angajați: l-am numărat, ca programul vechi. Codul muncii (art. 50) îl
+    socotește însă suspendare a contractului, iar ordinul scoate din socoteală contractele suspendate. Îl numărăm sau nu?
+45. **Contractele doar pentru gărzi:** programul vechi le număra mereu pe jumătate de normă, toată luna. Acum se numără după
+    orele de gardă din lună față de programul lunii la normă întreagă (de exemplu 24 de ore din 168 = 0,14), iar fără gărzi
+    nu se numără. E bine așa?
+46. **Angajații cu handicap** se scad acum din locurile obligatorii pe zile și normă, ca ceilalți (cine a venit la jumătatea
+    lunii contează pe jumătate). Programul vechi număra fiecare persoană întreagă. E bine așa?
+47. **Articolul bugetar** al rândului din nota contabilă pentru vărsământ: am pus 59.40 („Sume aferente persoanelor cu
+    handicap neîncadrate”). E cel folosit de spital?
+
 ## D. Ce ar trebui adus de la spital
 
 26. **Copiile lunare din programul vechi** (dosarul de istoric, setarea 138), măcar pentru 2025 și 2026: cu ele se
@@ -183,3 +198,5 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
   perioada de suspendare, cum cer instrucțiunile ANAF (programul vechi nu-i declara).
 - Grila deducerii personale avea două valori greșite (0,12 în loc de 12 și 0,07 în loc de 7).
 - Gărzile de după o schimbare de salariu în timpul lunii intrau de două ori în venitul brut.
+- Vărsământul pentru persoanele cu handicap: locurile obligatorii au două zecimale (nu se rotunjesc la loc întreg), sub 50
+  de angajați nu se plătește nimic, iar ziua angajării și ultima zi de contract se numără (Ordinul ANPDPD 1001/2022).

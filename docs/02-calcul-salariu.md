@@ -396,8 +396,8 @@ Codul e în `src/Salarii.Calcul/CalculLuna.cs` (`CalculLuna.Calculeaza(angajați
 - **Neimplementat încă**: verificarea salariului de încadrare față de anexele OUG 20/2016 și față de maximul pe
   funcție din unitate (`verificasalincadrare_oug20_2016` ~2372, setările 117–118), avertismentul de configurare pentru
   setările 124/125 lipsă, ramura „salariul 13”.
-- Contribuțiile unității pe total (CAM, fond de handicap: `SumeUnitate` din `proced.prg` ~1367) se calculează pe
-  statele de plată și se folosesc doar la declarații (D112, D100) și articole bugetare: se fac în etapa 4.
+- Contribuțiile unității pe total (`SumeUnitate` din `proced.prg` ~1367): CAM-ul e în D112 (`CalculD112.Angajator`), iar
+  vărsământul pentru persoanele cu handicap în `FondHandicap.cs` (`docs/20-fond-handicap-d100.md`).
 
 În septembrie 2026: 0 gradații greșite (programul vechi le corectase deja), 1 angajat cu tranșă nouă de vechime,
 14 contracte de gărzi sub salariul minim, 0 resturi de plată negative, 0 angajați necalculați.

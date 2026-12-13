@@ -328,6 +328,11 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         var xml = System.Xml.Linq.XDocument.Load(await descarcare.PathAsync());
         Assert.Equal(4, xml.Descendants().Count(e => e.Name.LocalName == "asigurat"));
 
+        // D100: cu 4 angajați spitalul e sub pragul de 50, deci nu datorează vărsământul pentru persoanele cu handicap.
+        await p.GetByRole(AriaRole.Link, new() { Name = "Declarația D100" }).ClickAsync();
+        await Expect(p.GetByText("nu e nimic de declarat în D100", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(p.GetByText("Spitalul are sub 50 de angajați", new() { Exact = false })).ToBeVisibleAsync();
+
         // ---- 9c. Plata pe card pe septembrie: A, C și D la „Banca de test” (B e plătit în numerar), lista Excel.
         await p.GetByRole(AriaRole.Link, new() { Name = "Plata pe card" }).ClickAsync();
         var randBanca = p.GetByRole(AriaRole.Row, new() { Name = "Banca de test" });
@@ -521,7 +526,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             ("04-pontaj", $"/luna?marca={marca}&sectiune=pontaj"), ("04c-alte-sume", $"/luna?marca={marca}&sectiune=sume"), ("04b-pontaj-tuturor", "/luna?vedere=pontaj"), ("05-calcul", "/calcul"),
             ("06-stat", "/stat-de-plata?luna=2026-10"), ("07-recapitulatie", "/recapitulatie"),
             ("08-nota-contabila", "/nota-contabila"), ("09-plata-card", "/plata-card"), ("10-inchidere", "/inchidere"),
-            ("11-d112", "/declaratii/d112"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),
+            ("11-d112", "/declaratii/d112"), ("11b-d100", "/declaratii/d100"), ("12-nomenclatoare", "/nomenclatoare"), ("13-setari", "/setari"),
             ("14-zile-libere", "/zile-libere?an=2026"), ("15-jurnal", "/jurnal"), ("16-fluturas", $"/angajati/{marca}?sectiune=fluturasi"),
             ("17-indexare", "/angajati/indexare"),
             ("18-incadrare", "/angajati/incadrare"),
@@ -529,6 +534,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             ("19b-liste-personal", "/liste?lista=personal"), ("19c-liste-concedii-medicale", "/liste?lista=concedii-medicale&luna=2026-09"),
             ("19d-liste-concedii", "/liste?lista=concedii&luna=2026-09"), ("19e-liste-garzi", "/liste?lista=garzi&luna=2026-09"),
             ("19f-liste-prezenta", "/liste?lista=prezenta&luna=2026-09"),
+            ("19g-liste-fond-handicap", "/liste?lista=fond-handicap&luna=2026-09"),
         ];
         foreach (var (latime, inaltime) in new[] { (1366, 768), (1920, 1080) })
         {

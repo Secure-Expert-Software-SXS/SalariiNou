@@ -44,7 +44,8 @@ capitolele se adună, contribuțiile împărțite dau totalurile D112).
 - Sporurile apar pe numele lor din nomenclator, nu pe 3 tipuri alese în setările 54–56; ce nu se vede pe sporuri e pe
   rândul „alte sporuri și rotunjiri”.
 - Sindicatele apar pe numele lor (programul vechi avea rânduri fixe pentru SANITAS și TESA, setările 75–76).
-- Contribuția la **fondul de handicap** (Legea 448/2006 art. 78) nu e încă în program; vezi întrebările deschise.
+- Vărsământul pentru persoanele cu handicap neîncadrate (Legea 448/2006 art. 78) e socotit după lege, nu ca în programul
+  vechi (diferențele: `docs/20-fond-handicap-d100.md`).
 
 ## Nota contabilă (`Contabilitate/NotaContabila.cs`, `SumeNota.cs`, ecranul „Notă contabilă”)
 
@@ -86,11 +87,10 @@ spune ce s-a schimbat:
 - CAS-ul și CASS-ul salariaților erau inversate între conturi (rândul 431.02 aduna CASS-ul, rândul 431.04 CAS-ul): fiecare e
   pus pe contul lui.
 - Rândurile pentru contribuții desființate din 2018 (șomaj, CAS și CASS ale unității, fondul de garantare, FNUASS, fondul
-  de accidente), suma compensatorie din 2018, CAS-ul separat pe norma de hrană (acum e în CAS) și fondul de handicap (încă
-  nesocotit) se lasă deoparte.
+  de accidente), suma compensatorie din 2018 și CAS-ul separat pe norma de hrană (acum e în CAS) se lasă deoparte. Rândul
+  fondului de handicap se aduce, cu suma socotită după lege (`docs/20-fond-handicap-d100.md`).
 
 ### De făcut mai târziu
 
 - Nota unei luni închise se reface cu rândurile de acum (programul vechi păstra valorile în `NoteContabile_Valori`). Dacă
   contabilii schimbă rândurile des, nota se poate păstra la închiderea lunii.
-- Fondul de handicap (Legea 448/2006 art. 78), când îl socotește programul.

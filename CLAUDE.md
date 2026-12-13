@@ -202,6 +202,10 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
 - În D112, `B_sanatate` și `B_brutSalarii` (partea angajatorului) rămâneau 0, iar contractele suspendate toată luna nu se
   declarau. CAM-ul unității e `parlun.PR_CAMUNIT`; `CAMMUNCA` e „camera de muncă” (desființată), nu CAM.
 - Suma netaxabilă la salariul minim (OUG 89/2025 art. III) rămânea în baza CAM; legea o scoate și din CAM (art. 220^4).
+- Vărsământul pentru persoanele cu handicap (`SumeUnitate`): locurile obligatorii erau rotunjite la întreg, fără pragul de
+  50 de angajați; ziua angajării și ultima zi de contract nu se numărau, contractele doar pentru gărzi erau mereu pe jumătate
+  de normă, iar angajații cu handicap câte o persoană întreagă. Noul program urmează Ordinul ANPDPD 1001/2022
+  (`docs/20-fond-handicap-d100.md`). În D100 scria câmpuri scoase din schemă (`suma_spons`, `suma_AMEF`, `suma_bonif`).
 - În secțiunea D a D112, `Data_CMI` era data acordării certificatului inițial (ANAF cere data lui de început), iar data
   acordării (D_5) era mutată în prima sau a doua zi a certificatului; noul program le trece pe cele reale.
 
@@ -317,6 +321,12 @@ Note tehnice:
   reținerilor și sporurilor pornesc de la aceleași sume ca recapitulația; concediile, gărzile și primele, tot din calcul, iar
   trecerea la o tranșă nouă de vechime din rândul lunii (`ValoriLunaContract`); foaia colectivă de prezență are PDF-ul ei
   (`Documente/FoaiePrezenta.cs`). Detalii și listele următoare: `docs/16-liste-lunare.md`.
+  Vărsământul pentru persoanele cu handicap neîncadrate (Legea 448/2006 art. 78, Ordinul ANPDPD 1001/2022):
+  `Salarii.Calcul/FondHandicap.cs` (numărul mediu de angajați pe zile calendaristice și normă), datele din
+  `ConversieMotor.FondHandicap()`, parametrii legali `FondHandicap*`; intră în nota contabilă și recapitulație (`SumeLuna`,
+  împărțit pe contracte), în lista lunară `fond-handicap` și în D100 (`Salarii.Calcul/D100/FisierD100.cs`, schema
+  `docs/anaf/d100_24022022.xsd` inclusă în program; `ServiciuD100`, API `/api/spital/declaratii/d100[/fisier]`, ecranul
+  `pagini/D100.tsx`). Comparația cu programul vechi: `FondHandicapGoldenTeste`. Detalii: `docs/20-fond-handicap-d100.md`.
   Setările spitalului au nume
   (`Salarii.Domeniu/SetariSpital.cs`, citite cu `SetariLuna`); nu se mai folosesc numerele vechi în cod nou. Spitalul de exersare (`Salarii.Servicii/Exersare/SpitalExersare.cs`, comanda
   `exersare`) are 28 de angajați inventați și noiembrie 2026 început; `SpitalExersareTeste` parcurge cele 14 sarcini din ghid

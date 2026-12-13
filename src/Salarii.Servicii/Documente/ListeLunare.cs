@@ -68,6 +68,7 @@ public static class ListeLunare
     public const string Prime = "prime";
     public const string Vechime = "vechime";
     public const string Prezenta = "prezenta";
+    public const string FondHandicap = "fond-handicap";
 
     public static readonly IReadOnlyList<TipLista> Tipuri =
     [
@@ -77,6 +78,7 @@ public static class ListeLunare
         new(Concedii, "Concediile de odihnă și celelalte concedii", "Zilele și indemnizațiile de concediu de odihnă, concediile pentru evenimente (cu zilele libere pentru copii) și zilele fără plată, cu perioadele lor.", true),
         new(Garzi, "Gărzile", "Gărzile plătite în lună: numărul lor, orele și suma, pe locuri de muncă.", true),
         new(Prime, "Primele și premiile", "Primele și premiile lunii pe feluri, cu angajații fiecăruia.", true),
+        new(FondHandicap, "Vărsământul pentru persoanele cu handicap", "Numărul mediu de angajați al lunii, cât a contat fiecare angajat, locurile pentru persoane cu handicap neocupate și suma de plătit (D100, obligația 810).", true),
         new(Personal, "Angajații pe locuri de muncă", "Angajații activi în lună, pe locuri de muncă, cu funcția și data angajării.", true, DinCalcul: false),
         new(Miscari, "Angajați și plecați", "Cine a fost angajat și cine a plecat în lună.", false, DinCalcul: false),
         new(Handicap, "Persoanele cu handicap", "Angajații activi cu grad de handicap, pe grade.", true, DinCalcul: false),
@@ -288,6 +290,64 @@ public static class ListeLunare
         return new ListaLunara(Handicap, "Persoanele cu handicap", luna, null, filtru,
             [new("Marca", TipColoana.Cod, 16), new("Numele", TipColoana.Text, 60), new("Funcția", TipColoana.Text, 60), new("Locul de muncă", TipColoana.Text, 50)],
             grupe, new RandLista([null, "TOTAL", null, Angajati(cu.Count)]));
+    }
+
+    /// <summary>
+    /// Vărsământul pentru persoanele cu handicap neîncadrate (programul vechi: „Personal - Fond handicap”, rap_fondhandicap):
+    /// cât a contat fiecare contract în numărul mediu de angajați (zilele și zilele înmulțite cu norma) și partea lui din
+    /// vărsământ, pe angajații cu handicap și ceilalți; la sfârșit, socoteala lunii pentru tot spitalul. Centralizat, doar
+    /// socoteala.
+    /// </summary>
+    public static ListaLunara ListaFondHandicap(LunaContabila luna, IReadOnlyList<ContractLuna> contracte, string filtru, bool centralizat)
+    {
+        var f = luna.FondHandicap ?? throw new Salarii.Domeniu.CerereInvalidaException(
+            "Lipsesc parametrii vărsământului pentru persoanele cu handicap (Setări, Parametri legali).");
+        var randuri = f.Randuri.ToDictionary(r => r.Marca);
+        List<ColoanaLista> coloane =
+        [
+            new("Marca", TipColoana.Cod, 16), new("Numele", TipColoana.Text, 66), new("Locul de muncă", TipColoana.Text, 46),
+            new("Zile", TipColoana.Numar, 16), new("Zile × normă", TipColoana.Numar, 20), new("Partea din vărsământ", TipColoana.Lei, 22),
+        ];
+        var grupe = new List<GrupaLista>();
+        if (!centralizat)
+        {
+            var numarate = contracte.Where(c => randuri.ContainsKey(c.Marca)).ToList();
+            foreach (var (titlu, cuHandicap) in new[] { ("Angajații cu handicap", true), ("Ceilalți angajați", false) })
+            {
+                var dinGrupa = numarate.Where(c => randuri[c.Marca].CuHandicap == cuHandicap).ToList();
+                if (dinGrupa.Count == 0)
+                {
+                    continue;
+                }
+                var rr = dinGrupa.Select(c => new RandLista([(decimal)c.Marca, c.Nume, c.LocMunca, (decimal)randuri[c.Marca].Zile,
+                    randuri[c.Marca].ZileNorma, c.Angajator.FondHandicap])).ToList();
+                grupe.Add(new GrupaLista(titlu, rr, new RandLista([null, $"Total {LiteraMica(titlu)} ({Angajati(rr.Count)})", null, null,
+                    dinGrupa.Sum(c => randuri[c.Marca].ZileNorma), dinGrupa.Sum(c => c.Angajator.FondHandicap)])));
+            }
+        }
+        var p = f.Parametri;
+        string Numar(decimal x) => x.ToString("#,##0.##", Ro);
+        RandLista Socoteala(string text, decimal? valoare, decimal? lei = null) => new([null, text, null, null, valoare, lei]);
+        var socoteala = new List<RandLista>
+        {
+            Socoteala("Zilele numărate înmulțite cu norma, ale tuturor angajaților", f.Randuri.Sum(r => r.ZileNorma)),
+            Socoteala($"Numărul mediu de angajați (împărțit la cele {f.ZileLuna} de zile ale lunii)", f.NumarMediuAngajati),
+            Socoteala("Numărul mediu al angajaților cu handicap", f.NumarMediuCuHandicap),
+        };
+        if (f.SubPrag)
+        {
+            socoteala.Add(Socoteala($"Sub {Numar(p.PragAngajati)} de angajați: spitalul nu are obligația", null, 0));
+        }
+        else
+        {
+            socoteala.Add(Socoteala($"Locuri obligatorii pentru persoane cu handicap ({Numar(p.ProcentAngajati)}%)", f.LocuriObligatorii));
+            socoteala.Add(Socoteala("Locuri neocupate", f.LocuriNeocupate));
+            socoteala.Add(Socoteala($"De plată: locurile neocupate × {Numar(p.ProcentSalariuMinim)}% din salariul minim de " +
+                $"{Numar(p.SalariuMinim)} lei", null, f.Suma));
+        }
+        grupe.Add(new GrupaLista("Socoteala lunii (tot spitalul)", socoteala, null));
+        return new ListaLunara(FondHandicap, "Vărsământul pentru persoanele cu handicap neîncadrate", luna.Luna, luna.DataCalcul, filtru,
+            coloane, grupe, new RandLista([null, "VĂRSĂMÂNTUL LUNII (D100, obligația 810)", null, null, null, f.Suma]));
     }
 
     /// <summary>

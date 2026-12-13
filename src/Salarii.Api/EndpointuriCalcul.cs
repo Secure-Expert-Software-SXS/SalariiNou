@@ -112,6 +112,16 @@ public static class EndpointuriCalcul
             return Results.File(continut, "application/xml", nume);
         }).RequireAuthorization(Politici.SpitalDeclaratii);
 
+        // D100 a unei luni calculate (vărsământul pentru persoanele cu handicap): rezumatul (oricine din spital) și fișierul.
+        static ServiciuD100 D100(SpitalCurent s) =>
+            new(s.Baza, s.Cnp, new SpitalCatalogD112(s.Spital!.Cui, s.Spital.Nume, s.Spital.Adresa));
+        spital.MapGet("/declaratii/d100", (DateOnly? luna, SpitalCurent s) => Results.Ok(D100(s).Rezumat(luna)));
+        spital.MapGet("/declaratii/d100/fisier", (DateOnly? luna, SpitalCurent s) =>
+        {
+            var (nume, continut) = D100(s).Fisier(luna);
+            return Results.File(continut, "application/xml", nume);
+        }).RequireAuthorization(Politici.SpitalDeclaratii);
+
         // Plata pe card a unei luni calculate: pe bănci (oricine din spital); fișierele, cu IBAN-urile și CNP-urile, doar
         // pentru cei care fac și declarațiile.
         spital.MapGet("/plata-card", (DateOnly? luna, SpitalCurent s) => Results.Ok(new ServiciuPlataCard(s.Baza, s.Cnp).Rezumat(luna)));

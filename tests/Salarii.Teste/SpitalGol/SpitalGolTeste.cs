@@ -467,6 +467,14 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal(4, xml.Root.Elements(ns + "asigurat").Count());
         Assert.DoesNotContain(FisierD112.VerificaSchema(xml, []), p => !p.AbatereSchema);
 
+        // ---- 8c. D100 (vărsământul pentru persoanele cu handicap): 4 angajați toată luna, sub pragul de 50, deci nimic de
+        // plată și niciun fișier; datele spitalului sunt deja complete.
+        var d100 = await Citeste<D100Dto>(await c.GetAsync("/api/spital/declaratii/d100", Ct));
+        Assert.Equal((Septembrie, false, 0), (d100.Luna, d100.SePoateDescarca, d100.Probleme.Count));
+        Assert.Equal((4m, true, 0m), (d100.Fond!.NumarMediuAngajati, d100.Fond.SubPrag, d100.Fond.Suma));
+        Assert.Equal(("25.10.2026", "10810010926251026000044"), (d100.Scadenta, d100.NumarEvidenta));
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/spital/declaratii/d100/fisier", Ct)).StatusCode);
+
         // ---- 9. Închiderea lui septembrie. Plata în numerar a lui B nu oprește închiderea.
         var inchidere = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
         Assert.True(inchidere.SePoateInchide, string.Join("; ", inchidere.Probleme));

@@ -17,11 +17,15 @@ namespace Salarii.Servicii.Contabilitate;
 /// <param name="CasConditiiSpeciale">CAS-ul angajatorului pentru condiții speciale de muncă.</param>
 /// <param name="CasPlatitDeSpital">CAS-ul plătit de spital în numele salariatului, până la baza minimă (salariul minim).</param>
 /// <param name="CassPlatitDeSpital">CASS-ul plătit de spital în numele salariatului, până la baza minimă.</param>
+/// <param name="FondHandicap">
+/// Partea contractului din vărsământul pentru persoanele cu handicap neîncadrate (D100, obligația 810), după cât a contat
+/// în numărul mediu de angajați.
+/// </param>
 public sealed record SumeAngajator(decimal Cam, decimal CasConditiiDeosebite, decimal CasConditiiSpeciale, decimal CasPlatitDeSpital,
-    decimal CassPlatitDeSpital)
+    decimal CassPlatitDeSpital, decimal FondHandicap = 0)
 {
     public static readonly SumeAngajator Zero = new(0, 0, 0, 0, 0);
-    public decimal Total => Cam + CasConditiiDeosebite + CasConditiiSpeciale + CasPlatitDeSpital + CassPlatitDeSpital;
+    public decimal Total => Cam + CasConditiiDeosebite + CasConditiiSpeciale + CasPlatitDeSpital + CassPlatitDeSpital + FondHandicap;
 }
 
 /// <summary>Un contract calculat al lunii, cu tot ce trebuie recapitulației și notei contabile.</summary>
@@ -34,7 +38,11 @@ public sealed record ProcenteLuna(decimal Cas, decimal Cass, decimal Cam, decima
 
 /// <summary>Sumele unei luni calculate, pe contracte, plus denumirile din nomenclatoare.</summary>
 public sealed record LunaContabila(DateOnly Luna, DateTimeOffset DataCalcul, ProcenteLuna Procente, List<ContractLuna> Contracte,
-    IReadOnlyDictionary<long, string> Sporuri, IReadOnlyDictionary<long, string> Retineri);
+    IReadOnlyDictionary<long, string> Sporuri, IReadOnlyDictionary<long, string> Retineri)
+{
+    /// <summary>Vărsământul lunii pentru persoanele cu handicap neîncadrate (null dacă baza nu are parametrii lui).</summary>
+    public RezultatFondHandicap? FondHandicap { get; init; }
+}
 
 /// <summary>
 /// Citește o lună calculată pentru documentele contabile, din rezultatele păstrate la ultimul ei calcul (ca statul de
@@ -93,6 +101,18 @@ public static class SumeLuna
             throw new CerereInvalidaException($"Contribuțiile spitalului nu s-au putut calcula (ca în D112): {e.Message}");
         }
         var angajatorPeMarca = ImparteContributii(contracteD112, angajator);
+        var fond = conversie.FondHandicap();
+        if (fond is not null)
+        {
+            // Vărsământul se împarte pe contractele calculate după cât a contat fiecare în numărul mediu de angajați.
+            var echivalent = fond.Randuri.ToDictionary(x => x.Marca, x => x.Echivalent);
+            var marci = pastrate.Select(x => x.Contract.Marca).ToList();
+            var parti = Imparte(fond.Suma, marci.Select(m => echivalent.GetValueOrDefault(m)).ToList());
+            for (int i = 0; i < marci.Count; i++)
+            {
+                angajatorPeMarca[marci[i]] = angajatorPeMarca.GetValueOrDefault(marci[i], SumeAngajator.Zero) with { FondHandicap = parti[i] };
+            }
+        }
 
         var contracte = db.Contracte.AsNoTracking().Include(c => c.Incadrari).ToDictionary(c => c.Marca);
         var persoane = db.Persoane.AsNoTracking().Select(x => new { x.Id, x.Nume, x.Prenume }).ToDictionary(x => x.Id);
@@ -116,7 +136,10 @@ public static class SumeLuna
             new ProcenteLuna(f.ProcentCas, f.ProcentCass, f.ProcentCam, f.ProcentCasAngajatorDeosebite, f.ProcentCasAngajatorSpeciale),
             lista,
             db.Sporuri.AsNoTracking().ToDictionary(s => s.Id, s => Text.Prima(s.Denumire.Trim())),
-            db.TipuriRetinere.AsNoTracking().ToDictionary(t => t.Id, t => Text.Prima(t.Denumire.Trim())));
+            db.TipuriRetinere.AsNoTracking().ToDictionary(t => t.Id, t => Text.Prima(t.Denumire.Trim())))
+        {
+            FondHandicap = fond,
+        };
     }
 
     /// <summary>Contribuțiile spitalului din D112, împărțite pe mărci după baza fiecărui contract.</summary>

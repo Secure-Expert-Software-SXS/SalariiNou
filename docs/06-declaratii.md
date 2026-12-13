@@ -28,10 +28,15 @@ Ordinea recomandată în noul program: D112, export bancă, state de plată și 
   medicale se declară acum în D112, secțiunea D. Cererea de recuperare a sumelor din FNUASS e un formular pe hârtie sau
   PDF, fără format electronic stabilit. Nu se face (eventual, mai târziu, un raport cu certificatele de recuperat).
 
+## Făcute
+
+- **D112**: `docs/09-d112.md`. **Plata pe card**: `docs/11-plata-card.md`.
+- **D100, codul 810** (`expd100`): vărsământul lunar pentru persoanele cu handicap neîncadrate (Legea 448/2006 art. 78).
+  Făcut (13 decembrie 2026): socoteala după lege, nota contabilă, recapitulația, lista lunară, fișierul și ecranul lui;
+  detalii în `docs/20-fond-handicap-d100.md`.
+
 ## Ce rămâne
 
-- **D100, codul 810** (`expd100`): vărsământul lunar pentru persoanele cu handicap neîncadrate (Legea 448/2006 art. 78),
-  socotit în programul vechi de `SumeUnitate` (`FondHandicap`). Noul program nu îl socotește încă (nici în nota contabilă).
 - **L153** și **M500**: raportările anuale ale salarizării din sectorul public și ale personalului sanitar (de verificat
   dacă și în ce format se mai cer).
 - **Transparența veniturilor salariale** (Legea 153/2017 art. 33): lista pe funcții, publicată de două ori pe an.

@@ -47,6 +47,13 @@ public static class CoduriParametri
     public const string SumaNeimpozabilaSalariuMinim = "SumaNeimpozabilaSalariuMinim";
     public const string SumaNeimpozabilaPlafonVenit = "SumaNeimpozabilaPlafonVenit";
     public const string SumaNeimpozabilaFaraNormaHrana = "SumaNeimpozabilaFaraNormaHrana";
+
+    // Vărsământul pentru persoanele cu handicap neîncadrate (Legea 448/2006, art. 78): procentul obligatoriu de angajați
+    // cu handicap, pragul de la care există obligația (numărul mediu de angajați) și cât din salariul minim se plătește
+    // pentru fiecare loc neocupat.
+    public const string FondHandicapProcentAngajati = "FondHandicapProcentAngajati";
+    public const string FondHandicapPragAngajati = "FondHandicapPragAngajati";
+    public const string FondHandicapProcentSalariuMinim = "FondHandicapProcentSalariuMinim";
 }
 
 /// <summary>Cum se arată un parametru legal pe ecran: denumirea și unitatea („lei”, „%”, „ani” ...).</summary>
@@ -95,6 +102,11 @@ public static class DefinitiiParametri
             new(CoduriParametri.SumaNeimpozabilaSalariuMinim, "Suma neimpozabilă", "lei"),
             new(CoduriParametri.SumaNeimpozabilaPlafonVenit, "Se acordă până la venitul brut de", "lei"),
             new(CoduriParametri.SumaNeimpozabilaFaraNormaHrana, "Venitul se compară fără indemnizația de hrană", DaNu),
+        ]),
+        ("Persoanele cu handicap neîncadrate (Legea 448/2006, art. 78)", [
+            new(CoduriParametri.FondHandicapProcentAngajati, "Angajați cu handicap obligatorii", "% din numărul mediu de angajați"),
+            new(CoduriParametri.FondHandicapPragAngajati, "Obligația există de la un număr mediu de", "angajați"),
+            new(CoduriParametri.FondHandicapProcentSalariuMinim, "Pentru fiecare loc neocupat se plătește", "% din salariul minim"),
         ]),
     ];
 }

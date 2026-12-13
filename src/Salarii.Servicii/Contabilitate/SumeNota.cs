@@ -75,6 +75,7 @@ public static class SumeNota
         new("CasConditiiSpeciale", "CAS pentru condiții speciale de muncă", GrupaSuma.Spital),
         new("CasPlatitDeSpital", "CAS plătit de spital pentru salariați, până la baza minimă", GrupaSuma.Spital),
         new("CassPlatitDeSpital", "CASS plătit de spital pentru salariați, până la baza minimă", GrupaSuma.Spital),
+        new("FondHandicap", "Vărsământul pentru persoanele cu handicap neîncadrate (D100)", GrupaSuma.Spital),
 
         new("TicheteVouchere", "Valoarea tichetelor și voucherelor acordate", GrupaSuma.Altele),
     ];
@@ -182,6 +183,7 @@ public static class SumeNota
         Pune("CasConditiiSpeciale", a.CasConditiiSpeciale);
         Pune("CasPlatitDeSpital", a.CasPlatitDeSpital);
         Pune("CassPlatitDeSpital", a.CassPlatitDeSpital);
+        Pune("FondHandicap", a.FondHandicap);
         Pune("TicheteVouchere", k.ValoareBonuri);
         return v;
     }

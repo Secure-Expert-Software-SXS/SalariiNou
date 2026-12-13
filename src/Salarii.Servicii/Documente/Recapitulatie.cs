@@ -163,13 +163,14 @@ public static class Recapitulatie
         DinCare("pe card", S(c => c.Rezultat.Plata.SumaCard));
         DinCare("în numerar", S(c => c.Rezultat.Plata.RestPlata));
 
-        // ---- Contribuțiile spitalului (ca în D112).
+        // ---- Contribuțiile spitalului (ca în D112), plus vărsământul pentru persoanele cu handicap (D100).
         Titlu("Contribuțiile spitalului");
         Principal($"Contribuția asiguratorie pentru muncă ({Procent(luna.Procente.Cam)})", S(c => c.Angajator.Cam), mereu: true);
         Principal($"CAS pentru condiții deosebite de muncă ({Procent(luna.Procente.CasConditiiDeosebite)})", S(c => c.Angajator.CasConditiiDeosebite));
         Principal($"CAS pentru condiții speciale de muncă ({Procent(luna.Procente.CasConditiiSpeciale)})", S(c => c.Angajator.CasConditiiSpeciale));
         Principal("CAS plătit de spital pentru salariați, până la baza minimă", S(c => c.Angajator.CasPlatitDeSpital));
         Principal("CASS plătit de spital pentru salariați, până la baza minimă", S(c => c.Angajator.CassPlatitDeSpital));
+        Principal("Vărsământ pentru persoanele cu handicap neîncadrate", S(c => c.Angajator.FondHandicap));
         Principal("TOTAL CONTRIBUȚII ALE SPITALULUI", S(c => c.Angajator.Total), mereu: true, total: true);
 
         return new RecapitulatieLuna(luna.Luna, luna.DataCalcul, filtru, randuri);

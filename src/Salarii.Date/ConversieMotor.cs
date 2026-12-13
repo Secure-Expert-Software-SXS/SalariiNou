@@ -112,6 +112,28 @@ public sealed class ConversieMotor
         };
     }
 
+    /// <summary>
+    /// D100 a lunii, cu datele spitalului și ale declarantului luate ca la D112 (cu valoarea de acum: declarația se depune
+    /// după închiderea lunii).
+    /// </summary>
+    public C.D100.DeclaratieD100 DeclaratieD100(string cui, string denumire, string adresaCatalog, IReadOnlyList<C.D100.ObligatieD100> obligatii)
+    {
+        string T(string cod) => (SetariSpital.DoarPentruDeclaratii.Contains(cod) ? _setariCurente : _setari).Text(cod).Trim();
+        return new C.D100.DeclaratieD100
+        {
+            Luna = _luna,
+            NumeDeclar = T(SetariSpital.DeclarantNume),
+            PrenumeDeclar = T(SetariSpital.DeclarantPrenume),
+            FunctieDeclar = T(SetariSpital.DeclarantFunctie),
+            Cui = cui.Trim(),
+            Den = denumire.Trim(),
+            Adresa = T(SetariSpital.AdresaSediu) is { Length: > 0 } a ? a : adresaCatalog.Trim(),
+            Telefon = T(SetariSpital.Telefon),
+            Fax = T(SetariSpital.Fax),
+            Obligatii = obligatii,
+        };
+    }
+
     /// <summary>Contractele active în luna de calcul (cu rând în valori_luna și bifa Activ).</summary>
     public IEnumerable<Contract> ContracteActive =>
         _d.Contracte.Where(c => ValoriLuna(c) is { Activ: true }).OrderBy(c => c.Marca);
@@ -129,6 +151,74 @@ public sealed class ConversieMotor
 
     private static IncadrareContract Incadrare(Contract c, DateOnly luna) =>
         c.Incadrari.LastOrDefault(i => i.ValabilDeLa <= luna) ?? c.Incadrari.First();
+
+    /// <summary>
+    /// Vărsământul lunii pentru persoanele cu handicap neîncadrate (Legea 448/2006, art. 78), din contractele lunii, sau
+    /// null dacă baza nu are parametrii lui (procentul, pragul, partea din salariul minim, salariul minim).
+    /// </summary>
+    public C.RezultatFondHandicap? FondHandicap()
+    {
+        if (!_parametri.TryGetValue(CoduriParametri.FondHandicapProcentAngajati, out var procent)
+            || !_parametri.TryGetValue(CoduriParametri.FondHandicapPragAngajati, out var prag)
+            || !_parametri.TryGetValue(CoduriParametri.FondHandicapProcentSalariuMinim, out var dinSalariuMinim)
+            || !_parametri.TryGetValue(CoduriParametri.SalariuMinim, out var salariuMinim))
+        {
+            return null;
+        }
+        var sfarsit = _luna.AddMonths(1).AddDays(-1);
+        var suspendari = _tipuriConcediu.Values.Where(t => t.Categorie == CategorieConcediu.FaraPlata).Select(t => t.Id).ToHashSet();
+        var contracte = _d.Contracte
+            .Where(c => (c.DataAngajare ?? DateOnly.MinValue) <= sfarsit && (c.DataIncetare ?? DateOnly.MaxValue) >= _luna && c.Incadrari.Count > 0)
+            .Select(c =>
+            {
+                var persoana = _persoanaContract[c.Marca];
+                return new C.ContractFondHandicap
+                {
+                    Marca = c.Marca,
+                    PersoanaId = persoana.Id,
+                    DataAngajare = c.DataAngajare,
+                    DataIncetare = c.DataIncetare,
+                    CuHandicap = persoana.GradHandicapId is { } g && _handicap.TryGetValue(g, out var grad) && grad.InclusFondHandicap,
+                    Norme = c.TipContract.Contains("GARZI", StringComparison.Ordinal)
+                        ? [new C.NormaContract(DateOnly.MinValue, NormaGarzi(c))]
+                        : c.Incadrari.Select(i => new C.NormaContract(i.ValabilDeLa, NormaFondHandicap(i))).ToList(),
+                    Suspendari = c.Concedii
+                        .Where(x => suspendari.Contains(x.TipConcediuId) && x.DeLa is { } de && x.PanaLa is { } pana && de <= pana)
+                        .Select(x => new C.Perioada(x.DeLa!.Value, x.PanaLa!.Value)).ToList(),
+                };
+            });
+        return C.CalculFondHandicap.Calculeaza(_luna, contracte, new CalendarSpital(_d.Calendar),
+            new C.ParametriFondHandicap(procent, prag, dinSalariuMinim, salariuMinim));
+    }
+
+    /// <summary>
+    /// Norma încadrării pentru numărul mediu de angajați: 1 la normă întreagă (și la programul redus pentru condiții de muncă,
+    /// care e normă întreagă), altfel orele zilei împărțite la orele normei întregi (4 din 8 = 0,5).
+    /// </summary>
+    private decimal NormaFondHandicap(IncadrareContract inc)
+    {
+        if (inc.Salariu8Ore)
+        {
+            return 1;
+        }
+        var norma = RegimLucru(inc).OreNormaZi;
+        return norma <= 0 ? 1 : Math.Clamp(inc.OreRegimLucru / norma, 0, 1);
+    }
+
+    /// <summary>
+    /// Norma unui contract doar pentru gărzi: timpul lucrat efectiv (orele de gardă ale lunii) față de programul lunii la
+    /// normă întreagă (zilele lucrătoare × orele normei), cel mult 1. Fără gărzi în lună nu se numără. Programul vechi îl
+    /// număra mereu pe jumătate.
+    /// </summary>
+    private decimal NormaGarzi(Contract c)
+    {
+        var sfarsit = _luna.AddMonths(1).AddDays(-1);
+        decimal ore = c.Garzi.Where(g => g.Data is { } d && d >= _luna && d <= sfarsit).Sum(g => g.NrOre);
+        var calendar = new CalendarSpital(_d.Calendar);
+        int zile = new C.Perioada(_luna, sfarsit).ZileLucratoare(calendar);
+        decimal oreZi = RegimLucru(Incadrare(c, _luna)).OreNormaZi;
+        return zile == 0 || oreZi <= 0 ? 0 : Math.Min(1, ore / (zile * oreZi));
+    }
 
     /// <summary>Contractul cu rezultatul lui, pentru declarația D112 (numele, casa, condițiile, norma întreagă).</summary>
     public C.D112.ContractD112 ContractD112(Contract c, C.IntrareAngajat intrare, C.RezultatCalcul rezultat)

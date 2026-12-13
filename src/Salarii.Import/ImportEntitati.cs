@@ -38,7 +38,10 @@ public static partial class ImportEntitati
     /// </summary>
     public static bool EsteParametruDoarInSablon(ParametruLegal p) =>
         EsteParametruDeducere(p)
-        || p.Cod is CoduriParametri.ProcentCasAngajatorDeosebite or CoduriParametri.ProcentCasAngajatorSpeciale;
+        || p.Cod is CoduriParametri.ProcentCasAngajatorDeosebite or CoduriParametri.ProcentCasAngajatorSpeciale
+            // Programul vechi avea doar procentul (parlun.HANDSOC); pragul și suma erau scrise în cod.
+            or CoduriParametri.FondHandicapProcentAngajati or CoduriParametri.FondHandicapPragAngajati
+            or CoduriParametri.FondHandicapProcentSalariuMinim;
 
     public static DateSpital Importa(DateLegacy d, ProtectieCnp protectie, out RaportImport raport)
     {
@@ -199,6 +202,17 @@ public static partial class ImportEntitati
             ScutitCas = h.SCUTITCAS,
             ScutitCass = h.SCUTITCASS,
         }).ToList();
+        // Invaliditatea de gradul III se numără la cei 4% (Legea 448/2006, art. 77 alin. 2); programul vechi nu o avea.
+        if (!grade.Any(g => g.Denumire.Contains("invalid", StringComparison.OrdinalIgnoreCase)))
+        {
+            var invalid = SablonNational.Incarca().GradeHandicap.Single(g => g.Denumire.StartsWith("Invaliditate", StringComparison.Ordinal));
+            grade.Add(new GradHandicap
+            {
+                Id = grade.Select(g => g.Id).DefaultIfEmpty(0).Max() + 1,
+                Denumire = invalid.Denumire,
+                InclusFondHandicap = true,
+            });
+        }
         var burse = PrimulPeId(d.BurseTip, b => (long)b.IID).Select(b => new TipBursa
         {
             Id = b.IID,

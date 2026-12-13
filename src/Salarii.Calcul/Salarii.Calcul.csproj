@@ -4,6 +4,11 @@
     <ProjectReference Include="..\Salarii.Domeniu\Salarii.Domeniu.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Schema oficială a D100 (ANAF), pentru verificarea fișierului cu vărsământul pentru persoanele cu handicap. -->
+    <EmbeddedResource Include="../../docs/anaf/d100_24022022.xsd" LogicalName="d100.xsd" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

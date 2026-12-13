@@ -29,6 +29,7 @@ const meniuSpital: Legatura[] = [
   { la: '/plata-card', text: 'Plata pe card', icon: CreditCard },
   { la: '/inchidere', text: 'Închiderea lunii', icon: CalendarCheck },
   { la: '/declaratii/d112', text: 'Declarația D112', icon: FileText },
+  { la: '/declaratii/d100', text: 'Declarația D100', icon: FileText },
   { la: '/nomenclatoare', text: 'Nomenclatoare', icon: ListTree },
   { la: '/zile-libere', text: 'Zile libere', icon: CalendarOff },
   { la: '/setari', text: 'Setări', icon: SlidersHorizontal },
