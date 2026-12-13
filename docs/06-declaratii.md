@@ -1,6 +1,9 @@
 # Declarații și exporturi
 
-Programul vechi generează declarațiile ca fișiere XML și le validează cu DUKIntegrator (validatorul ANAF).
+Programul vechi generează declarațiile ca fișiere XML și le validează cu DUKIntegrator (validatorul ANAF). Programul nou
+le verifică singur (schema și regulile ANAF), iar testele trec fișierele D112 și D100 și prin DUKIntegrator, când e pe
+calculator (`tests/Salarii.Teste/DukIntegrator.cs`, `docs/09-d112.md`, „Fișierul XML”). DUKIntegrator se descarcă de pe
+anaf.ro (varianta cu Java inclus) în `Documente ANAF/DUKIntegrator/dist`, lângă proiect, în afara git.
 Noul program trebuie să genereze aceleași fișiere, pe ultima versiune de structură publicată de ANAF și de
 instituțiile respective. Structurile XSD se descarcă de pe site-urile oficiale la momentul implementării.
 

@@ -36,7 +36,7 @@ public class FisierD100Teste
     public void Exemplul_din_structura_ANAF_dupa_regula_ei()
     {
         // Exemplul din structură e 10602010611250711000035, dar suma primelor 21 de cifre e 34, nu 35. Se urmează regula
-        // scrisă (și programul vechi); DUKIntegrator spune dacă e bine (docs/06-declaratii.md).
+        // scrisă (și programul vechi); DUKIntegrator primește numărul calculat așa (testul de mai jos).
         Assert.Equal("10602010611250711000034", FisierD100.NumarEvidenta("602", new DateOnly(2011, 6, 1), new DateOnly(2011, 7, 25)));
     }
 
@@ -65,6 +65,10 @@ public class FisierD100Teste
         Assert.Null(o.Attribute("suma_spons"));
         Assert.Null(r.Attribute("fax"));
     }
+
+    [Fact]
+    public void Fisierul_trece_de_DUKIntegrator_programul_ANAF() =>
+        Assert.Empty(DukIntegrator.Verifica("D100", FisierD100.Scrie(Declaratie())));
 
     [Fact]
     public void Datele_lipsa_ale_spitalului_se_spun_pe_intelesul_contabilului()

@@ -119,12 +119,15 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
         // - cel în concediu medical toată luna rămâne asigurat la șomaj (perioada de concediu medical e stagiu de
         //   cotizare); programul vechi punea „neasigurat” oricui nu avea ore lucrate;
         // - baza minimă de CAS/CASS (A_13P, A_11P): calculul salariului a pus spitalul să plătească diferența până la
-        //   salariul minim, iar D112 veche n-a declarat-o; aici declarația arată ce s-a plătit.
+        //   salariul minim, iar D112 veche n-a declarat-o; aici declarația arată ce s-a plătit;
+        // - asigExc = 2 („neexceptat”) la timp parțial sub salariul minim: programul vechi punea 0, DUKIntegrator îl respinge
+        //   (regula S9c3.1).
         var oraInventata = diferente.Where(d => d is { Camp: "A_6", Vechi: 1, Nou: 0 }).Select(d => d.Marca).ToHashSet();
         bool Explicata(Diferenta d) => d.Camp switch
         {
             "în plus în D112 nouă" => noi[d.Marca].MotiveB.Contains(MotivSectiuneB.SuspendatToataLuna),
             "secțiunea A" => noi[d.Marca].MotiveB.Contains(MotivSectiuneB.SuspendatToataLuna),
+            "asigExc" => d is { Vechi: 0, Nou: 2 },
             "asigSO" => d is { Vechi: 2, Nou: 1 } && noi[d.Marca].MotiveB.Contains(MotivSectiuneB.ConcediuMedical),
             "A_13P" or "A_11P" => d.Vechi == 0 && noi[d.Marca].A is { A_14D: > 0 } or { A_12D: > 0 },
             "A_6" => oraInventata.Contains(d.Marca),
@@ -210,7 +213,7 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
         }
         // Diferențe explicate:
         // - prima zi de concediu medical, neplătită din februarie 2026: programul vechi o număra ca zi (și ore) lucrată;
-        //   ANAF o cere la zilele de concediu medical (B3_6 = D_16, total zile lucrătoare de concediu, plătite sau nu);
+        //   ANAF n-o mai numără nici lucrată, nici la zilele de concediu medical (B3_6 = D_16, zilele plătite; DUKIntegrator);
         // - CAS-ul (B4_8) la cine are mai multe certificate: programul vechi rotunjea pe fiecare certificat; ANAF cere
         //   B4_8 = ROUND(B4_7 × 25%), iar programul nou respectă regula.
         var dupaMarca = asigurati.Where(a => a.B is not null).SelectMany(a => a.B!.B1.Select(r => (r.Marca, Asigurat: a, Rand: r)))
@@ -219,14 +222,15 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
         {
             var (_, a, rand) = dupaMarca[d.Marca];
             var b3 = a.B!.B3;
-            int neplatite = b3 is null ? 0 : b3.B3_6 - (b3.B3_1 + b3.B3_2 + b3.B3_3);
+            // O zi neplătită pe fiecare certificat diminuat (D_9b = 1).
+            int neplatite = a.D.Count(x => x.D_9b == 1);
             int ore = rand.B1_3 == "N" ? rand.B1_4 : int.Parse(rand.B1_3.AsSpan(1), System.Globalization.CultureInfo.InvariantCulture);
             return d.Camp switch
             {
                 "B1_15" => neplatite > 0 && d.Vechi - d.Nou == neplatite,
                 "B1_6" => neplatite > 0 && d.Vechi - d.Nou == neplatite * ore,
                 "B1_7" => neplatite > 0 && d.Nou - d.Vechi == neplatite * ore,
-                "B3_6" => neplatite > 0 && d.Nou - d.Vechi == neplatite,
+                "B3_1" or "B3_2" or "B3_3" => neplatite > 0 && d.Vechi - d.Nou == neplatite,
                 "B4_8" => b3 is not null && Math.Abs(d.Nou - d.Vechi) == 1
                     && d.Nou == Rotunjire.LaLeu(a.B.B4.B4_7 * parametri.Fiscal.ProcentCas / 100),
                 _ => false,
@@ -550,7 +554,13 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
             Angajator = CalculD112.Angajator(asigurati, parametri),
             Asigurati = asigurati,
         };
-        var probleme = FisierD112.VerificaSchema(FisierD112.Scrie(declaratie), asigurati);
+        var xml = FisierD112.Scrie(declaratie);
+        // Pentru verificarea cu programul ANAF (DUKIntegrator): FISIER_D112_GOLDEN = un fișier în afara proiectului.
+        if (Environment.GetEnvironmentVariable("FISIER_D112_GOLDEN") is { Length: > 0 } fisier)
+        {
+            xml.Save(fisier);
+        }
+        var probleme = FisierD112.VerificaSchema(xml, asigurati);
         foreach (var g in probleme.GroupBy(p => (p.Element, p.Camp, p.AbatereSchema)))
         {
             iesire.WriteLine($"{g.Key.Element}.{g.Key.Camp} (abatere a schemei: {g.Key.AbatereSchema}): {g.Count()}, ex. {g.First()}");

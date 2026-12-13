@@ -93,6 +93,9 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
     „din care plătite” (D_14, D_15, D_16). Prima zi neplătită intră la „zile de prestații” sau nu? Programul vechi și
     cel nou pun aceleași zile în ambele (angajatorul are cel mult 5, cum cere ANAF). Aveți o D112 din 2026 acceptată,
     cu un concediu medical, ca să vedem cum le-ați completat?
+    - **Aflat între timp (DUKIntegrator, decembrie 2026):** programul ANAF primește așa D_14a–D_16a, iar totalul zilelor
+      de concediu medical din B3 (B3_6) trebuie să fie zilele plătite, fără prima zi (programul s-a schimbat). Rămâne
+      întrebarea dacă ziua neplătită trebuie trecută la „zile de prestații”.
 29. **Certificatele în continuare al căror certificat inițial e dinainte de program** (ex. început în luna trecută, la
     alt angajator): D112 cere data de început a certificatului inițial. O treceți de pe certificat?
 

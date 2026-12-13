@@ -50,9 +50,9 @@ Suma se socotește din datele lunii (contracte, încadrări, concedii, gărzi, c
 - Obligația 810: contul bugetar `5503XXXXXX`, scadența pe 25 a lunii următoare, modelul de completare 1# (suma de plată =
   suma datorată, deduceri și rest 0). `totalPlata_A` = suma datorată + deduceri + suma de plată + rest (deci de două ori suma).
 - Numărul de evidență a plății (23 de cifre): `10`, codul obligației, `01`, luna de raportare (LLAA), scadența (ZZLLAA),
-  `0`, `0`, `00` și suma de control = ultimele două cifre ale sumei primelor 21 de cifre. **De verificat cu DUKIntegrator:**
-  exemplul din structura ANAF (`10602010611250711000035`) nu respectă regula scrisă (suma e 34); programul nou și cel vechi
-  urmează regula.
+  `0`, `0`, `00` și suma de control = ultimele două cifre ale sumei primelor 21 de cifre. Exemplul din structura ANAF
+  (`10602010611250711000035`) nu respectă regula scrisă (suma e 34); programul nou și cel vechi urmează regula, iar
+  DUKIntegrator (validatorul D100 din 14.09.2026) primește fișierul fără erori (`FisierD100Teste`, decembrie 2026).
 - Datele spitalului: CUI-ul fără „RO”, denumirea, adresa (setarea „Adresa sediului” sau adresa din catalog), telefonul și
   faxul, declarantul (cu valoarea de acum a setărilor, ca la D112). E-mailul nu se scrie (schema îl numește `mai`; programul
   vechi scria `mail`, pe care schema nu-l are).

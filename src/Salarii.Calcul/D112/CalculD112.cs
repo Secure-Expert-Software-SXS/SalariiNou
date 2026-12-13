@@ -54,6 +54,14 @@ public static partial class CalculD112
         // venit fără ore lucrate (ex. doar diferențe pentru lunile trecute) rămâne asigurat; programul vechi îi punea
         // o oră lucrată inventată ca să treacă verificarea, aici nu.
         int asigSO = pensionar || suspendat ? 2 : 1;
+        // asigExc = 2 (neexceptat): ANAF îl cere la timp parțial când venitul e sub salariul minim, adică spitalul a plătit
+        // diferența până la baza minimă sau contractul a fost suspendat toată luna (regula S9c3.1, verificată cu DUKIntegrator).
+        // Peste salariul minim rămâne 0 („nu e cazul”), altfel ANAF cere baza minimă (B2_5P).
+        if (asigExc == 0 && contracte.Any(c => !c.Intrare.Salariu8Ore)
+            && (suspendat || contracte.Any(c => c.Rezultat.Contributii.BazaCasUnitate > 0 || c.Rezultat.Contributii.BazaCassUnitate > 0)))
+        {
+            asigExc = 2;
+        }
 
         // Data ieșirii: doar când toate contractele s-au încheiat până la sfârșitul lunii.
         var sfarsituri = contracte.Select(c => c.Intrare.DataIncetare).ToList();
@@ -260,8 +268,11 @@ public static partial class CalculD112
             var certificate = contracte.SelectMany(c => c.Rezultat.ConcediiMedicale.Select(cm => (Contract: c, Cm: cm))).ToList();
             var sanatate = certificate.Where(x => !EsteAccidentDeMunca(x.Cm)).ToList();
             var accident = certificate.Where(x => EsteAccidentDeMunca(x.Cm)).ToList();
+            // B3_1–B3_3 = zilele de indemnizație pe condiții de muncă, de sănătate (plătite) și de accident de muncă (ANAF V88:
+            // B3_1 + B3_2 + B3_3 = B3_6 + B3_8). Prima zi neplătită nu intră nicăieri: B3_6 = zilele plătite din D (D_16).
             int ZileSanatate(Salarii.Domeniu.CategorieConditiiMunca cat) => sanatate.Where(x => Categorie(x.Contract) == cat)
-                .Sum(x => x.Cm.ZileIndemnizatieAngajator + x.Cm.ZileIndemnizatieBuget);
+                .Sum(x => x.Cm.ZileIndemnizatieAngajator + x.Cm.ZileIndemnizatieBuget)
+                + contracte.Where(c => Categorie(c) == cat).Sum(c => c.Rezultat.ZileCMAccident);
             decimal b312 = sanatate.Sum(x => x.Cm.SumaIndemnizatieAngajator);
             decimal b313 = sanatate.Sum(x => x.Cm.SumaIndemnizatieBuget);
             decimal b39 = certificate.Sum(x => x.Cm.SumaIndemnizatieFaambp);
@@ -272,7 +283,7 @@ public static partial class CalculD112
                 B3_2 = ZileSanatate(deosebite),
                 B3_3 = ZileSanatate(speciale),
                 B3_4 = certificate.Sum(x => x.Cm.ZileIndemnizatieFaambp),
-                B3_6 = contracte.Sum(c => c.Rezultat.ZileConcediuMedical) - contracte.Sum(c => c.Rezultat.ZileCMAccident),
+                B3_6 = sanatate.Sum(x => x.Cm.ZileIndemnizatieAngajator + x.Cm.ZileIndemnizatieBuget),
                 B3_7 = b312 + b313,
                 B3_8 = contracte.Sum(c => c.Rezultat.ZileCMAccident),
                 B3_9 = b39,

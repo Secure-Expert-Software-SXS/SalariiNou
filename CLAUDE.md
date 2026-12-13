@@ -285,7 +285,9 @@ Note tehnice:
   (`CalculD112.Asigurati` din rezultatele lunii; datele contractului vin din `ConversieMotor.ContractD112`; partea
   angajatorului, din totalurile asiguraților, cu `CalculD112.Angajator`), iar regulile de verificare ANAF sunt în
   `VerificareD112` (`Verifica` pe asigurat, `VerificaAngajator`). Fișierul XML: `FisierD112.Scrie`, verificat cu schema prin
-  `FisierD112.VerificaSchema` (câmpurile unde schema publicată greșește sunt în `AbateriSchema`). `VerificareD112.ProblemeLuna`
+  `FisierD112.VerificaSchema` (câmpurile unde schema publicată greșește sunt în `AbateriSchema`). Testele trec fișierele
+  D112 și D100 și prin programul ANAF, DUKIntegrator (`tests/Salarii.Teste/DukIntegrator.cs`), dacă e în
+  `Documente ANAF/DUKIntegrator/dist` lângă proiect (sau `DUKINTEGRATOR_DIR`); altfel verificarea se sare. `VerificareD112.ProblemeLuna`
   pune greșelile D112 în lista de la calculul lunii; ele opresc închiderea. Ecranul D112 (`web/src/pagini/D112.tsx`, `lib/d112.ts`)
   folosește `ServiciuD112` (`/api/spital/declaratii/d112` și `.../fisier`; fișierul cu politica `SpitalDeclaratii`): reface
   calculul lunii, cere un calcul nou dacă datele s-au schimbat și verifică datele spitalului (`VerificareD112.ProblemeIdentitate`,

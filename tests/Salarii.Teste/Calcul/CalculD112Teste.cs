@@ -34,7 +34,7 @@ public class CalculD112Teste
     };
 
     private static ContractD112 Contract(long marca, string cnp = "1850315400010", decimal salariu = 5000, bool pensionar = false,
-        bool normaIntreaga = true, decimal orePeZi = 8, DateOnly? angajare = null, int conditii = 0)
+        bool normaIntreaga = true, decimal orePeZi = 8, DateOnly? angajare = null, int conditii = 0, ParametriLuna? p = null)
     {
         var intrare = new IntrareAngajat
         {
@@ -51,7 +51,7 @@ public class CalculD112Teste
             Pensionar = pensionar,
             AreCard = true,
         };
-        return new ContractD112(intrare, CalculSalariu.Calculeaza(intrare, P))
+        return new ContractD112(intrare, CalculSalariu.Calculeaza(intrare, p ?? P))
         {
             Nume = "POPESCU",
             Prenume = "Ion",
@@ -94,6 +94,8 @@ public class CalculD112Teste
     {
         var a = Assert.Single(CalculD112.Asigurati([Contract(1, normaIntreaga: false, orePeZi: 4)], P));
         Assert.Equal(("P4", 8, 88, 0), (a.A!.A_3, a.A.A_4, a.A.A_6, a.A.A_7));
+        // Peste salariul minim: excepția de la baza minimă „nu e cazul” (asigExc = 0; cu 2, ANAF ar cere baza minimă).
+        Assert.Equal(0, a.AsigExc);
         Assert.Empty(VerificareD112.Verifica(a, P));
     }
 
@@ -250,7 +252,10 @@ public class CalculD112Teste
         return (cm, cert);
     }
 
-    private static ContractD112 ContractCuCertificate(params (ConcediuMedical Cm, CertificatD112 Cert)[] certificate)
+    private static ContractD112 ContractCuCertificate(params (ConcediuMedical Cm, CertificatD112 Cert)[] certificate) =>
+        ContractCuCertificate(PCm, certificate);
+
+    private static ContractD112 ContractCuCertificate(ParametriLuna p, params (ConcediuMedical Cm, CertificatD112 Cert)[] certificate)
     {
         var intrare = new IntrareAngajat
         {
@@ -268,7 +273,7 @@ public class CalculD112Teste
             ConcediiMedicale = [.. certificate.Select(c => c.Cm)],
             ConcediiMedicaleDePlata = [.. certificate.Select(c => c.Cm)],
         };
-        return new ContractD112(intrare, CalculSalariu.Calculeaza(intrare, PCm))
+        return new ContractD112(intrare, CalculSalariu.Calculeaza(intrare, p))
         {
             Nume = "POPESCU",
             Prenume = "Ion",
@@ -291,9 +296,10 @@ public class CalculD112Teste
         // Baza: 18.000 lei pe 125 de zile = 144 lei pe zi; procentul 75% se declară doar la codul 01.
         Assert.Equal((18000m, 125, 144.00m, (int?)75), (d.D_17, d.D_18, d.D_19, d.D_28));
         Assert.Equal(("123", "", ""), (d.D_23, d.D_8, d.D_3));
-        // Aceleași sume ca în B3, iar ziua neplătită e doar în totalul zilelor de concediu medical (B3_6).
+        // Aceleași sume ca în B3; ziua neplătită nu intră în zilele de concediu medical (ANAF: B3_6 = D_16, verificat cu
+        // DUKIntegrator), nici în zilele pe condiții de muncă (V88: B3_1 + B3_2 + B3_3 = B3_6 + B3_8).
         Assert.Equal((d.D_20, d.D_21), (a.B!.B3!.B3_12, a.B.B3.B3_13));
-        Assert.Equal(5, a.B.B3.B3_6);
+        Assert.Equal((4, 4), (a.B.B3.B3_6, a.B.B3.B3_1));
         Assert.Empty(VerificareD112.Verifica(a, PCm));
     }
 
@@ -514,6 +520,8 @@ public class CalculD112Teste
         var asigurati = CalculD112.Asigurati([Contract(1, salariu: 2000, normaIntreaga: false, orePeZi: 4)], PAng);
         var a = asigurati[0].A!;
         Assert.True(a.A_14D > 0);
+        // Sub salariul minim, la timp parțial, ANAF cere „neexceptat” (asigExc = 2, regula S9c3.1 din DUKIntegrator).
+        Assert.Equal((2, 0), (asigurati[0].AsigExc, asigurati[0].MotivExc));
         var ang = CalculD112.Angajator(asigurati, PAng);
         Assert.Equal((a.A_14D, a.A_12D), (ang.A.Single(o => o.A_codOblig == "458").A_datorat, ang.A.Single(o => o.A_codOblig == "459").A_datorat));
         Assert.Equal(a.A_14, ang.A.Single(o => o.A_codOblig == "412").A_datorat);
@@ -587,6 +595,32 @@ public class CalculD112Teste
         var probleme = FisierD112.VerificaSchema(doc, asigurati);
         Assert.All(probleme, p => Assert.True(p.AbatereSchema, p.ToString()));
         Assert.Contains(probleme, p => p is { Marca: 2, Element: "asiguratB2", Camp: "B2_1", Valoare: "19" });
+    }
+
+    [Fact]
+    public void Fisierul_trece_de_DUKIntegrator_programul_ANAF()
+    {
+        // Un certificat de boală cu prima zi neplătită (B3_6 = D_16, V88), condiții deosebite și un timp parțial sub
+        // salariul minim (asigExc = 2, S9c3.1): regulile pe care schema nu le prinde, doar programul ANAF.
+        // Programul ANAF are legea lunii: salariul minim din septembrie 2026 (4.325 lei) și suma netaxabilă din el.
+        var pCm = PCm with
+        {
+            Fiscal = PAng.Fiscal with
+            {
+                SalariuMinim = 4325,
+                SalariuMinimStudiiSuperioare = 4325,
+                DeduceriSalariuMinim = LegeTest.SumaNeimpozabila(PCm.Luna),
+                SalariiMinimeUltimele6Luni = PCm.Fiscal.SalariiMinimeUltimele6Luni,
+            },
+        };
+        var boala = ContractCuCertificate(pCm, Certificat(1, 10, 16, "01"));
+        var deosebite = Contract(2, cnp: "2850315400012", conditii: 19, p: pCm);
+        var partial = Contract(3, cnp: "1900101400012", salariu: 2000, normaIntreaga: false, orePeZi: 4, p: pCm);
+        var asigurati = CalculD112.Asigurati([boala, deosebite, partial], pCm);
+        Assert.Equal(2, asigurati[2].AsigExc);
+
+        var erori = DukIntegrator.Verifica("D112", FisierD112.Scrie(Declaratie(asigurati, pCm)));
+        Assert.True(erori.Count == 0, string.Join("\n", erori));
     }
 
     [Theory]

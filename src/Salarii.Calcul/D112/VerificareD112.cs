@@ -161,6 +161,12 @@ public static partial class VerificareD112
             {
                 yield return $"{cine}: baza CAS pe concediile medicale ({b3.B3_7}) nu e {b3.B3_12} + {b3.B3_13} − {b3.B3_7S} (B3_7).";
             }
+            // ANAF V88 și V50: zilele pe condiții de muncă sunt zilele de sănătate plus cele de accident de muncă.
+            if (b3.B3_1 + b3.B3_2 + b3.B3_3 != b3.B3_6 + b3.B3_8 || b3.B3_6 + b3.B3_4 > b3.B3_1 + b3.B3_2 + b3.B3_3)
+            {
+                yield return $"{cine}: zilele de concediu medical pe condiții de muncă ({b3.B3_1 + b3.B3_2 + b3.B3_3}) nu sunt "
+                    + $"zilele de boală ({b3.B3_6}) plus cele de accident de muncă ({b3.B3_8}) (B3_1–B3_3, B3_6, B3_8).";
+            }
             if (b3.B3_11 != b3.B3_9 + b3.B3_10)
             {
                 yield return $"{cine}: venitul din indemnizațiile de accident de muncă ({b3.B3_11}) nu e {b3.B3_9} + {b3.B3_10} (B3_11).";
@@ -352,6 +358,11 @@ public static partial class VerificareD112
         if (a.B?.B3 is { } b3 && (a.D.Sum(d => d.D_20) != b3.B3_12 || a.D.Sum(d => d.D_21) != b3.B3_13))
         {
             yield return $"{cine}: indemnizațiile din certificate (D_20, D_21) nu se potrivesc cu totalurile din B3 (B3_12, B3_13).";
+        }
+        // ANAF: B3_6 = suma zilelor plătite din certificate (D_16); prima zi neplătită nu intră.
+        if (a.B?.B3 is { } b3z && a.D.Sum(d => d.D_16) != b3z.B3_6)
+        {
+            yield return $"{cine}: zilele de concediu medical ({b3z.B3_6}) nu sunt zilele plătite din certificate ({a.D.Sum(d => d.D_16)}) (B3_6, D_16).";
         }
     }
 

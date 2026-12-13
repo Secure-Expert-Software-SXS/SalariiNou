@@ -69,8 +69,8 @@ public static partial class FisierD112
 
     /// <summary>
     /// Câmpurile la care schema XSD publicată (07/2026) respinge valori pe care structura ANAF (documentul cu regulile, mai
-    /// nou) le cere. Fișierul se validează în continuare cu DUKIntegrator, programul ANAF; dacă acesta le respinge, se
-    /// schimbă aici. Explicațiile: <c>docs/09-d112.md</c>, „Fișierul XML”.
+    /// nou) le cere. DUKIntegrator, programul ANAF, le primește pe toate (verificat în decembrie 2026, cu validatorul D112
+    /// din 03.11.2026); dacă o versiune nouă le respinge, se schimbă aici. Explicațiile: <c>docs/09-d112.md</c>, „Fișierul XML”.
     /// </summary>
     public static readonly IReadOnlyDictionary<(string Element, string Camp), string> AbateriSchema =
         new Dictionary<(string, string), string>
@@ -81,6 +81,7 @@ public static partial class FisierD112
             [("asiguratB1", "B1_1")] = "tipul de asigurat 51 (cu suma netaxabilă); schema primește doar 1–30",
             [("asiguratB2", "B2_1")] = "indicativul condițiilor de muncă (Nomenclatorul 7, ex. 19); schema primește doar 0–7",
             [("asigurat", "motivExc")] = "motivul excepției de la baza minimă (1–5); schema primește doar 0–1",
+            [("asigurat", "asigExc")] = "2 = neexceptat de la baza minimă, cerut la timp parțial (DUKIntegrator, regula S9c3.1); schema primește doar 0–1",
             [("asiguratE3", "E3_12")] = "deducerea personală; schema primește cel mult 999 lei",
             [("angajatorA", "A_codOblig")] = "obligațiile 458 și 459 (Nomenclatorul 3); schema nu le are în listă",
         };

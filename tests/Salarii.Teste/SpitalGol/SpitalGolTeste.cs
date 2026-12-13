@@ -481,6 +481,11 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal(("application/xml", "D112_12345674_2026_09.xml"),
             (fisier.Content.Headers.ContentType?.MediaType, fisier.Content.Headers.ContentDisposition?.FileName));
         var xml = XDocument.Load(await fisier.Content.ReadAsStreamAsync(Ct));
+        // Și programul ANAF (DUKIntegrator), când e pe calculator, îl primește fără greșeli.
+        if (DukIntegrator.Disponibil)
+        {
+            Assert.Empty(DukIntegrator.Verifica("D112", xml));
+        }
         XNamespace ns = FisierD112.SpatiuNume;
         Assert.Equal(("12345674", "8610", "IS"), ((string?)xml.Root!.Element(ns + "angajator")?.Attribute("cif"),
             (string?)xml.Root.Element(ns + "angajator")?.Attribute("caen"), (string?)xml.Root.Element(ns + "angajator")?.Attribute("casaAng")));
@@ -531,6 +536,10 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal(HttpStatusCode.OK, fisierRect.StatusCode);
         Assert.Equal("D112_12345674_2026_09_rectificativa.xml", fisierRect.Content.Headers.ContentDisposition?.FileName);
         var xmlRect = XDocument.Load(await fisierRect.Content.ReadAsStreamAsync(Ct));
+        if (DukIntegrator.Disponibil)
+        {
+            Assert.Empty(DukIntegrator.Verifica("D112", xmlRect));
+        }
         Assert.Equal(("1", "9"), ((string?)xmlRect.Root!.Attribute("d_rec"), (string?)xmlRect.Root.Attribute("tip_rec")));
         var asigA = xmlRect.Root.Elements(ns + "asigurat").Single(e => (string?)e.Attribute("cnpAsig") == "1780312400231");
         Assert.Equal(("1780312400213", null), ((string?)asigA.Attribute("cnpAnt"), (string?)asigA.Attribute("numeAnt")));
