@@ -83,7 +83,7 @@ public class AuditCalculTeste(ITestOutputHelper iesire)
     /// <summary>
     /// O sumă fixă de pe fișă (300 lei) intră în venitul brut o singură dată, și când salariul se schimbă pe 15 ale lunii.
     /// </summary>
-    [Fact(Skip = "Audit I7: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact]
     public void Suma_fixa_de_pe_fisa_intra_o_singura_data_cand_salariul_se_schimba_in_luna()
     {
         var doua = Angajat() with

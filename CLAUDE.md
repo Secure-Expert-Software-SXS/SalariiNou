@@ -188,7 +188,8 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
 - Setarea 79 e evaluată ca expresie FoxPro (`&`): în noul program e setarea `BazaOreNoapte` (numele unei mărimi a
   fișei, nu cod).
 - La o schimbare de salariu în timpul lunii, `garzi_normal` scrie totalul gărzilor și pe prima perioadă, deci
-  gărzile de după schimbare intră de două ori în venitul brut. Noul program le numără o singură dată.
+  gărzile de după schimbare intră de două ori în venitul brut. Noul program le numără o singură dată. La fel suma fixă de pe
+  fișă (`SumCmp1802`), care intra pe fiecare perioadă (auditul, I7).
 - La angajații cu concediu de odihnă, `SetValoareSalariuPentruCoIstoric` lasă în variabila `SalBazaZl` salariul de
   acum 3 luni, iar formula sindicatului îl folosește. Noul program folosește salariul lunii (diferență explicată în
   testul golden, la un angajat; schimbă reținerile și suma de plată).

@@ -122,8 +122,9 @@ public static partial class CalculSalariu
 
     /// <summary>
     /// FoxPro ~9489: venitul brut se adună pe sub-perioade; prima sub-perioadă primește și sumele care există doar
-    /// pe fișă (concediul de odihnă, premii, prime, concedii medicale, OUG 63). Apoi se scad penalizările și se
-    /// adaugă norma de hrană (setarea 131).
+    /// pe fișă (concediul de odihnă, premii, prime, concedii medicale, OUG 63, suma fixă SumCmp1802). Apoi se scad
+    /// penalizările și se adaugă norma de hrană (setarea 131). Programul vechi aduna suma fixă pe fiecare sub-perioadă,
+    /// deci de două ori la o schimbare de salariu în lună (ca gărzile; auditul, I7).
     /// </summary>
     private static void CalculeazaVenitBrut(Stare s)
     {
@@ -133,8 +134,8 @@ public static partial class CalculSalariu
             var p = s.Perioade[i];
             bool prima = i == 0;
             p.VenitBrut1 = p.SalBaza + p.SumaOreSuplimentare + p.SumaNoapte + p.ValDuble + p.SporVechime
-                + p.SporCFP + p.SporSuplimentar + p.Spor2 + p.ValCE + p.ValCoZLCS + p.Garzi + a.SumCmp1802
-                + (prima ? a.Premii + a.Diferente + s.IndCO + s.PrimeAngajat + s.Oug63Garzi + s.Oug63Asistenti + s.Oug63ZileRepaus : 0);
+                + p.SporCFP + p.SporSuplimentar + p.Spor2 + p.ValCE + p.ValCoZLCS + p.Garzi
+                + (prima ? a.SumCmp1802 + a.Premii + a.Diferente + s.IndCO + s.PrimeAngajat + s.Oug63Garzi + s.Oug63Asistenti + s.Oug63ZileRepaus : 0);
             p.VenitBrut = p.VenitBrut1 + (prima ? s.CM.Unitate + s.CM.Asigurari + s.CM.Accident : 0);
         }
 
