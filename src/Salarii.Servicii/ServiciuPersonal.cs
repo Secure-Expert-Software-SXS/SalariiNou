@@ -434,6 +434,9 @@ public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp p
             string ce = $"Sporul „{spor.Denumire.Trim()}”";
             v.Verifica(Vocabular.Fel(spor.Tip, spor.Abreviere, covid) != FelSpor.DinProgramulVechi, camp + "sporId",
                 $"{ce} e din programul vechi și nu se mai acordă.");
+            // Auditul, I9: o indemnizație de conducere în sumă fixă (adusă din programul vechi) ar ieși 0 lei la calcul.
+            v.Verifica(!(Vocabular.Fel(spor.Tip, spor.Abreviere, covid) == FelSpor.IndemnizatieConducere && EsteSumaFixa(spor)), camp + "sporId",
+                $"{ce} e în sumă fixă. {ServiciuNomenclatoare.MesajConducereSumaFixa} Schimbați-l la Nomenclatoare, Sporuri.");
             VerificaSuma(v, spor, d.Valoare, camp + "valoare");
             var deLa = d.DeLa ?? inceput;
             v.Verifica(deLa >= inceput, camp + "deLa", $"{ce} poate începe cel mai devreme pe {inceput:dd.MM.yyyy}.");

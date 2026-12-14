@@ -27,7 +27,7 @@ public sealed class ApiNomenclatoareTeste(MediuMultiSpital m) : TesteApi(m)
         var sporProcent = await Citeste<SporDto>(await alfa.PostAsJsonAsync($"{Baza}/sporuri",
             new SporDate("Spor condiții periculoase", null, FelSpor.Obisnuit, ModCalculSpor.ProcentDinSalariu, 15, SePlatesteSiInConcediu: true), OptiuniJson, Ct));
         var sporFix = await Citeste<SporDto>(await alfa.PostAsJsonAsync($"{Baza}/sporuri",
-            new SporDate("Indemnizație de conducere", "Ind cond", FelSpor.IndemnizatieConducere, ModCalculSpor.SumaFixa, ValoareImplicita: 500), OptiuniJson, Ct));
+            new SporDate("Indemnizație de conducere", "Ind cond", FelSpor.IndemnizatieConducere, ModCalculSpor.ProcentDinSalariu, 20), OptiuniJson, Ct));
         var retinere = await Citeste<TipRetinereDto>(await alfa.PostAsJsonAsync($"{Baza}/tipuri-retinere",
             new TipRetinereDate("Cotizație casa de ajutor", ModCalculRetinere.ProcentDinSalariulTarifar, 1.5m), OptiuniJson, Ct));
         await Citeste<SindicatDto>(await alfa.PostAsJsonAsync($"{Baza}/sindicate", new SindicatDate("Sindicatul Sanitas", "VenitBrut1 * 1 / 100"), OptiuniJson, Ct));
@@ -56,7 +56,7 @@ public sealed class ApiNomenclatoareTeste(MediuMultiSpital m) : TesteApi(m)
         var spor = await db.Sporuri.SingleAsync(s => s.Id == sporProcent.Id, Ct);
         Assert.Equal((Vocabular.TipPlatitSiInConcediu, "Procent Salar", 25m), (spor.Tip, spor.ModCalcul, spor.Procent));
         var fix = await db.Sporuri.SingleAsync(s => s.Id == sporFix.Id, Ct);
-        Assert.Equal((Vocabular.TipConducere, "Suma fixa", 500m, "Ind cond"), (fix.Tip, fix.ModCalcul, fix.Valoare, fix.Abreviere));
+        Assert.Equal((Vocabular.TipConducere, "Procent Salar", 20m, "Ind cond"), (fix.Tip, fix.ModCalcul, fix.Procent, fix.Abreviere));
         var r = await db.TipuriRetinere.SingleAsync(x => x.Id == retinere.Id, Ct);
         Assert.Equal(("Procent Sal Tarifar", 0.015m, "ALTE"), (r.ModCalcul, r.Procent, r.Tip));
         Assert.Equal("PersonalSpecialitateMedical_AsistentiTehnicieni", (await db.Functii.SingleAsync(f => f.Id == functie.Id, Ct)).TipAngajatOug63);
@@ -80,6 +80,11 @@ public sealed class ApiNomenclatoareTeste(MediuMultiSpital m) : TesteApi(m)
         p = await Probleme(await alfa.PostAsJsonAsync($"{Baza}/tipuri-retinere",
             new TipRetinereDate("Avans dublu", ModCalculRetinere.SumaFixa, EsteAvans: true, EsteAvansConcediu: true), OptiuniJson, Ct));
         Assert.Contains("esteAvans", p.Keys);
+
+        // Auditul, I9: indemnizația de conducere în sumă fixă ar ieși 0 lei la calcul, deci nu se primește (întrebarea 61).
+        p = await Probleme(await alfa.PostAsJsonAsync($"{Baza}/sporuri",
+            new SporDate("Conducere fixă", null, FelSpor.IndemnizatieConducere, ModCalculSpor.SumaFixa, ValoareImplicita: 500), OptiuniJson, Ct));
+        Assert.Contains("procent din salariu", Assert.Single(p["modCalcul"]));
 
         // Un spor nou nu poate fi „din programul vechi”.
         p = await Probleme(await alfa.PostAsJsonAsync($"{Baza}/sporuri", new SporDate("Spor Covid", null, FelSpor.DinProgramulVechi, ModCalculSpor.SumaFixa), OptiuniJson, Ct));

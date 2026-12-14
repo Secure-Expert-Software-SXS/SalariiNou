@@ -71,7 +71,7 @@ public class AuditCalculTeste(ITestOutputHelper iesire)
     }
 
     /// <summary>Șef de secție cu indemnizație de conducere în sumă fixă, 500 lei pe lună: trebuie să o primească.</summary>
-    [Fact(Skip = "Audit I9: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact(Skip = "Audit I9: așteaptă răspunsul specialistului (docs/10, întrebarea 61); până atunci, suma fixă nu se primește la salvare")]
     public void Indemnizatia_de_conducere_in_suma_fixa_se_plateste()
     {
         var a = Angajat() with { SporuriBaza = [new SporBaza(TipSporBaza.IndemnizatieConducere, SumaFixa: true, Procent: 0, Valoare: 500, null, null)] };

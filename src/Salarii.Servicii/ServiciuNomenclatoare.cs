@@ -136,6 +136,13 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
         return new LocMuncaDto(l.Id, l.Denumire, l.Ordine);
     }
 
+    /// <summary>
+    /// Auditul, I9: motorul socotește indemnizația de conducere doar în procent din salariu (ca programul vechi); în sumă fixă
+    /// ar ieși 0 lei, fără avertisment. Până la răspunsul specialistului (docs/10, întrebarea 61) nu se primește.
+    /// </summary>
+    internal const string MesajConducereSumaFixa = "Indemnizația de conducere se dă în procent din salariul de bază. În sumă fixă " +
+        "programul n-ar plăti nimic; alegeți „procent din salariu”.";
+
     public SporDto SalveazaSpor(long? id, SporDate d)
     {
         var v = new Validare();
@@ -147,6 +154,8 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
             "Alegeți felul sporului din listă.");
         v.Verifica(d.ModCalcul != ModCalculSpor.DinProgramulVechi || (existent is not null && Vocabular.ModSpor(existent.ModCalcul) == ModCalculSpor.DinProgramulVechi),
             "modCalcul", "Alegeți modul de calcul: sumă fixă sau procent din salariu.");
+        v.Verifica(!(d.Fel == FelSpor.IndemnizatieConducere && d.ModCalcul == ModCalculSpor.SumaFixa), "modCalcul",
+            MesajConducereSumaFixa);
         v.Verifica(d.ModCalcul != ModCalculSpor.ProcentDinSalariu || d.Procent is > 0 and <= 1000, "procent",
             "La un spor în procente, procentul trebuie să fie între 0 și 1000.");
         v.Verifica(d.ValoareImplicita >= 0, "valoareImplicita", "Suma nu poate fi negativă.");

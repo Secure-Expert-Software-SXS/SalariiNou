@@ -282,6 +282,30 @@ public sealed class ApiPersonalTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Contains(toti, x => x.Marca == fisa.Marca && x.Functie == "Asistent medical" && x.LocMunca == "Secția Interne");
     }
 
+    /// <summary>
+    /// Auditul, I9: o indemnizație de conducere în sumă fixă (adusă din programul vechi) ar ieși 0 lei la calcul, fără
+    /// avertisment. Până la răspunsul specialistului (întrebarea 61) nu se mai acordă în fișă, cu mesaj despre ce e de făcut.
+    /// </summary>
+    [Fact]
+    public async Task Indemnizatia_de_conducere_in_suma_fixa_nu_se_acorda()
+    {
+        var (c, n) = await Pregateste();
+        var fisa = await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", Angajat(n, "1701215400029", "SEF"), OptiuniJson, Ct));
+        long sporId;
+        await using (var scope = Mediu.Scope())
+        {
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            await using var db = spitale.DeschideBaza(spitale.Gaseste(Cod), "test");
+            var spor = new Spor { Denumire = "Indemnizație conducere fixă", Abreviere = "Cond fix", Tip = Vocabular.TipConducere, ModCalcul = "Suma fixa" };
+            db.Sporuri.Add(spor);
+            await db.SaveChangesAsync(Ct);
+            sporId = spor.Id;
+        }
+        var p = await Probleme(await c.PostAsJsonAsync($"/api/spital/angajati/{fisa.Marca}/sporuri", new SporAcordatDate(sporId, 500), OptiuniJson, Ct));
+        Assert.Contains("e în sumă fixă", p["sporId"][0], StringComparison.Ordinal);
+        Assert.Contains("Nomenclatoare", p["sporId"][0], StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Lunile_inchise_nu_se_mai_modifica_iar_luna_deschisa_primeste_angajatul()
     {
