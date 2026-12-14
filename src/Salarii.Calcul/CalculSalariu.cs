@@ -617,7 +617,9 @@ public static partial class CalculSalariu
             SalariuBazaRealizabil = SalariuBazaRealizabil,
             SalariuBaza = SalariuBaza,
             ProcentVechime = ProcentVechime,
-            SporVechime = Perioade[^1].SporVechime, // ca în FoxPro ~9152: ultima sub-perioadă, nu suma
+            // Pe toată luna, cum intră în venitul brut; FoxPro (~9152) scria pe fișă doar ultima sub-perioadă, deci la o schimbare
+            // de salariu în lună fișa nu se mai aduna cu brutul (auditul, I20).
+            SporVechime = Perioade.Sum(p => p.SporVechime),
             AreConcediuMedicalCod10 = Cod10,
 
             ZileConcediuOdihna = ZileCO,

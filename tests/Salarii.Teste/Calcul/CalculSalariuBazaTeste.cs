@@ -142,9 +142,10 @@ public class CalculSalariuBazaTeste
         Assert.Equal(3164m, r.SalariuTarifarFisa);   // cu două sub-perioade fișa păstrează valoarea proporțională
         Assert.Equal(3164m, r.SalariuBaza);
         Assert.Equal(10m, r.ProcentVechime);
-        // Ca în programul vechi: pe fișă ajunge sporul ULTIMEI sub-perioade (180), nu suma (136 + 180).
+        // Pe fișă, sporul pe toată luna (136 + 180), cum intră în venitul brut; programul vechi scria doar ultima
+        // sub-perioadă (180), deci fișa nu se aduna cu brutul (auditul, I20).
         Assert.Equal([136m, 180m], r.SubPerioade.Select(s => s.SporVechime));
-        Assert.Equal(180m, r.SporVechime);
+        Assert.Equal(316m, r.SporVechime);
     }
 
     [Fact]

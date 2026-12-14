@@ -196,6 +196,8 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
   noul program o schimbă doar la certificatele cu codul 10 (auditul, I12).
 - La contractul doar pentru gărzi, orele de noapte și cele duble apăreau 0 pe fișă, dar intrau în venitul brut; noul program
   nu le plătește nici în brut (auditul, I10).
+- Pe fișă, sporul de vechime era doar al ultimei părți de lună (la o schimbare de salariu); noul program dă suma pe toată
+  luna, ca în venitul brut (auditul, I20).
 - La angajații cu concediu de odihnă, `SetValoareSalariuPentruCoIstoric` lasă în variabila `SalBazaZl` salariul de
   acum 3 luni, iar formula sindicatului îl folosește. Noul program folosește salariul lunii (diferență explicată în
   testul golden, la un angajat; schimbă reținerile și suma de plată).
