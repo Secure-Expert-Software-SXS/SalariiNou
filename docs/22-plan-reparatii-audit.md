@@ -1,0 +1,113 @@
+# Planul reparațiilor după auditul independent (decembrie 2026)
+
+Pornește de la `docs/20-audit.md`. Ordinea: întâi cele 6 probleme critice, apoi securitatea (S1–S3), apoi problemele
+importante care schimbă bani. Fiecare reparație: testul de audit al ei trece, toate celelalte teste rămân verzi, un commit.
+Coloana **Hotărâre** spune dacă e nevoie de un răspuns înainte: **Andrei**, **specialist** sau **—** (se poate face direct).
+
+Stare: propus pe 14 decembrie 2026, **neaprobat**. Nimic nu s-a reparat încă.
+
+## 0. Pregătire (înainte de prima reparație)
+
+- Raportul de audit și testele lui intră în git, ca reparațiile să aibă de ce să se lege. Întâi scot din raport și din anexe
+  mărcile și sumele din copia spitalului (regula proiectului). Raportul are 3 trimiteri la mărci, iar anexele încă 9.
+- Ca „toate testele verzi” să rămână adevărat, testele de audit care încă pică primesc `Skip = "Audit C4: de reparat"`.
+  La fiecare reparație dispare un `Skip`, iar testul trebuie să treacă.
+- Două teste de audit cer altceva decât ce cred eu că e corect (C1 și I5, mai jos). Le schimb doar dacă Andrei e de acord.
+
+## 1. Probleme critice
+
+| Nr. | Ce repar | Cum | Hotărâre |
+| --- | --- | --- | --- |
+| C1 + I6 | „Ore absente” din pontaj e de fapt un număr de **zile** | Eticheta devine „Zile absente” peste tot: pontajul unui angajat, pontajul tuturor, mesajele, jurnalul. Limita: cel mult zilele lucrătoare ale perioadei, nu 744. „Nemotivate” trebuie să fie cel mult câte absențe sunt în total. Dacă zilele lucrate ies sub 0, motorul nu calculează angajatul și dă un mesaj cu marca. În bază coloana își păstrează numele vechi. | Andrei: sunt **împotriva testului** de audit (vezi mai jos) |
+| C3 | Luna se închide deși există o „problemă gravă” | O singură regulă pentru ce oprește închiderea, folosită de ecranul de calcul, de verificarea dinaintea închiderii și de D112. „Baza lipsă” (gărzi fără salariul din martie 2018) oprește închiderea. Ecranul de calcul numără angajații necalculați la fel ca lista de probleme. | — |
+| C6 | Gradația la trecerea într-o tranșă nouă oprește închiderea, fără să spună ce e de făcut | Specialistul a cerut pe 9 decembrie (întrebarea 21) ca programul **să nu schimbe singur** sumele. De aceea propun un buton în lista de probleme: „Pune gradația nouă de la 1 [luna]”. Arată lista oamenilor și cere confirmare. Salariul nou al funcției la noua gradație se pune doar la o bifă separată, nebifată la început. Mesajul spune și drumul de mână. Problema oprește în continuare închiderea, altfel omul rămâne plătit pe gradația veche. | Andrei: confirmă butonul |
+| C2 | D112 a unei luni închise se reface din datele de acum | La închidere, programul păstrează pentru fiecare contract datele care nu au istoric: persoanele în întreținere, pensionar, handicap, casa de sănătate, tipul locului de muncă, sindicatul, sursa de finanțare. D112, D100, nota contabilă și recapitulația unei luni închise le folosesc pe acestea. Rectificativa rămâne singurul drum care ia datele de acum. Verificarea „nu mai dă aceleași sume” rămâne ca plasă de siguranță. Corectarea datelor certificatelor medicale în luna închisă merge și după aceea. | **Andrei**: varianta (A) sau (B), mai jos |
+| C4 + D2 | Pensionarii cu timp parțial plătesc baza minimă de CAS/CASS | Documentul ANAF al D112 (motivExc) dă motivele de excepție: 1 elevi și studenți sub 26 de ani, 2 ucenici sub 18 ani, 3 persoane cu handicap, 4 **pensionari pentru limită de vârstă**, 5 mai multe contracte care ating salariul minim. În fișă, „Pensionar: Da/Nu” devine „Nu / Pentru limită de vârstă / Alt fel de pensie”. Doar limita de vârstă scutește. Importul din programul vechi pune „Da” ca limită de vârstă (așa îi trata programul vechi). D112 scrie motivul potrivit (azi e mereu 5), inclusiv 3 pentru handicap. Elevii și studenții (motivul 1) primesc o bifă nouă în fișă. | specialist: întrebarea 50 (se poate face înainte de răspuns, după textul ANAF) |
+| C5 | Cheile se pot pierde | 1) Cheia copiilor de siguranță nu se mai creează singură dacă există deja copii; programul se oprește cu un mesaj clar. 2) Setare nouă, `CHEI_REZERVA_DIR`: un al doilea loc pentru chei, în afara serverului (stick sau dosar pe altă mașină). Instalarea îl cere. Programul copiază acolo cheia copiilor și fiecare cheie CNP nouă, la „Spital nou”, și verifică copia. 3) Avertisment permanent pentru administrator și super-admin cât timp locul de rezervă lipsește sau are alte chei. 4) La pornire, cheia CNP a fiecărui spital se verifică pe un CNP din bază (R13). | Andrei: OK pe idee; locul îl alege IT-ul spitalului |
+
+**Unde nu sunt de acord cu auditul**
+
+- **C1, testul `Opt_ore_absente_inseamna_o_zi_nu_opt_zile`:**
+  - Testul cere ca 8 scris în câmp să însemne 8 ore, adică o zi.
+  - Câmpul a fost întotdeauna în **zile**:
+    - programul vechi îl numea „Zile Absente” (`legacy/forms/oreabsente.scx.txt:134`);
+    - mesajele lui vorbesc de „zile de absențe” (`fispers.scx.txt:8424`);
+    - formula vechii lucrează cu el ca zile (`fispers.scx.txt:8903`).
+  - Datele importate sunt în zile; dacă le-am trata ca ore, s-ar strica.
+  - Raportul de audit însuși propune ca reparație eticheta „Zile absente”. Greșeala e eticheta, nu calculul.
+  - Testul devine: „o zi absentă = 21 de zile lucrate, 6.300 lei”, plus un test că 30 de zile absente sunt refuzate.
+- **I5, testul `Pontajul_pe_toata_luna_nu_se_pierde…`:**
+  - Exemplul testului: pontaj pe 1–30 cu 3 absențe, iar salariul se schimbă pe 15. Testul cere 19 zile lucrate și orele de noapte plătite.
+  - Programul nu are de unde ști în care jumătate de lună au fost absențele, iar salariul diferă între jumătăți (6.600 / 7.000). Orice împărțire ar fi o ghicire.
+  - Propun ca angajatul să nu se calculeze. Mesajul ar fi: „Marca X: pontajul de pe 1–30 cuprinde schimbarea de salariu din 15; împărțiți-l pe cele două perioade”. Același mesaj apare și la verificarea dinaintea calculului.
+  - Testul s-ar schimba: cere mesajul, nu 19 zile. Pierderea în tăcere, care e problema reală, dispare oricum.
+- **C2, „critică”:** de acord.
+- **R7, redeschiderea lunii:** auditul o cere. Ea contrazice hotărârea din decembrie („o lună închisă nu se redeschide”). Nu o fac fără o hotărâre nouă. Cu C2 și C3 reparate, nevoia scade mult.
+
+**C2, cele două variante**
+
+- **(A) Recomandat.** Datele de mai sus se păstrează la închidere, pentru fiecare contract (un tabel nou, scris o dată
+  pe lună). E puțin de lucru, iar pentru utilizatori nu se schimbă nimic.
+- **(B)** Aceste date primesc istoric, cu „de la / până la”, ca salariul. E mai corect pe termen lung, dar cere
+  ecrane noi în fișă, iar fiecare modificare pune întrebarea „de la ce dată?”.
+
+## 2. Securitate
+
+| Nr. | Ce repar | Cum | Hotărâre |
+| --- | --- | --- | --- |
+| S1 | O formulă de sindicat cu 200.000 de paranteze oprește programul pentru toți | Formula poate avea cel mult 300 de caractere și 20 de niveluri de paranteze, verificate la salvare (nomenclator, setări) și la citire în motor. Test: formula „bombă” primește un mesaj, nu oprește programul. | — |
+| S2 | Un cont blocat rămâne logat până la 8 ore | Sesiunile deschise se verifică din nou la cel mult un minut. Azi verificarea nu rulează deloc, pentru că setarea pentru răspunsurile 401 și 403 o înlocuiește din greșeală (`Program.cs:62`). Blocarea, schimbarea rolului și parola nouă invalidează sesiunile deschise. Test: un cont blocat primește 401 la cererea următoare. | — |
+| S3 | „Consultare” și „Contabilitate” văd CNP-uri, conturi bancare și diagnostice | Pentru aceste roluri: CNP-ul arătat ca `1******1234`, contul bancar doar cu ultimele 4 cifre, fără codul de diagnostic, fără CNP-urile copiilor. Excelul de comparare doar pentru salarizare și administrator. Plata pe card (fișierul băncii) rămâne la contabilitate, cum e azi. Test pe fiecare rol. | **Andrei**: care roluri văd datele întregi (propun: administratorul spitalului și salarizarea) |
+
+## 3. Probleme importante care schimbă bani
+
+### 3a. Greșeli clare, de reparat direct
+
+Câteva dintre ele vin din programul vechi. Diferențele apar în comparația cu el, cu explicație
+(`DiferenteProgramVechi`), ca la celelalte greșeli cunoscute, și se trec în `CLAUDE.md`.
+
+| Nr. | Ce repar | Cum | Hotărâre |
+| --- | --- | --- | --- |
+| I7 | O sumă fixă de pe fișă intră de două ori când salariul se schimbă în lună | Se adună o singură dată, pe prima perioadă, ca premiile. | — |
+| I11 | CNP-urile care încep cu 7 sau 8 (rezidenți străini) dau vârstă greșită, deci se pierde deducerea pentru tineri | Motorul folosește aceeași regulă ca `Cnp.cs`. | — |
+| I12 | Un certificat cu cod 10 șterge suma de recuperat de la buget a celorlalte certificate din lună | Sumele se adună, nu se înlocuiesc. | — |
+| I10 | La contractul doar pentru gărzi, orele de noapte apar 0 pe fișă, dar intră în brut | Aceeași regulă pe fișă și în brut: la contractul de gărzi nu se plătesc. | — |
+| I5 | Pontajul pe toată luna se pierde în tăcere la o schimbare de salariu | Vezi mai sus: angajatul nu se calculează și primește un mesaj. | Andrei (testul) |
+| I4 + I18 | Orele de noapte și suplimentare ale celui venit sau plecat în cursul lunii se plătesc aproape dublu; corecția de la orele duble nu se aplică din cauza literelor mari | Tariful orar se socotește din zilele lucrătoare ale lunii întregi, când baza e o sumă lunară. Comparația setării nu mai ține cont de literele mari. | specialist: întrebarea 60, doar confirmare |
+| I17 | O diferență de concediu medical scrisă de mână scapă de CAS și CASS când în lună există și un certificat | Diferența primește aceleași contribuții ca indemnizația căreia îi aparține. | — (verific întâi în codul vechi) |
+| I20 | Sporul de vechime de pe fișă e doar al ultimei părți de lună | Pe fișă apare suma pe toată luna (cea din brut e deja corectă). | — |
+| D1 | Timp parțial sub salariul minim, cu concediu medical: câmpul B4_8D din D112 (și obligația 458) iese greșit, uneori negativ | Regula din nota ANAF din 14.08.2026 („zile lucrate + zile de concediu medical”), cu test. | — |
+| L3 | Certificatul cu cod 91 (copil cu boală gravă) oprește închiderea; codurile 16, 17 și 92 lipsesc | O singură listă de coduri, cea din nomenclatorul ANAF, folosită de șablon și de verificarea D112. Codurile lipsă intră în șablon, cu plătitorul și procentul de la specialist. | specialist: întrebarea 57, pentru procente |
+
+### 3b. Cer întâi răspunsul specialistului
+
+Partea de program se pregătește ca **date** (o bifă pe tipul de concediu, un parametru legal), ca răspunsul să schimbe o
+valoare, nu programul.
+
+| Nr. | Ce e greșit | Ce fac după răspuns | Întrebarea |
+| --- | --- | --- | --- |
+| I1 | Impozit pe indemnizațiile pentru copilul bolnav (09, 91), risc maternal (15) și, poate, 17 | Bifă nouă pe tipul de concediu medical: „fără impozit”, cu perioadă de valabilitate. Bifat azi doar la 08, ca în programul vechi; celelalte, după răspuns. | 53 |
+| I2 | Două contracte sub salariul minim la aceeași persoană: CASS-ul spitalului iese negativ | Aceeași regulă la CAS și CASS, fără sume negative; pe contract sau pe persoană, după răspuns. Testul de audit cere „pe contract” și se schimbă dacă răspunsul e altul. | 52 |
+| I3 | Popririle nu au limita de 1/3 sau 1/2 din salariul net | Reținerea de tip poprire primește felul ei („pensie de întreținere” sau „alte datorii”). Limita o socotește programul, cu avertisment cu marca și suma. Rămâne de lămurit ordinea reținerilor și dacă programul limitează singur. | 54 |
+| I8, I9 | „Diferența de impozit” scrisă de mână nu are efect la un singur contract; indemnizația de conducere în sumă fixă iese 0 | Le fac să meargă sau le scot de pe ecran, după răspuns. Până atunci, la salvare apare un mesaj că nu au efect. | 61 |
+| I16 | Om la salariul minim cu concediu medical: baza CAS/CASS poate ieși negativă | Suma netaxabilă se dă proporțional sau întreagă, după răspuns; oricum, fără bază negativă. | 59 |
+| I19, L2 | Prima zi neplătită: la certificatele în lanț, calendaristică sau lucrătoare, ce coduri, după ce dată | După răspuns. | 55 |
+| L1 | Recalcularea indemnizației la 7 și la 14 zile de boală (din iulie 2026) lipsește | Regula și câmpurile D112 (D_20a, D_21a, B3_7D). | 56 |
+| L6 | Procente și plătitor la 02, 04, 07, 51 | Doar valori în șablon. | 57 |
+| L7 | CASS pe vouchere de vacanță | Schimb valoarea implicită a setării, după răspuns. | 62 |
+| L5 | Gărzile: procentele (100/125/150% sau tarif + 75% / + 100%) și actul care îngheață baza la martie 2018 | Doar valori în șablon, dacă diferă. Cea mai mare sumă nelămurită. | 51 |
+| L8 | Pragul de 6.000 lei la indemnizația de hrană: netul cu sau fără hrană | Regula și valoarea din cod, mutate la parametri legali. | 58 |
+
+### 3c. Depind de spital, nu de specialist
+
+- **D10, bursa de rezidențiat:** contează doar dacă spitalul are rezidenți cu bursă.
+- **I13, sporul „procent din gărzi”:** contează doar dacă spitalul are un astfel de spor. Până atunci, nomenclatorul îl
+  refuză la salvare cu un mesaj clar, în loc să oprească calculul.
+- **I14, media sporurilor la concediul de odihnă:** cere istoricul lunilor, deci se face odată cu copiile lunare din programul
+  vechi (întrebarea 26).
+
+## 4. După acestea (nu fac parte din cererea de acum)
+
+Lucrul simultan (R1–R5, cu o blocare pe spital la calcul și închidere), instalarea de probă pe un calculator curat (R8),
+ecranele (U1–U8), restul de la instalare (R9–R16), calitatea testelor (T1–T5) și documentația (N1–N7). Le pun în ordine
+după ce se termină lista de mai sus.

@@ -2,8 +2,9 @@
 
 Lista întrebărilor la care programul are nevoie de răspuns de la cineva care a lucrat la salarizarea unui spital.
 Răspunsurile se trec aici, sub fiecare întrebare, cu data; apoi se modifică programul și se taie întrebarea.
-Ultima actualizare: 11 decembrie 2026. Întrebările încă deschise (și cele noi, 40–42) au plecat la specialist în
-„Intrebari salarii - runda 2.txt” (în acest dosar).
+Ultima actualizare: 14 decembrie 2026. Întrebările încă deschise (și cele noi, 40–42) au plecat la specialist în
+„Intrebari salarii - runda 2.txt” (în acest dosar). Întrebările 43–49 nu au fost trimise încă; runda 3 (50–64, după
+auditul independent, `docs/20-audit.md`) se trimite împreună cu ele.
 
 Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face programul nou și ce rămâne de făcut.
 
@@ -194,6 +195,80 @@ Rămân de lămurit (detalii în `docs/20-fond-handicap-d100.md`):
     153/2017”, limitarea „art. 25 din Legea-cadru nr. 153/2017 (30%)”. Sunt cele corecte acum? Care e temeiul pentru munca
     de noapte și orele suplimentare și ce scrieți la voucherele de vacanță? Din ce lună luați valorile pentru 31 martie și
     30 septembrie?
+
+## Runda 3, 14 decembrie (după auditul independent)
+
+Un auditor din afară a verificat programul (`docs/20-audit.md`, capitolul 6). Întrebările lui sunt aici, în ordinea
+banilor, fără cele la care ați răspuns deja (gărzile la salariul din martie 2018: întrebarea 9; trecerea la o tranșă nouă
+de vechime: 21; sediile secundare: 25 și 38). În paranteză, problema din raportul de audit.
+
+50. **Pensionarii cu fracțiune de normă și baza minimă de CAS/CASS** (C4). Un medic pensionar lucrează 4 ore pe zi pentru
+    2.000 de lei. Programul vechi nu-i socotea CAS și CASS „până la salariul minim” (bifa „Pensionar”). Instrucțiunile
+    D112 spun că scutirea e doar pentru „pensionarii pentru limită de vârstă”.
+    - Ce faceți la cei cu pensie anticipată, de invaliditate sau de urmaș?
+    - Aveți salariați elevi sau studenți sub 26 de ani, cu fracțiune de normă? Și ei sunt scutiți.
+    - Ce motiv treceți în D112 la acești oameni?
+51. **Gărzile: procentele** (L5). Știm de la dumneavoastră că se plătesc la salariul din martie 2018 (întrebarea 9).
+    Procentele sunt 100% în zilele lucrătoare, 125% sâmbăta și duminica și 150% de sărbători, cum are programul? Sau tariful
+    orar plus 75% și plus 100%? În ce act scrie (lege, ordin, contract colectiv)?
+52. **Același om cu două contracte la spital, amândouă sub salariul minim** (I2). Exemplu: două contracte de câte 1.000 de
+    lei, 2 ore pe zi fiecare. Spitalul plătește CAS și CASS până la salariul minim pe fiecare contract sau o singură dată,
+    pe om? Ați avut astfel de cazuri și cum le-ați declarat?
+53. **Impozitul pe indemnizațiile de concediu medical** (I1). Programul nu reține impozit doar la maternitate (08). Se reține
+    impozit la îngrijirea copilului bolnav (09), la copilul cu boală gravă (91), la risc maternal (15) și la codul 17? Când
+    se scade din impozit, se scade indemnizația întreagă sau cea rămasă după CAS?
+54. **Popririle** (I3). Un angajat cu 3.861 lei net are două popriri de câte 2.000 de lei. Programul le reține pe amândouă,
+    iar de plată iese minus. Legea spune cel mult o treime din net pentru o datorie, jumătate pentru mai multe.
+    - Cine socotește limita: executorul, prin adresă, sau salarizarea?
+    - Programul să rețină singur cât e voie, sau doar să avertizeze?
+    - În ce ordine se rețin: pensia de întreținere, popririle, CAR-ul, ratele, sindicatul?
+55. **Prima zi neplătită de concediu medical** (I19, L2). Ați răspuns că se reține doar la certificatul inițial, cu
+    excepțiile 07, 08, 15 (întrebarea 3), iar întrebarea 39 (02, 03, 04) e încă deschisă. Mai rămân:
+    - Un certificat care începe sâmbăta: se reține sâmbăta sau prima zi lucrătoare, luni?
+    - La certificatele în continuare, spitalul plătește zilele 2–5 ale bolii, socotite de la certificatul inițial, sau
+      ale fiecărui certificat?
+    - Un certificat din decembrie 2027 plătit în ianuarie 2028: contează data certificatului sau luna plății?
+56. **Recalcularea indemnizației la 7 și la 14 zile de boală** (L1). Din iulie 2026 procentul crește de la 55% la 65% și la
+    75% când boala durează mai mult. Ați spus că n-ați avut cazuri (întrebarea 16). Când apare unul, cum se face: se
+    plătește diferența în luna următoare, pe același certificat? Cum o declarați în D112?
+57. **Procente și cine plătește** (L6, L3). Întrebările 37 (accident de muncă 02: 100% sau 80%) și 39 sunt încă
+    deschise. În plus:
+    - Boala profesională (04): procentul și câte zile plătește spitalul? Ați spus 100% în primele 30 de zile; legea pare
+      să spună 80%, cu 3 zile la angajator.
+    - Izolarea (51): ați spus că o plătește integral spitalul; legea pare să spună din fondul de sănătate.
+    - Carantina (07): 75% sau 100%?
+    - CASS se reține doar la codurile 01, 07 și 10?
+    - Pentru codurile 16, 17 și 92 (lipsesc din program): procentul și cine plătește.
+58. **Indemnizația de hrană** (L8). Se anulează când salariul net trece de 6.000 de lei (întrebarea 4). Netul acesta se
+    socotește cu indemnizația de hrană inclusă sau fără ea? Pentru un om cu 5.900 lei net fără hrană, diferența e cam 200
+    de lei pe lună. La fracțiune de normă, indemnizația se dă întreagă?
+59. **Suma netaxabilă de 200 de lei la salariul minim, într-o lună cu concediu medical** (I16). Un om la salariul minim e
+    10 zile în concediu medical. Cei 200 de lei se dau întregi sau doar pentru zilele lucrate? Plafonul de 4.600 de lei se
+    compară cu salariul fără indemnizația de hrană și fără indemnizațiile de concediu medical?
+60. **Orele de noapte și suplimentare ale celui venit sau plecat în cursul lunii** (I4). Un asistent angajat pe 15
+    septembrie face 40 de ore de noapte, cu baza de 2.200 de lei (salariul din martie 2018). Tariful orar se socotește din
+    zilele întregii luni (2.200 / 22 / 8 = 12,50 lei, spor 125 de lei) sau doar din zilele de la angajare (programul vechi
+    dădea 229 de lei)? Procentele orelor suplimentare sunt 175%, 200% și 250%?
+61. **Două câmpuri din programul vechi** (I8, I9): „diferența de impozit” scrisă de mână și indemnizația de conducere dată
+    ca sumă fixă, nu ca procent. Le-ați folosit vreodată? Dacă nu, le scoatem.
+62. **Voucherele de vacanță** (L7). Ați spus că se reține doar impozitul (întrebarea 19). Din 2024 legea pare să ceară și
+    CASS pe ele (la un voucher de 800 de lei, 80 de lei). Ce rețineți acum? Se dau vouchere în 2026?
+63. **Plafonul de 30% al sporurilor** (Legea 153/2017 art. 25). Îl urmăriți la salarizare? Programul să avertizeze când
+    sporurile unui om trec de plafon?
+64. **Deducerea personală și concediul medical** (completează întrebarea 36). Când alegeți treapta din grilă, venitul
+    brut cuprinde și indemnizațiile de concediu medical?
+
+### Pentru spital (nu pentru specialist)
+
+65. **Avansul:** plătiți avans de salariu la jumătatea lunii? Dacă da, programul are nevoie de stat de avans, fluturași și
+    fișier pentru bancă (azi îl știe doar ca reținere).
+66. **Declarațiile M500 și L153:** le mai depuneți lunar?
+67. **Medicii rezidenți cu bursă** (nu cu contract de muncă): aveți? Programul nu plătește încă bursa prin card.
+68. **Raportările lunare:** ce trimiteți la trezorerie (Anexa 3), la direcția de sănătate publică și la statistică (S1,
+    situația pe articole bugetare)?
+69. **Plata pe card pe surse de finanțare:** trezoreria cere fișiere sau liste separate pe fiecare sursă (venituri proprii,
+    buget de stat)?
+70. **Fondul pentru persoanele cu handicap:** cumpărați produse sau servicii de la unități protejate, ca să scădeți suma?
 
 ## D. Ce ar trebui adus de la spital
 

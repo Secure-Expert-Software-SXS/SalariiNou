@@ -1,0 +1,62 @@
+passed Salarii.Teste.MultiSpital.VitezaTeste.Operatiile_lunii_pe_un_spital_mare (1m 03s 878ms)
+  Standard output
+    Spital cu 1180 angajați activi; 32 procesoare.
+       34.05 s  200        0 KB  Importul din programul vechi (de 4 ori copia)
+        0.10 s  200      241 KB  Lista angajaților
+        0.07 s  200        6 KB  Fișa unui angajat
+        0.12 s  200        1 KB  Luna unui angajat
+        0.40 s  200      370 KB  Pontajul tuturor
+        1.39 s  200      218 KB  Verificarea dinainte de calcul
+        1.37 s  200      218 KB  Calculul lunii
+        1.58 s  200      218 KB  Al doilea calcul
+        0.14 s  200      764 KB  Statul de plată (ecran)
+        1.18 s  200      672 KB  Statul de plată PDF
+        0.69 s  200      132 KB  Statul de plată Excel
+        1.73 s  200      849 KB  Fluturașii tuturor (PDF)
+        0.13 s  200       71 KB  Fluturașul unui angajat
+        0.77 s  200        8 KB  Recapitulația (ecran)
+        0.71 s  200       81 KB  Recapitulația PDF
+        0.86 s  200       94 KB  Nota contabilă
+        0.91 s  200        6 KB  D112 (rezumat și verificare)
+        0.82 s  400        0 KB  D112 (fișierul XML)
+        0.11 s  200        0 KB  Plata pe card
+        0.60 s  200        7 KB  Compararea cu programul vechi
+        0.82 s  200      197 KB  Lista „retineri” (ecran)
+        1.03 s  200      282 KB  Lista „retineri” PDF
+        0.71 s  200       89 KB  Lista „sporuri” (ecran)
+        0.84 s  200      165 KB  Lista „sporuri” PDF
+        0.93 s  200        4 KB  Lista „concedii-medicale” (ecran)
+        0.75 s  200       72 KB  Lista „concedii-medicale” PDF
+        0.73 s  200       60 KB  Lista „concedii” (ecran)
+        0.99 s  200      179 KB  Lista „concedii” PDF
+        0.70 s  200        7 KB  Lista „garzi” (ecran)
+        0.70 s  200       75 KB  Lista „garzi” PDF
+        0.84 s  200        2 KB  Lista „prime” (ecran)
+        0.71 s  200       62 KB  Lista „prime” PDF
+        0.70 s  200      100 KB  Lista „fond-handicap” (ecran)
+        1.03 s  200      210 KB  Lista „fond-handicap” PDF
+        0.04 s  200      107 KB  Lista „personal” (ecran)
+        0.12 s  200      177 KB  Lista „personal” PDF
+        0.01 s  200        6 KB  Lista „angajati-plecati” (ecran)
+        0.01 s  200       67 KB  Lista „angajati-plecati” PDF
+        0.02 s  200        6 KB  Lista „handicap” (ecran)
+        0.01 s  200       67 KB  Lista „handicap” PDF
+        0.74 s  200       34 KB  Lista „transparenta” (ecran)
+        0.74 s  200      100 KB  Lista „transparenta” PDF
+        0.04 s  200      251 KB  Lista „prezenta” (ecran)
+        0.88 s  200     1126 KB  Lista „prezenta” PDF
+        0.02 s  200        5 KB  Lista „vechime” (ecran)
+        0.01 s  200       64 KB  Lista „vechime” PDF
+        0.03 s  200        4 KB  Jurnalul modificărilor
+        0.01 s  200        3 KB  Verificarea închiderii
+        0.01 s  400        6 KB  Închiderea lunii
+       61.88 s  în total
+    
+    
+  Error output
+Test run summary: Passed!
+  total: 1
+  failed: 0
+  succeeded: 1
+  skipped: 0
+  duration: 1m 09s 859ms
