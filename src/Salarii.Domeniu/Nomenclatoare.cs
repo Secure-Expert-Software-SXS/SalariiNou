@@ -240,6 +240,11 @@ public class Banca
     public string ContPlatitor { get; set; } = "";
     /// <summary>Numele convenției de plată a salariilor încheiate cu banca (primul câmp al fișierului BCR, ex. „OPM”).</summary>
     public string Conventie { get; set; } = "";
+    /// <summary>
+    /// Valuta contului plătitor în fișierul BCR („moneda contului plătitor”, 3 litere). Goală = „ROL”, ca în singurul exemplu
+    /// din instrucțiunile BCR; dacă banca cere „RON”, se schimbă aici, fără program nou (auditul, D8).
+    /// </summary>
+    public string ValutaCont { get; set; } = "";
     /// <summary>Coloanele listei Excel, în ordine (banci_cfg.dbf).</summary>
     public List<ColoanaListaBanca> ColoaneLista { get; set; } = ColoanaListaBanca.Implicite();
 }

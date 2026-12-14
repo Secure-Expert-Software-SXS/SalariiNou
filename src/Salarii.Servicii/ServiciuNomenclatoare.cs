@@ -36,9 +36,9 @@ public sealed record SindicatDto(long Id, string Denumire, string Formula, decim
 public sealed record SindicatDate(string Denumire, string Formula, decimal Plafon = 0);
 
 public sealed record BancaDto(long Id, string Nume, bool Card, string CodIban, FormatFisierBanca FormatFisier, string ContPlatitor,
-    string Conventie, List<ColoanaListaBanca> ColoaneLista);
+    string Conventie, List<ColoanaListaBanca> ColoaneLista, string ValutaCont = "");
 public sealed record BancaDate(string Nume, bool Card = true, string CodIban = "", FormatFisierBanca FormatFisier = FormatFisierBanca.ListaExcel,
-    string ContPlatitor = "", string Conventie = "", List<ColoanaListaBanca>? ColoaneLista = null);
+    string ContPlatitor = "", string Conventie = "", List<ColoanaListaBanca>? ColoaneLista = null, string ValutaCont = "");
 
 public sealed record TipPrimaDto(long Id, string Denumire, bool SumaBruta);
 public sealed record TipPrimaDate(string Denumire, bool SumaBruta = true);
@@ -76,7 +76,7 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
 
     public List<BancaDto> Banci() => db.Banci.AsNoTracking().OrderBy(b => b.Nume).AsEnumerable().Select(Dto).ToList();
 
-    private static BancaDto Dto(Banca b) => new(b.Id, b.Nume, b.Card, b.CodIban, b.FormatFisier, b.ContPlatitor, b.Conventie, b.ColoaneLista);
+    private static BancaDto Dto(Banca b) => new(b.Id, b.Nume, b.Card, b.CodIban, b.FormatFisier, b.ContPlatitor, b.Conventie, b.ColoaneLista, b.ValutaCont);
 
     public List<TipPrimaDto> TipuriPrima() => db.TipuriPrima.AsNoTracking().OrderBy(p => p.Denumire)
         .Select(p => new TipPrimaDto(p.Id, p.Denumire, p.SumaBruta)).ToList();
@@ -238,6 +238,9 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
         v.Verifica(Enum.IsDefined(d.FormatFisier), "formatFisier", "Alegeți fișierul pentru bancă din listă.");
         string conventie = (d.Conventie ?? "").Trim();
         v.Verifica(conventie.Length <= 20 && !conventie.Contains('|'), "conventie", "Numele convenției are cel mult 20 de caractere, fără „|”.");
+        string valuta = (d.ValutaCont ?? "").Trim().ToUpperInvariant();
+        v.Verifica(valuta.Length == 0 || (valuta.Length == 3 && valuta.All(char.IsAsciiLetterUpper)), "valutaCont",
+            "Valuta are 3 litere (ex. RON sau ROL, cum cere banca).");
         var coloane = (d.ColoaneLista ?? ColoanaListaBanca.Implicite()).Select(c => c with { Titlu = (c.Titlu ?? "").Trim() }).ToList();
         v.Verifica(coloane.All(c => c.Titlu.Length is > 0 and <= 50), "coloaneLista", "Fiecare coloană are nevoie de un titlu (cel mult 50 de caractere).");
         v.Verifica(coloane.All(c => Enum.IsDefined(c.Camp)), "coloaneLista", "Alegeți ce conține fiecare coloană din listă.");
@@ -251,6 +254,7 @@ public sealed class ServiciuNomenclatoare(SalariiDbContext db)
         b.FormatFisier = d.FormatFisier;
         b.ContPlatitor = cont;
         b.Conventie = conventie;
+        b.ValutaCont = valuta;
         b.ColoaneLista = coloane;
         db.SaveChanges();
         return Dto(b);

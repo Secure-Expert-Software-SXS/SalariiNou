@@ -34,7 +34,10 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
 {
     public const string TipProbleme = "Plata pe card";
 
-    /// <summary>Instrucțiunile BCR: valuta contului plătitor, ca în exemplul lor.</summary>
+    /// <summary>
+    /// Valuta contului plătitor când banca nu are alta scrisă (<see cref="Banca.ValutaCont"/>): „ROL”, ca în exemplul din
+    /// instrucțiunile BCR, deși codul monedei e RON din 2005. De confirmat cu banca printr-un fișier de probă (auditul, D8).
+    /// </summary>
     public const string ValutaBcr = "ROL";
 
     private static readonly CultureInfo Ro = CultureInfo.GetCultureInfo("ro-RO");
@@ -137,7 +140,7 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
         string data = d.DataPlata.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         var sb = new StringBuilder();
         string conventie = b.Banca.Conventie.Trim() is { Length: > 0 } c ? c : "OPM";
-        sb.Append(CultureInfo.InvariantCulture, $"{conventie}|{Suma(b.Plati.Sum(x => x.Suma))}|{ContBancar.Normalizeaza(b.Banca.ContPlatitor)}|{ValutaBcr}|{data}|{data}|{data}\r\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{conventie}|{Suma(b.Plati.Sum(x => x.Suma))}|{ContBancar.Normalizeaza(b.Banca.ContPlatitor)}|{(b.Banca.ValutaCont.Trim() is { Length: > 0 } valuta ? valuta : ValutaBcr)}|{data}|{data}|{data}\r\n");
         string text = CaractereBcr(FaraDiacritice(detalii));
         foreach (var (p, nr) in b.Plati.Select((x, i) => (x, i + 1)))
         {

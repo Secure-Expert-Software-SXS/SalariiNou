@@ -124,6 +124,16 @@ public sealed class ApiPlataCardTeste(MediuMultiSpital m) : TesteApi(m)
             $"{suma}||||{ibanA}|1|POPESCU Ion|Salariu septembrie 2026||1780312400213|||N|6\r\n",
             Encoding.ASCII.GetString(await r.Content.ReadAsByteArrayAsync(Ct)));
 
+        // Auditul, D8: valuta contului e a băncii (exemplul BCR are „ROL”; dacă banca cere „RON”, se scrie la bancă).
+        p = await Probleme(await c.PutAsJsonAsync($"{n}/banci/{bcr.Id}",
+            new BancaDate(bcr.Nume, bcr.Card, bcr.CodIban, bcr.FormatFisier, contSpital, bcr.Conventie, bcr.ColoaneLista, "LEI1"), OptiuniJson, Ct));
+        Assert.Contains("3 litere", p["valutaCont"][0], StringComparison.Ordinal);
+        var cuRon = await Citeste<BancaDto>(await c.PutAsJsonAsync($"{n}/banci/{bcr.Id}",
+            new BancaDate(bcr.Nume, bcr.Card, bcr.CodIban, bcr.FormatFisier, contSpital, bcr.Conventie, bcr.ColoaneLista, "ron"), OptiuniJson, Ct));
+        Assert.Equal("RON", cuRon.ValutaCont);
+        r = await c.GetAsync(adresaBcr, Ct);
+        Assert.StartsWith($"OPM|{suma}|{contSpital}|RON|{zi}|", Encoding.ASCII.GetString(await r.Content.ReadAsByteArrayAsync(Ct)), StringComparison.Ordinal);
+
         // Lista Excel a BT: coloanele obișnuite, persoanele după nume, totalul.
         r = await c.GetAsync($"/api/spital/plata-card/lista?luna=2026-09-01&banca={bt.Id}", Ct);
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);

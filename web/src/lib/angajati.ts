@@ -239,6 +239,8 @@ export interface Banca {
   /** Contul spitalului la această bancă (cerut de fișierul BCR). */
   contPlatitor: string
   conventie: string
+  /** Valuta contului în fișierul BCR; goală = ROL, ca în exemplul BCR. */
+  valutaCont: string
   coloaneLista: ColoanaListaBanca[]
 }
 

@@ -37,7 +37,10 @@ salariale s-au schimbat după calcul, ecranul arată avertismentul de la închid
 
 ## De lămurit (vezi `10-intrebari-pentru-specialist.md`, întrebările 34–35)
 
-- Convenția „OPM” și valuta „ROL” din primul rând BCR sunt din exemplul BCR; de confirmat cu banca spitalului.
+- Convenția „OPM” și valuta „ROL” din primul rând BCR sunt din exemplul BCR; de confirmat cu banca spitalului printr-un
+  fișier de probă, înainte de prima plată. Instrucțiunile spun doar „moneda contului plătitor” (3 litere), iar codul monedei e
+  RON din 2005; de aceea amândouă se scriu la bancă (Nomenclatoare, Bănci: „Convenția cu banca”, „Valuta contului”), fără
+  program nou (auditul, D8).
 - Coloanele exacte cerute de fiecare bancă a spitalului (modelul băncii).
 
 ## Mai târziu

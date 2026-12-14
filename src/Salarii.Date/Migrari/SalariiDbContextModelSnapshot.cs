@@ -110,6 +110,11 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("text")
                         .HasColumnName("nume");
 
+                    b.Property<string>("ValutaCont")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("valuta_cont");
+
                     b.HasKey("Id");
 
                     b.ToTable("banci", (string)null);

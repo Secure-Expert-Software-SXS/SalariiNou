@@ -480,6 +480,7 @@ interface ValoriBanca {
   formatFisier: FormatFisierBanca
   contPlatitor: string
   conventie: string
+  valutaCont: string
   coloaneLista: ColoanaListaBanca[]
 }
 
@@ -492,6 +493,7 @@ function FormularBanca({ rand, gata }: { rand?: Banca; gata: () => void }) {
       formatFisier: rand?.formatFisier ?? 'ListaExcel',
       contPlatitor: rand?.contPlatitor ?? '',
       conventie: rand?.conventie ?? '',
+      valutaCont: rand?.valutaCont ?? '',
       coloaneLista: rand?.coloaneLista.length ? rand.coloaneLista : coloaneImplicite,
     },
   })
@@ -527,6 +529,13 @@ function FormularBanca({ rand, gata }: { rand?: Banca; gata: () => void }) {
           <Camp id="conventie" eticheta="Convenția cu banca" eroare={e.conventie?.message}
             explicatie="Primul câmp al fișierului BCR (în instrucțiunile BCR: OPM).">
             <Input id="conventie" className="h-9 w-40" maxLength={20} aria-invalid={!!e.conventie} {...form.register('conventie')} />
+          </Camp>
+        )}
+        {format === 'Bcr' && (
+          <Camp id="valutaCont" eticheta="Valuta contului" eroare={e.valutaCont?.message}
+            explicatie="Cum o cere banca în fișier. Gol înseamnă ROL, ca în exemplul BCR; dacă banca cere RON, scrieți RON.">
+            <Input id="valutaCont" className="h-9 w-24 uppercase" maxLength={3} placeholder="ROL" aria-invalid={!!e.valutaCont}
+              {...form.register('valutaCont')} />
           </Camp>
         )}
         <div className="flex items-end sm:col-span-2">
