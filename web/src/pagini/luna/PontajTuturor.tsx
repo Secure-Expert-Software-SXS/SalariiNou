@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 // salariul se schimbă în timpul ei), o coloană pentru fiecare fel de ore. Se scriu doar excepțiile; zilele lucrate
 // normal vin din calendar, iar concediile și gărzile din secțiunile lor.
 
-type Camp = 'oreNoapte' | 'ore150' | 'ore200' | 'ore300' | 'oreDuble' | 'zileRepaos' | 'oreAbsente' | 'zileAbsenteNemotivate' | 'zileNelucrate' | 'orePenalizare'
+type Camp = 'oreNoapte' | 'ore150' | 'ore200' | 'ore300' | 'oreDuble' | 'zileRepaos' | 'zileAbsente' | 'zileAbsenteNemotivate' | 'zileNelucrate' | 'orePenalizare'
 
 const coloane: { camp: Camp; antet: string; titlu: string }[] = [
   { camp: 'oreNoapte', antet: 'Ore noapte', titlu: 'Ore de noapte' },
@@ -36,7 +36,7 @@ const coloane: { camp: Camp; antet: string; titlu: string }[] = [
   { camp: 'ore300', antet: 'Supl. 300%', titlu: 'Ore suplimentare plătite cu 300%' },
   { camp: 'oreDuble', antet: 'Ore dublu', titlu: 'Ore plătite dublu' },
   { camp: 'zileRepaos', antet: 'Zile repaus', titlu: 'Zile de repaus lucrate (OUG 63/2023)' },
-  { camp: 'oreAbsente', antet: 'Ore absente', titlu: 'Ore absente' },
+  { camp: 'zileAbsente', antet: 'Zile absente', titlu: 'Zile absente (motivate și nemotivate)' },
   { camp: 'zileAbsenteNemotivate', antet: 'Abs. nemotiv.', titlu: 'Zile de absență nemotivată' },
   { camp: 'zileNelucrate', antet: 'Zile nelucr.', titlu: 'Zile nelucrate' },
   { camp: 'orePenalizare', antet: 'Ore penaliz.', titlu: 'Ore de penalizare' },

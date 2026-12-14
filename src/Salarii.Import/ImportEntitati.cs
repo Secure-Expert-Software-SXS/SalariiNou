@@ -433,7 +433,7 @@ public static partial class ImportEntitati
             Al(o.MARCA)?.OreSpeciale.Add(new OreSpecialeContract
             {
                 Ordine = ++ordine, DeLa = o.DE_LA, PanaLa = o.PANA_LA, Ore150 = o.ORES150, Ore200 = o.ORES200,
-                Ore300 = o.ORES300, OreNoapte = o.ORENOAPTE, OreAbsente = o.OREABS, ZileAbsenteNemotivate = o.ZABSNEM,
+                Ore300 = o.ORES300, OreNoapte = o.ORENOAPTE, ZileAbsente = o.OREABS, ZileAbsenteNemotivate = o.ZABSNEM,
                 ZileNelucrate = o.Z_NELUCR, OrePenalizare = o.OREPEN, OreDuble = o.OREDUBLE, ZileRepaos = o.ZILEREPAOS,
             });
         }

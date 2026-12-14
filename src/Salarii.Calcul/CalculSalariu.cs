@@ -93,6 +93,14 @@ public static partial class CalculSalariu
         foreach (var p in perioade)
         {
             p.ZileLucrate = contractGarzi ? 0 : p.ZileLuc - (p.ZileCO + p.ZileCE + p.ZileCoZLCS + p.ZileFaraPlata + p.ZileCm + p.Absente);
+            // Programul vechi dădea doar un mesaj și calcula mai departe cu zile negative (salariu de bază negativ, scăzut din
+            // celelalte drepturi); aici angajatul nu se calculează până nu se corectează pontajul sau concediile.
+            if (p.ZileLucrate < 0)
+            {
+                throw new DateInvalideException(intrare.Marca,
+                    $"zilele lucrate ies {p.ZileLucrate:0.##}: absențele, concediile și concediile medicale din {p.Perioada.DeLa:dd.MM}–{p.Perioada.PanaLa:dd.MM} "
+                    + $"sunt mai multe decât cele {p.ZileLuc:0.##} zile lucrătoare. Corectați pontajul (zilele absente) sau concediile.");
+            }
         }
 
         var sporuri = SporuriBazaInLuna(intrare.SporuriBaza, lunaCalcul);
@@ -341,7 +349,7 @@ public static partial class CalculSalariu
                 (o.DeLa ?? DateOnly.MinValue) >= deLa && (o.PanaLa ?? DateOnly.MinValue) <= panaLa);
             if (os is not null)
             {
-                p.Absente = os.OreAbsente + Math.Min(os.ZileNelucrate, zileLunaL);
+                p.Absente = os.ZileAbsente + Math.Min(os.ZileNelucrate, zileLunaL);
                 p.Ore150 = os.Ore150;
                 p.Ore200 = os.Ore200;
                 p.Ore300 = os.Ore300;

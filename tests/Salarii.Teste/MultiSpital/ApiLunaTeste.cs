@@ -176,6 +176,12 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
         var ore = Assert.Single(luna.OreSpeciale);
         Assert.Equal((Septembrie, (DateOnly?)new DateOnly(2026, 9, 30), 24m, 4m), (ore.DeLa!.Value, ore.PanaLa, ore.OreNoapte, ore.Ore150));
 
+        // Absențele sunt zile (ca în programul vechi), cel mult zilele lucrătoare ale perioadei; nemotivatele, cel mult absențele.
+        var pa = await Probleme(await c.PutAsJsonAsync($"{a}/ore-speciale", new OreSpecialeDate(Septembrie, ZileAbsente: 23), OptiuniJson, Ct));
+        Assert.Contains("are 22 zile lucrătoare", pa["zileAbsente"][0]);
+        pa = await Probleme(await c.PutAsJsonAsync($"{a}/ore-speciale", new OreSpecialeDate(Septembrie, ZileAbsente: 1, ZileAbsenteNemotivate: 2), OptiuniJson, Ct));
+        Assert.Contains("nu pot fi mai multe decât toate zilele absente", pa["zileAbsenteNemotivate"][0]);
+
         await Citeste<FisaAngajat>(await c.PostAsJsonAsync($"{a}/incadrari", new { deLa = "2026-09-15", incadrare = new DateIncadrare
         {
             FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 6500,

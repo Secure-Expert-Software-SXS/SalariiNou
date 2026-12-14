@@ -108,7 +108,7 @@ public class CalculSalariuBazaTeste
     [Fact]
     public void Absentele_din_ore_speciale_scad_zilele_lucrate()
     {
-        var a = Angajat() with { OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), OreAbsente: 1, ZileNelucrate: 2)] };
+        var a = Angajat() with { OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), ZileAbsente: 1, ZileNelucrate: 2)] };
         Assert.Equal(19m, Calculeaza(a).ZileLucrate);
     }
 

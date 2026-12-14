@@ -106,7 +106,7 @@ public class AuditCalculTeste(ITestOutputHelper iesire)
         var a = Angajat() with
         {
             SalariiTarifare = [new SalariuTarifar(new DateOnly(2024, 1, 1), Zi(14), 6600), new SalariuTarifar(Zi(15), null, 7000)],
-            OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), OreAbsente: 3, ZileNelucrate: 0) { OreNoapte = 40 }],
+            OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), ZileAbsente: 3, ZileNelucrate: 0) { OreNoapte = 40 }],
             CampuriFisa = new Dictionary<string, decimal> { ["SALT201803"] = 2200 },
         };
         var r = CalculSalariu.Calculeaza(a, Parametri(NoapteLaMartie2018));
@@ -116,10 +116,10 @@ public class AuditCalculTeste(ITestOutputHelper iesire)
     }
 
     /// <summary>30 de zile absente într-o lună cu 22 de zile lucrătoare: programul trebuie să refuze, nu să scadă din alte drepturi.</summary>
-    [Fact(Skip = "Audit C1: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact]
     public void Mai_multe_absente_decat_zilele_lunii_nu_dau_zile_lucrate_negative()
     {
-        var a = Angajat() with { OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), OreAbsente: 30, ZileNelucrate: 0)] };
+        var a = Angajat() with { OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), ZileAbsente: 30, ZileNelucrate: 0)] };
         RezultatCalcul? r = null;
         var eroare = Record.Exception(() => r = CalculSalariu.Calculeaza(a, Parametri()));
         iesire.WriteLine(eroare is null ? $"30 de absențe: zile lucrate {r!.ZileLucrate}, salariu de bază {r.SalariuBaza}, brut {r.VenitBrut}" : $"refuzat: {eroare.Message}");

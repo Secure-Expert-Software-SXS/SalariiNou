@@ -6,7 +6,7 @@ import { formatData } from '@/lib/format'
 import { esteNumar, numar, useTrimitere } from '@/lib/formular'
 import { type LunaAngajat, type OreSpeciale, type Perioada, cheiLuna } from '@/lib/luna'
 
-type Camp = 'oreNoapte' | 'ore150' | 'ore200' | 'ore300' | 'oreDuble' | 'oreAbsente' | 'zileAbsenteNemotivate' | 'zileNelucrate' | 'orePenalizare' | 'zileRepaos'
+type Camp = 'oreNoapte' | 'ore150' | 'ore200' | 'ore300' | 'oreDuble' | 'zileAbsente' | 'zileAbsenteNemotivate' | 'zileNelucrate' | 'orePenalizare' | 'zileRepaos'
 type Valori = Record<Camp, string>
 
 const grupe: { titlu: string; campuri: [Camp, string][] }[] = [
@@ -24,7 +24,7 @@ const grupe: { titlu: string; campuri: [Camp, string][] }[] = [
   {
     titlu: 'Absențe',
     campuri: [
-      ['oreAbsente', 'Ore absente'],
+      ['zileAbsente', 'Zile absente'],
       ['zileAbsenteNemotivate', 'Zile absențe nemotivate'],
       ['zileNelucrate', 'Zile nelucrate'],
       ['orePenalizare', 'Ore de penalizare'],

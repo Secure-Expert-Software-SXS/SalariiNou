@@ -1084,11 +1084,6 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("numeric(9,2)")
                         .HasColumnName("ore300");
 
-                    b.Property<decimal>("OreAbsente")
-                        .HasPrecision(9, 2)
-                        .HasColumnType("numeric(9,2)")
-                        .HasColumnName("ore_absente");
-
                     b.Property<decimal>("OreDuble")
                         .HasPrecision(9, 2)
                         .HasColumnType("numeric(9,2)")
@@ -1107,6 +1102,11 @@ namespace Salarii.Date.Migrari
                     b.Property<DateOnly?>("PanaLa")
                         .HasColumnType("date")
                         .HasColumnName("pana_la");
+
+                    b.Property<decimal>("ZileAbsente")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)")
+                        .HasColumnName("zile_absente");
 
                     b.Property<decimal>("ZileAbsenteNemotivate")
                         .HasPrecision(9, 2)

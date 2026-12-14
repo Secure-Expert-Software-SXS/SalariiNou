@@ -10,7 +10,7 @@ namespace Salarii.Servicii;
 /// <param name="ParteDinLuna">Luna angajatului e împărțită (rândul ține doar de la DeLa până la PanaLa).</param>
 public sealed record RandPontaj(long Marca, string Nume, string LocMunca, DateOnly DeLa, DateOnly PanaLa, bool ParteDinLuna,
     decimal OreNoapte, decimal Ore150, decimal Ore200, decimal Ore300, decimal OreDuble, decimal ZileRepaos,
-    decimal OreAbsente, decimal ZileAbsenteNemotivate, decimal ZileNelucrate, decimal OrePenalizare);
+    decimal ZileAbsente, decimal ZileAbsenteNemotivate, decimal ZileNelucrate, decimal OrePenalizare);
 
 /// <summary>Pontajul tuturor angajaților activi într-o lună, cu zilele lucrătoare și sărbătorile ei.</summary>
 /// <param name="Sarbatori">Zilele nelucrătoare din timpul săptămânii (sărbători legale, zile libere date de Guvern).</param>
@@ -19,7 +19,7 @@ public sealed record PontajLunii(DateOnly Luna, bool Modificabila, int ZileLucra
 /// <summary>Un rând modificat în pontajul tuturor (marca și partea lunii, ca în <see cref="RandPontaj"/>).</summary>
 public sealed record RandPontajDate(long Marca, DateOnly DeLa, DateOnly PanaLa,
     decimal OreNoapte = 0, decimal Ore150 = 0, decimal Ore200 = 0, decimal Ore300 = 0, decimal OreDuble = 0, decimal ZileRepaos = 0,
-    decimal OreAbsente = 0, decimal ZileAbsenteNemotivate = 0, decimal ZileNelucrate = 0, decimal OrePenalizare = 0);
+    decimal ZileAbsente = 0, decimal ZileAbsenteNemotivate = 0, decimal ZileNelucrate = 0, decimal OrePenalizare = 0);
 
 public sealed record PontajDate(DateOnly Luna, List<RandPontajDate> Randuri);
 
@@ -47,7 +47,7 @@ public sealed partial class ServiciuLuna
                 var o = c.OreSpeciale.FirstOrDefault(x => x.DeLa is { } d && d >= parte.DeLa && d <= parte.PanaLa);
                 randuri.Add(new RandPontaj(c.Marca, nume, loc, parte.DeLa, parte.PanaLa, perioade.Count > 1,
                     o?.OreNoapte ?? 0, o?.Ore150 ?? 0, o?.Ore200 ?? 0, o?.Ore300 ?? 0, o?.OreDuble ?? 0, o?.ZileRepaos ?? 0,
-                    o?.OreAbsente ?? 0, o?.ZileAbsenteNemotivate ?? 0, o?.ZileNelucrate ?? 0, o?.OrePenalizare ?? 0));
+                    o?.ZileAbsente ?? 0, o?.ZileAbsenteNemotivate ?? 0, o?.ZileNelucrate ?? 0, o?.OrePenalizare ?? 0));
             }
         }
         return new PontajLunii(l, _luni.EsteDeschisa(l), zile.Count(z => z.Lucratoare),
@@ -70,7 +70,7 @@ public sealed partial class ServiciuLuna
             try
             {
                 SalveazaOreSpeciale(r.Marca, new OreSpecialeDate(luna, r.DeLa, r.PanaLa, r.OreNoapte, r.Ore150, r.Ore200, r.Ore300,
-                    r.OreDuble, r.OreAbsente, r.ZileAbsenteNemotivate, r.ZileNelucrate, r.OrePenalizare, r.ZileRepaos));
+                    r.OreDuble, r.ZileAbsente, r.ZileAbsenteNemotivate, r.ZileNelucrate, r.OrePenalizare, r.ZileRepaos));
             }
             catch (EroareValidare e)
             {

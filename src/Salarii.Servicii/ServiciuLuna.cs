@@ -71,7 +71,7 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
         foreach (var (camp, valoare, max) in new[]
         {
             ("oreNoapte", d.OreNoapte, 744m), ("ore150", d.Ore150, 744m), ("ore200", d.Ore200, 744m), ("ore300", d.Ore300, 744m),
-            ("oreDuble", d.OreDuble, 744m), ("oreAbsente", d.OreAbsente, 744m), ("orePenalizare", d.OrePenalizare, 744m),
+            ("oreDuble", d.OreDuble, 744m), ("zileAbsente", d.ZileAbsente, 31m), ("orePenalizare", d.OrePenalizare, 744m),
             ("zileAbsenteNemotivate", d.ZileAbsenteNemotivate, 31m), ("zileNelucrate", d.ZileNelucrate, 31m), ("zileRepaos", d.ZileRepaos, 31m),
         })
         {
@@ -106,6 +106,14 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
                 perioada = new PerioadaDto(deLa, panaLa);
             }
         }
+        if (perioada is not null)
+        {
+            int zileLucratoare = ZileIntre(perioada.DeLa, perioada.PanaLa, calendaristice: false);
+            v.Verifica(d.ZileAbsente <= zileLucratoare, "zileAbsente",
+                $"Marca {marca}: {Interval(perioada)} are {zileLucratoare} zile lucrătoare; absențele nu pot fi mai multe ({d.ZileAbsente:0.##} scrise).");
+        }
+        v.Verifica(d.ZileAbsenteNemotivate <= d.ZileAbsente, "zileAbsenteNemotivate",
+            $"Marca {marca}: zilele de absență nemotivată ({d.ZileAbsenteNemotivate:0.##}) nu pot fi mai multe decât toate zilele absente ({d.ZileAbsente:0.##}).");
         v.AruncaDacaAreProbleme();
 
         var parteLunii = perioade.First(p => perioada!.DeLa >= p.DeLa && perioada.PanaLa <= p.PanaLa);
@@ -122,7 +130,7 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
         rand.Ore200 = d.Ore200;
         rand.Ore300 = d.Ore300;
         rand.OreDuble = d.OreDuble;
-        rand.OreAbsente = d.OreAbsente;
+        rand.ZileAbsente = d.ZileAbsente;
         rand.ZileAbsenteNemotivate = d.ZileAbsenteNemotivate;
         rand.ZileNelucrate = d.ZileNelucrate;
         rand.OrePenalizare = d.OrePenalizare;
@@ -437,7 +445,7 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
         return new LunaAngajat(c.Marca, $"{persoana.Nume.Trim()} {persoana.Prenume.Trim()}", luna, _luni.EsteDeschisa(luna),
             PerioadePontaj(c, luna),
             c.OreSpeciale.Where(o => InLuna(o.DeLa)).OrderBy(o => o.DeLa).Select(o => new OreSpecialeDto(o.Id, o.DeLa, o.PanaLa,
-                o.OreNoapte, o.Ore150, o.Ore200, o.Ore300, o.OreDuble, o.OreAbsente, o.ZileAbsenteNemotivate, o.ZileNelucrate,
+                o.OreNoapte, o.Ore150, o.Ore200, o.Ore300, o.OreDuble, o.ZileAbsente, o.ZileAbsenteNemotivate, o.ZileNelucrate,
                 o.OrePenalizare, o.ZileRepaos, Mod(o.DeLa))).ToList(),
             c.Concedii.Where(k => (k.DeLa ?? DateOnly.MinValue) <= sfarsit && (k.PanaLa ?? k.DeLa ?? DateOnly.MaxValue) >= luna)
                 .OrderBy(k => k.DeLa).Select(k => new ConcediuDto(k.Id, k.TipConcediuId, tipuriConcediu.GetValueOrDefault(k.TipConcediuId, ""),

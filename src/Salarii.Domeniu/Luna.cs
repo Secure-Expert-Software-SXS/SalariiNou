@@ -137,7 +137,11 @@ public class OreSpecialeContract
     public decimal Ore200 { get; set; }
     public decimal Ore300 { get; set; }
     public decimal OreNoapte { get; set; }
-    public decimal OreAbsente { get; set; }
+    /// <summary>
+    /// OREABS: zile de absență (motivate și nemotivate), scăzute din zilele lucrate. În programul vechi coloana se numea „ore”,
+    /// dar fereastra și calculul o foloseau ca zile („Zile Absente”).
+    /// </summary>
+    public decimal ZileAbsente { get; set; }
     /// <summary>ZABSNEM: zile de absență nemotivată.</summary>
     public decimal ZileAbsenteNemotivate { get; set; }
     public decimal ZileNelucrate { get; set; }

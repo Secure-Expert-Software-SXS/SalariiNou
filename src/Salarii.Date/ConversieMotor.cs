@@ -313,7 +313,7 @@ public sealed class ConversieMotor
                 })
                 .ToList(),
             AlteConcediiMedicale = cm.Where(x => !InLuna(x)).Select(x => new C.PerioadaDate(x.DeLa, x.PanaLa)).ToList(),
-            OreSpeciale = c.OreSpeciale.Select(o => new C.OreSpecialePerioada(o.DeLa, o.PanaLa, o.OreAbsente, o.ZileNelucrate)
+            OreSpeciale = c.OreSpeciale.Select(o => new C.OreSpecialePerioada(o.DeLa, o.PanaLa, o.ZileAbsente, o.ZileNelucrate)
             {
                 OreNoapte = o.OreNoapte,
                 Ore150 = o.Ore150,

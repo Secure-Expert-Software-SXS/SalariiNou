@@ -77,15 +77,15 @@ public class AuditCazuriLimitaTeste(ITestOutputHelper iesire)
     // ------------------------------------------------------------------ pontaj
 
     /// <summary>
-    /// Ecranul de pontaj are câmpul „Ore absente” (se acceptă până la 744, adică orele unei luni). Un contabil care scrie
-    /// 8 ore de absență (o zi) se așteaptă să piardă o zi de salariu: 6.600 / 22 = 300 lei.
+    /// Câmpul de pontaj „Zile absente” (în programul vechi „Zile Absente”; auditul l-a găsit etichetat „Ore absente”, deși
+    /// calculul îl folosește ca zile). O zi absentă scade o zi de salariu: 6.600 / 22 = 300 lei.
     /// </summary>
-    [Fact(Skip = "Audit C1: de reparat (docs/22-plan-reparatii-audit.md)")]
-    public void Opt_ore_absente_inseamna_o_zi_nu_opt_zile()
+    [Fact]
+    public void O_zi_absenta_scade_o_zi_de_salariu()
     {
-        var a = Angajat() with { OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), OreAbsente: 8, ZileNelucrate: 0)] };
+        var a = Angajat() with { OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), ZileAbsente: 1, ZileNelucrate: 0)] };
         var r = CalculSalariu.Calculeaza(a, Parametri());
-        Scrie("8 ore absente", r);
+        Scrie("o zi absentă", r);
         Assert.Equal(21m, r.ZileLucrate);
         Assert.Equal(6300m, r.SalariuBaza);
     }

@@ -19,7 +19,7 @@ export interface OreSpeciale {
   ore200: number
   ore300: number
   oreDuble: number
-  oreAbsente: number
+  zileAbsente: number
   zileAbsenteNemotivate: number
   zileNelucrate: number
   orePenalizare: number

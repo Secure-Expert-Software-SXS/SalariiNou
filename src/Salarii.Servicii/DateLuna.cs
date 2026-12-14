@@ -13,12 +13,12 @@ public sealed record StareLuni(DateOnly LunaDeLucru, bool Pornita, DateOnly? Ult
 /// </summary>
 public sealed record OreSpecialeDate(DateOnly Luna, DateOnly? DeLa = null, DateOnly? PanaLa = null,
     decimal OreNoapte = 0, decimal Ore150 = 0, decimal Ore200 = 0, decimal Ore300 = 0, decimal OreDuble = 0,
-    decimal OreAbsente = 0, decimal ZileAbsenteNemotivate = 0, decimal ZileNelucrate = 0, decimal OrePenalizare = 0,
+    decimal ZileAbsente = 0, decimal ZileAbsenteNemotivate = 0, decimal ZileNelucrate = 0, decimal OrePenalizare = 0,
     decimal ZileRepaos = 0);
 
 public sealed record OreSpecialeDto(long Id, DateOnly? DeLa, DateOnly? PanaLa,
     decimal OreNoapte, decimal Ore150, decimal Ore200, decimal Ore300, decimal OreDuble,
-    decimal OreAbsente, decimal ZileAbsenteNemotivate, decimal ZileNelucrate, decimal OrePenalizare, decimal ZileRepaos, bool Modificabil);
+    decimal ZileAbsente, decimal ZileAbsenteNemotivate, decimal ZileNelucrate, decimal OrePenalizare, decimal ZileRepaos, bool Modificabil);
 
 /// <param name="MarcaInlocuitor">Cine îl înlocuiește în concediu (opțional).</param>
 public sealed record ConcediuDate(long TipConcediuId, DateOnly DeLa, DateOnly PanaLa, bool DinAnulTrecut = false, long? MarcaInlocuitor = null);

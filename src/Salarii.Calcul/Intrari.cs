@@ -54,7 +54,7 @@ public sealed record Garda(DateOnly Data, long IdGarda, decimal NrOre)
 public sealed record PerioadaDate(DateOnly? DeLa, DateOnly? PanaLa);
 
 /// <summary>Rând din OreSpeciale (absențe, ore suplimentare, de noapte etc., pe o perioadă).</summary>
-public sealed record OreSpecialePerioada(DateOnly? DeLa, DateOnly? PanaLa, decimal OreAbsente, decimal ZileNelucrate)
+public sealed record OreSpecialePerioada(DateOnly? DeLa, DateOnly? PanaLa, decimal ZileAbsente, decimal ZileNelucrate)
 {
     public decimal OreNoapte { get; init; }
     public decimal Ore150 { get; init; }
