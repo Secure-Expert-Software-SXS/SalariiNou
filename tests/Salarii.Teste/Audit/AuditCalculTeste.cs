@@ -141,13 +141,31 @@ public class AuditCalculTeste(ITestOutputHelper iesire)
     }
 
     /// <summary>„Diferență de impozit” de 50 lei scrisă la „Alte sume” (ecranul spune „se adaugă la impozitul calculat”).</summary>
-    [Fact(Skip = "Audit I8: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact]
     public void Diferenta_de_impozit_scrisa_de_mana_se_adauga_la_impozit()
     {
         var fara = CalculSalariu.Calculeaza(Angajat(), Parametri());
         var cu = CalculSalariu.Calculeaza(Angajat() with { ImpozitDiferenta = 50 }, Parametri());
         iesire.WriteLine($"impozit fără diferență {fara.Contributii.Impozit}, cu diferență de 50 lei {cu.Contributii.Impozit}");
         Assert.Equal(fara.Contributii.Impozit + 50, cu.Contributii.Impozit);
+    }
+
+    /// <summary>
+    /// Aceeași diferență de 50 lei pe primul din două contracte ale aceleiași persoane: impozitul total crește tot cu 50 de
+    /// lei (o singură dată), iar al doilea contract nu o mai adună.
+    /// </summary>
+    [Fact]
+    public void Diferenta_de_impozit_la_cumul_pe_CNP_intra_o_singura_data()
+    {
+        IntrareAngajat Contract(long marca, string loc, decimal diferenta) => Angajat() with
+        {
+            Marca = marca, TipLocMunca = loc, Cnp = "1800101400016", ImpozitDiferenta = diferenta,
+        };
+        decimal Total(decimal diferenta) => CalculLuna.Calculeaza(
+            [Contract(1, "PRINCIPAL", diferenta), Contract(2, "SECUNDAR", 0)], Parametri(), cumulPeCnp: true)
+            .Rezultate.Sum(r => r.Contributii.Impozit);
+        iesire.WriteLine($"impozit total pe două contracte: fără diferență {Total(0)}, cu 50 lei {Total(50)}");
+        Assert.Equal(Total(0) + 50, Total(50));
     }
 
     /// <summary>La contractul doar pentru gărzi, orele de noapte nu se plătesc (pe fișă apar 0), deci nici în venitul brut nu au ce căuta.</summary>

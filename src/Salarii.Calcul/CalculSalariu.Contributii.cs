@@ -206,7 +206,9 @@ public static partial class CalculSalariu
             decimal impozit = 0;
             if (!(bazaCalculImpozit == 0 && s.VenitBrut == 0))
             {
-                impozit = Impozit(fisc, bazaCalculImpozit + (nhInVenitBrut ? 0 : nh)) - Impozit(fisc, nh);
+                // Diferența de impozit scrisă de mână („Alte sume”: „se adaugă la impozitul calculat”). Programul vechi o aduna
+                // doar la cumulul pe CNP, deci la un singur contract nu avea efect (auditul, I8).
+                impozit = Impozit(fisc, bazaCalculImpozit + (nhInVenitBrut ? 0 : nh)) - Impozit(fisc, nh) + a.ImpozitDiferenta;
                 if (ant.BazaImpozit != 0)
                 {
                     decimal bazaAnt = ant.BazaImpozit;

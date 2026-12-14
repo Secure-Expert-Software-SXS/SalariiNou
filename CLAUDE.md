@@ -198,6 +198,8 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
   nu le plătește nici în brut (auditul, I10).
 - Pe fișă, sporul de vechime era doar al ultimei părți de lună (la o schimbare de salariu); noul program dă suma pe toată
   luna, ca în venitul brut (auditul, I20).
+- „Diferența de impozit” scrisă de mână se aduna la impozit doar la cumulul pe CNP (al doilea contract); noul program o
+  adună la orice contract, cum spune ecranul (auditul, I8).
 - La angajații cu concediu de odihnă, `SetValoareSalariuPentruCoIstoric` lasă în variabila `SalBazaZl` salariul de
   acum 3 luni, iar formula sindicatului îl folosește. Noul program folosește salariul lunii (diferență explicată în
   testul golden, la un angajat; schimbă reținerile și suma de plată).
