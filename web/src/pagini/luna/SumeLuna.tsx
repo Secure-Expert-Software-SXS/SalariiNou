@@ -35,14 +35,6 @@ const grupe: Grupa[] = [
     ],
   },
   {
-    titlu: 'Diferențe la concediile medicale',
-    explicatie: 'Corecții la indemnizațiile din lunile trecute; cu minus, o sumă plătită în plus.',
-    campuri: [
-      { camp: 'diferentaCMUnitate', eticheta: 'Suportate de spital (lei)' },
-      { camp: 'diferentaCMAsigurari', eticheta: 'Din FNUASS (lei)' },
-    ],
-  },
-  {
     titlu: 'La plată',
     explicatie: 'Se adaugă la suma de plată (cu minus, se scad), fără impozit și contribuții.',
     campuri: [
@@ -84,6 +76,9 @@ function FormularSume({ l, sume, poateModifica }: { l: LunaAngajat; sume: Sume; 
         luna: l.luna,
         // Câmpurile goale sunt 0 (textul care nu e număr e oprit înainte, la câmp).
         ...Object.fromEntries(campuri.map((c) => [c, numar(v[c]) ?? 0])),
+        // Diferențele de concediu medical se scriu acum pe certificat (ANAF le cere acolo); cele vechi rămân cum sunt.
+        diferentaCMUnitate: sume.diferentaCMUnitate,
+        diferentaCMAsigurari: sume.diferentaCMAsigurari,
         normaHranaManuala: v.normaHranaManuala,
         normaHrana: v.normaHranaManuala ? (numar(v.normaHrana) ?? 0) : 0,
       }),
@@ -111,6 +106,16 @@ function FormularSume({ l, sume, poateModifica }: { l: LunaAngajat; sume: Sume; 
         Sumele care nu se calculează din pontaj, concedii sau gărzi. Se scriu în lei întregi; un câmp gol înseamnă zero. Afară de
         sporul suplimentar, țin doar de luna aceasta.
       </p>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        O diferență de indemnizație pentru o lună trecută (de exemplu procentul crescut la un certificat în continuare) se scrie
+        pe certificatul medical plătit în luna aceasta, la Concedii medicale.
+      </p>
+      {(sume.diferentaCMUnitate !== 0 || sume.diferentaCMAsigurari !== 0) && (
+        <p className="max-w-prose text-sm">
+          Diferență de concediu medical adusă din programul vechi: {text(sume.diferentaCMUnitate) || '0'} lei de la spital,{' '}
+          {text(sume.diferentaCMAsigurari) || '0'} lei din FNUASS.
+        </p>
+      )}
       <ProblemeFormular probleme={probleme} />
       {grupe.map((g) => (
         <fieldset key={g.titlu} className="space-y-3">

@@ -75,6 +75,12 @@ public sealed class ConcediuMedicalDate
     public string? NumeMedic { get; init; }
     public bool ItmDsp { get; init; }
     public bool Urgenta { get; init; }
+    /// <summary>
+    /// Diferența de indemnizație pentru luna anterioară, plătită cu acest certificat (ex. procentul crescut la continuare):
+    /// partea spitalului și partea din FNUASS, în lei întregi. D112 o declară pe certificat (D_20a, D_21a).
+    /// </summary>
+    public decimal DiferentaUnitate { get; init; }
+    public decimal DiferentaAsigurari { get; init; }
 }
 
 /// <summary>Ce rezultă din datele unui certificat, înainte de salvare (și după): baza, procentul, indemnizația pe zi.</summary>
@@ -97,7 +103,7 @@ public sealed record ConcediuMedicalDto(long Id, long? TipConcediuMedicalId, str
     MotivPlataPrimaZi MotivPlataPrimaZi, LocPrescriere LocPrescriere, bool Ambulatoriu, bool Spitalizare, string SectieSpital,
     bool ProgramNationalSanatate, string NrAvizMedicExpert, string NumeMedic, bool ItmDsp, bool Urgenta,
     int ZileUnitate, decimal SumaUnitate, int ZileBuget, decimal SumaBuget, int ZileFaambp, decimal SumaFaambp, bool Modificabil,
-    bool ContinuareDinAfara = false, DateOnly? DataInceputInitial = null);
+    bool ContinuareDinAfara = false, DateOnly? DataInceputInitial = null, decimal DiferentaUnitate = 0, decimal DiferentaAsigurari = 0);
 
 public sealed record GardaDate(long TipGardaId, DateOnly Data, decimal NrOre, decimal ValoareSuplimentara = 0, int NrLiniiOug63 = 0);
 

@@ -544,6 +544,8 @@ public sealed class ConversieMotor
         MedieZilnicaBaza = c.MedieZilnicaBaza,
         MotivNeretinereZi1 = c.MotivNeretinereZi1,
         DataStartSume = c.DataStartSume,
+        DiferentaUnitate = c.DiferentaLunaAnterioaraUnitate,
+        DiferentaAsigurari = c.DiferentaLunaAnterioaraAsigurari,
     };
 
     /// <summary>FoxPro ~8942: indemnizația de conducere (tip 4) și salariul de merit (tip 6).</summary>

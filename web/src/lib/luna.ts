@@ -88,6 +88,9 @@ export interface ConcediuMedical {
   /** În continuarea unui certificat care nu e în program (datele celui inițial scrise de mână). */
   continuareDinAfara: boolean
   dataInceputInitial: string | null
+  /** Diferența de indemnizație pentru luna anterioară, plătită cu acest certificat (D112: D_20a, D_21a). */
+  diferentaUnitate: number
+  diferentaAsigurari: number
 }
 
 /** Ce rezultă din certificat înainte de salvare (baza, procentul, indemnizația pe zi). */

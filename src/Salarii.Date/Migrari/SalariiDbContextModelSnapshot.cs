@@ -177,6 +177,16 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("date")
                         .HasColumnName("de_la");
 
+                    b.Property<decimal>("DiferentaLunaAnterioaraAsigurari")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("diferenta_luna_anterioara_asigurari");
+
+                    b.Property<decimal>("DiferentaLunaAnterioaraUnitate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("diferenta_luna_anterioara_unitate");
+
                     b.Property<long?>("IdVechi")
                         .HasColumnType("bigint")
                         .HasColumnName("id_vechi");

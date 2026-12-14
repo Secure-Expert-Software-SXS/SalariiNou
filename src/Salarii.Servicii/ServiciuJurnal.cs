@@ -120,6 +120,8 @@ public sealed class ServiciuJurnal(SalariiDbContext db)
         ["SporSuplimentarFix"] = "Spor suplimentar (lei)",
         ["DiferentaCMUnitate"] = "Diferență concediu medical (spitalul)",
         ["DiferentaCMAsigurari"] = "Diferență concediu medical (FNUASS)",
+        ["DiferentaLunaAnterioaraUnitate"] = "Diferență pentru luna anterioară (spitalul)",
+        ["DiferentaLunaAnterioaraAsigurari"] = "Diferență pentru luna anterioară (FNUASS)",
         ["DiferenteNet"] = "Diferențe la salariul net",
         ["DiferenteBursa"] = "Diferențe la bursă",
         ["ImpozitDiferenta"] = "Diferență de impozit",

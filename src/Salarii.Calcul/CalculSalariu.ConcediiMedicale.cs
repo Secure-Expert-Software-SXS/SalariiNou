@@ -43,6 +43,8 @@ public static partial class CalculSalariu
             SumaIndemnizatieBuget = SumaIndBug,
             ZileIndemnizatieFaambp = ZileIndFas,
             SumaIndemnizatieFaambp = SumaIndFas,
+            DiferentaUnitate = Certificat.DiferentaUnitate,
+            DiferentaAsigurari = Certificat.DiferentaAsigurari,
         };
     }
 
@@ -148,8 +150,10 @@ public static partial class CalculSalariu
                 valoareS += peZi;
             }
         }
-        r.ValoareAsigurari = Rotunjire.LaLeu(valoareA);
-        r.ValoareUnitate = Rotunjire.LaLeu(valoareS);
+        // Diferența pentru luna anterioară, scrisă pe certificat, se plătește cu el: intră în suma fiecărui plătitor, deci în
+        // contribuții (CAS, CASS după codul certificatului), în totalurile lunii și în D112 (auditul, I17).
+        r.ValoareAsigurari = Rotunjire.LaLeu(valoareA) + c.DiferentaAsigurari;
+        r.ValoareUnitate = Rotunjire.LaLeu(valoareS) + c.DiferentaUnitate;
 
         var tip = s.Parametri.TipuriConcediiMedicale.GetValueOrDefault(c.TipId) ?? new TipConcediuMedical(false, false);
         r.ZileIndAng = r.ZileUnitate;

@@ -51,6 +51,10 @@ interface Valori {
   itmDsp: boolean
   numeMedic: string
   nrAvizMedicExpert: string
+  /** Se plătește cu certificatul și o diferență de indemnizație pentru luna anterioară (D112: D_20a, D_21a). */
+  diferenta: boolean
+  diferentaUnitate: string
+  diferentaAsigurari: string
 }
 
 const motive: [MotivPlataPrimaZi, string][] = [
@@ -121,6 +125,8 @@ function corp(v: Valori, nom: Nomenclatoare) {
     itmDsp: v.itmDsp,
     numeMedic: sauNull(v.numeMedic),
     nrAvizMedicExpert: sauNull(v.nrAvizMedicExpert),
+    diferentaUnitate: v.diferenta ? (numar(v.diferentaUnitate) ?? 0) : 0,
+    diferentaAsigurari: v.diferenta ? (numar(v.diferentaAsigurari) ?? 0) : 0,
   }
 }
 
@@ -187,6 +193,9 @@ function valoriInitiale(rand?: ConcediuMedical): Valori {
     itmDsp: rand?.itmDsp ?? false,
     numeMedic: rand?.numeMedic ?? '',
     nrAvizMedicExpert: rand?.nrAvizMedicExpert ?? '',
+    diferenta: !!rand && (rand.diferentaUnitate !== 0 || rand.diferentaAsigurari !== 0),
+    diferentaUnitate: rand?.diferentaUnitate ? String(rand.diferentaUnitate) : '',
+    diferentaAsigurari: rand?.diferentaAsigurari ? String(rand.diferentaAsigurari) : '',
   }
 }
 
@@ -357,6 +366,22 @@ function FormularCertificat({ l, nom, rand, gata }: { l: LunaAngajat; nom: Nomen
                   <Camp id="zileBazaCalcul" eticheta="Zilele bazei de calcul" eroare={e.zileBazaCalcul?.message}>
                     <Input id="zileBazaCalcul" className="cifre h-9" inputMode="numeric" aria-invalid={!!e.zileBazaCalcul}
                       {...form.register('zileBazaCalcul', { required: 'Scrieți numărul de zile al bazei.', validate: esteNumar })} />
+                  </Camp>
+                </>
+              )}
+              <div className="flex items-end sm:col-span-2">
+                <Bifa id="diferenta" text="Plătesc cu el și o diferență pentru luna trecută" {...form.register('diferenta')} />
+              </div>
+              {v.diferenta && (
+                <>
+                  <Camp id="diferentaUnitate" eticheta="Diferența de la spital (lei)" eroare={e.diferentaUnitate?.message}
+                    explicatie="De exemplu, procentul a crescut la continuare. Se declară pe acest certificat în D112.">
+                    <Input id="diferentaUnitate" className="cifre h-9" inputMode="numeric" placeholder="0" aria-invalid={!!e.diferentaUnitate}
+                      {...form.register('diferentaUnitate', { validate: esteNumar })} />
+                  </Camp>
+                  <Camp id="diferentaAsigurari" eticheta="Diferența din FNUASS (lei)" eroare={e.diferentaAsigurari?.message}>
+                    <Input id="diferentaAsigurari" className="cifre h-9" inputMode="numeric" placeholder="0" aria-invalid={!!e.diferentaAsigurari}
+                      {...form.register('diferentaAsigurari', { validate: esteNumar })} />
                   </Camp>
                 </>
               )}

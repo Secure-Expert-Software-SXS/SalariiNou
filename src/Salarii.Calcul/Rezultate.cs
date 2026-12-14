@@ -86,6 +86,9 @@ public sealed record RezultatConcediuMedical
     public decimal SumaIndemnizatieBuget { get; init; }
     public int ZileIndemnizatieFaambp { get; init; }
     public decimal SumaIndemnizatieFaambp { get; init; }
+    /// <summary>Diferența pentru luna anterioară scrisă pe certificat, cuprinsă în sumele de mai sus (D_20a, D_21a).</summary>
+    public decimal DiferentaUnitate { get; init; }
+    public decimal DiferentaAsigurari { get; init; }
 }
 
 /// <summary>O gardă cu valoarea ei (în FoxPro scrisă înapoi în Garzi_Ang: Val_Calc, Valoare).</summary>

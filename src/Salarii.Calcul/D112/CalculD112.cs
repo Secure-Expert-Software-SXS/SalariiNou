@@ -295,6 +295,8 @@ public static partial class CalculD112
                 B3_4 = certificate.Sum(x => x.Cm.ZileIndemnizatieFaambp),
                 B3_6 = sanatate.Sum(x => x.Cm.ZileIndemnizatieAngajator + x.Cm.ZileIndemnizatieBuget),
                 B3_7 = b312 + b313,
+                // „Din care, diferența de indemnizație ... aferentă lunii anterioare”: suma D_20a + D_21a.
+                B3_7D = sanatate.Sum(x => x.Cm.DiferentaUnitate + x.Cm.DiferentaAsigurari),
                 B3_8 = contracte.Sum(c => c.Rezultat.ZileCMAccident),
                 B3_9 = b39,
                 CazuriAccident = accident.Select(x => x.Cm.IdCertificat).Distinct().Count(),
@@ -398,8 +400,12 @@ public static partial class CalculD112
             D_17 = baza,
             D_18 = zileBaza,
             D_19 = zileBaza > 0 ? Math.Round(baza / zileBaza, 2, MidpointRounding.AwayFromZero) : 0,
+            // D_20, D_21 cuprind și diferența pentru luna anterioară de pe certificat (D_20a, D_21a): „D_20(07) = indemniz.(07)
+            // + D_20a(07)”.
             D_20 = parti.Sum(x => x.Rez.SumaIndemnizatieAngajator),
+            D_20a = parti.Sum(x => x.Rez.DiferentaUnitate),
             D_21 = parti.Sum(x => x.Rez.SumaIndemnizatieBuget),
+            D_21a = parti.Sum(x => x.Rez.DiferentaAsigurari),
             D_23 = cod == "15" ? "RM" : c.CodDiagnostic.Trim(),
             D_28 = cod == "01" && c.ProcentIndemnizatie is 55 or 65 or 75 ? c.ProcentIndemnizatie : null,
         };

@@ -78,6 +78,8 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
 15. ~~**Concediu medical toată luna:** tipul de asigurat?~~ Lămurit (9 dec.): toți au tipul 1. Programul folosește tot 1.
 16. **Concedii medicale în continuare, recalculate** (câmp nou din iulie 2026).
     - **Răspuns (9 dec.):** nu au avut până acum; programul lor nu e încă actualizat. Rămâne de tratat când apare un caz.
+    - **Program (14 dec.):** diferența se scrie pe certificatul plătit în lună și se declară în D_20a/D_21a (verificat cu
+      DUKIntegrator). ANAF primește doar diferențe pozitive; o sumă plătită în plus (cu minus) rămâne de lămurit când apare.
 17. ~~**Timp parțial cu concediu medical**~~ Lămurit (9 dec.): n-au avut nici erori, nici avertismente ANAF.
 18. ~~**Cumulul de funcții**~~ Lămurit (9 dec.).
     - **Răspuns:** după declarația pe propria răspundere, cu o bifă pe angajat.

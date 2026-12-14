@@ -39,6 +39,13 @@ public sealed record ConcediuMedical(DateOnly? DeLa, DateOnly? PanaLa, int NrZil
     public string MotivNeretinereZi1 { get; init; } = "";
     /// <summary>DATAS_SUME: prima zi plătită, salvată la calculul anterior.</summary>
     public DateOnly? DataStartSume { get; init; }
+    /// <summary>
+    /// Diferența de indemnizație pentru luna anterioară (ex. recalculată la continuare, cu alt procent), în lei: partea
+    /// spitalului și partea din fondul de asigurări. Se plătește odată cu certificatul și se declară pe el în D112
+    /// (D_20a, D_21a, cuprinse în D_20, D_21). Înlocuiește sumele generale de la „Alte sume” (auditul, I17).
+    /// </summary>
+    public decimal DiferentaUnitate { get; init; }
+    public decimal DiferentaAsigurari { get; init; }
 }
 
 /// <summary>O gardă efectuată (Garzi_Ang).</summary>

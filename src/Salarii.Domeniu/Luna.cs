@@ -109,6 +109,13 @@ public class CertificatMedical
     public DateOnly? DataStartSume { get; set; }
     public DateOnly? DataSfarsitSume { get; set; }
 
+    /// <summary>
+    /// Diferența de indemnizație pentru luna anterioară (ex. recalculată la continuare), scrisă pe certificat și plătită cu
+    /// el: partea spitalului și partea din FNUASS. D112: D_20a, D_21a (auditul, I17).
+    /// </summary>
+    public decimal DiferentaLunaAnterioaraUnitate { get; set; }
+    public decimal DiferentaLunaAnterioaraAsigurari { get; set; }
+
     public int ZileAngajator { get; set; }
     public decimal SumaAngajator { get; set; }
     public int ZileBuget { get; set; }

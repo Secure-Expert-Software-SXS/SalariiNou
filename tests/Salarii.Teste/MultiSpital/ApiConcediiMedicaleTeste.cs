@@ -202,6 +202,51 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
             new DateDeclarareCertificat("CCMAB", "6001", d112.DataCertificat, "", "J06", "", "", "", new DateOnly(2026, 9, 7)), OptiuniJson, Ct)).StatusCode);
     }
 
+    /// <summary>
+    /// Auditul, I17: diferența de indemnizație pentru luna trecută (aici procentul crescut la continuare) se scrie pe
+    /// certificatul plătit în lună, nu la „Alte sume”: se păstrează pe el și intră în sumele lui la calcul (deci și în D112,
+    /// la D_20a/D_21a). Doar sume pozitive, în lei întregi.
+    /// </summary>
+    [Fact]
+    public async Task Diferenta_pentru_luna_trecuta_se_scrie_pe_certificat()
+    {
+        var (c, n) = await Spital();
+        long marca = await Angajeaza(c, n, "1860722400256", "DIFERENTA");
+        string a = $"/api/spital/angajati/{marca}/concedii-medicale";
+        var date = new ConcediuMedicalDate
+        {
+            TipConcediuMedicalId = BoalaObisnuita, Seria = "CCMAB", Numar = "7001", DeLa = new(2026, 9, 7), PanaLa = new(2026, 9, 11),
+            CodDiagnostic = "J06", BazaCalcul = 36000, ZileBazaCalcul = 126, Continuare = true,
+            SeriaInitial = "ccmxy", NumarInitial = "9002", DataInceputInitial = new(2026, 8, 27),
+        };
+        var cm = Assert.Single((await Citeste<LunaAngajat>(await c.PostAsJsonAsync(a, date, OptiuniJson, Ct))).ConcediiMedicale);
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var fara = Assert.Single((await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}/luna", Ct))).ConcediiMedicale);
+
+        var p = await Probleme(await c.PutAsJsonAsync($"{a}/{cm.Id}", new ConcediuMedicalDate
+        {
+            TipConcediuMedicalId = date.TipConcediuMedicalId, Seria = date.Seria, Numar = date.Numar, DeLa = date.DeLa, PanaLa = date.PanaLa,
+            CodDiagnostic = date.CodDiagnostic, BazaCalcul = date.BazaCalcul, ZileBazaCalcul = date.ZileBazaCalcul, Continuare = true,
+            SeriaInitial = date.SeriaInitial, NumarInitial = date.NumarInitial, DataInceputInitial = date.DataInceputInitial,
+            DiferentaUnitate = -10, DiferentaAsigurari = 12.5m,
+        }, OptiuniJson, Ct));
+        Assert.Contains("negativă", p["diferentaUnitate"][0]);
+        Assert.Contains("lei întregi", p["diferentaAsigurari"][0]);
+
+        cm = Assert.Single((await Citeste<LunaAngajat>(await c.PutAsJsonAsync($"{a}/{cm.Id}", new ConcediuMedicalDate
+        {
+            TipConcediuMedicalId = date.TipConcediuMedicalId, Seria = date.Seria, Numar = date.Numar, DeLa = date.DeLa, PanaLa = date.PanaLa,
+            CodDiagnostic = date.CodDiagnostic, BazaCalcul = date.BazaCalcul, ZileBazaCalcul = date.ZileBazaCalcul, Continuare = true,
+            SeriaInitial = date.SeriaInitial, NumarInitial = date.NumarInitial, DataInceputInitial = date.DataInceputInitial,
+            DiferentaUnitate = 120, DiferentaAsigurari = 80,
+        }, OptiuniJson, Ct))).ConcediiMedicale);
+        Assert.Equal((120m, 80m), (cm.DiferentaUnitate, cm.DiferentaAsigurari));
+
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var cu = Assert.Single((await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}/luna", Ct))).ConcediiMedicale);
+        Assert.Equal((fara.SumaUnitate + 120, fara.SumaBuget + 80), (cu.SumaUnitate, cu.SumaBuget));
+    }
+
     [Fact]
     public async Task Prima_zi_se_plateste_la_spitalizare()
     {

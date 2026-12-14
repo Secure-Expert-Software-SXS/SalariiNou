@@ -388,9 +388,11 @@ Note tehnice:
   din fișă; trimiterea și greșelile serverului puse lângă câmp: `lib/formular.ts` (`useTrimitere`). Luna de lucru
   (pontaj, concedii, concedii medicale, gărzi, prime, rețineri, „Alte sume”) e în `pagini/Luna.tsx` și `pagini/luna/`. „Alte sume”
   (`luna/SumeLuna.tsx`, `ServiciuLuna.Sume.cs`, `PUT /api/spital/angajati/{marca}/sume-luna`) sunt sumele scrise de mână din
-  `ValoriLunaContract` (premii, diferențe de salariu, de net, de concediu medical și de bursă, concediul compensat, sporul
+  `ValoriLunaContract` (premii, diferențe de salariu, de net și de bursă, concediul compensat, sporul
   suplimentar, corecțiile de impozit, norma de hrană); sporul suplimentar trece în luna următoare (`LuniSpital.ActualizeazaContract`,
-  ca în programul vechi), restul nu. Ajutorul de deces nu se introduce: din 2018
+  ca în programul vechi), restul nu. Diferența de indemnizație pentru luna trecută se scrie pe certificatul medical plătit în lună
+  (`CertificatMedical.DiferentaLunaAnterioara*`, D112 `D_20a`/`D_21a`), nu la „Alte sume” (diferențele de concediu medical de
+  acolo rămân doar pentru datele aduse din programul vechi; auditul, I17). Ajutorul de deces nu se introduce: din 2018
   îl plătește casa de pensii, nu spitalul (`docs/09-d112.md`, întrebarea 43). Listele lunii
   folosesc `ListaLunii` (`pagini/luna/comun.tsx`), iar câmpurile cu numere regula `esteNumar` (`numar` citește „36.000”
   ca 36 de mii). Certificatul medical arată calculul indemnizației pe loc (`…/concedii-medicale/calcul`, care nu cere

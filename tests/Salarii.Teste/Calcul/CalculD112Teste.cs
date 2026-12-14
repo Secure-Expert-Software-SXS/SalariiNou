@@ -739,6 +739,47 @@ public class CalculD112Teste
         Assert.True(erori.Count == 0, string.Join("\n", erori));
     }
 
+    /// <summary>
+    /// Auditul, I17: diferența de indemnizație pentru luna trecută se scrie pe certificatul plătit în lună (aici o continuare
+    /// a unui certificat din august: 300 lei de la spital, 200 lei din FNUASS). Se plătește cu el, are CAS ca indemnizația și
+    /// se declară cum cere ANAF din 07/2026: D_20 = indemnizația lunii + D_20a, la fel D_21, iar B3_7D = D_20a + D_21a.
+    /// </summary>
+    [Fact]
+    public void Diferenta_pentru_luna_anterioara_se_declara_pe_certificat()
+    {
+        var p = PCm with
+        {
+            Fiscal = PAng.Fiscal with
+            {
+                SalariuMinim = 4325,
+                SalariuMinimStudiiSuperioare = 4325,
+                DeduceriSalariuMinim = LegeTest.SumaNeimpozabila(PCm.Luna),
+                SalariiMinimeUltimele6Luni = PCm.Fiscal.SalariiMinimeUltimele6Luni,
+            },
+        };
+        var (cm, cert) = Certificat(1, 1, 4, "01");
+        cm = cm with { Initial = false, ZileInitiale = 5 };
+        cert = cert with { DataInceputInitial = new DateOnly(2026, 8, 27), ProcentIndemnizatie = 75 };
+        var fara = ContractCuCertificate(p, (cm, cert));
+        var cu = ContractCuCertificate(p, (cm with { DiferentaUnitate = 300, DiferentaAsigurari = 200 }, cert));
+
+        var (rf, rc) = (Assert.Single(fara.Rezultat.ConcediiMedicale), Assert.Single(cu.Rezultat.ConcediiMedicale));
+        Assert.Equal((rf.SumaIndemnizatieAngajator + 300, rf.SumaIndemnizatieBuget + 200), (rc.SumaIndemnizatieAngajator, rc.SumaIndemnizatieBuget));
+        Assert.Equal(fara.Rezultat.CMUnitate + 300, cu.Rezultat.CMUnitate);
+        Assert.Equal(fara.Rezultat.CMAsigurari + 200, cu.Rezultat.CMAsigurari);
+        Assert.Equal(fara.Rezultat.Contributii.CasCm + 125, cu.Rezultat.Contributii.CasCm);
+
+        var a = Assert.Single(CalculD112.Asigurati([cu], p));
+        var d = Assert.Single(a.D);
+        Assert.Equal((rc.SumaIndemnizatieAngajator, 300m, rc.SumaIndemnizatieBuget, 200m), (d.D_20, d.D_20a, d.D_21, d.D_21a));
+        Assert.Equal((d.D_20, d.D_21, 500m), (a.B!.B3!.B3_12, a.B.B3.B3_13, a.B.B3.B3_7D));
+        var greseli = VerificareD112.Verifica(a, p).ToList();
+        Assert.True(greseli.Count == 0, string.Join("\n", greseli));
+
+        var erori = DukIntegrator.Verifica("D112", FisierD112.Scrie(Declaratie([a], p)));
+        Assert.True(erori.Count == 0, string.Join("\n", erori));
+    }
+
     [Theory]
     [InlineData("4221306", true)]
     [InlineData("12345674", true)]

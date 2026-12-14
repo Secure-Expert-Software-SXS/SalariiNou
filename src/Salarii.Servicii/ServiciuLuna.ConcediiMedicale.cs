@@ -72,6 +72,8 @@ public sealed partial class ServiciuLuna
         m.PrescrisPns = d.ProgramNationalSanatate;
         m.NrAvizMedicExpert = Text(d.NrAvizMedicExpert);
         m.NumeMedic = Text(d.NumeMedic);
+        m.DiferentaLunaAnterioaraUnitate = d.DiferentaUnitate;
+        m.DiferentaLunaAnterioaraAsigurari = d.DiferentaAsigurari;
         // Tipurile exceptate de lege de la neplata primei zile primesc motivul de la sine.
         m.MotivNeretinereZi1 = Vocabular.TextMotivPlataPrimaZi(
             d.MotivPlataPrimaZi == MotivPlataPrimaZi.NuEsteCazul && p.Tip.ScutitNeplataPrimaZi ? MotivPlataPrimaZi.ConcediuExclus : d.MotivPlataPrimaZi);
@@ -170,6 +172,11 @@ public sealed partial class ServiciuLuna
         v.Verifica(doarCalcul || string.IsNullOrWhiteSpace(d.CnpCopil) || Cnp.Verifica(d.CnpCopil) is null, "cnpCopil",
             $"CNP-ul copilului: {Cnp.Verifica(d.CnpCopil)}");
         v.Verifica(!(d.Ambulatoriu && d.Spitalizare), "spitalizare", "Certificatul nu poate fi și din ambulatoriu, și din spitalizare.");
+        foreach (var (suma, camp) in new[] { (d.DiferentaUnitate, "diferentaUnitate"), (d.DiferentaAsigurari, "diferentaAsigurari") })
+        {
+            v.Verifica(suma >= 0, camp, "Diferența pentru luna anterioară nu poate fi negativă (ANAF primește doar sume pozitive).");
+            v.Verifica(Lei.SuntIntregi(suma), camp, Lei.MesajIntregi);
+        }
         v.AruncaDacaAreProbleme();
 
         // Continuarea: un certificat al aceluiași contract care se termină în ziua dinainte.
@@ -379,7 +386,8 @@ public sealed partial class ServiciuLuna
         Vocabular.MotivPlataPrimaZi(m.MotivNeretinereZi1), Enum.IsDefined((LocPrescriere)m.LocPrescriere) ? (LocPrescriere)m.LocPrescriere : LocPrescriere.Nespecificat,
         m.PrescrisInAmbulatoriu, m.PrescrisInSpital, m.SectieSpital.Trim(), m.PrescrisPns, m.NrAvizMedicExpert.Trim(), m.NumeMedic.Trim(),
         m.ItmDsp, m.Urgenta, m.ZileAngajator, m.SumaAngajator, m.ZileBuget, m.SumaBuget, m.ZileFaambp, m.SumaFaambp, modificabil,
-        !m.Initial && m.DeLa is { } deLa && Anterior(c, deLa, m.Id) is null, m.DataInceputInitial);
+        !m.Initial && m.DeLa is { } deLa && Anterior(c, deLa, m.Id) is null, m.DataInceputInitial,
+        m.DiferentaLunaAnterioaraUnitate, m.DiferentaLunaAnterioaraAsigurari);
 
     private static string Text(string? s) => (s ?? "").Trim();
 }
