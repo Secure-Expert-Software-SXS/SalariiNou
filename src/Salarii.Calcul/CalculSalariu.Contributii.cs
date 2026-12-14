@@ -463,10 +463,14 @@ public static partial class CalculSalariu
             string bucata = cnp.Substring(start, Math.Min(lungime, cnp.Length - start));
             return int.TryParse(bucata, out int v) ? v : 0;
         }
+        // Rezidenții străini (7, 8) și străinii (9) nu au secolul în cod: se ia cel care dă un an din trecut față de luna
+        // calculului, ca în Salarii.Domeniu.Cnp (programul vechi îi socotea mereu din 1900; auditul, I11). Față de lună, nu
+        // de azi, ca recalcularea unei luni vechi să dea același rezultat.
         int secol = Cifre(0, 1) switch
         {
             3 or 4 => 1800,
             5 or 6 => 2000,
+            7 or 8 or 9 => 2000 + Cifre(1, 2) <= luna.Year ? 2000 : 1900,
             _ => 1900,
         };
         int an = secol + Cifre(1, 2);

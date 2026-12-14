@@ -264,7 +264,7 @@ public class AuditCazuriLimitaTeste(ITestOutputHelper iesire)
     /// CNP-urile rezidenților străini încep cu 7 sau 8 (orice secol) și cu 9 (străini). Un medic rezident străin născut în
     /// 2003 are 23 de ani și dreptul la deducerea pentru tineri (15% din salariul minim = 648 lei), la un venit de 5.000 lei.
     /// </summary>
-    [Fact(Skip = "Audit I11: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact]
     public void Tanarul_cu_CNP_de_rezident_strain_primeste_deducerea_pentru_tineri()
     {
         var r = CalculSalariu.Calculeaza(Angajat(5000) with { Cnp = "7030515000000" }, Parametri());
