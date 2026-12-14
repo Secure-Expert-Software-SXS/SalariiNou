@@ -206,6 +206,28 @@ public class CalculVenitBrutTeste
         Assert.Equal(2200m, r.VenitBrut);
     }
 
+    /// <summary>
+    /// Auditul, I12: un certificat cu codul 10 în aceeași lună cu unul obișnuit nu șterge partea de la buget a celuilalt
+    /// (160 lei, ca fără codul 10); la buget intră amândouă: 160 + 125 = 285 lei.
+    /// </summary>
+    [Fact]
+    public void Certificatul_cod_10_nu_sterge_suma_de_la_buget_a_celorlalte_certificate()
+    {
+        var obisnuit = Certificat();
+        var cod10 = new ConcediuMedical(Zi(21), Zi(25), 5, "10")
+        {
+            IdCertificat = 2,
+            TipId = BoalaObisnuita,
+            XDeLa = Zi(21),
+            MedieZilnicaBaza = 100,
+        };
+        var r = CalculSalariu.Calculeaza(Angajat() with { ConcediiMedicale = [obisnuit, cod10], ConcediiMedicaleDePlata = [obisnuit, cod10] }, Parametri());
+
+        Assert.True(r.AreConcediuMedicalCod10);
+        Assert.Equal(240m, r.CMUnitate);
+        Assert.Equal(160m + 125m, r.CMAsigurari);
+    }
+
     // ---------------------------------------------------------------- gărzi
 
     private static Garda Garda(int zi, long tip = 1, decimal ore = 12) => new(Zi(zi), tip, ore);

@@ -216,8 +216,9 @@ public static partial class CalculSalariu
             decimal zileLucrate = Math.Max(p.ZileLucrate - zileCm, 0);
             p.SalBaza = Rotunjire.LaLeu(salariuZi * zileLucrate + salariu75);
         }
-        // Ca în FoxPro (Replace All, fără condiție): și celelalte certificate primesc Min(valoare, 0) = 0 la buget.
-        foreach (var r in randuri)
+        // Doar certificatele cu codul 10. Programul vechi (Replace All, fără condiție) dădea și celorlalte certificate din lună
+        // Min(valoare, 0) = 0 la buget, deci suma lor de recuperat de la casa de sănătate se pierdea (auditul, I12).
+        foreach (var r in cod10)
         {
             r.SumaIndBug = Math.Min(valoareCm[r], r.SalariuBazaCm);
         }

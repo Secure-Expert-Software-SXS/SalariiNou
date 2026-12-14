@@ -192,6 +192,8 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
   fișă (`SumCmp1802`), care intra pe fiecare perioadă (auditul, I7).
 - CNP-urile rezidenților străini (7, 8) și ale străinilor (9) erau socotite mereu din 1900, deci un tânăr pierdea deducerea
   pentru tineri; noul program ia secolul care dă un an din trecut față de luna calculului (auditul, I11).
+- Un certificat cu codul 10 punea 0 la suma de la buget a tuturor certificatelor din lună (`Replace All` fără condiție);
+  noul program o schimbă doar la certificatele cu codul 10 (auditul, I12).
 - La angajații cu concediu de odihnă, `SetValoareSalariuPentruCoIstoric` lasă în variabila `SalBazaZl` salariul de
   acum 3 luni, iar formula sindicatului îl folosește. Noul program folosește salariul lunii (diferență explicată în
   testul golden, la un angajat; schimbă reținerile și suma de plată).
