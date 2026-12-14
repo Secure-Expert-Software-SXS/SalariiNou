@@ -78,6 +78,67 @@ public sealed class ApiCalculTeste(MediuMultiSpital m) : TesteApi(m)
         return spitale.DeschideBaza(spitale.Gaseste(cod), "test");
     }
 
+    /// <summary>
+    /// Auditul, C6: la trecerea într-o tranșă nouă de vechime, gradația se pune cu butonul „Pune gradația nouă” (cu
+    /// confirmare), de la 1 ale lunii, doar la cei aleși; salariul funcției la noua gradație doar dacă se cere separat.
+    /// </summary>
+    [Fact]
+    public async Task Gradatia_noua_se_pune_doar_cu_confirmare_de_la_inceputul_lunii()
+    {
+        var (c, n) = await Spital("gradatii");
+        long trece = await Angajeaza(c, n, "1880212400128", "TRECE", 6000);
+        long ramane = await Angajeaza(c, n, "2870315400131", "RAMANE", 6000);
+        Assert.Empty((await Citeste<GradatiiNoi>(await c.GetAsync("/api/spital/luna/gradatii", Ct))).Randuri);
+
+        // TRECE a împlinit 5 ani (ca după închiderea lunii trecute): tranșa 5–10 ani are „Gradația 2”, el are „Gradația 1”.
+        await using (var db = await Baza("gradatii"))
+        {
+            var contract = db.Contracte.Single(x => x.Marca == trece);
+            contract.VechimeAni = 5;
+            db.ValoriLuna.Single(x => x.ContractId == contract.Id && x.Luna == Septembrie).VechimeAni = 5;
+            db.Functii.Single(f => f.Id == n.Functie).SalariuGradatie2 = 6500;
+            db.SaveChanges();
+        }
+        var v = await Citeste<VerificareLuna>(await c.GetAsync("/api/spital/luna/verificare", Ct));
+        var problema = Assert.Single(v.Probleme, p => p.Tip == CalculLuna.Tipuri.Gradatie);
+        Assert.Equal(trece, problema.Marca);
+        Assert.Contains("tranșa 5–10 ani", problema.Mesaj);
+        Assert.Contains("Pune gradația nouă", problema.Mesaj);
+
+        var propuse = await Citeste<GradatiiNoi>(await c.GetAsync("/api/spital/luna/gradatii", Ct));
+        Assert.Equal(Septembrie, propuse.DeLa);
+        var rand = Assert.Single(propuse.Randuri);
+        Assert.Equal((trece, 5, "Gradația 1", "Gradația 2"), (rand.Marca, rand.AniVechime, rand.TreaptaActuala, rand.TreaptaNoua));
+
+        // Nimic nu s-a schimbat singur; cine are deja gradația bună nu se poate alege.
+        Assert.Contains("are deja gradația potrivită",
+            string.Join(" ", (await Probleme(await c.PostAsJsonAsync("/api/spital/luna/gradatii", new CerereGradatiiNoi([ramane]), OptiuniJson, Ct)))["marci"]));
+
+        var r = await Citeste<RezultatGradatiiNoi>(await c.PostAsJsonAsync("/api/spital/luna/gradatii",
+            new CerereGradatiiNoi([trece], CuSalariulFunctiei: true), OptiuniJson, Ct));
+        Assert.Equal((Septembrie, 1, 1), (r.DeLa, r.Modificati, r.SalariiSchimbate));
+        Assert.Empty(r.FaraSalariu);
+        Assert.Empty((await Citeste<GradatiiNoi>(await c.GetAsync("/api/spital/luna/gradatii", Ct))).Randuri);
+        v = await Citeste<VerificareLuna>(await c.GetAsync("/api/spital/luna/verificare", Ct));
+        Assert.DoesNotContain(v.Probleme, p => p.Tip == CalculLuna.Tipuri.Gradatie);
+
+        await using (var db = await Baza("gradatii"))
+        {
+            var contract = db.Contracte.Include(x => x.Incadrari).Include(x => x.SalariiTarifare).Single(x => x.Marca == trece);
+            var incadrari = contract.Incadrari.OrderBy(i => i.ValabilDeLa).ToList();
+            Assert.Equal(2, incadrari.Count);
+            Assert.Equal((new DateOnly(2026, 1, 15), new DateOnly(2026, 8, 31), 2), (incadrari[0].ValabilDeLa, incadrari[0].ValabilPanaLa!.Value, incadrari[0].GradatieId));
+            Assert.Equal((Septembrie, 3), (incadrari[1].ValabilDeLa, incadrari[1].GradatieId));
+            Assert.Equal(incadrari[0].GradId, incadrari[1].GradId);           // gradul nu se atinge la o funcție de execuție
+            Assert.Equal(incadrari[0].SalariuMartie2018, incadrari[1].SalariuMartie2018);
+            Assert.Equal(6500, contract.SalariiTarifare.Single(s => s.ValabilDeLa == Septembrie).Valoare);
+
+            var celalalt = db.Contracte.Include(x => x.Incadrari).Include(x => x.SalariiTarifare).Single(x => x.Marca == ramane);
+            Assert.Single(celalalt.Incadrari);
+            Assert.Equal(6000, Assert.Single(celalalt.SalariiTarifare).Valoare);
+        }
+    }
+
     [Fact]
     public async Task Verificarea_calculul_si_statul_de_plata()
     {

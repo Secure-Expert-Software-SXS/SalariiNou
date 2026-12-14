@@ -10,7 +10,7 @@ namespace Salarii.Servicii;
 /// Ce se schimbă în timp (încadrarea, salariul, sporurile) se scrie pe perioade, ca în programul vechi; perioadele
 /// din lunile închise nu se mai modifică.
 /// </summary>
-public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie)
+public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie)
 {
     // ------------------------------------------------------------------ citire
 
@@ -577,16 +577,20 @@ public sealed class ServiciuPersonal(SalariiDbContext db, ProtectieCnp protectie
     }
 
     /// <summary>Gradația (și gradul, la funcțiile de conducere) din grila de vechime, pentru vechimea din luna dată.</summary>
-    private void PuneGradatia(IncadrareContract inc, Contract c, DateOnly luna)
+    private void PuneGradatia(IncadrareContract inc, Contract c, DateOnly luna) => PuneGradatia(inc, c, luna, GrilaVechimeLa(luna));
+
+    private static void PuneGradatia(IncadrareContract inc, Contract c, DateOnly luna, List<Salarii.Domeniu.TransaVechime> grila)
     {
         var (ani, _) = VechimeLa(c, luna);
-        var transa = db.GrilaVechime.AsNoTracking()
-            .Where(t => t.ValabilDeLa <= luna && (t.ValabilPanaLa == null || t.ValabilPanaLa >= luna))
-            .OrderBy(t => t.Ordine).AsEnumerable()
-            .FirstOrDefault(t => ani >= t.AniDeLa && ani < t.AniPanaLa);
+        var transa = grila.FirstOrDefault(t => ani >= t.AniDeLa && ani < t.AniPanaLa);
         inc.GradatieId = transa?.GradatieId ?? 0;
         inc.GradId = transa?.GradId ?? 0;
     }
+
+    /// <summary>Grila de vechime valabilă în luna dată, în ordinea tranșelor.</summary>
+    private List<Salarii.Domeniu.TransaVechime> GrilaVechimeLa(DateOnly luna) => db.GrilaVechime.AsNoTracking()
+        .Where(t => t.ValabilDeLa <= luna && (t.ValabilPanaLa == null || t.ValabilPanaLa >= luna))
+        .OrderBy(t => t.Ordine).ToList();
 
     private static SporAcordat SporAcordat(SporAcordatDate d, Spor spor, int ordine, DateOnly inceput) => new()
     {

@@ -107,7 +107,7 @@ public class CalculLunaTeste
         var gradatie = Assert.Single(p);
         Assert.Equal(1, gradatie.Marca);
         Assert.Equal(CalculLuna.Tipuri.Gradatie, gradatie.Tip);
-        Assert.Contains("ar trebui să fie 2", gradatie.Mesaj);
+        Assert.Contains("Pentru 4 ani vechime (tranșa 3–5 ani), gradația din încadrare", gradatie.Mesaj);
     }
 
     [Fact]

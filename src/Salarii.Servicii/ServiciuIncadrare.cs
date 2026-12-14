@@ -144,7 +144,8 @@ public sealed class ServiciuIncadrare(SalariiDbContext db)
         }
         v.AruncaDacaAreProbleme();
 
-        using var tranzactie = db.Database.BeginTransaction();
+        // Dintr-o operație mai mare (gradațiile noi) se lucrează în tranzacția ei.
+        using var tranzactie = db.Database.CurrentTransaction is null ? db.Database.BeginTransaction() : null;
         var marci = a.Marci.Distinct().ToList();
         var contracte = db.Contracte.Include(c => c.Incadrari).Include(c => c.SalariiTarifare).Include(c => c.Sporuri)
             .Where(c => marci.Contains(c.Marca)).ToList();
@@ -167,7 +168,7 @@ public sealed class ServiciuIncadrare(SalariiDbContext db)
             Operatie = $"Salariul funcției de la {f.DeLa:dd.MM.yyyy}: {contracte.Count} angajați",
         });
         db.SaveChanges();
-        tranzactie.Commit();
+        tranzactie?.Commit();
         return new IncadrareRezultat(f.DeLa, contracte.Count, inainte, dupa);
     }
 

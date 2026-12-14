@@ -31,6 +31,7 @@ import {
 import { formatDataOra, formatLei, numeLuna } from '@/lib/format'
 import { poateScrie, useEu } from '@/lib/sesiune'
 import { cn } from '@/lib/utils'
+import { GradatiiNoi } from './calcul/GradatiiNoi'
 
 /**
  * Calculul lunii de lucru: unde a rămas (calculată sau nu, s-au schimbat datele după calcul), lista de probleme
@@ -150,7 +151,7 @@ export function Calcul() {
                 'Nicio problemă: toți se pot calcula.'
               )}
             </p>
-            <Probleme probleme={v.probleme} />
+            <Probleme probleme={v.probleme} scrie={scrie} />
           </>
         )}
 
@@ -197,7 +198,7 @@ export function Calcul() {
 const pePagina = 10
 
 /** Problemele, pe tipuri: întâi cele care opresc calculul unui angajat, apoi cele de verificat. */
-function Probleme({ probleme }: { probleme: ProblemaLuna[] }) {
+function Probleme({ probleme, scrie }: { probleme: ProblemaLuna[]; scrie: boolean }) {
   const tipuri = [...new Set(probleme.map((p) => p.tip))].sort((a, b) => {
     const ga = probleme.some((p) => p.tip === a && p.grava)
     const gb = probleme.some((p) => p.tip === b && p.grava)
@@ -205,7 +206,7 @@ function Probleme({ probleme }: { probleme: ProblemaLuna[] }) {
   })
   return (
     <div className="space-y-6">
-      {tipuri.map((tip) => <GrupaProbleme key={tip} tip={tip} probleme={probleme.filter((p) => p.tip === tip)} />)}
+      {tipuri.map((tip) => <GrupaProbleme key={tip} tip={tip} probleme={probleme.filter((p) => p.tip === tip)} scrie={scrie} />)}
     </div>
   )
 }
@@ -213,13 +214,16 @@ function Probleme({ probleme }: { probleme: ProblemaLuna[] }) {
 /** Tipul problemelor D112 (ca `VerificareD112.TipProbleme` pe server): nu opresc calculul, dar opresc închiderea. */
 const tipD112 = 'Greșeli în declarația D112'
 
+/** Tipul problemelor de gradație (ca `CalculLuna.Tipuri.Gradatie`): se repară cu butonul „Pune gradația nouă”. */
+const tipGradatie = 'Angajați cu grad / gradație eronată'
+
 /**
  * Problemele care nu opresc calculul, dar opresc închiderea lunii (ca `ServiciuInchidere.ProblemeCareOpresc` pe server,
  * în afară de cele grave): calculul lor ar fi greșit sau plata imposibilă.
  */
 const opresteInchiderea = new Set([
   tipD112,
-  'Angajați cu grad / gradație eronată',
+  tipGradatie,
   'Salariul de încadrare sub nivelul salariului minim pe economie',
   'Rest de plată negativ',
 ])
@@ -233,15 +237,18 @@ const sectiuneFisa: Record<string, string> = {
   'Angajați fără cont bancar': 'contract',
 }
 
-function GrupaProbleme({ tip, probleme }: { tip: string; probleme: ProblemaLuna[] }) {
+function GrupaProbleme({ tip, probleme, scrie }: { tip: string; probleme: ProblemaLuna[]; scrie: boolean }) {
   const [toate, setToate] = useState(false)
   const grava = probleme.some((p) => p.grava)
   const vizibile = toate ? probleme : probleme.slice(0, pePagina)
   return (
     <div className="space-y-2">
-      <h3 className="font-medium">
-        {tip} <span className="cifre font-normal text-muted-foreground">({probleme.length})</span>
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-medium">
+          {tip} <span className="cifre font-normal text-muted-foreground">({probleme.length})</span>
+        </h3>
+        {tip === tipGradatie && scrie && <GradatiiNoi />}
+      </div>
       <p className={cn('text-sm', grava || opresteInchiderea.has(tip) ? 'text-destructive' : 'text-muted-foreground')}>
         {grava
           ? 'Angajatul nu se calculează și luna nu se poate închide: reparați datele, apoi calculați din nou.'

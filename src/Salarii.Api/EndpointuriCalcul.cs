@@ -97,6 +97,12 @@ public static class EndpointuriCalcul
         spital.MapPost("/nota-contabila/sablon", (SpitalCurent s) => Results.Ok(Nota(s).PornesteDinSablon()))
             .RequireAuthorization(Politici.SpitalContabilitate);
 
+        // Gradațiile din grila de vechime, pentru cei trecuți într-o tranșă nouă (problema care oprește închiderea): lista
+        // (oricine din spital) și punerea lor, cu confirmare pe ecran (administratorul și salarizarea).
+        spital.MapGet("/luna/gradatii", (SpitalCurent s) => Results.Ok(new ServiciuPersonal(s.Baza, s.Cnp).GradatiiDePus()));
+        spital.MapPost("/luna/gradatii", (CerereGradatiiNoi c, SpitalCurent s) => Results.Ok(new ServiciuPersonal(s.Baza, s.Cnp).PuneGradatiileNoi(c)))
+            .RequireAuthorization(Politici.SpitalScriere);
+
         // Închiderea lunii de lucru: ce o oprește (oricine din spital) și închiderea (administratorul și salarizarea).
         spital.MapGet("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Verifica()));
         spital.MapPost("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Inchide()))

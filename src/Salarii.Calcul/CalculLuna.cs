@@ -99,8 +99,11 @@ public static class CalculLuna
             if (actual != corect)
             {
                 string ce = a.FunctieConducere ? "gradul" : "gradația";
+                // Fără numerele interne ale gradațiilor (id 3 e „Gradația 2”): tranșa spune destul, iar butonul o pune.
+                string transaText = transa is null ? "" : $" (tranșa {transa.AniDeLa}–{transa.AniPanaLa} ani)";
                 yield return new ProblemaCalcul(a.Marca, Tipuri.Gradatie,
-                    $"Pentru {ani} ani vechime, {ce} ar trebui să fie {corect}, nu {actual}.");
+                    $"Pentru {ani} ani vechime{transaText}, {ce} din încadrare nu e cea din grila de vechime. " +
+                    "Puneți-o cu butonul „Pune gradația nouă” de deasupra listei sau din fișă, la încadrare.");
             }
         }
 
