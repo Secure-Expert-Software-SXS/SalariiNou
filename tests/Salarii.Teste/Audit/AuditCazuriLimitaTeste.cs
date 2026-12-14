@@ -151,12 +151,31 @@ public class AuditCazuriLimitaTeste(ITestOutputHelper iesire)
     [Fact]
     public void Indemnizatia_de_maternitate_cod_08_nu_are_impozit() => Assert.Equal(0m, CuCertificat(Maternitate, "08").Contributii.Impozit);
 
+    /// <summary>
+    /// Un cod adăugat în lista celor fără impozit se aplică doar de la luna lui: aceeași indemnizație de risc maternal are
+    /// impozit în septembrie dacă scutirea e din octombrie și nu are dacă e din septembrie (recalcularea lunilor vechi).
+    /// </summary>
+    [Fact]
+    public void Codul_fara_impozit_se_aplica_de_la_luna_lui()
+    {
+        decimal Impozit(DateOnly deLa)
+        {
+            var c = new ConcediuMedical(Zi(1), Zi(30), 30, "15") { IdCertificat = 1, TipId = RiscMaternal, XDeLa = Zi(1), IndemnizatieZilnica = 200 };
+            var a = Angajat() with { ConcediiMedicale = [c], ConcediiMedicaleDePlata = [c] };
+            var p = Parametri();
+            p = p with { Fiscal = p.Fiscal with { ConcediiMedicaleFaraImpozit = [.. p.Fiscal.ConcediiMedicaleFaraImpozit, new("15", deLa)] } };
+            return CalculSalariu.Calculeaza(a, p).Contributii.Impozit;
+        }
+        Assert.True(Impozit(new DateOnly(2026, 10, 1)) > 0);
+        Assert.Equal(0m, Impozit(new DateOnly(2026, 9, 1)));
+    }
+
     /// <summary>Art. 62 lit. c) CF: și indemnizația pentru îngrijirea copilului bolnav e venit neimpozabil.</summary>
-    [Fact(Skip = "Audit I1: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact(Skip = "Audit I1: așteaptă răspunsul specialistului (docs/10, întrebarea 53); apoi codul se adaugă în ConcediiMedicaleFaraImpozit")]
     public void Indemnizatia_pentru_copilul_bolnav_cod_09_nu_are_impozit() => Assert.Equal(0m, CuCertificat(CopilBolnav, "09").Contributii.Impozit);
 
     /// <summary>Art. 62 lit. c) CF: și indemnizația de risc maternal e venit neimpozabil.</summary>
-    [Fact(Skip = "Audit I1: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact(Skip = "Audit I1: așteaptă răspunsul specialistului (docs/10, întrebarea 53); apoi codul se adaugă în ConcediiMedicaleFaraImpozit")]
     public void Indemnizatia_de_risc_maternal_cod_15_nu_are_impozit() => Assert.Equal(0m, CuCertificat(RiscMaternal, "15").Contributii.Impozit);
 
     [Fact]

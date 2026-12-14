@@ -128,6 +128,12 @@ public sealed record RegulaCassConcediiMedicale
     public IReadOnlySet<string> CoduriIncluseDupa { get; init; } = new HashSet<string> { "01", "07", "10" };
 }
 
+/// <summary>
+/// Un cod de indemnizație de concediu medical a cărui indemnizație nu are impozit (scade din baza impozitului), începând
+/// cu luna <paramref name="DeLa"/>. Lunile dinainte rămân cu impozit, ca recalcularea lor să dea același rezultat.
+/// </summary>
+public sealed record ConcediuMedicalFaraImpozit(string Cod, DateOnly DeLa);
+
 /// <summary>Parametrii legali ai lunii pentru contribuții și impozit.</summary>
 public sealed record ParametriFiscali
 {
@@ -149,6 +155,17 @@ public sealed record ParametriFiscali
     public RegulaDeducerePersonala? DeducerePersonala { get; init; }
     public IReadOnlyList<DeducereSalariuMinim> DeduceriSalariuMinim { get; init; } = [];
     public RegulaCassConcediiMedicale CassConcediiMedicale { get; init; } = new();
+    /// <summary>
+    /// Indemnizațiile de concediu medical fără impozit. Ca în programul vechi, doar maternitatea (08). Art. 62 lit. c) CF
+    /// pare să scutească și îngrijirea copilului bolnav (09, 91), riscul maternal (15) și, poate, codul 17: se adaugă cu
+    /// data de la care se aplică după răspunsul specialistului (auditul, I1; docs/10, întrebarea 53).
+    /// </summary>
+    public IReadOnlyList<ConcediuMedicalFaraImpozit> ConcediiMedicaleFaraImpozit { get; init; } =
+        [new ConcediuMedicalFaraImpozit("08", DateOnly.MinValue)];
+
+    /// <summary>Indemnizația cu acest cod nu are impozit în luna dată.</summary>
+    public bool FaraImpozit(string codIndemnizatie, DateOnly luna) =>
+        ConcediiMedicaleFaraImpozit.Any(x => x.Cod == codIndemnizatie.Trim() && luna >= x.DeLa);
     /// <summary>
     /// Salariul minim din fiecare din cele 6 luni dinaintea lunii de calcul (cea mai veche prima). D112 verifică cu ele
     /// suma veniturilor din ultimele 6 luni a certificatelor medicale (D_17 ≤ 12 × suma lor). Gol = salariul lunii.

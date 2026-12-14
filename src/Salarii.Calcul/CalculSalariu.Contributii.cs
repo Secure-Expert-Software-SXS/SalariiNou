@@ -32,9 +32,10 @@ public static partial class CalculSalariu
         var cmLuna = ConcediiMedicaleSuprapuse(s);
         decimal cmUnitateCertificate = cmLuna.Sum(c => c.SumaAngajator);
         decimal bazaCassCm = BazaCassConcediiMedicale(s, cmLuna);
-        // FoxPro ~9880: indemnizațiile de maternitate (cod 08) plătite în lună scad din baza de impozit.
+        // FoxPro ~9880: indemnizațiile de maternitate (cod 08) plătite în lună scad din baza de impozit; lista codurilor fără
+        // impozit e regula legală ConcediiMedicaleFaraImpozit (auditul, I1).
         decimal reducereMaternitate = s.RanduriCM
-            .Where(c => c.Certificat.CodIndemnizatie.Trim() == "08")
+            .Where(c => fisc.FaraImpozit(c.Certificat.CodIndemnizatie, s.Parametri.Luna))
             .Sum(c => c.SumaIndAng + c.SumaIndBug + c.SumaIndFas);
 
         // FoxPro ~9596: tichete de masă (numărul se stabilește înainte de buclă).

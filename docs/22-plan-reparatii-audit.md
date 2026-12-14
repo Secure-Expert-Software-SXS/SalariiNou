@@ -86,10 +86,10 @@ valoare, nu programul.
 
 | Nr. | Ce e greșit | Ce fac după răspuns | Întrebarea |
 | --- | --- | --- | --- |
-| I1 | Impozit pe indemnizațiile pentru copilul bolnav (09, 91), risc maternal (15) și, poate, 17 | Bifă nouă pe tipul de concediu medical: „fără impozit”, cu perioadă de valabilitate. Bifat azi doar la 08, ca în programul vechi; celelalte, după răspuns. | 53 |
+| I1 | Impozit pe indemnizațiile pentru copilul bolnav (09, 91), risc maternal (15) și, poate, 17 | **Pregătit (14.12.2026):** regula legală `ConcediiMedicaleFaraImpozit` (cod + de la ce lună), azi doar 08, ca în programul vechi. După răspuns se adaugă codurile cu data lor, iar cele două teste de audit pornesc. | 53 |
 | I2 | Două contracte sub salariul minim la aceeași persoană: CASS-ul spitalului iese negativ | Aceeași regulă la CAS și CASS, fără sume negative; pe contract sau pe persoană, după răspuns. Testul de audit cere „pe contract” și se schimbă dacă răspunsul e altul. | 52 |
 | I3 | Popririle nu au limita de 1/3 sau 1/2 din salariul net | Reținerea de tip poprire primește felul ei („pensie de întreținere” sau „alte datorii”). Limita o socotește programul, cu avertisment cu marca și suma. Rămâne de lămurit ordinea reținerilor și dacă programul limitează singur. | 54 |
-| I8, I9 | „Diferența de impozit” scrisă de mână nu are efect la un singur contract; indemnizația de conducere în sumă fixă iese 0 | Le fac să meargă sau le scot de pe ecran, după răspuns. Până atunci, la salvare apare un mesaj că nu au efect. | 61 |
+| I8, I9 (I8 reparat 14.12.2026: diferența se adaugă la orice contract, cum spune ecranul) | „Diferența de impozit” scrisă de mână nu are efect la un singur contract; indemnizația de conducere în sumă fixă iese 0 | Le fac să meargă sau le scot de pe ecran, după răspuns. Până atunci, la salvare apare un mesaj că nu au efect. | 61 |
 | I16 | Om la salariul minim cu concediu medical: baza CAS/CASS poate ieși negativă | Suma netaxabilă se dă proporțional sau întreagă, după răspuns; oricum, fără bază negativă. | 59 |
 | I19, L2 | Prima zi neplătită: la certificatele în lanț, calendaristică sau lucrătoare, ce coduri, după ce dată | După răspuns. | 55 |
 | L1 | Recalcularea indemnizației la 7 și la 14 zile de boală (din iulie 2026) lipsește | Regula și câmpurile D112 (D_20a, D_21a, B3_7D). | 56 |
