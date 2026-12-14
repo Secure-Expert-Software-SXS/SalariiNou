@@ -297,7 +297,11 @@ Note tehnice:
   și într-o lună închisă (`ServiciuLuna.CertificateD112.cs`, `pagini/declaratii/CertificateD112.tsx`), inclusiv prima zi a
   certificatului inițial care nu e în program (`CertificatMedical.DataInceputInitial`, D112 `Data_CMI`; la introducere: „în
   continuarea unui certificat care nu e în program”). Banii greșiți se
-  corectează în luna de lucru, nu prin rectificativă (`docs/09-d112.md`, pasul 7). Setările `SetariSpital.DoarPentruDeclaratii` (CAEN, declarantul, adresele) se iau cu valoarea de
+  corectează în luna de lucru, nu prin rectificativă (`docs/09-d112.md`, pasul 7). Datele contractului fără istoric
+  (persoanele în întreținere, pensionar, handicap, casa de sănătate, sindicatul, sursa de finanțare ...) se păstrează la
+  închiderea lunii (`ValoriLunaContract.DateLaInchidere`, scrise de `ServiciuInchidere`); calculul unei luni închise (D112, D100,
+  nota, recapitulația) le citește prin `ConversieMotor.DateFaraIstoric`, numele și CNP-ul rămân cele de acum. Un câmp nou fără
+  istoric care schimbă sumele sau declarațiile intră și în `DateContractLaInchidere`. Setările `SetariSpital.DoarPentruDeclaratii` (CAEN, declarantul, adresele) se iau cu valoarea de
   acum, nu a lunii (D112 se depune după închidere). Sumele de venit introduse (salariul tarifar, sporurile în sumă fixă, primele,
   suma suplimentară a gărzii) se cer în lei întregi (`Salarii.Servicii/Lei.cs`), ca în D112. Gărzile și orele (suplimentare,
   de noapte, duble) se calculează la salariul din martie 2018 al încadrării (`IncadrareContract.SalariuMartie2018`, în motor

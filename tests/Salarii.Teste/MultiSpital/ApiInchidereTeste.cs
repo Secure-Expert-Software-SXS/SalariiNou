@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -150,6 +151,70 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Contains("nu a fost calculată", Assert.Single((await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct))).Probleme));
         var calcul = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
         Assert.Equal((Octombrie, 3, 0), (calcul.Luna, calcul.Calculati, calcul.Necalculati));
+    }
+
+    /// <summary>
+    /// Auditul, C2: D112 a unei luni închise se face din datele lunii. O modificare obișnuită în fișă după închidere (copilul
+    /// scos din întreținere, pensionar, altă casă de sănătate, altă sursă de finanțare) nu mai schimbă declarația și nici nu
+    /// o mai blochează; luna de lucru folosește datele noi.
+    /// </summary>
+    [Fact]
+    public async Task Dupa_inchidere_o_modificare_in_fisa_nu_schimba_D112_lunii_inchise()
+    {
+        var (c, n) = await Spital("inchidere_c2");
+        var fisa = await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", new DateAngajare
+        {
+            Persoana = new DatePersonale
+            {
+                Cnp = "1880712400134", Nume = "PARINTE", Prenume = "Test",
+                PersoaneIntretinere = [new("PARINTE", "Copil", "5150312400121", RudaIntretinere.Copil)],
+            },
+            DataAngajare = new(2026, 1, 15),
+            Contract = new DateContract { ContBancar = Card, BancaId = n.Banca, SursaFinantare = "CAS" },
+            Incadrare = new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 4500, SalariuMartie2018 = 4500 },
+            Vechime = new VechimeDate(4, 0, 0, Septembrie),
+        }, OptiuniJson, Ct));
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var inainte = await Citeste<D112Dto>(await c.GetAsync("/api/spital/declaratii/d112?luna=2026-09-01", Ct));
+        // Datele spitalului pentru declarații nu sunt completate în acest test; altfel declarația e fără greșeli.
+        Assert.Empty(inainte.Probleme.Where(x => x.Tip != Salarii.Calcul.D112.VerificareD112.TipIdentitate).Select(x => x.Mesaj));
+        string recapInainte = await (await c.GetAsync("/api/spital/luna/recapitulatie?luna=2026-09-01", Ct)).Content.ReadAsStringAsync(Ct);
+        await Citeste<InchidereLunaDto>(await c.PostAsync("/api/spital/luna/inchidere", null, Ct));
+
+        // În octombrie: copilul nu mai e în întreținere, omul a devenit pensionar, are altă casă și altă sursă de finanțare.
+        var p = fisa.Persoana;
+        await Citeste<JsonElement>(await c.PutAsJsonAsync($"/api/spital/persoane/{p.Id}", new DatePersonale
+        {
+            Cnp = p.Cnp, Nume = p.Nume, Prenume = p.Prenume, Pensionar = true,
+            PersoaneIntretinere = [new("PARINTE", "Copil", "5150312400121", RudaIntretinere.Copil, InIntretinere: false)],
+        }, OptiuniJson, Ct));
+        await Citeste<JsonElement>(await c.PutAsJsonAsync($"/api/spital/angajati/{fisa.Marca}/contract", new DateContract
+        {
+            ContBancar = Card, BancaId = n.Banca, SursaFinantare = "VENITURI PROPRII", CasaAsigurari = "_B",
+        }, OptiuniJson, Ct));
+
+        var dupa = await Citeste<D112Dto>(await c.GetAsync("/api/spital/declaratii/d112?luna=2026-09-01", Ct));
+        Assert.Empty(dupa.Probleme.Where(x => x.Tip != Salarii.Calcul.D112.VerificareD112.TipIdentitate).Select(x => x.Mesaj));
+        Assert.Equal(inainte.TotalPlata, dupa.TotalPlata);
+        Assert.Equal(inainte.Obligatii.Select(o => (o.Cod, o.Datorat)), dupa.Obligatii.Select(o => (o.Cod, o.Datorat)));
+        Assert.Equal(recapInainte, await (await c.GetAsync("/api/spital/luna/recapitulatie?luna=2026-09-01", Ct)).Content.ReadAsStringAsync(Ct));
+
+        await using (var db = await Baza("inchidere_c2"))
+        {
+            var contract = db.Contracte.Single(x => x.Marca == fisa.Marca);
+            var pastrate = db.ValoriLuna.Single(v => v.ContractId == contract.Id && v.Luna == Septembrie).DateLaInchidere;
+            Assert.NotNull(pastrate);
+            Assert.Equal((1, false, "CAS"), (pastrate.PersoaneIntretinere, pastrate.Pensionar, pastrate.SursaFinantare));
+            Assert.Null(db.ValoriLuna.Single(v => v.ContractId == contract.Id && v.Luna == Octombrie).DateLaInchidere);
+        }
+
+        // Luna de lucru ia datele de acum: fără deducerea pentru copil, deci impozitul crește.
+        var octombrie = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        Assert.Equal(1, octombrie.Calculati);
+        var d112Octombrie = await Citeste<D112Dto>(await c.GetAsync("/api/spital/declaratii/d112?luna=2026-10-01", Ct));
+        Assert.True(Impozit(d112Octombrie) > Impozit(inainte), $"{Impozit(d112Octombrie)} față de {Impozit(inainte)}");
+
+        static decimal Impozit(D112Dto d) => d.Obligatii.Where(o => o.Cod == "602").Sum(o => o.Datorat);
     }
 
     [Fact]

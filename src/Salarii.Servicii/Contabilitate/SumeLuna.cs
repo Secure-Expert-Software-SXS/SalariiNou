@@ -118,15 +118,18 @@ public static class SumeLuna
         var persoane = db.Persoane.AsNoTracking().Select(x => new { x.Id, x.Nume, x.Prenume }).ToDictionary(x => x.Id);
         var locuri = db.LocuriMunca.AsNoTracking().ToDictionary(x => x.Id, x => (Denumire: x.Denumire.Trim(), x.Ordine));
         var sindicate = db.Sindicate.AsNoTracking().ToDictionary(x => x.Id, x => x.Denumire.Trim());
+        // Sursa de finanțare și sindicatul nu au istoric: într-o lună închisă, cele de la închidere (auditul, C2).
+        var deLaLuna = pastrate.ToDictionary(x => x.Contract.Marca, x => conversie.DateFaraIstoric(x.Contract));
         var lista = pastrate.Select(pr =>
         {
             var (c, r) = (contracte[pr.Contract.Marca], pr.Rezultat);
+            var fara = deLaLuna[c.Marca];
             var inc = LuniSpital.IncadrareLa(c, l);
             var loc = inc?.LocMuncaId is { } idl && locuri.TryGetValue(idl, out var x) ? x : ("Fără loc de muncă", "~");
             string nume = persoane.TryGetValue(c.PersoanaId, out var pers) ? $"{pers.Nume.Trim()} {pers.Prenume.Trim()}" : "";
-            string sindicat = !c.MembruSindicat ? ""
-                : c.SindicatId is { } ids && sindicate.TryGetValue(ids, out var ds) && ds.Length > 0 ? ds : "Sindicat";
-            return new ContractLuna(r.Marca, c.PersoanaId, nume, loc.Item1, loc.Item2, c.SursaFinantare.Trim(), sindicat, r,
+            string sindicat = !fara.MembruSindicat ? ""
+                : fara.SindicatId is { } ids && sindicate.TryGetValue(ids, out var ds) && ds.Length > 0 ? ds : "Sindicat";
+            return new ContractLuna(r.Marca, c.PersoanaId, nume, loc.Item1, loc.Item2, fara.SursaFinantare.Trim(), sindicat, r,
                 angajatorPeMarca.GetValueOrDefault(r.Marca, SumeAngajator.Zero));
         }).OrderBy(x => x.OrdineLoc, StringComparer.Ordinal).ThenBy(x => x.LocMunca, StringComparer.CurrentCulture).ThenBy(x => x.Marca).ToList();
 

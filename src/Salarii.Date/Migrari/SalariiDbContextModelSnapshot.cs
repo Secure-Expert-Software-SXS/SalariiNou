@@ -2488,6 +2488,10 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("bigint")
                         .HasColumnName("contract_id");
 
+                    b.Property<string>("DateLaInchidere")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("date_la_inchidere");
+
                     b.Property<decimal>("DiferentaCMAsigurari")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")

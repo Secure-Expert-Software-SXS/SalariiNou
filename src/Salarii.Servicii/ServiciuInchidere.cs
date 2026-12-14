@@ -141,6 +141,8 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
             actualizate++;
         }
 
+        PastreazaDateleFaraIstoric(luna, contracte);
+
         var randLuna = db.Luni.Single(l => l.Luna == luna);
         randLuna.Inchisa = true;
         randLuna.DataInchiderii = acum;
@@ -168,6 +170,27 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
         tranzactie.Commit();
 
         return new InchidereLunaDto(luna, urmatoare, actualizate, new ServiciuLuna(db).Stare());
+    }
+
+    /// <summary>
+    /// Datele contractelor care nu au istoric (persoanele în întreținere, pensionar, handicap, casa de sănătate, sindicatul,
+    /// sursa de finanțare ...) se păstrează în rândul lunii, ca D112, D100, nota contabilă și recapitulația lunii închise
+    /// să rămână cele de la închidere și după o modificare în fișă (auditul, C2).
+    /// </summary>
+    private void PastreazaDateleFaraIstoric(DateOnly luna, List<Contract> contracte)
+    {
+        var setari = new SetariLuna(db.Setari.AsNoTracking().ToList(), luna);
+        var handicap = db.GradeHandicap.AsNoTracking().ToDictionary(x => x.Id);
+        var sindicate = db.Sindicate.AsNoTracking().ToDictionary(x => x.Id);
+        var persoane = db.Persoane.AsNoTracking().Include(p => p.PersoaneIntretinere).ToDictionary(p => p.Id);
+        var randuri = db.ValoriLuna.Where(v => v.Luna == luna && v.Activ).ToDictionary(v => v.ContractId);
+        foreach (var c in contracte)
+        {
+            if (randuri.TryGetValue(c.Id, out var rand))
+            {
+                rand.DateLaInchidere = ConversieMotor.DateDeAcum(c, persoane[c.PersoanaId], handicap, sindicate, setari);
+            }
+        }
     }
 
     /// <summary>Luna de închis: prima lună deschisă (lunile se închid în ordine).</summary>

@@ -278,4 +278,41 @@ public class ValoriLunaContract
     public decimal SumaCard { get; set; }
     /// <summary>VALBURSA_D: diferențe la bursa de rezident.</summary>
     public decimal DiferenteBursa { get; set; }
+
+    /// <summary>
+    /// Datele contractului care nu au istoric (de la / până la), păstrate la închiderea lunii. Calculul unei luni închise
+    /// (D112, D100, nota contabilă, recapitulația) le folosește pe acestea, nu pe cele de acum, ca o modificare făcută în fișă
+    /// după închidere să nu schimbe declarațiile lunii (auditul, C2). Null într-o lună deschisă și în lunile aduse din
+    /// programul vechi (acolo se folosesc datele de acum, ca înainte).
+    /// </summary>
+    public DateContractLaInchidere? DateLaInchidere { get; set; }
+}
+
+/// <summary>
+/// Datele fără istoric ale unui contract, așa cum erau la închiderea lunii, deja rezolvate (casa goală = casa spitalului,
+/// formula sindicatului din nomenclator sau din setări, scutirile din gradul de handicap). Numele și CNP-ul nu sunt aici:
+/// ele se corectează (rectificativa D112 le ia pe cele de acum).
+/// </summary>
+public sealed record DateContractLaInchidere
+{
+    public int PersoaneIntretinere { get; init; }
+    /// <summary>CNP-urile copiilor la școală, criptate ca în baza de date.</summary>
+    public List<byte[]> CnpCopiiScoalaCriptate { get; init; } = [];
+    public bool Pensionar { get; init; }
+    public long? GradHandicapId { get; init; }
+    public bool ScutitCas { get; init; }
+    public bool ScutitCass { get; init; }
+    public bool ScutitImpozit { get; init; }
+    /// <summary>Persoana cu handicap se numără la vărsământul pentru persoanele cu handicap (D100).</summary>
+    public bool InclusFondHandicap { get; init; }
+    public string CasaSanatate { get; init; } = "";
+    public string TipLocMunca { get; init; } = "";
+    public bool MembruSindicat { get; init; }
+    public long? SindicatId { get; init; }
+    public string FormulaSindicat { get; init; } = "";
+    public decimal PlafonSindicat { get; init; }
+    public string SursaFinantare { get; init; } = "";
+    public bool FaraImpozit { get; init; }
+    public bool VenitBrutDepasesteMinim { get; init; }
+    public bool FaraBonuri { get; init; }
 }

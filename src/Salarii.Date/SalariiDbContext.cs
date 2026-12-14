@@ -269,6 +269,17 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
             e.Property(x => x.ProcentSporSuplimentar).HasPrecision(9, 4);
             e.Property(x => x.NrBonuriManual).HasPrecision(9, 2);
             e.Property(x => x.DreptBonuri).HasPrecision(9, 2);
+            // Scrise o dată, la închiderea lunii, și citite mereu împreună: un singur câmp jsonb.
+            e.Property(x => x.DateLaInchidere).HasColumnType("jsonb").HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<DateContractLaInchidere>(v, (System.Text.Json.JsonSerializerOptions?)null),
+                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<DateContractLaInchidere?>(
+                    (a, b) => System.Text.Json.JsonSerializer.Serialize(a, (System.Text.Json.JsonSerializerOptions?)null)
+                        == System.Text.Json.JsonSerializer.Serialize(b, (System.Text.Json.JsonSerializerOptions?)null),
+                    v => v == null ? 0 : v.PersoaneIntretinere.GetHashCode(),
+                    v => System.Text.Json.JsonSerializer.Deserialize<DateContractLaInchidere>(
+                        System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                        (System.Text.Json.JsonSerializerOptions?)null)));
         });
 
         // Rezultate și jurnal.

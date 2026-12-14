@@ -178,7 +178,7 @@ public sealed class ConversieMotor
                     PersoanaId = persoana.Id,
                     DataAngajare = c.DataAngajare,
                     DataIncetare = c.DataIncetare,
-                    CuHandicap = persoana.GradHandicapId is { } g && _handicap.TryGetValue(g, out var grad) && grad.InclusFondHandicap,
+                    CuHandicap = DateFaraIstoric(c).InclusFondHandicap,
                     Norme = c.TipContract.Contains("GARZI", StringComparison.Ordinal)
                         ? [new C.NormaContract(DateOnly.MinValue, NormaGarzi(c))]
                         : c.Incadrari.Select(i => new C.NormaContract(i.ValabilDeLa, NormaFondHandicap(i))).ToList(),
@@ -229,8 +229,7 @@ public sealed class ConversieMotor
         {
             Nume = persoana.Nume,
             Prenume = persoana.Prenume,
-            // Casa goală în fișă = casa spitalului (setarea „Casa de sănătate a spitalului”).
-            CasaSanatate = string.IsNullOrWhiteSpace(c.CasaAsigurari) ? _setari.Text(SetariSpital.CasaSanatateSpital).Trim() : c.CasaAsigurari.Trim(),
+            CasaSanatate = DateFaraIstoric(c).CasaSanatate,
             ConditiiMunca = inc.ConditiiMunca,
             OreNormaIntreaga = RegimLucru(inc).OreNormaZi,
             Certificate = c.CertificateMedicale.Where(x => x.LunaPlata == _luna).Select(x => CertificatD112(c, x)).ToList(),
@@ -286,8 +285,7 @@ public sealed class ConversieMotor
         var v = ValoriLuna(c) ?? new ValoriLunaContract { Luna = _luna };
         var inc = Incadrare(c, _luna);
         var functie = inc.FunctieId is { } idf ? _functii.GetValueOrDefault(idf) : null;
-        var persoana = _persoanaContract[c.Marca];
-        var handicap = persoana.GradHandicapId is { } h ? _handicap.GetValueOrDefault(h) : null;
+        var fara = DateFaraIstoric(c);
         var regim = RegimLucru(inc);
         var cm = c.CertificateMedicale;
         string cnp = _cnpContract[c.Marca];
@@ -337,7 +335,7 @@ public sealed class ConversieMotor
             DiferentaCMUnitate = v.DiferentaCMUnitate,
             DiferentaCMAsigurari = v.DiferentaCMAsigurari,
             SumCmp1802 = v.SumCmp1802,
-            FaraBonuri = c.FaraBonuri,
+            FaraBonuri = fara.FaraBonuri,
             NormaHranaManuala = v.NormaHranaManuala,
             NormaHrana = v.NormaHrana,
             // FoxPro ~3935: „ConformFunctie” = categoria din nomenclatorul de funcții.
@@ -347,18 +345,18 @@ public sealed class ConversieMotor
             CampuriFisa = CampuriFisa(c, inc),
 
             Cnp = cnp,
-            TipLocMunca = c.TipLocMunca,
-            PersoaneIntretinere = persoana.PersoaneIntretinere.Count(p => p.InIntretinere),
-            CnpCopiiScoala = persoana.PersoaneIntretinere.Where(p => p.LaScoala).Select(p => _protectie.Decripteaza(p.CnpCriptat)).ToList(),
+            TipLocMunca = fara.TipLocMunca,
+            PersoaneIntretinere = fara.PersoaneIntretinere,
+            CnpCopiiScoala = fara.CnpCopiiScoalaCriptate.Select(x => _protectie.Decripteaza(x)).ToList(),
             SalariuIncadrare = v.SalariuIncadrare,
             SalariuMinimStudiiSuperioare = SalariuMinimStudiiSuperioare(inc, v),
-            Pensionar = persoana.Pensionar,
-            ScutitCas = handicap?.ScutitCas == true,
-            ScutitCass = handicap?.ScutitCass == true,
-            ScutitImpozit = handicap?.ScutitImpozit == true,
-            FaraImpozit = c.FaraImpozit,
-            VenitBrutDepasesteMinim = c.VenitBrutDepasesteMinim,
-            Sindicat = Sindicat(c),
+            Pensionar = fara.Pensionar,
+            ScutitCas = fara.ScutitCas,
+            ScutitCass = fara.ScutitCass,
+            ScutitImpozit = fara.ScutitImpozit,
+            FaraImpozit = fara.FaraImpozit,
+            VenitBrutDepasesteMinim = fara.VenitBrutDepasesteMinim,
+            Sindicat = new C.SindicatAngajat(fara.MembruSindicat, fara.FormulaSindicat, fara.PlafonSindicat),
             ImpozitDiferenta = v.ImpozitDiferenta,
             ImpozitNormaHranaSuplimentar = v.ImpozitNormaHranaSuplimentar,
             BonuriManual = v.BonuriManual,
@@ -445,18 +443,47 @@ public sealed class ConversieMotor
     }
 
     /// <summary>Formula sindicatului contractului, cum o folosește calculul.</summary>
-    public string FormulaSindicat(Contract c) => Sindicat(c).Formula;
+    public string FormulaSindicat(Contract c) => DateFaraIstoric(c).FormulaSindicat;
 
-    /// <summary>FoxPro ~9946: formula sindicatului (nomenclator pentru membri, altfel setările spitalului).</summary>
-    private C.SindicatAngajat Sindicat(Contract c)
+    /// <summary>
+    /// Datele fără istoric ale contractului în luna de calcul: cele păstrate la închiderea ei, dacă luna e închisă, altfel
+    /// cele de acum (auditul, C2).
+    /// </summary>
+    public DateContractLaInchidere DateFaraIstoric(Contract c) =>
+        ValoriLuna(c)?.DateLaInchidere ?? DateDeAcum(c, _persoanaContract[c.Marca], _handicap, _sindicate, _setari);
+
+    /// <summary>
+    /// Datele fără istoric de acum, rezolvate pentru luna setărilor date; se păstrează la închiderea lunii.
+    /// FoxPro ~9946: formula sindicatului (nomenclator pentru membri, altfel setările spitalului).
+    /// </summary>
+    public static DateContractLaInchidere DateDeAcum(Contract c, Persoana persoana, IReadOnlyDictionary<long, GradHandicap> handicap,
+        IReadOnlyDictionary<long, Sindicat> sindicate, SetariLuna setari)
     {
-        if (!c.MembruSindicat)
+        var grad = persoana.GradHandicapId is { } h ? handicap.GetValueOrDefault(h) : null;
+        var sindicat = c.MembruSindicat && c.SindicatId is { } id ? sindicate.GetValueOrDefault(id) : null;
+        return new DateContractLaInchidere
         {
-            return new C.SindicatAngajat(false, _setari.Text(SetariSpital.FormulaSindicatNemembri).ToUpperInvariant());
-        }
-        return c.SindicatId is { } id && _sindicate.TryGetValue(id, out var sindicat)
-            ? new C.SindicatAngajat(true, sindicat.Formula, sindicat.Plafon)
-            : new C.SindicatAngajat(true, _setari.Text(SetariSpital.FormulaSindicatMembri).ToUpperInvariant());
+            PersoaneIntretinere = persoana.PersoaneIntretinere.Count(p => p.InIntretinere),
+            CnpCopiiScoalaCriptate = persoana.PersoaneIntretinere.Where(p => p.LaScoala).Select(p => p.CnpCriptat).ToList(),
+            Pensionar = persoana.Pensionar,
+            GradHandicapId = persoana.GradHandicapId,
+            ScutitCas = grad?.ScutitCas == true,
+            ScutitCass = grad?.ScutitCass == true,
+            ScutitImpozit = grad?.ScutitImpozit == true,
+            InclusFondHandicap = grad?.InclusFondHandicap == true,
+            // Casa goală în fișă = casa spitalului (setarea „Casa de sănătate a spitalului”).
+            CasaSanatate = string.IsNullOrWhiteSpace(c.CasaAsigurari) ? setari.Text(SetariSpital.CasaSanatateSpital).Trim() : c.CasaAsigurari.Trim(),
+            TipLocMunca = c.TipLocMunca,
+            MembruSindicat = c.MembruSindicat,
+            SindicatId = c.MembruSindicat ? c.SindicatId : null,
+            FormulaSindicat = sindicat?.Formula
+                ?? setari.Text(c.MembruSindicat ? SetariSpital.FormulaSindicatMembri : SetariSpital.FormulaSindicatNemembri).ToUpperInvariant(),
+            PlafonSindicat = sindicat?.Plafon ?? 0,
+            SursaFinantare = c.SursaFinantare,
+            FaraImpozit = c.FaraImpozit,
+            VenitBrutDepasesteMinim = c.VenitBrutDepasesteMinim,
+            FaraBonuri = c.FaraBonuri,
+        };
     }
 
     /// <summary>Certificatul atinge luna: luna de calcul între luna de început și cea de sfârșit (o dată goală e „mică”).</summary>
