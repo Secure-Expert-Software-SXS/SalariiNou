@@ -63,6 +63,8 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
         // Fiecare tip de concediu medical are tranșe care încep din prima zi și nu se suprapun.
         var tipuri = s.TipuriConcediuMedical.ToDictionary(t => t.Id);
         Assert.Equal(tipuri.Count, s.TipuriConcediuMedical.Select(t => t.CodIndemnizatie).Distinct().Count());
+        // Codurile sunt din nomenclatorul ANAF, aceeași listă cu care se verifică D112 (auditul, L3: 51 și 91 opreau închiderea).
+        Assert.All(s.TipuriConcediuMedical, t => Assert.Contains(t.CodIndemnizatie, NomenclatoareAnaf.CoduriIndemnizatieConcediuMedical));
         Assert.All(s.TranseConcediuMedical, t => Assert.Contains(t.TipConcediuMedicalId, tipuri.Keys));
         foreach (var tip in tipuri.Values)
         {

@@ -93,6 +93,15 @@ public static class NomenclatoareAnaf
     /// </summary>
     public static readonly IReadOnlySet<string> ObligatiiLipsaDinSchema = new HashSet<string> { "458", "459" };
 
+    /// <summary>
+    /// Codurile de indemnizație ale certificatelor medicale primite în D112 (D_9, Nomenclatorul 9 al structurii ANAF): singura
+    /// listă din program, folosită de verificarea D112 și de testul șablonului național. Schema XSD publicată (07/2026) are
+    /// doar 01–15, dar structura cere și 17 (îngrijirea pacientului cu afecțiuni oncologice), 51 (boală infectocontagioasă
+    /// cu izolare) și 91, 92 (îngrijirea copilului, cu CNP-ul lui), iar DUKIntegrator le primește, ca și pe 16 (auditul, L3).
+    /// </summary>
+    public static readonly IReadOnlySet<string> CoduriIndemnizatieConcediuMedical =
+        new HashSet<string>([.. Enumerable.Range(1, 17).Select(i => $"{i:00}"), "51", "91", "92"]);
+
     public static bool EsteCasaSanatate(string? cod) => CaseSanatate.Any(c => c.Cod == cod);
 
     /// <summary>Codurile CAEN primite de D112 (lista din schema XSD, <c>Str_caenListSType</c>).</summary>

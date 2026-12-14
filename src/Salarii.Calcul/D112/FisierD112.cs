@@ -84,6 +84,7 @@ public static partial class FisierD112
             [("asigurat", "asigExc")] = "2 = neexceptat de la baza minimă, cerut la timp parțial (DUKIntegrator, regula S9c3.1); schema primește doar 0–1",
             [("asiguratE3", "E3_12")] = "deducerea personală; schema primește cel mult 999 lei",
             [("angajatorA", "A_codOblig")] = "obligațiile 458 și 459 (Nomenclatorul 3); schema nu le are în listă",
+            [("asiguratD", "D_9")] = "codurile de indemnizație 16, 17, 51, 91, 92 (Nomenclatorul 9, primite de DUKIntegrator); schema primește doar 01–15",
         };
 
     public static XDocument Scrie(DeclaratieD112 d)

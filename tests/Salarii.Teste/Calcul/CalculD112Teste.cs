@@ -710,6 +710,35 @@ public class CalculD112Teste
         Assert.True(erori.Count == 0, string.Join("\n", erori));
     }
 
+    /// <summary>
+    /// Auditul, L3: certificatul pentru îngrijirea copilului cu afecțiuni grave (cod 91, plătit din FNUASS, cu CNP-ul
+    /// copilului) trece de verificarea D112 și de DUKIntegrator, deși schema publicată primește doar codurile 01–15.
+    /// </summary>
+    [Fact]
+    public void Certificatul_cu_codul_91_se_declara_si_nu_opreste_inchiderea()
+    {
+        var p = PCm with
+        {
+            Fiscal = PAng.Fiscal with
+            {
+                SalariuMinim = 4325,
+                SalariuMinimStudiiSuperioare = 4325,
+                DeduceriSalariuMinim = LegeTest.SumaNeimpozabila(PCm.Luna),
+                SalariiMinimeUltimele6Luni = PCm.Fiscal.SalariiMinimeUltimele6Luni,
+            },
+        };
+        var c = ContractCuCertificate(p, Certificat(1, 10, 16, "91", IngrijireCopil, motivPrimaZi: "S", loc: 2, cnpCopil: "5200101400015"));
+        var asigurati = CalculD112.Asigurati([c], p);
+        Assert.Equal("91", Assert.Single(asigurati[0].D).D_9);
+        var greseli = VerificareD112.Verifica(asigurati[0], p).ToList();
+        Assert.True(greseli.Count == 0, string.Join("\n", greseli));
+
+        var fisier = FisierD112.Scrie(Declaratie(asigurati, p));
+        Assert.All(FisierD112.VerificaSchema(fisier, asigurati), x => Assert.True(x.AbatereSchema, x.ToString()));
+        var erori = DukIntegrator.Verifica("D112", fisier);
+        Assert.True(erori.Count == 0, string.Join("\n", erori));
+    }
+
     [Theory]
     [InlineData("4221306", true)]
     [InlineData("12345674", true)]

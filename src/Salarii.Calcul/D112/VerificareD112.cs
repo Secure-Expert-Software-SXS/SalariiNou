@@ -198,9 +198,6 @@ public static partial class VerificareD112
         }
     }
 
-    /// <summary>Codurile de indemnizație primite în D_9 (schema XSD de la 07/2026).</summary>
-    private static readonly HashSet<string> CoduriIndemnizatie = [.. Enumerable.Range(1, 15).Select(i => $"{i:00}")];
-
     /// <summary>
     /// Excepțiile de la diminuarea cu o zi (OUG 91/2025, modificată prin Legea 64/2026): boala cu izolare (51), riscul
     /// maternal (15), maternitatea (08), îngrijirea pacientului oncologic (17), programele naționale (D_9a = 1),
@@ -290,7 +287,7 @@ public static partial class VerificareD112
             {
                 yield return $"{cm}: la codul 17 trebuie trecut CNP-ul corect al pacientului îngrijit (D_8a).";
             }
-            if (!CoduriIndemnizatie.Contains(d.D_9))
+            if (!Salarii.Domeniu.NomenclatoareAnaf.CoduriIndemnizatieConcediuMedical.Contains(d.D_9))
             {
                 yield return $"{cm}: codul de indemnizație „{d.D_9}” nu e primit de ANAF (D_9).";
             }
