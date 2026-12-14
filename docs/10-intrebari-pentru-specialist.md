@@ -258,17 +258,24 @@ de vechime: 21; sediile secundare: 25 și 38). În paranteză, problema din rapo
 64. **Deducerea personală și concediul medical** (completează întrebarea 36). Când alegeți treapta din grilă, venitul
     brut cuprinde și indemnizațiile de concediu medical?
 
+65. **Salariul minim la timp parțial, când angajatul are și concediu medical** (D1). Spitalul plătește CAS-ul până la
+    salariul minim pe „zilele în care contractul a fost activ” (art. 146 alin. 5^6 CF). O notă ANAF din 14.08.2026 cere
+    în D112 „zile lucrate + zile de concediu medical”. Exemplu: 4 ore, 2.000 lei, 12 zile lucrate și 10 zile de concediu
+    medical (indemnizație 600 lei). Programul socotește acum salariul minim doar pe zilele lucrate: spitalul plătește 290 lei. După nota ANAF
+    ar plăti 608 lei. Care e corect? Dacă e nota ANAF, se aplică și celor cu normă întreagă la salariul minim care au
+    concediu medical, sau doar la timp parțial?
+
 ### Pentru spital (nu pentru specialist)
 
-65. **Avansul:** plătiți avans de salariu la jumătatea lunii? Dacă da, programul are nevoie de stat de avans, fluturași și
+66. **Avansul:** plătiți avans de salariu la jumătatea lunii? Dacă da, programul are nevoie de stat de avans, fluturași și
     fișier pentru bancă (azi îl știe doar ca reținere).
-66. **Declarațiile M500 și L153:** le mai depuneți lunar?
-67. **Medicii rezidenți cu bursă** (nu cu contract de muncă): aveți? Programul nu plătește încă bursa prin card.
-68. **Raportările lunare:** ce trimiteți la trezorerie (Anexa 3), la direcția de sănătate publică și la statistică (S1,
+67. **Declarațiile M500 și L153:** le mai depuneți lunar?
+68. **Medicii rezidenți cu bursă** (nu cu contract de muncă): aveți? Programul nu plătește încă bursa prin card.
+69. **Raportările lunare:** ce trimiteți la trezorerie (Anexa 3), la direcția de sănătate publică și la statistică (S1,
     situația pe articole bugetare)?
-69. **Plata pe card pe surse de finanțare:** trezoreria cere fișiere sau liste separate pe fiecare sursă (venituri proprii,
+70. **Plata pe card pe surse de finanțare:** trezoreria cere fișiere sau liste separate pe fiecare sursă (venituri proprii,
     buget de stat)?
-70. **Fondul pentru persoanele cu handicap:** cumpărați produse sau servicii de la unități protejate, ca să scădeți suma?
+71. **Fondul pentru persoanele cu handicap:** cumpărați produse sau servicii de la unități protejate, ca să scădeți suma?
 
 ## D. Ce ar trebui adus de la spital
 

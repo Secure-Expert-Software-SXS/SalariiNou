@@ -190,9 +190,11 @@ public static partial class VerificareD112
         {
             yield return $"{cine}: CASS ({b4.B4_6}) e mai mare decât {f.ProcentCass}% din baza CASS ({b4.B4_5}) (B4_6).";
         }
-        if (b4.B4_8P > 0 && b4.B4_8D != b4.B4_8P - b4.B4_8 - b4.B4_20)
+        // B4_8D e CAS-ul plătit de spital din calcul, nu formula ANAF B4_8P − B4_8 (care cuprinde și CAS-ul pe concediile
+        // medicale; auditul, D1): poate fi cel mult CAS-ul pe baza minimă și nu poate fi negativ (schema: IntPoz15SType).
+        if (b4.B4_8D < 0 || b4.B4_8D > b4.B4_8P)
         {
-            yield return $"{cine}: CAS suportată de angajator ({b4.B4_8D}) nu e diferența {b4.B4_8P} − {b4.B4_8} (B4_8D).";
+            yield return $"{cine}: CAS suportată de angajator ({b4.B4_8D}) trebuie să fie între 0 și CAS-ul pe baza minimă ({b4.B4_8P}) (B4_8D).";
         }
     }
 

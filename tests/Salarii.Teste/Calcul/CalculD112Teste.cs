@@ -664,6 +664,52 @@ public class CalculD112Teste
         Assert.True(erori.Count == 0, string.Join("\n", erori));
     }
 
+    /// <summary>
+    /// Auditul, D1: timp parțial (4 ore, 2.000 lei) sub salariul minim, cu 12 zile lucrate și un certificat de 10 zile
+    /// lucrătoare (1.000 lei, cu prima zi plătită). Baza minimă e pe zilele lucrate: 4.125 × 12 / 22 = 2.250; spitalul plătește CAS pe diferența
+    /// față de baza din salariu (1.091): 563 − 273 = 290 lei. D112 declară aceeași sumă în B4_8D și în obligația 458; formula
+    /// ANAF (B4_8P − B4_8 = 563 − 523) ar fi dat 40, fiindcă B4_8 cuprinde și CAS-ul pe concediul medical.
+    /// </summary>
+    [Fact]
+    public void CAS_ul_platit_de_spital_la_timp_partial_cu_concediu_medical_e_cel_din_calcul()
+    {
+        var p = PCm with
+        {
+            Fiscal = PAng.Fiscal with
+            {
+                SalariuMinim = 4325,
+                SalariuMinimStudiiSuperioare = 4325,
+                DeduceriSalariuMinim = LegeTest.SumaNeimpozabila(PCm.Luna),
+                SalariiMinimeUltimele6Luni = PCm.Fiscal.SalariiMinimeUltimele6Luni,
+            },
+        };
+        // Certificat dat de spital (fără limita de 10 zile a medicului de familie), cu prima zi plătită: 14–25 sept.
+        var c = ContractCuCertificate(p, Certificat(1, 14, 25, "01", loc: 2, motivPrimaZi: "S"));
+        var intrare = c.Intrare with
+        {
+            Salariu8Ore = false,
+            OreRegimLucru = 4,
+            SalariiTarifare = [new SalariuTarifar(new DateOnly(2016, 1, 1), null, 2000)],
+            SalariuIncadrare = 2000,
+        };
+        c = c with { Intrare = intrare, Rezultat = CalculSalariu.Calculeaza(intrare, p) };
+        var k = c.Rezultat.Contributii;
+        Assert.Equal((1091m, 1000m, 273m, 250m), (k.BazaCas, k.BazaCasCm, k.CasSalariu, k.CasCm));
+        Assert.Equal(290m, k.CasUnitate);
+
+        var asigurati = CalculD112.Asigurati([c], p);
+        var b4 = asigurati[0].B!.B4!;
+        Assert.Equal((2250m, 563m, 523m), (b4.B4_7P, b4.B4_8P, b4.B4_8));
+        Assert.Equal(290m, b4.B4_8D);
+        Assert.Empty(VerificareD112.Verifica(asigurati[0], p));
+        var ang = CalculD112.Angajator(asigurati, p);
+        Assert.Equal(290m, ang.A.Single(o => o.A_codOblig == "458").A_datorat);
+        Assert.Empty(VerificareD112.VerificaAngajator(ang, asigurati, p));
+
+        var erori = DukIntegrator.Verifica("D112", FisierD112.Scrie(Declaratie(asigurati, p)));
+        Assert.True(erori.Count == 0, string.Join("\n", erori));
+    }
+
     [Theory]
     [InlineData("4221306", true)]
     [InlineData("12345674", true)]

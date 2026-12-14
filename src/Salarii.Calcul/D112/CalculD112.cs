@@ -329,8 +329,13 @@ public static partial class CalculD112
             B4_6P = b46P,
             B4_7S = b47S,
             B4_7C = b47S > 0 ? b47 + b47S : 0,
-            // „Dacă B4_8P > 0 atunci B4_8D = B4_8P − B4_8 − B4_20” și la fel pentru CASS.
-            B4_8D = b48P > 0 ? b48P - b48 : 0,
+            // ANAF: „Dacă B4_8P > 0 atunci B4_8D = B4_8P − B4_8 − B4_20” și la fel pentru CASS. La CAS, B4_8 cuprinde și CAS-ul
+            // pe concediile medicale, iar B4_8P doar zilele lucrate, deci cu un concediu medical în lună formula dă mai puțin
+            // decât plătește spitalul, uneori chiar sub 0. Se declară CAS-ul plătit de spital, din calcul: diferența până la
+            // baza minimă pe zilele lucrate, fără concediul medical (art. 146 alin. 5^6 CF: zilele în care contractul a fost
+            // activ; nota ANAF din 14.08.2026 cere și zilele de concediu medical: întrebare deschisă, docs/09-d112.md).
+            // DUKIntegrator primește această cifră (auditul, D1). Fără concediu medical cele două se potrivesc.
+            B4_8D = b48P > 0 ? Math.Max(contracte.Sum(c => c.Rezultat.Contributii.CasUnitate), 0) : 0,
             B4_6D = b46P > 0 ? b46P - b46 : 0,
             B4_14 = b1.Sum(x => x.B1_5),
         };
