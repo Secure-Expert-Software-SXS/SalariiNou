@@ -28,10 +28,11 @@ public sealed record InchidereLunaDto(DateOnly LunaInchisa, DateOnly LunaNoua, i
 public sealed class ServiciuInchidere(SalariiDbContext db)
 {
     /// <summary>
-    /// Problemele calculului care opresc închiderea. Schimbarea sporului de vechime e doar o înștiințare și nu oprește.
+    /// Problemele calculului care opresc închiderea: toate cele grave (angajați necalculați, <see cref="ServiciuCalcul.TipuriGrave"/>),
+    /// plus cele care lasă calculul greșit sau declarația respinsă. Schimbarea sporului de vechime e doar o înștiințare.
     /// </summary>
     public static readonly IReadOnlyList<string> ProblemeCareOpresc =
-        [CalculLuna.Tipuri.Necalculat, CalculLuna.Tipuri.RestPlataNegativ, CalculLuna.Tipuri.SalariuSubMinim, CalculLuna.Tipuri.Gradatie,
+        [.. ServiciuCalcul.TipuriGrave, CalculLuna.Tipuri.RestPlataNegativ, CalculLuna.Tipuri.SalariuSubMinim, CalculLuna.Tipuri.Gradatie,
             Salarii.Calcul.D112.VerificareD112.TipProbleme];
 
     private readonly LuniSpital _luni = new(db);

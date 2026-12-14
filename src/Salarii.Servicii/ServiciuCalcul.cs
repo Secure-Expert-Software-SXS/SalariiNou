@@ -45,7 +45,7 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
     {
         var l = LunaDeCalcul(luna);
         var r = Ruleaza(l);
-        return new VerificareLuna(l, r.Active.Count, r.Probleme.Count(p => p.Grava), r.Probleme);
+        return new VerificareLuna(l, r.Active.Count, Necalculati(r.Probleme), r.Probleme);
     }
 
     /// <summary>
@@ -135,12 +135,12 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
             Utilizator = db.Utilizator,
             Tabel = "rezultate_luna",
             Cheie = $"{l:yyyy-MM}",
-            Operatie = $"Calcul luna {l:MM.yyyy}: {rezultat.Rezultate.Count} angajați calculați, {probleme.Count(p => p.Grava)} necalculați",
+            Operatie = $"Calcul luna {l:MM.yyyy}: {rezultat.Rezultate.Count} angajați calculați, {Necalculati(probleme)} necalculați",
         });
         db.SaveChanges();
         tranzactie.Commit();
 
-        return new CalculLunaDto(l, acum, rezultat.Rezultate.Count, probleme.Count(p => p.Tip == CalculLuna.Tipuri.Necalculat),
+        return new CalculLunaDto(l, acum, rezultat.Rezultate.Count, Necalculati(probleme),
             rezultat.Rezultate.Sum(r => r.VenitBrut), rezultat.Rezultate.Sum(r => r.Plata.DePlata), probleme);
     }
 
@@ -279,7 +279,17 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
 
     public const string TipFaraCont = "Angajați fără cont bancar";
 
-    internal static bool EsteGrava(string tip) => tip is CalculLuna.Tipuri.Necalculat or CalculLuna.Tipuri.BazaLipsa;
+    /// <summary>
+    /// Problemele „grave”: angajatul nu se calculează până nu se repară datele, iar luna nu se poate închide
+    /// (<see cref="ServiciuInchidere.ProblemeCareOpresc"/> le cuprinde). Aceeași regulă pentru ecranul de calcul, statul de
+    /// plată, D112 și închidere.
+    /// </summary>
+    public static readonly IReadOnlyList<string> TipuriGrave = [CalculLuna.Tipuri.Necalculat, CalculLuna.Tipuri.BazaLipsa];
+
+    internal static bool EsteGrava(string tip) => TipuriGrave.Contains(tip);
+
+    /// <summary>Câți angajați (mărci diferite) nu s-au putut calcula.</summary>
+    internal static int Necalculati(IEnumerable<ProblemaDto> probleme) => probleme.Where(p => p.Grava).Select(p => p.Marca).Distinct().Count();
 
     /// <summary>Lipsurile care fac calculul unui angajat imposibil sau sigur greșit.</summary>
     private static List<string> VerificaDate(Contract c, DateOnly luna)

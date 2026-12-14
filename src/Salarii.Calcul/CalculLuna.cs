@@ -50,13 +50,19 @@ public static class CalculLuna
                 probleme.Add(new ProblemaCalcul(a.Marca, Tipuri.Necalculat, ex.Message));
                 continue;
             }
+            if (r.BazeLipsa.Count > 0)
+            {
+                // Fără baza gărzilor sau a orelor, calculul ar fi sigur greșit (gărzile ar ieși 0): angajatul nu se calculează,
+                // la fel ca la datele invalide, ca „problemă gravă” să însemne peste tot același lucru.
+                probleme.AddRange(r.BazeLipsa.Select(camp => new ProblemaCalcul(a.Marca, Tipuri.BazaLipsa, MesajBazaLipsa(camp))));
+                continue;
+            }
             if (cumul)
             {
                 peCnp[cnp] = peCnp.TryGetValue(cnp, out var suma) ? suma + r.PentruCumul() : r.PentruCumul();
             }
             rezultate.Add(r);
             probleme.AddRange(r.Plata.Avertismente.Select(m => new ProblemaCalcul(a.Marca, Tipuri.SalariuSubMinim, m)));
-            probleme.AddRange(r.BazeLipsa.Select(camp => new ProblemaCalcul(a.Marca, Tipuri.BazaLipsa, MesajBazaLipsa(camp))));
             if (r.Plata.SumaCard < 0 || r.Plata.RestPlata < 0)
             {
                 probleme.Add(new ProblemaCalcul(a.Marca, Tipuri.RestPlataNegativ,

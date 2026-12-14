@@ -301,7 +301,8 @@ Note tehnice:
   acum, nu a lunii (D112 se depune după închidere). Sumele de venit introduse (salariul tarifar, sporurile în sumă fixă, primele,
   suma suplimentară a gărzii) se cer în lei întregi (`Salarii.Servicii/Lei.cs`), ca în D112. Gărzile și orele (suplimentare,
   de noapte, duble) se calculează la salariul din martie 2018 al încadrării (`IncadrareContract.SalariuMartie2018`, în motor
-  câmpul `SALT201803`); lipsa lui la cine are gărzi sau ore e problemă gravă (`CalculLuna.Tipuri.BazaLipsa`). Un spital nou are nevoie de setarea „Casa de
+  câmpul `SALT201803`); lipsa lui la cine are gărzi sau ore e problemă gravă (`CalculLuna.Tipuri.BazaLipsa`). O problemă gravă
+  (`ServiciuCalcul.TipuriGrave`) înseamnă peste tot același lucru: angajatul nu se calculează și luna nu se închide. Un spital nou are nevoie de setarea „Casa de
   sănătate a spitalului” (în testele API: `TesteApi.CompleteazaDateDeclaratii`). Ce s-a stabilit și întrebările deschise:
   `docs/09-d112.md`. Plata pe card (`Salarii.Servicii/ServiciuPlataCard.cs`, ecranul `pagini/PlataCard.tsx`, `lib/plataCard.ts`;
   API `/api/spital/plata-card`, `.../lista` și `.../bcr`, fișierele cu politica `SpitalDeclaratii`): sumele din ultimul calcul,

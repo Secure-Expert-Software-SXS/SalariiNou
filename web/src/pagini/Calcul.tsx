@@ -213,6 +213,17 @@ function Probleme({ probleme }: { probleme: ProblemaLuna[] }) {
 /** Tipul problemelor D112 (ca `VerificareD112.TipProbleme` pe server): nu opresc calculul, dar opresc închiderea. */
 const tipD112 = 'Greșeli în declarația D112'
 
+/**
+ * Problemele care nu opresc calculul, dar opresc închiderea lunii (ca `ServiciuInchidere.ProblemeCareOpresc` pe server,
+ * în afară de cele grave): calculul lor ar fi greșit sau plata imposibilă.
+ */
+const opresteInchiderea = new Set([
+  tipD112,
+  'Angajați cu grad / gradație eronată',
+  'Salariul de încadrare sub nivelul salariului minim pe economie',
+  'Rest de plată negativ',
+])
+
 /** Partea fișei unde se repară o problemă de acest fel (butonul „Fișa” duce direct acolo). */
 const sectiuneFisa: Record<string, string> = {
   'Baze de calcul necompletate': 'incadrare',
@@ -231,12 +242,14 @@ function GrupaProbleme({ tip, probleme }: { tip: string; probleme: ProblemaLuna[
       <h3 className="font-medium">
         {tip} <span className="cifre font-normal text-muted-foreground">({probleme.length})</span>
       </h3>
-      <p className={cn('text-sm', grava || tip === tipD112 ? 'text-destructive' : 'text-muted-foreground')}>
+      <p className={cn('text-sm', grava || opresteInchiderea.has(tip) ? 'text-destructive' : 'text-muted-foreground')}>
         {grava
-          ? 'Opresc calculul angajatului: reparați datele, apoi calculați din nou.'
+          ? 'Angajatul nu se calculează și luna nu se poate închide: reparați datele, apoi calculați din nou.'
           : tip === tipD112
             ? 'Nu opresc calculul, dar opresc închiderea lunii: ANAF ar respinge declarația. Reparați datele, apoi calculați din nou.'
-            : 'Nu opresc calculul; verificați că e corect așa.'}
+            : opresteInchiderea.has(tip)
+              ? 'Nu opresc calculul, dar opresc închiderea lunii. Reparați datele, apoi calculați din nou.'
+              : 'Nu opresc calculul; verificați că e corect așa.'}
       </p>
       <Table>
         <TableHeader>

@@ -184,7 +184,8 @@ public sealed class ApiCalculTeste(MediuMultiSpital m) : TesteApi(m)
         // Salariul de acum 6000, cel din martie 2018 4224. Garda de 16 ore în zi lucrătoare (100%), cu baza din
         // șablon: 4224 / (22 zile × 8 ore) = 24 lei pe oră × 16 = 384 (la salariul de acum ar fi fost 545).
         long cu = await Angajeaza(c, n, "1870305400134", "MARTIE", 6000, martie2018: 4224);
-        // Fără salariul din martie 2018: garda iese 0 și apare o problemă gravă, care spune ce lipsește.
+        // Fără salariul din martie 2018: angajatul nu se calculează (garda ar ieși 0) și apare o problemă gravă, care spune ce
+        // lipsește și oprește închiderea lunii (auditul, C3: luna se închidea, iar D112 rămânea blocată).
         long fara = await Angajeaza(c, n, "2870411400126", "FARAMARTIE", 6000, martie2018: 0);
         const long gardaZiLucratoare = 1; // din șablon
         foreach (long marca in new[] { cu, fara })
@@ -194,14 +195,19 @@ public sealed class ApiCalculTeste(MediuMultiSpital m) : TesteApi(m)
         }
         Assert.Equal(4224m, (await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{cu}", Ct))).Incadrari.Single().SalariuMartie2018);
 
-        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var calcul = await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        Assert.Equal(1, calcul.Necalculati);
         var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct));
         var randuri = stat.Grupe.SelectMany(g => g.Randuri).ToDictionary(r => r.Marca);
-        Assert.Equal((384m, 0m), (randuri[cu].Garzi, randuri[fara].Garzi));
+        Assert.Equal(384m, randuri[cu].Garzi);
+        Assert.DoesNotContain(fara, randuri.Keys);
         var p = Assert.Single(stat.Probleme, x => x.Tip == CalculLuna.Tipuri.BazaLipsa);
         Assert.Equal(fara, p.Marca);
         Assert.True(p.Grava);
         Assert.Contains("salariul tarifar din martie 2018", p.Mesaj);
+        var inchidere = await Citeste<VerificareInchidere>(await c.GetAsync("/api/spital/luna/inchidere", Ct));
+        Assert.False(inchidere.SePoateInchide);
+        Assert.Contains(inchidere.Probleme, m => m.StartsWith($"Marca {fara}:", StringComparison.Ordinal) && m.Contains("martie 2018"));
     }
 
     [Fact]
