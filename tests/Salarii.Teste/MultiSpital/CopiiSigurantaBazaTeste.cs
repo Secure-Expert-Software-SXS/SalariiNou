@@ -56,6 +56,54 @@ public class CopiiSigurantaBazaTeste(MediuMultiSpital mediu)
         catalog.SaveChanges();
     }
 
+    /// <summary>
+    /// Auditul, C5 și R13: cheia CNP a spitalului se verifică pe CNP-urile din baza lui; o cheie lipsă sau a altcuiva se
+    /// vede la super-admin și la „migreaza”, nu abia la primul ecran cu CNP-uri. Copia pune cheile și în dosarul de rezervă,
+    /// iar fără cheia copiilor, cu copii deja în dosar, nu face alta.
+    /// </summary>
+    [Fact]
+    public async Task Cheile_se_verifica_si_se_pun_in_rezerva()
+    {
+        SariDacaLipsesc();
+        var dosar = Directory.CreateTempSubdirectory("salarii_test_copii_").FullName;
+        var rezerva = Path.Combine(dosar, "rezerva-chei");
+        var cheieAlfa = Path.Combine(mediu.DirChei, "alfa.cheie");
+        var pastrata = File.ReadAllText(cheieAlfa);
+        try
+        {
+            await using var scope = mediu.Scope();
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            var alfa = spitale.Gaseste("alfa");
+            Assert.Null(spitale.ProblemaCheieCnp(alfa));
+
+            File.WriteAllText(cheieAlfa, ProtectieCnp.CheieNoua());
+            Assert.Contains("nu deschide CNP-urile", spitale.ProblemaCheieCnp(alfa));
+            File.Delete(cheieAlfa);
+            Assert.Contains("Lipsește cheia CNP", spitale.ProblemaCheieCnp(alfa));
+            File.WriteAllText(cheieAlfa, pastrata);
+
+            var serviciu = new ServiciuCopii(scope.ServiceProvider.GetRequiredService<CatalogDbContext>(),
+                scope.ServiceProvider.GetRequiredService<OptiuniSalarii>(),
+                new OptiuniCopii(Path.Combine(dosar, "copii"), Path.Combine(mediu.DirChei, CheieCopii.NumeFisier), null, rezerva, mediu.DirChei),
+                scope.ServiceProvider.GetRequiredService<IFurnizorCheiCnp>());
+            var copie = serviciu.FaCopie(null, "test");
+            Assert.Empty(copie.ProblemeRezervaChei);
+            Assert.Equal(pastrata, File.ReadAllText(Path.Combine(rezerva, "alfa.cheie")));
+            Assert.True(File.Exists(Path.Combine(rezerva, CheieCopii.NumeFisier)));
+
+            File.Delete(Path.Combine(mediu.DirChei, CheieCopii.NumeFisier));
+            var e = Assert.Throws<CopieException>(() => serviciu.FaCopie(null, "test"));
+            Assert.Contains(rezerva, e.Message);
+            Assert.Single(CopieGasita.DinDosar(Path.Combine(dosar, "copii")));
+        }
+        finally
+        {
+            File.WriteAllText(cheieAlfa, pastrata);
+            Directory.Delete(dosar, recursive: true);
+            File.Delete(Path.Combine(mediu.DirChei, CheieCopii.NumeFisier));
+        }
+    }
+
     [Fact]
     public async Task Copia_se_face_se_verifica_si_reface_un_spital_sau_tot()
     {
@@ -171,7 +219,8 @@ public class CopiiSigurantaBazaTeste(MediuMultiSpital mediu)
                 var stare = await serviciu.StareAsync(DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
                 Assert.True(stare.Configurat);
                 Assert.Equal(jurnal[0].Data, stare.UltimaCopie);
-                Assert.Equal([FelAvertismentCopii.ProbaNereusita], stare.Avertismente.Select(a => a.Fel));
+                // aici nu e ales dosarul de rezervă al cheilor, deci și avertismentul lui (auditul, C5)
+                Assert.Equal([FelAvertismentCopii.ProbaNereusita, FelAvertismentCopii.RezervaChei], stare.Avertismente.Select(a => a.Fel));
             }
             await using (var scope = mediu.Scope())
             {

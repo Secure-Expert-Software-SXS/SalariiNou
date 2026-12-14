@@ -5,7 +5,7 @@ import { formatDataOra } from './format'
 // Starea copiilor de siguranță (src/Salarii.Catalog/Copii/StareCopii.cs): /api/admin/copii pentru super-admin,
 // /api/spital/copii pentru administratorul spitalului.
 
-export type FelAvertismentCopii = 'FaraCopie' | 'CopieVeche' | 'CopieNereusita' | 'FaraProba' | 'ProbaVeche' | 'ProbaNereusita'
+export type FelAvertismentCopii = 'FaraCopie' | 'CopieVeche' | 'CopieNereusita' | 'FaraProba' | 'ProbaVeche' | 'ProbaNereusita' | 'RezervaChei'
 
 export interface AvertismentCopii {
   fel: FelAvertismentCopii
@@ -43,6 +43,8 @@ export function textAvertisment(a: AvertismentCopii): string {
       return `Ultima probă de refacere reușită e din ${data}; ar trebui făcută singură la 4 săptămâni.`
     case 'ProbaNereusita':
       return `Proba de refacere din ${data} nu a reușit: copia nu s-a putut reface.${motiv}`
+    case 'RezervaChei':
+      return `Cheile de criptare nu sunt păstrate și în afara serverului: dacă discul lui se strică, copiile și CNP-urile nu se mai pot citi.${motiv}`
   }
 }
 

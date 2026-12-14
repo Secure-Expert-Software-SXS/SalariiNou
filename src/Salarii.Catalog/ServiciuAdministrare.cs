@@ -22,9 +22,11 @@ public sealed record SpitalNouDate(string? Cod, string? Nume, string? Cui, strin
 /// <param name="DataExport">Ultimul export complet al datelor.</param>
 /// <param name="DataStergere">Datele au fost șterse definitiv (rămâne doar rândul din catalog).</param>
 /// <param name="StergereDe">De la ce dată se pot șterge datele (după dezactivare și export); gol = încă nu.</param>
+/// <param name="ProblemaCheie">Mesajul pentru super-admin dacă cheia CNP lipsește sau nu e a spitalului.</param>
 public sealed record StareSpitalDto(string Cod, string Nume, string Cui, string Adresa, bool Activ, DateTimeOffset DataCreare,
     DateTimeOffset? DataDezactivare, bool Configurat, int Angajati, DateOnly? LunaDeLucru, DateOnly? UltimaLunaInchisa, int Conturi,
-    string? ProblemaBaza, DateTimeOffset? DataExport = null, DateTimeOffset? DataStergere = null, DateTimeOffset? StergereDe = null)
+    string? ProblemaBaza, DateTimeOffset? DataExport = null, DateTimeOffset? DataStergere = null, DateTimeOffset? StergereDe = null,
+    string? ProblemaCheie = null)
 {
     /// <summary>Datele se pot șterge acum.</summary>
     public bool PoateFiSters => StergereDe is { } de && de <= DateTimeOffset.UtcNow;
@@ -241,7 +243,7 @@ public sealed class ServiciuAdministrare(CatalogDbContext catalog, ServiciuSpita
         bool configurat = false;
         int angajati = 0;
         DateOnly? lunaDeLucru = null, ultimaInchisa = null;
-        string? problema = null;
+        string? problema = null, problemaCheie = null;
         if (s.DataStergere is not null)
         {
             return new StareSpitalDto(s.Cod, s.Nume, s.Cui, s.Adresa, s.Activ, s.DataCreare, s.DataDezactivare, false, 0, null, null,
@@ -255,12 +257,13 @@ public sealed class ServiciuAdministrare(CatalogDbContext catalog, ServiciuSpita
             ultimaInchisa = db.Luni.Where(l => l.Inchisa).OrderByDescending(l => l.Luna).Select(l => (DateOnly?)l.Luna).FirstOrDefault();
             var deLa = lunaDeLucru ?? DateOnly.FromDateTime(DateTime.Today);
             angajati = db.Contracte.Where(c => c.DataIncetare == null || c.DataIncetare >= deLa).Select(c => c.PersoanaId).Distinct().Count();
+            problemaCheie = spitale.ProblemaCheieCnp(s);
         }
         catch (Exception e) when (e is Npgsql.NpgsqlException or InvalidOperationException)
         {
             problema = "Baza de date a spitalului nu se poate citi. Verificați că serverul de baze de date merge și că programul e actualizat (comanda „migreaza”).";
         }
         return new StareSpitalDto(s.Cod, s.Nume, s.Cui, s.Adresa, s.Activ, s.DataCreare, s.DataDezactivare, configurat, angajati,
-            lunaDeLucru, ultimaInchisa, nrConturi, problema, s.DataExport, null, StergereDe(s));
+            lunaDeLucru, ultimaInchisa, nrConturi, problema, s.DataExport, null, StergereDe(s), problemaCheie);
     }
 }

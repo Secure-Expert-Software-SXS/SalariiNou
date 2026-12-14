@@ -361,7 +361,9 @@ Note tehnice:
   Copiile de siguranță (`src/Salarii.Catalog/Copii/`, `ServiciuCopii`): un fișier criptat pe noapte cu toate bazele (pg_dump →
   AES-GCM pe blocuri, fără nimic necriptat pe disc), cheia `copii-de-siguranta.cheie` lângă cheile CNP (care nu sunt în copie);
   refacerea trece prin baze `<baza>_refacere` verificate (inclusiv cheia CNP) și înlocuiește bazele de acum doar dacă totul a
-  reușit; proba (`--complet`) le șterge la sfârșit. Instalarea programează copia zilnică și proba la 4 săptămâni (sarcini Windows).
+  reușit; proba (`--complet`) le șterge la sfârșit. Cheile au un al doilea loc, `CHEI_REZERVA_DIR` (`Copii/RezervaChei.cs`): fiecare
+  cheie nouă se copiază acolo și se verifică (o cheie de acolo nu se înlocuiește), cu avertisment cât lipsește; cheia copiilor nu se
+  mai face din nou dacă în dosar sunt copii; cheia CNP a spitalului se verifică pe un CNP din bază (`ServiciuSpitale.ProblemaCheieCnp`). Instalarea programează copia zilnică și proba la 4 săptămâni (sarcini Windows).
   Fiecare copie, probă și refacere se trece și în catalog (`jurnal_copii`); `RegulileCopiilor` dă avertismentele (copie mai veche
   de 26 de ore, probă mai veche de 35 de zile, ultima încercare nereușită), arătate super-adminului (lista spitalelor) și
   administratorului spitalului (pagina de start), doar când `COPII_DIR` e în setări (`components/StareCopii.tsx`).

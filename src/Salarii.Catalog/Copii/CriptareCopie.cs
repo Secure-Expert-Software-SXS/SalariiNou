@@ -27,10 +27,21 @@ public static class CheieCopii
             : throw new CopieException($"Fișierul {cale} nu e o cheie a copiilor de siguranță.");
     }
 
-    /// <summary>Cheia existentă sau, la prima copie, una nouă (o cheie existentă nu se înlocuiește niciodată).</summary>
-    public static byte[] CitesteSauCreeaza(string cale, out bool noua)
+    /// <summary>
+    /// Cheia existentă sau, la prima copie, una nouă (o cheie existentă nu se înlocuiește niciodată). Dacă s-au mai făcut
+    /// copii, o cheie lipsă e o greșeală de reparat, nu un motiv de cheie nouă: copiile vechi n-ar mai putea fi citite.
+    /// </summary>
+    /// <param name="existaCopii">S-au mai făcut copii de siguranță (cu cheia de până acum).</param>
+    /// <param name="inRezerva">Unde e cheia în al doilea loc, dacă e acolo (pentru mesaj).</param>
+    public static byte[] CitesteSauCreeaza(string cale, bool existaCopii, string? inRezerva, out bool noua)
     {
         noua = !File.Exists(cale);
+        if (noua && existaCopii)
+        {
+            throw new CopieException($"Lipsește cheia copiilor de siguranță ({cale}), dar există copii făcute cu ea. Nu fac o cheie nouă: " +
+                "copiile de până acum nu s-ar mai putea citi. Puneți fișierul înapoi " +
+                (inRezerva is not null ? $"din dosarul de rezervă al cheilor ({inRezerva})." : "de pe stick-ul cu chei sau din dosarul de rezervă al cheilor."));
+        }
         if (noua)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(cale))!);

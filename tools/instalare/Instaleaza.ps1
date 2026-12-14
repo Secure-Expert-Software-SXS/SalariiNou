@@ -12,11 +12,12 @@ fie deja instalat pe server (vezi CITESTE.md). Scriptul:
   5. creează serviciul Windows „Salarii”, care pornește odată cu serverul, și deschide portul în firewall;
   6. dacă se dă -EmailSuperAdmin, face contul de super-admin (parola se tastează);
   7. face prima copie de siguranță (și cheia copiilor), o reface de probă și programează copia de noapte și proba lunară;
+     cheile se pun și în dosarul de rezervă (-DosarRezervaChei), în afara serverului, și se verifică acolo;
   8. pornește programul și verifică că răspunde.
 Nimic nu se șterge: dacă programul e deja instalat, scriptul se oprește (actualizarea se face cu Actualizeaza.ps1).
 
 .EXAMPLE
-.\Instaleaza.ps1 -EmailSuperAdmin admin@firma.ro -NumeSuperAdmin "Andrei Popescu"
+.\Instaleaza.ps1 -EmailSuperAdmin admin@firma.ro -NumeSuperAdmin "Andrei Popescu" -DosarRezervaChei \\nas\salarii-chei
 #>
 [CmdletBinding()]
 param(
@@ -44,6 +45,10 @@ param(
     # Dosarul copiilor de siguranță: de preferat pe alt disc sau pe alt calculator din rețeaua spitalului
     # (ex. \\nas\salarii-copii). Implicit, lângă setări (se poate muta după, din setari.env, COPII_DIR).
     [string]$DosarCopii,
+    # Al doilea loc al cheilor (cheile CNP ale spitalelor și cheia copiilor), în afara acestui server: un dosar pe alt
+    # calculator din rețeaua spitalului (ex. \\nas\salarii-chei), altul decât cel al copiilor. Obligatoriu (se cere, dacă
+    # lipsește). Pe un server refăcut după o defecțiune, cheile de acolo se aduc înapoi singure.
+    [string]$DosarRezervaChei,
     # Ora copiei de noapte.
     [string]$OraCopie = '02:00'
 )
@@ -119,12 +124,27 @@ if (-not $Psql -or -not (Test-Path $Psql)) {
     Opreste 'Nu găsesc PostgreSQL pe acest server. Instalați-l întâi (vezi CITESTE.md) sau dați calea: -Psql "C:\Program Files\PostgreSQL\17\bin\psql.exe".'
 }
 if ($Certificat -and -not (Test-Path $Certificat)) { Opreste "Nu găsesc certificatul $Certificat." }
+if (-not $DosarRezervaChei) {
+    $DosarRezervaChei = Read-Host 'Dosarul de rezervă al cheilor, pe alt calculator din rețea (ex. \\nas\salarii-chei)'
+}
+if (-not $DosarRezervaChei) { Opreste 'Fără dosarul de rezervă al cheilor nu instalez: dacă discul serverului se strică, cheile s-ar pierde, iar cu ele copiile și CNP-urile.' }
+$DosarRezervaChei = $DosarRezervaChei.Trim().TrimEnd('\')
+if ($DosarRezervaChei.StartsWith($date, [StringComparison]::OrdinalIgnoreCase)) {
+    Opreste "Dosarul de rezervă al cheilor nu poate fi în $date (lângă cheile de pe server). Alegeți un dosar pe alt calculator."
+}
+if ($DosarRezervaChei -eq $DosarCopii.TrimEnd('\')) {
+    Opreste 'Dosarul de rezervă al cheilor trebuie să fie altul decât cel al copiilor de siguranță: cine are o copie nu trebuie să aibă și cheia ei.'
+}
+if (-not $DosarRezervaChei.StartsWith('\\')) {
+    Write-Host "Atenție: dosarul de rezervă al cheilor ($DosarRezervaChei) e pe acest server; e mai sigur pe alt calculator." -ForegroundColor Yellow
+}
 if (-not (Test-Path (Join-Path (Split-Path $Psql) 'pg_dump.exe'))) { Opreste "Lângă $Psql lipsește pg_dump.exe (necesar pentru copiile de siguranță)." }
 try { [datetime]::ParseExact($OraCopie, 'HH:mm', $null) | Out-Null } catch { Opreste "Ora copiei se scrie ca 02:00 (acum: $OraCopie)." }
 Write-Host "PostgreSQL: $Psql"
 Write-Host "Programul se instalează în: $Dosar"
 Write-Host "Adresa programului va fi: https://$NumeServer$(if ($Port -ne 443) { ":$Port" })/"
 Write-Host "Copiile de siguranță: $DosarCopii, în fiecare noapte la $OraCopie"
+Write-Host "Dosarul de rezervă al cheilor: $DosarRezervaChei"
 
 # ---- 1. Utilizatorul programului în PostgreSQL (poate crea câte o bază pentru fiecare spital, nu e administrator).
 Pas 'Pregătesc PostgreSQL'
@@ -153,6 +173,17 @@ Write-Host "Utilizatorul `„$Utilizator`” e pregătit."
 # ---- 2. Dosarul setărilor, al cheilor CNP și al sesiunilor.
 Pas 'Pregătesc dosarul cu setări și chei'
 foreach ($d in $date, (Join-Path $date 'chei'), (Join-Path $date 'sesiuni')) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+# Server refăcut după o defecțiune: cheile din dosarul de rezervă se aduc înapoi (fără ele, copiile și CNP-urile vechi nu
+# se pot citi). Nu se înlocuiește nimic.
+if (Test-Path $DosarRezervaChei) {
+    foreach ($cheie in Get-ChildItem $DosarRezervaChei -Filter '*.cheie' -File) {
+        $tinta = Join-Path (Join-Path $date 'chei') $cheie.Name
+        if (-not (Test-Path $tinta)) {
+            Copy-Item $cheie.FullName $tinta
+            Write-Host "Cheia $($cheie.Name) adusă înapoi din dosarul de rezervă."
+        }
+    }
+}
 
 # ---- 3. Certificatul pentru https.
 Pas 'Pregătesc certificatul pentru https'
@@ -191,6 +222,7 @@ $linii = @(
     "CHEI_CNP_DIR=$(Join-Path $date 'chei')",
     "CHEI_SESIUNI_DIR=$(Join-Path $date 'sesiuni')",
     "COPII_DIR=$DosarCopii",
+    "CHEI_REZERVA_DIR=$DosarRezervaChei",
     "PG_BIN=$(Split-Path $Psql)",
     "Kestrel__Endpoints__Https__Url=https://*:$Port",
     "Kestrel__Endpoints__Https__Certificate__Path=$pfx",
@@ -245,6 +277,17 @@ try {
     if ($LASTEXITCODE -ne 0) { Opreste "Prima copie de siguranță nu s-a putut face în $DosarCopii (mesajul e mai sus)." }
     & $consola verifica-copie --ultima --complet
     if ($LASTEXITCODE -ne 0) { Opreste 'Proba de refacere din prima copie nu a reușit (mesajul e mai sus).' }
+    # Copia pune cheia copiilor și în dosarul de rezervă. Dacă nu a ajuns acolo, instalarea merge mai departe (altfel
+    # n-ar mai putea fi reluată), dar programul arată un avertisment până se repară, iar copia de noapte încearcă din nou.
+    $cheieCopii = 'copii-de-siguranta.cheie'
+    $rezerva = Join-Path $DosarRezervaChei $cheieCopii
+    if ((Test-Path $rezerva) -and
+        (Get-FileHash $rezerva).Hash -eq (Get-FileHash (Join-Path (Join-Path $date 'chei') $cheieCopii)).Hash) {
+        Write-Host "Cheia copiilor e și în dosarul de rezervă ($DosarRezervaChei)."
+    }
+    else {
+        Write-Host "Atenție: cheia copiilor NU a ajuns în dosarul de rezervă ($DosarRezervaChei). Verificați că dosarul există și că acest server (contul sistemului) poate scrie acolo; copia de noapte o pune singură după aceea." -ForegroundColor Yellow
+    }
 }
 finally {
     Pop-Location
@@ -270,9 +313,16 @@ sc.exe config $serviciu obj= $contServiciu | Out-Null
 sc.exe failure $serviciu reset= 86400 actions= restart/60000/restart/60000/restart/60000 | Out-Null
 if (-not [Diagnostics.EventLog]::SourceExists('Salarii.Api')) { New-EventLog -LogName Application -Source 'Salarii.Api' }
 
-# Setările și cheile: doar administratorii, sistemul și programul (care scrie cheia CNP a unui spital nou).
+# Setările și cheile: doar administratorii, sistemul și programul (care scrie cheia CNP a unui spital nou și o pune și în
+# dosarul de rezervă: dacă acela e pe acest server, programul primește drept de scriere și acolo; pe alt calculator,
+# contul serverului în domeniu, NUMESERVER$, trebuie să poată scrie în dosarul partajat).
 icacls $date /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' "${contServiciu}:(OI)(CI)M" | Out-Null
 if ($LASTEXITCODE -ne 0) { Opreste "Nu am putut pune drepturile pe $date." }
+if (-not $DosarRezervaChei.StartsWith('\\')) {
+    New-Item -ItemType Directory -Force -Path $DosarRezervaChei | Out-Null
+    icacls $DosarRezervaChei /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' "${contServiciu}:(OI)(CI)M" | Out-Null
+    if ($LASTEXITCODE -ne 0) { Opreste "Nu am putut pune drepturile pe $DosarRezervaChei." }
+}
 
 $porturi = @($Port) + @($PortHttp | Where-Object { $_ -gt 0 })
 New-NetFirewallRule -DisplayName 'Salarii (program de salarizare)' -Direction Inbound -Protocol TCP -LocalPort $porturi `
@@ -297,6 +347,7 @@ Write-Host 'Programul de salarizare e instalat și pornit.' -ForegroundColor Gre
 Write-Host "  Adresa, din rețeaua spitalului: https://$NumeServer$(if ($Port -ne 443) { ":$Port" })/"
 Write-Host "  Setările și cheile: $date (doar administratorii au acces)"
 Write-Host "  Copiile de siguranță: $DosarCopii (jurnalul lor: jurnal-copii.txt)"
+Write-Host "  Rezerva cheilor: $DosarRezervaChei (programul pune acolo fiecare cheie nouă și verifică în fiecare noapte)"
 if ($DosarCopii.StartsWith($date)) {
     Write-Host '  Atenție: copiile sunt pe același disc cu programul. Mutați-le pe alt disc sau alt calculator (CITESTE.md).' -ForegroundColor Yellow
 }
@@ -305,4 +356,4 @@ if (-not $Certificat) {
 }
 Write-Host ''
 Write-Host 'Urmează (vezi CITESTE.md): certificatul pe calculatoarele utilizatorilor, spitalul pus în funcțiune din pagina de'
-Write-Host "administrare, apoi copia dosarului $(Join-Path $date 'chei') (cheile CNP și cheia copiilor) pe un stick păstrat separat."
+Write-Host "administrare. Cheile sunt și în $DosarRezervaChei; o copie în plus pe un stick păstrat încuiat nu strică (CITESTE.md)."

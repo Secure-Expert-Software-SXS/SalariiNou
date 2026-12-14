@@ -59,7 +59,7 @@ export function Spitale() {
                 <TableCell>{s.lunaDeLucru ? numeLuna(s.lunaDeLucru) : ''}</TableCell>
                 <TableCell>{s.ultimaLunaInchisa ? numeLuna(s.ultimaLunaInchisa) : ''}</TableCell>
                 <TableCell className="cifre text-right">{s.conturi}</TableCell>
-                <TableCell className={cn('whitespace-normal', s.problemaBaza && 'text-destructive')}>{textStareSpital(s)}</TableCell>
+                <TableCell className={cn('whitespace-normal', (s.problemaBaza || s.problemaCheie) && 'text-destructive')}>{textStareSpital(s)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

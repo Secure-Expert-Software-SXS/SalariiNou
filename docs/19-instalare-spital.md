@@ -25,6 +25,7 @@ Setări noi:
 | Setare | Ce e |
 | --- | --- |
 | `CHEI_SESIUNI_DIR` | dosarul cheilor care semnează sesiunile; cu el, o repornire nu scoate pe nimeni din cont (cheile sunt protejate cu DPAPI pe Windows) |
+| `CHEI_REZERVA_DIR` | al doilea loc al cheilor (CNP și a copiilor), pe alt calculator (`Copii/RezervaChei.cs`, auditul C5): programul copiază acolo fiecare cheie nouă (spital nou, copia de noapte, `migreaza`) și verifică octet cu octet; nu înlocuiește niciodată o cheie de acolo. Cât lipsește sau diferă, avertisment (`FelAvertismentCopii.RezervaChei`); instalarea îl cere (`-DosarRezervaChei`) și, pe un server refăcut, aduce cheile înapoi de acolo |
 | `Kestrel__Endpoints__Https__Url`, `...__Certificate__Path`, `...__Certificate__Password` | adresa https și certificatul (.pfx) |
 | `Kestrel__Endpoints__Http__Url` | opțional, adresa http care trimite la https |
 
@@ -67,8 +68,10 @@ Codul e în `src/Salarii.Catalog/Copii/`; comenzile, în consolă; ghidul pentru
 - **Criptarea** (`CriptareCopie.cs`): AES-256-GCM pe blocuri de 1 MB, cu o cheie a fișierului obținută din cheia
   copiilor și o sare aleatoare; antetul are o amprentă a cheii, ca o cheie greșită să fie spusă ca atare. Un octet
   schimbat, un bloc mutat sau scos, o copie tăiată sau date adăugate după ea se descoperă la citire. Cheia copiilor e
-  `copii-de-siguranta.cheie` lângă cheile CNP (`CHEIE_COPII` o poate muta), făcută la prima copie; pleacă pe același
-  stick cu cheile CNP. Datele nu ajung necriptate pe disc: `pg_dump` scrie direct în criptare, iar la refacere
+  `copii-de-siguranta.cheie` lângă cheile CNP (`CHEIE_COPII` o poate muta), făcută la prima copie și pusă și în
+  `CHEI_REZERVA_DIR`; dacă lipsește când în dosar sunt deja copii, nu se face alta (copiile vechi n-ar mai putea fi
+  citite), ci se cere cea veche. Cheia CNP a fiecărui spital se verifică pe un CNP din baza lui
+  (`ServiciuSpitale.ProblemaCheieCnp`) în lista super-adminului și la `migreaza`. Datele nu ajung necriptate pe disc: `pg_dump` scrie direct în criptare, iar la refacere
   decriptarea scrie direct în `pg_restore`.
 - **Copia** (`copie`): se scrie sub numele `.partial` și se redenumește la sfârșit, apoi se citește toată și fiecare
   bază se verifică cu `pg_restore --list`. Apoi se șterg copiile vechi (`PastrareCopii`): rămân cele din ultimele 30 de

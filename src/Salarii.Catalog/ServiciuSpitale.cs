@@ -12,7 +12,7 @@ public sealed record SpitalNou(string Cod, string Nume, string Cui = "", string 
 /// cheia lui CNP, apoi îl înscrie în catalog. Folosit de consola de administrare și, mai târziu, de modulul de
 /// administrare din interfață.
 /// </summary>
-public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii optiuni, IFurnizorCheiCnp chei)
+public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii optiuni, IFurnizorCheiCnp chei, Copii.OptiuniCopii copii)
 {
     /// <summary>Creează catalogul (dacă lipsește) și rolurile; aplică migrările catalogului.</summary>
     public void PregatesteCatalog()
@@ -68,6 +68,11 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
             catalog.SaveChanges();
             inCatalog = true;
             chei.Creeaza(cod);
+            // Cheia nouă ajunge imediat și în al doilea loc; dacă nu se poate, avertismentul copiilor rămâne până se repară.
+            if (copii.Rezerva.Aleasa)
+            {
+                copii.Rezerva.Salveaza();
+            }
             return spital;
         }
         catch
@@ -137,6 +142,33 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
         new(optiuni.OptiuniSpital(spital)) { Utilizator = utilizator };
 
     public ProtectieCnp ProtectieCnp(Spital spital) => chei.Pentru(spital.Cod);
+
+    /// <summary>
+    /// Cheia CNP a spitalului deschide CNP-urile din baza lui (încercată pe prima persoană): o cheie lipsă sau alta decât
+    /// cea a spitalului se vede imediat, nu la primul ecran cu CNP-uri (auditul, R13). Gol = în ordine.
+    /// </summary>
+    public string? ProblemaCheieCnp(Spital spital)
+    {
+        if (!chei.Exista(spital.Cod))
+        {
+            return $"Lipsește cheia CNP a spitalului (fișierul {spital.Cod}.cheie): CNP-urile nu se pot citi. Puneți-o înapoi din dosarul de rezervă al cheilor sau de pe stick.";
+        }
+        using var db = DeschideBaza(spital, "verificare-cheie");
+        var cnp = db.Persoane.OrderBy(p => p.Id).Select(p => p.CnpCriptat).FirstOrDefault();
+        if (cnp is null)
+        {
+            return null;
+        }
+        try
+        {
+            chei.Pentru(spital.Cod).Decripteaza(cnp);
+            return null;
+        }
+        catch (CheieCnpException)
+        {
+            return $"Cheia CNP de pe server ({spital.Cod}.cheie) nu deschide CNP-urile din baza spitalului: nu e cheia lui. Puneți înapoi cheia bună, din dosarul de rezervă al cheilor sau de pe stick.";
+        }
+    }
 
     /// <summary>La o versiune nouă a programului: migrările catalogului și ale tuturor spitalelor active.</summary>
     public List<string> MigreazaToate()

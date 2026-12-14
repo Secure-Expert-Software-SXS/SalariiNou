@@ -27,6 +27,8 @@ export interface StareSpital {
   dataExport: string | null
   /** Datele au fost șterse definitiv. */
   dataStergere: string | null
+  /** Cheia CNP lipsește sau nu deschide CNP-urile din baza spitalului (mesajul pentru super-admin). */
+  problemaCheie: string | null
   /** De la ce dată se pot șterge datele (după dezactivare și export); null = încă nu. */
   stergereDe: string | null
   /** Datele se pot șterge acum. */
@@ -51,6 +53,7 @@ export function textStareSpital(s: StareSpital): string {
   if (s.dataStergere) return 'Date șterse'
   if (!s.activ) return 'Dezactivat'
   if (s.problemaBaza) return 'Baza nu se poate citi'
+  if (s.problemaCheie) return 'Cheia CNP nu e în ordine'
   if (!s.configurat) return 'Neconfigurat: așteaptă importul sau șablonul'
   if (!s.lunaDeLucru) return 'Configurat, luna de lucru nepornită'
   return 'În lucru'

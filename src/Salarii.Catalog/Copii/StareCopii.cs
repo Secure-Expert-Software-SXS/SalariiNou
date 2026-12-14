@@ -45,6 +45,8 @@ public enum FelAvertismentCopii
     ProbaVeche,
     /// <summary>Ultima probă de refacere nu a reușit.</summary>
     ProbaNereusita,
+    /// <summary>Cheile nu sunt (toate, la fel) și în al doilea loc, în afara serverului (<see cref="RezervaChei"/>).</summary>
+    RezervaChei,
 }
 
 public sealed record AvertismentCopii(FelAvertismentCopii Fel, DateTimeOffset? Data, string? Mesaj);
@@ -67,7 +69,9 @@ public static class RegulileCopiilor
     public static readonly TimeSpan ProbaVeche = TimeSpan.FromDays(35);
 
     /// <param name="evenimente">Evenimentele din jurnalul copiilor, în orice ordine.</param>
-    public static StareCopii Stare(bool configurat, IEnumerable<EvenimentCopie> evenimente, DateTimeOffset acum)
+    /// <param name="problemeChei">Ce nu e în ordine cu al doilea loc al cheilor (<see cref="RezervaChei.Verifica"/>).</param>
+    public static StareCopii Stare(bool configurat, IEnumerable<EvenimentCopie> evenimente, DateTimeOffset acum,
+        IReadOnlyList<string>? problemeChei = null)
     {
         var copii = evenimente.Where(e => e.Fel == FelCopie.Copie).OrderByDescending(e => e.Data).ToList();
         var probe = evenimente.Where(e => e.Fel == FelCopie.Proba).OrderByDescending(e => e.Data).ToList();
@@ -101,6 +105,11 @@ public static class RegulileCopiilor
             else if (probaBuna is null && copii.LastOrDefault(e => e.Reusita) is { } primaCopie && acum - primaCopie.Data > ProbaVeche)
             {
                 avertismente.Add(new(FelAvertismentCopii.FaraProba, null, null));
+            }
+            // Avertismentul rămâne cât timp cheile nu sunt și în al doilea loc (auditul, C5).
+            if (problemeChei is { Count: > 0 })
+            {
+                avertismente.Add(new(FelAvertismentCopii.RezervaChei, null, string.Join(" ", problemeChei)));
             }
         }
         return new StareCopii(configurat, copieBuna?.Data, copieBuna?.Octeti, probaBuna?.Data, avertismente);

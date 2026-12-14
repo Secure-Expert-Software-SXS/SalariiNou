@@ -27,8 +27,13 @@ Programul rulează pe un server Windows al spitalului. Colegii de la salarizare 
    (contul de super-admin):
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Instaleaza.ps1 -EmailSuperAdmin admin@exemplu.ro -NumeSuperAdmin "Nume Prenume"
+   powershell -ExecutionPolicy Bypass -File .\Instaleaza.ps1 -EmailSuperAdmin admin@exemplu.ro -NumeSuperAdmin "Nume Prenume" -DosarRezervaChei \\nas\salarii-chei
    ```
+
+   `-DosarRezervaChei` e obligatoriu (dacă lipsește, scriptul îl cere): un dosar pe **alt calculator** din rețeaua
+   spitalului, altul decât cel al copiilor de siguranță. Programul pune acolo cheile de criptare (vezi „Cheile” mai jos)
+   și verifică în fiecare noapte că sunt toate și la fel. Contul serverului în domeniu (`NUMESERVER$`) trebuie să poată
+   scrie în acel dosar partajat.
 
    Scriptul cere parola utilizatorului `postgres`, apoi de două ori parola contului de super-admin (cel puțin 12 caractere).
    Parolele nu apar pe ecran.
@@ -64,8 +69,13 @@ Apoi adresa programului se poate pune pe desktop, ca scurtătură.
 1. Super-adminul pune spitalul în funcțiune din pagina de administrare („Spital nou”) și face conturile colegilor.
 2. **Cheile.** În `C:\ProgramData\Salarii\chei` e câte un fișier `<cod>.cheie` pentru fiecare spital (fără el, CNP-urile
    din baza de date nu se mai pot citi) și `copii-de-siguranta.cheie` (fără ea, nicio copie de siguranță nu se mai poate
-   citi). Copiați dosarul `chei` pe un stick, păstrat încuiat, separat de server și de copiile de siguranță; din nou după
-   fiecare spital nou pus în funcțiune. Fișierele nu se deschid și nu se trimit nimănui.
+   citi). Programul le pune singur și în dosarul de rezervă al cheilor (`CHEI_REZERVA_DIR` în `setari.env`, ales la
+   instalare): la fiecare spital nou și la fiecare copie de noapte. O cheie care e deja acolo nu se înlocuiește niciodată.
+   Cât timp cheile nu sunt toate și la fel în dosarul de rezervă, programul arată un avertisment super-adminului și
+   administratorului spitalului; la fel comanda `migreaza` (și deci actualizarea). Pentru siguranță în plus, copiați
+   dosarul `chei` și pe un stick păstrat încuiat. Fișierele nu se deschid și nu se trimit nimănui.
+   Dacă programul a fost instalat înainte de această regulă, adăugați în `setari.env` linia
+   `CHEI_REZERVA_DIR=\\nas\salarii-chei` (dosarul ales), apoi reporniți serviciul **Salarii**.
 3. Nu ștergeți și nu trimiteți nimănui `C:\ProgramData\Salarii\setari.env`: conține parolele programului.
 
 ## Copiile de siguranță
@@ -102,9 +112,11 @@ baze separate, verifică că cheile de pe server citesc datele din ea, apoi le �
   Cu `-Spital <cod>` se refac doar datele unui spital. Scriptul verifică întâi copia, cere confirmarea (REFAC), oprește
   programul, reface, pornește programul din nou. Tot ce s-a lucrat după momentul copiei se pierde. Dacă refacerea nu
   reușește, datele de dinainte rămân cum erau.
-- **Pe un server nou** (după o defecțiune): PostgreSQL, apoi `Instaleaza.ps1` din pachet, apoi dosarul `chei` de pe
-  stick pus înapoi în `C:\ProgramData\Salarii\chei` (înlocuind cheia copiilor făcută la instalare), apoi `Reface.ps1`
-  cu ultima copie.
+- **Pe un server nou** (după o defecțiune): PostgreSQL, apoi `Instaleaza.ps1` din pachet, cu același `-DosarRezervaChei`
+  și același `-DosarCopii` (scriptul aduce singur cheile înapoi din dosarul de rezervă), apoi `Reface.ps1` cu ultima
+  copie. Dacă dosarul de rezervă s-a pierdut și el, puneți întâi dosarul `chei` de pe stick în
+  `C:\ProgramData\Salarii\chei`. Programul nu face o cheie nouă a copiilor cât timp în dosarul copiilor sunt copii
+  vechi: ar face copiile de până atunci de necitit.
 
 ## Actualizarea (o versiune nouă a programului)
 

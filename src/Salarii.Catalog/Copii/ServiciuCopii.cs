@@ -6,20 +6,26 @@ namespace Salarii.Catalog.Copii;
 
 /// <summary>
 /// Setările copiilor de siguranță: dosarul lor (COPII_DIR, de preferat pe alt disc sau alt calculator din rețeaua
-/// spitalului), cheia lor (CHEIE_COPII; implicit „copii-de-siguranta.cheie” lângă cheile CNP) și dosarul „bin” al
-/// PostgreSQL (PG_BIN, dacă nu e găsit singur).
+/// spitalului), cheia lor (CHEIE_COPII; implicit „copii-de-siguranta.cheie” lângă cheile CNP), dosarul „bin” al
+/// PostgreSQL (PG_BIN, dacă nu e găsit singur) și al doilea loc al cheilor (CHEI_REZERVA_DIR, <see cref="RezervaChei"/>).
 /// </summary>
-public sealed record OptiuniCopii(string? Dosar, string? CaleCheie, string? DosarPostgres)
+public sealed record OptiuniCopii(string? Dosar, string? CaleCheie, string? DosarPostgres, string? DosarRezervaChei = null, string? DosarCheiCnp = null)
 {
     public static OptiuniCopii DinConfigurare(Func<string, string?> setare) => new(
         Gol(setare("COPII_DIR")),
         Gol(setare("CHEIE_COPII")) ?? (Gol(setare("CHEI_CNP_DIR")) is { } chei ? Path.Combine(chei, CheieCopii.NumeFisier) : null),
-        Gol(setare("PG_BIN")));
+        Gol(setare("PG_BIN")),
+        Gol(setare("CHEI_REZERVA_DIR")),
+        Gol(setare("CHEI_CNP_DIR")));
+
+    public RezervaChei Rezerva => new(DosarRezervaChei, DosarCheiCnp, CaleCheie);
 
     private static string? Gol(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }
 
-public sealed record RezultatCopie(string Fisier, long Octeti, List<BazaCopie> Baze, string CaleCheie, bool CheieNoua, List<CopieGasita> Sterse);
+/// <param name="ProblemeRezervaChei">Ce nu e în ordine cu al doilea loc al cheilor (gol = cheile sunt și acolo).</param>
+public sealed record RezultatCopie(string Fisier, long Octeti, List<BazaCopie> Baze, string CaleCheie, bool CheieNoua, List<CopieGasita> Sterse,
+    List<string> ProblemeRezervaChei);
 
 /// <summary>
 /// Copiile de siguranță ale tuturor bazelor programului (catalogul și bazele spitalelor), într-un singur fișier criptat
@@ -81,7 +87,9 @@ public sealed class ServiciuCopii(CatalogDbContext catalog, OptiuniSalarii optiu
     {
         // Ajung ultimele luni (două evenimente pe zi): ultima copie, ultima probă și prima copie pentru regula probei.
         var evenimente = await catalog.JurnalCopii.AsNoTracking().OrderByDescending(e => e.Data).Take(400).ToListAsync(ct);
-        return RegulileCopiilor.Stare(copii.Dosar is not null, evenimente, acum);
+        // Cheile în al doilea loc contează doar unde copiile le face programul (la spital); în cloud, seiful de chei.
+        var problemeChei = copii.Dosar is not null ? copii.Rezerva.Verifica() : [];
+        return RegulileCopiilor.Stare(copii.Dosar is not null, evenimente, acum, problemeChei);
     }
 
     // Jurnalul nu are voie să strice copia: dacă nu se poate scrie (catalogul nu răspunde sau e încă la o versiune
@@ -113,7 +121,10 @@ public sealed class ServiciuCopii(CatalogDbContext catalog, OptiuniSalarii optiu
     {
         var tinta = Dosar(dosar);
         var momentul = acum ?? DateTime.Now;
-        var cheie = CheieCopii.CitesteSauCreeaza(CaleCheie, out bool cheieNoua);
+        var cheie = CheieCopii.CitesteSauCreeaza(CaleCheie, ExistaCopii(tinta), copii.Rezerva.CaleInRezerva(Path.GetFileName(CaleCheie)),
+            out bool cheieNoua);
+        // Înainte de copie: o cheie nouă ajunge imediat și în al doilea loc (o copie fără cheia ei nu valorează nimic).
+        var problemeChei = copii.Rezerva.Salveaza();
         var unelte = UneltePostgres.Pregateste(copii.DosarPostgres, optiuni.ConexiuneServer);
         var baze = BazeleProgramului();
 
@@ -152,8 +163,14 @@ public sealed class ServiciuCopii(CatalogDbContext catalog, OptiuniSalarii optiu
         {
             File.Delete(c.Fisier);
         }
-        return new RezultatCopie(fisier, new FileInfo(fisier).Length, baze, CaleCheie, cheieNoua, sterse);
+        return new RezultatCopie(fisier, new FileInfo(fisier).Length, baze, CaleCheie, cheieNoua, sterse, problemeChei);
     }
+
+    /// <summary>
+    /// În dosar sunt deja copii: atunci o cheie a copiilor lipsă nu se înlocuiește cu una nouă, fiindcă acele copii nu s-ar
+    /// mai putea citi (pe un server refăcut, dosarul copiilor de pe NAS le are pe cele vechi).
+    /// </summary>
+    private static bool ExistaCopii(string dosar) => Directory.Exists(dosar) && CopieGasita.DinDosar(dosar).Count > 0;
 
     /// <summary>Citește toată copia (orice octet schimbat se descoperă) și verifică fiecare export cu pg_restore.</summary>
     public ContinutCopie Verifica(string fisier) =>

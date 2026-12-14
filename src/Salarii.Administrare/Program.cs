@@ -188,6 +188,24 @@ try
                 Console.WriteLine(linie);
             }
             Console.WriteLine("Catalogul și bazele spitalelor active sunt la zi.");
+            // Cheile: a fiecărui spital deschide CNP-urile din baza lui; toate sunt și în al doilea loc (auditul, C5 și R13).
+            // Doar avertismente: o actualizare nu se oprește pentru ele, dar omul de IT le vede.
+            var catalogMigrare = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+            foreach (var s in catalogMigrare.Spitale.Where(s => s.Activ && s.DataStergere == null).OrderBy(s => s.Cod).ToList())
+            {
+                if (spitale.ProblemaCheieCnp(s) is { } problemaCheie)
+                {
+                    Avertizeaza($"{s.Cod}: {problemaCheie}");
+                }
+            }
+            var optiuniCopii = scope.ServiceProvider.GetRequiredService<OptiuniCopii>();
+            if (optiuniCopii.Dosar is not null)
+            {
+                foreach (var p in optiuniCopii.Rezerva.Salveaza())
+                {
+                    Avertizeaza(p);
+                }
+            }
             return 0;
 
         case "copie":
@@ -307,7 +325,12 @@ int FaCopie()
         {
             Console.WriteLine();
             Console.WriteLine($"Important: s-a făcut cheia copiilor de siguranță ({r.CaleCheie}).");
-            Console.WriteLine("Copiați-o pe stick-ul cu cheile CNP: fără ea, nicio copie nu se mai poate citi.");
+            Console.WriteLine("Copiați-o și pe stick-ul cu cheile CNP: fără ea, nicio copie nu se mai poate citi.");
+        }
+        foreach (var p in r.ProblemeRezervaChei)
+        {
+            Jurnal(dosar, $"ATENȚIE, cheile: {p}");
+            Avertizeaza(p);
         }
         return 0;
     }
@@ -372,6 +395,14 @@ static void Jurnal(string dosar, string mesaj)
     {
         // dosarul nu e accesibil: greșeala se vede oricum în codul de ieșire
     }
+}
+
+// Un avertisment pentru omul de IT, în galben (nu oprește comanda).
+static void Avertizeaza(string mesaj)
+{
+    Console.ForegroundColor = ConsoleColor.Yellow;
+    Console.WriteLine($"Atenție: {mesaj}");
+    Console.ResetColor();
 }
 
 static string Marime(long octeti) => octeti >= 1 << 20 ? $"{octeti / (1024.0 * 1024):0.#} MB" : $"{Math.Max(1, octeti / 1024)} KB";

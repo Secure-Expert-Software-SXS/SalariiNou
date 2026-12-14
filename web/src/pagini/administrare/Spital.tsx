@@ -70,6 +70,12 @@ export function Spital() {
           <AlertDescription>{s.problemaBaza}</AlertDescription>
         </Alert>
       )}
+      {s.problemaCheie && (
+        <Alert variant="destructive">
+          <AlertTitle>Cheia CNP a spitalului nu e în ordine</AlertTitle>
+          <AlertDescription>{s.problemaCheie}</AlertDescription>
+        </Alert>
+      )}
       {s.activ && !s.problemaBaza && !s.configurat && (
         <>
           <ImportVechi s={s} />
