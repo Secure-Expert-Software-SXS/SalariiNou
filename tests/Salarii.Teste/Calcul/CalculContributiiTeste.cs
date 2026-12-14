@@ -329,4 +329,22 @@ public class CalculContributiiTeste
     [InlineData("(VenitBrut1")]
     public void Formula_simpla_refuza_orice_altceva_decat_aritmetica(string formula) =>
         Assert.Throws<NotSupportedException>(() => FormulaSimpla.Evalueaza(formula, _ => 1));
+
+    /// <summary>
+    /// Auditul, S1: o „formulă de sindicat” cu 200.000 de paranteze, trimisă de un cont de salarizare, oprea programul
+    /// pentru toate spitalele (prea multe apeluri unul în altul). Acum e refuzată cu un mesaj, la salvare și la calcul.
+    /// </summary>
+    [Fact]
+    public void Formula_bomba_e_refuzata_cu_mesaj_fara_sa_opreasca_programul()
+    {
+        string bomba = new string('(', 200_000) + "1" + new string(')', 200_000);
+        Assert.Contains("cel mult 300", CalculSalariu.VerificaFormulaSindicat(bomba));
+        Assert.Contains("cel mult 300", CalculSalariu.VerificaFormulaSindicat(new string('-', 200_000) + "1"));
+
+        string adanca = new string('(', 25) + "VenitBrut1" + new string(')', 25);
+        Assert.Contains("mai mult de 20 de paranteze", CalculSalariu.VerificaFormulaSindicat(adanca));
+        Assert.Null(CalculSalariu.VerificaFormulaSindicat(new string('(', 10) + "VenitBrut1 * 1 / 100" + new string(')', 10)));
+        Assert.Contains("nu e un număr", CalculSalariu.VerificaFormulaSindicat("VenitBrut1 * 1.2.3"));
+        Assert.Contains("nu e un număr", CalculSalariu.VerificaFormulaSindicat(new string('9', 40)));
+    }
 }

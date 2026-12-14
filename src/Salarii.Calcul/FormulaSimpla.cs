@@ -9,9 +9,19 @@ namespace Salarii.Calcul;
 /// </summary>
 public sealed class FormulaSimpla
 {
+    /// <summary>
+    /// Cea mai lungă formulă acceptată. Formulele adevărate au câteva zeci de caractere; limita (ca și cea de adâncime)
+    /// oprește o formulă „bombă” (de exemplu 200.000 de paranteze) să oprească programul pentru toate spitalele (auditul, S1).
+    /// </summary>
+    public const int LungimeMaxima = 300;
+
+    /// <summary>Câte paranteze (sau semne „−” la rând) pot fi una în alta.</summary>
+    public const int AdancimeMaxima = 20;
+
     private readonly string _text;
     private Func<string, decimal>? _valoareCamp;
     private int _pozitie;
+    private int _adancime;
 
     private FormulaSimpla(string text) => _text = text;
 
@@ -22,6 +32,10 @@ public sealed class FormulaSimpla
         if (f._text.Length == 0)
         {
             return 0;
+        }
+        if (f._text.Length > LungimeMaxima)
+        {
+            throw f.Eroare($"are {f._text.Length} de caractere, iar o formulă poate avea cel mult {LungimeMaxima}");
         }
         decimal rezultat = f.Suma();
         f.SariSpatii();
@@ -82,23 +96,35 @@ public sealed class FormulaSimpla
     private decimal Factor()
     {
         SariSpatii();
-        if (Urmeaza('-'))
+        if (_adancime >= AdancimeMaxima)
         {
-            return -Factor();
+            throw Eroare($"are mai mult de {AdancimeMaxima} de paranteze una în alta");
         }
-        if (Urmeaza('+'))
+        _adancime++;
+        try
         {
-            return Factor();
-        }
-        if (Urmeaza('('))
-        {
-            decimal v = Suma();
-            SariSpatii();
-            if (!Urmeaza(')'))
+            if (Urmeaza('-'))
             {
-                throw Eroare("lipsește „)”");
+                return -Factor();
             }
-            return v;
+            if (Urmeaza('+'))
+            {
+                return Factor();
+            }
+            if (Urmeaza('('))
+            {
+                decimal v = Suma();
+                SariSpatii();
+                if (!Urmeaza(')'))
+                {
+                    throw Eroare("lipsește „)”");
+                }
+                return v;
+            }
+        }
+        finally
+        {
+            _adancime--;
         }
         int start = _pozitie;
         if (_pozitie < _text.Length && (char.IsDigit(_text[_pozitie]) || _text[_pozitie] == '.'))
@@ -107,7 +133,9 @@ public sealed class FormulaSimpla
             {
                 _pozitie++;
             }
-            return decimal.Parse(_text[start.._pozitie], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+            return decimal.TryParse(_text[start.._pozitie], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal numar)
+                ? numar
+                : throw Eroare($"„{Scurt(_text[start.._pozitie])}” nu e un număr");
         }
         if (_pozitie < _text.Length && (char.IsLetter(_text[_pozitie]) || _text[_pozitie] == '_'))
         {
@@ -141,5 +169,8 @@ public sealed class FormulaSimpla
         }
     }
 
-    private NotSupportedException Eroare(string motiv) => new($"Formula „{_text}” nu poate fi calculată: {motiv}.");
+    private NotSupportedException Eroare(string motiv) => new($"Formula „{Scurt(_text)}” nu poate fi calculată: {motiv}.");
+
+    /// <summary>Textul formulei în mesaje, tăiat dacă e foarte lung.</summary>
+    private static string Scurt(string text) => text.Length <= 60 ? text : text[..60] + "…";
 }
