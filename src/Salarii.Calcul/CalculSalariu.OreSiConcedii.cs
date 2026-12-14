@@ -44,7 +44,10 @@ public static partial class CalculSalariu
         s.SporSuplimentar = s.ContractGarzi ? 0 : valoare;
     }
 
-    /// <summary>FoxPro ~9182: orele de noapte, cu procentul din parlun.SPORNOAPTE.</summary>
+    /// <summary>
+    /// FoxPro ~9182: orele de noapte, cu procentul din parlun.SPORNOAPTE. La contractul doar pentru gărzi nu se plătesc,
+    /// nici pe perioade: programul vechi le punea 0 doar pe fișă, dar le aduna în venitul brut (auditul, I10).
+    /// </summary>
     private static void CalculeazaOreNoapte(Stare s)
     {
         decimal oreReg = s.Intrare.OreRegimLucru;
@@ -53,10 +56,10 @@ public static partial class CalculSalariu
             decimal peOra = 0;
             if (p.ZileLuc != 0 && oreReg != 0)
             {
-                decimal baza = s.Setari.BazaOreNoapte is { } e ? ValoareCamp(s, p, e, p.OreNoapte > 0) : p.SalBazaRlz;
+                decimal baza = s.Setari.BazaOreNoapte is { } e ? ValoareCamp(s, p, e, p.OreNoapte > 0 && !s.ContractGarzi) : p.SalBazaRlz;
                 peOra = baza / p.ZileLuc / oreReg;
             }
-            p.SumaNoapte = Rotunjire.LaLeu(peOra * (s.Parametri.ProcentSporNoapte / 100) * p.OreNoapte);
+            p.SumaNoapte = s.ContractGarzi ? 0 : Rotunjire.LaLeu(peOra * (s.Parametri.ProcentSporNoapte / 100) * p.OreNoapte);
         }
         s.SumaNoapte = s.ContractGarzi ? 0 : s.Perioade.Sum(p => p.SumaNoapte);
     }
@@ -102,7 +105,10 @@ public static partial class CalculSalariu
         }
     }
 
-    /// <summary>FoxPro ~9281: orele duble (lucrate în zilele de repaus), cu procentul din setarea 128.</summary>
+    /// <summary>
+    /// FoxPro ~9281: orele duble (lucrate în zilele de repaus), cu procentul din setarea 128. La contractul doar pentru
+    /// gărzi nu se plătesc, nici pe perioade (ca orele de noapte; auditul, I10).
+    /// </summary>
     private static void CalculeazaOreDuble(Stare s)
     {
         decimal oreReg = s.Intrare.OreRegimLucru;
@@ -119,12 +125,12 @@ public static partial class CalculSalariu
                     // Doar pentru salariul de bază se împarte la zilele sub-perioadei; altfel la zilele lunii.
                     // (FoxPro mai avea o excepție scrisă de mână pentru marca 52 în decembrie 2020.)
                     zileBaza = e.NumeCamp.Trim() is "SalBazaRlz" or "SalBazaZL" ? p.ZileLuc : s.ZileLunaL;
-                    baza = ValoareCamp(s, p, e, p.OreDuble > 0);
+                    baza = ValoareCamp(s, p, e, p.OreDuble > 0 && !s.ContractGarzi);
                 }
                 peOra = baza / zileBaza / oreReg;
             }
             decimal valoare = Rotunjire.LaLeu(peOra * p.OreDuble);
-            p.ValDuble = Rotunjire.LaLeu(valoare * procent / 100);
+            p.ValDuble = s.ContractGarzi ? 0 : Rotunjire.LaLeu(valoare * procent / 100);
         }
         s.ValoareOreDuble = s.ContractGarzi ? 0 : s.Perioade.Sum(p => p.ValDuble);
     }

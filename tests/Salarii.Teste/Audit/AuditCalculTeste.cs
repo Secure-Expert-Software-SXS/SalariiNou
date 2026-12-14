@@ -137,7 +137,7 @@ public class AuditCalculTeste(ITestOutputHelper iesire)
     }
 
     /// <summary>La contractul doar pentru gărzi, orele de noapte nu se plătesc (pe fișă apar 0), deci nici în venitul brut nu au ce căuta.</summary>
-    [Fact(Skip = "Audit I10: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact]
     public void La_contractul_de_garzi_orele_care_apar_zero_nu_intra_in_venitul_brut()
     {
         var a = Angajat(2200) with
