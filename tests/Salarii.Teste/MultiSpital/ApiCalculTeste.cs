@@ -292,6 +292,57 @@ public sealed class ApiCalculTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Single(stat.Grupe.SelectMany(g => g.Randuri));
     }
 
+    /// <summary>
+    /// Auditul, D11: fluturașul unei luni aduse din programul vechi (doar sumele din istoric.dbf, sub numele vechi, fără
+    /// rezultatul complet al calculului) dădea „eroare de program”. Acum se face din sumele statului de plată, iar totalul de
+    /// plată, care lipsește din istoric, e cardul plus restul de plată. Sumele sunt inventate.
+    /// </summary>
+    [Fact]
+    public async Task Fluturasul_unei_luni_din_programul_vechi()
+    {
+        var (c, n) = await Spital("lunavechi");
+        long marca = await Angajeaza(c, n, "1750810400094", "VECHI", 6000);
+        var august = Septembrie.AddMonths(-1);
+        await using (var db = await Baza("lunavechi"))
+        {
+            long contract = await db.Contracte.Where(x => x.Marca == marca).Select(x => x.Id).SingleAsync(Ct);
+            // Brut 8.000 = 6.000 bază + 900 vechime + 300 noapte + 200 concediu medical + 100 prime + 500 altele (hrana).
+            // Plată: 5.200 net − 520 impozit − 180 rețineri = 4.500 = 4.400 card + 100 numerar.
+            var sume = new SortedDictionary<string, decimal>(StringComparer.Ordinal)
+            {
+                ["SALTARIFAR"] = 6000, ["SPORVEC"] = 900, ["SPVPROC"] = 15, ["SUMANOAPTE"] = 300, ["CMSOC"] = 200, ["PRIME"] = 100,
+            };
+            db.Rezultate.Add(new Salarii.Domeniu.RezultatLunaContract
+            {
+                ContractId = contract, Luna = august, SalariuBaza = 6000, ZileLucrate = 20, VenitBrut = 8000, Cas = 2000, Cass = 800,
+                VenitNet = 5200, Impozit = 520, TotalRetineri = 180, SumaCard = 4400, RestPlata = 100,
+                RezultatComplet = System.Text.Json.JsonSerializer.Serialize(new { Sursa = "istoric.dbf", Sume = sume }),
+                VersiuneMotor = "program vechi (FoxPro)",
+            });
+            await db.SaveChangesAsync(Ct);
+        }
+
+        Assert.Contains(august, await Citeste<List<DateOnly>>(await c.GetAsync($"/api/spital/luna/fluturasi/luni?marca={marca}", Ct)));
+        var f = Assert.Single(await Citeste<List<Salarii.Servicii.Documente.FluturasSalariu>>(
+            await c.GetAsync($"/api/spital/luna/fluturasi/date?luna=2026-08-01&marca={marca}", Ct)));
+        Assert.Equal(
+            [("Salariul de bază", 6000m), ("Sporul de vechime", 900m), ("Ore suplimentare, de noapte și dublu", 300m), ("Concedii medicale", 200m),
+             ("Prime, premii și diferențe", 100m), ("Alte sume", 500m)],
+            f.Venituri.Select(x => (x.Denumire, x.Suma!.Value)));
+        Assert.Equal((8000m, 6000m, 4500m, 4400m, 100m), (f.VenitBrut, f.SalariuIncadrare, f.DePlata, f.Card, f.Numerar));
+        Assert.Equal([("CAS (pensie)", 2000m), ("CASS (sănătate)", 800m), ("Impozitul pe venit", 520m), ("Rețineri", 180m)],
+            f.Retineri.Select(x => (x.Denumire, x.Suma!.Value)));
+        var pdf = await c.GetAsync($"/api/spital/luna/fluturasi?luna=2026-08-01&marca={marca}", Ct);
+        Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
+        Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+
+        // Statul de plată al lunii are aceleași sume (înainte, totalul de plată era 0 și totul în „alte venituri”).
+        var rand = Assert.Single((await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata?luna=2026-08-01", Ct)))
+            .Grupe.SelectMany(g => g.Randuri));
+        Assert.Equal((900m, 300m, 200m, 100m, 500m, 4500m), (rand.SporVechime, rand.OreSuplimentare, rand.ConcediiMedicale, rand.Prime,
+            rand.AlteVenituri, rand.DePlata));
+    }
+
     [Fact]
     public async Task Consultarea_vede_statul_dar_nu_calculeaza()
     {

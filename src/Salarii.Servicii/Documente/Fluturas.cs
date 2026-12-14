@@ -91,6 +91,53 @@ public sealed record FluturasSalariu(long Marca, string Nume, string Functie, st
 
         return new FluturasSalariu(r.Marca, nume, functie, locMunca, p.SalariuIncadrare, v, r.VenitBrut, ret, p.DePlata, p.SumaCard, p.RestPlata);
     }
+
+    /// <summary>
+    /// Fluturașul unei luni care nu a fost calculată de acest program (adusă din programul vechi sau dintr-un Excel): doar
+    /// sumele rândului din statul de plată, grupate ca acolo, plus netul și șomajul păstrate.
+    /// </summary>
+    public static FluturasSalariu DinStat(RandStat s, decimal venitNet, decimal somaj, string locMunca)
+    {
+        var v = new List<LinieFluturas>();
+        void Venit(string denumire, string detaliu, decimal suma)
+        {
+            if (suma != 0)
+            {
+                v.Add(new LinieFluturas(denumire, detaliu, suma));
+            }
+        }
+        Venit("Salariul de bază", s.ZileLucrate == 0 ? "" : $"{Numar(s.ZileLucrate)} {(s.ZileLucrate == 1 ? "zi" : "zile")}", s.SalariuBaza);
+        Venit("Sporul de vechime", "", s.SporVechime);
+        Venit("Sporuri", "", s.Sporuri);
+        Venit("Ore suplimentare, de noapte și dublu", "", s.OreSuplimentare);
+        Venit("Gărzi", "", s.Garzi);
+        Venit("Concediu de odihnă și zile libere plătite", "", s.IndemnizatieConcediu);
+        Venit("Concedii medicale", "", s.ConcediiMedicale);
+        Venit("Prime, premii și diferențe", "", s.Prime);
+        Venit("Alte sume", "", s.AlteVenituri);
+
+        var ret = new List<LinieFluturas>();
+        void Retinere(string denumire, decimal suma)
+        {
+            if (suma != 0)
+            {
+                ret.Add(new LinieFluturas(denumire, "", suma));
+            }
+        }
+        Retinere("CAS (pensie)", s.Cas);
+        Retinere("CASS (sănătate)", s.Cass);
+        Retinere("Șomaj", somaj);
+        Retinere("Alte sume scăzute din venitul brut", s.VenitBrut - venitNet - s.Cas - s.Cass - somaj);
+        if (s.DeducerePersonala != 0)
+        {
+            ret.Add(new LinieFluturas("Deducerea personală", Lei(s.DeducerePersonala), null));
+        }
+        Retinere("Impozitul pe venit", s.Impozit);
+        Retinere("Rețineri", s.Retineri);
+        Retinere("Sume adăugate la plată", -(s.DePlata - (venitNet - s.Impozit - s.Retineri)));
+
+        return new FluturasSalariu(s.Marca, s.Nume, s.Functie, locMunca, s.SalariuTarifar, v, s.VenitBrut, ret, s.DePlata, s.Card, s.RestPlata);
+    }
 }
 
 /// <summary>Fluturașii tipăriți: A4 vertical, câte unul sub altul, fiecare întreg pe o pagină, cu linie de tăiere.</summary>

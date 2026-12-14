@@ -321,8 +321,14 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
     {
         using var json = JsonDocument.Parse(r.RezultatComplet);
         var e = json.RootElement;
+        // O lună adusă din programul vechi are sumele sub numele vechi (auditul, D11).
+        bool altaSursa = RezultatPastrat.DinAltaSursa(e);
         decimal V(params string[] cale)
         {
+            if (altaSursa)
+            {
+                return cale.Length == 1 ? RezultatPastrat.Suma(e, cale[0]) : 0;
+            }
             var x = e;
             foreach (var p in cale)
             {
@@ -342,7 +348,8 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         decimal prime = V("Prime") + V("Premii") + V("Diferente") + V("Oug63Garzi") + V("Oug63Asistenti") + V("Oug63ZileRepaus");
         decimal alte = r.VenitBrut - r.SalariuBaza - sporVechime - sporuri - ore - garzi - concediu - medicale - prime;
         return new RandStat(marca, nume, functie, V("SalariuTarifar"), r.ZileLucrate, r.SalariuBaza, sporVechime, sporuri, ore, garzi,
-            concediu, medicale, prime, alte, r.VenitBrut, r.Cas, r.Cass, r.DeducerePersonala, r.Impozit, r.TotalRetineri, r.DePlata, r.SumaCard, r.RestPlata);
+            concediu, medicale, prime, alte, r.VenitBrut, r.Cas, r.Cass, r.DeducerePersonala, r.Impozit, r.TotalRetineri,
+            altaSursa ? RezultatPastrat.DePlata(r) : r.DePlata, r.SumaCard, r.RestPlata);
     }
 
     private static RandStat Total(string titlu, List<RandStat> r) => new(0, titlu, "",

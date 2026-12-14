@@ -782,6 +782,8 @@ public static partial class ImportEntitati
             BazaImpozit = i.BAZAIMP,
             Impozit = i.IMPOZIT,
             TotalRetineri = i.RETINERI,
+            // Istoricul nu are totalul de plată: e cardul plus restul de plată (vezi RezultatPastrat.DePlata).
+            DePlata = i.SUMACARD + i.RESTPLATA,
             SumaCard = i.SUMACARD,
             RestPlata = i.RESTPLATA,
             RezultatComplet = JsonSerializer.Serialize(new { Sursa = "istoric.dbf", Sume = sume }),

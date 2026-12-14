@@ -60,7 +60,7 @@ public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp 
         var marci = db.Contracte.AsNoTracking().ToDictionary(c => c.Id, c => c.Marca);
         var rezultate = db.Rezultate.AsNoTracking().Where(r => r.Luna == stat.Luna).AsEnumerable()
             .Where(r => marci.ContainsKey(r.ContractId))
-            .ToDictionary(r => marci[r.ContractId], r => r.RezultatComplet);
+            .ToDictionary(r => marci[r.ContractId]);
         var retineri = db.TipuriRetinere.AsNoTracking().ToDictionary(t => t.Id, t => t.Denumire.Trim());
         string NumeRetinere(long id) => retineri.TryGetValue(id, out var d) && d.Length > 0 ? Text.Prima(d) : "Reținere";
 
@@ -68,8 +68,10 @@ public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp 
             .SelectMany(g => g.Randuri.Select(r => (Loc: g.LocMunca, Rand: r)))
             .Where(x => marca is null || x.Rand.Marca == marca)
             .Where(x => rezultate.ContainsKey(x.Rand.Marca))
-            .Select(x => FluturasSalariu.Din(JsonSerializer.Deserialize<RezultatCalcul>(rezultate[x.Rand.Marca])!,
-                x.Rand.Nume, x.Rand.Functie, x.Loc, NumeRetinere))
+            .Select(x => rezultate[x.Rand.Marca] is var r && RezultatPastrat.DinAltaSursa(r)
+                // O lună adusă din programul vechi (sau dintr-un Excel) are doar sumele statului de plată (auditul, D11).
+                ? FluturasSalariu.DinStat(x.Rand, r.VenitNet, r.Somaj, x.Loc)
+                : FluturasSalariu.Din(JsonSerializer.Deserialize<RezultatCalcul>(r.RezultatComplet)!, x.Rand.Nume, x.Rand.Functie, x.Loc, NumeRetinere))
             .ToList();
     }
 
