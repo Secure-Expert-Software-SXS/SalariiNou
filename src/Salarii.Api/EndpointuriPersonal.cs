@@ -16,8 +16,10 @@ public static class EndpointuriPersonal
     {
         static ServiciuPersonal Serviciu(SpitalCurent s) => new(s.Baza, s.Cnp);
 
-        // Căutarea după CNP e o citire, dar CNP-ul nu are voie în adresă (ar rămâne în jurnalele serverelor).
-        spital.MapPost("/persoane/cauta-cnp", (CerereCnp c, SpitalCurent s) => Results.Ok(new { persoana = Serviciu(s).CautaCnp(c.Cnp) }));
+        // Căutarea după CNP e o citire, dar CNP-ul nu are voie în adresă (ar rămâne în jurnalele serverelor). Se folosește la
+        // angajare și întoarce datele personale întregi, deci doar pentru cine angajează (auditul, S3).
+        spital.MapPost("/persoane/cauta-cnp", (CerereCnp c, SpitalCurent s) => Results.Ok(new { persoana = Serviciu(s).CautaCnp(c.Cnp) }))
+            .RequireAuthorization(Politici.SpitalScriere);
 
         spital.MapPut("/persoane/{id:long}", (long id, DatePersonale d, SpitalCurent s) => Results.Ok(Serviciu(s).ModificaPersoana(id, d)))
             .RequireAuthorization(Politici.SpitalScriere);
@@ -38,7 +40,8 @@ public static class EndpointuriPersonal
         var g = spital.MapGroup("/angajati");
 
         g.MapGet("", (bool? activi, SpitalCurent s) => Results.Ok(Serviciu(s).Lista(activi ?? true)));
-        g.MapGet("/{marca:long}", (long marca, SpitalCurent s) => Results.Ok(Serviciu(s).Fisa(marca)));
+        g.MapGet("/{marca:long}", (long marca, SpitalCurent s, System.Security.Claims.ClaimsPrincipal u) =>
+            Results.Ok(DatePersonaleProtejate.Fisa(Serviciu(s).Fisa(marca), u)));
 
         var scriere = g.MapGroup("").RequireAuthorization(Politici.SpitalScriere);
         scriere.MapPost("", (DateAngajare d, SpitalCurent s) =>

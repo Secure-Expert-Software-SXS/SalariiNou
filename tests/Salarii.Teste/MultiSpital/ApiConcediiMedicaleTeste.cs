@@ -75,6 +75,40 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
         BazaCalcul = baza, ZileBazaCalcul = zile, MotivPlataPrimaZi = motiv, Continuare = continuare,
     };
 
+    /// <summary>
+    /// Auditul, S3: codurile medicale de pe certificate (diagnostic, urgență, boală contagioasă) le văd doar administratorul
+    /// spitalului și salarizarea; consultarea și contabilitatea văd certificatul fără ele (în luna angajatului și în lista
+    /// pentru D112), iar Excelul comparării cu sumele de dinainte nu îl pot descărca.
+    /// </summary>
+    [Fact]
+    public async Task Diagnosticul_il_vad_doar_administratorul_si_salarizarea()
+    {
+        var (c, n) = await Spital();
+        long marca = await Angajeaza(c, n, "2800712400093", "DIAGNOSTIC");
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{marca}/concedii-medicale",
+            Certificat(BoalaObisnuita, new(2026, 9, 21), new(2026, 9, 23), "9301"), OptiuniJson, Ct));
+        Assert.Equal("J06", (await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}/luna", Ct))).ConcediiMedicale.Single().CodDiagnostic);
+
+        foreach (var (email, rol) in new[] { ($"consultare@{Cod}.test.ro", Roluri.Consultare), ($"contabilitate@{Cod}.test.ro", Roluri.Contabilitate) })
+        {
+            await using (var scope = Mediu.Scope())
+            {
+                var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
+                if (await conturi.FindByEmailAsync(email) is null)
+                {
+                    var spital = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>().Gaseste(Cod);
+                    await conturi.CreeazaContAsync(email, rol, Mediu.ParolaTest, rol, spital);
+                }
+            }
+            var cititor = await Logat(email);
+            var cm = (await Citeste<LunaAngajat>(await cititor.GetAsync($"/api/spital/angajati/{marca}/luna", Ct))).ConcediiMedicale.Single();
+            Assert.Equal(("", 3), (cm.CodDiagnostic, cm.ZileCalendaristice));
+            var certificate = await Citeste<List<CertificatD112Dto>>(await cititor.GetAsync("/api/spital/luna/certificate-d112?luna=2026-09-01", Ct));
+            Assert.All(certificate, x => Assert.Equal("", x.CodDiagnostic));
+            Assert.Equal(HttpStatusCode.Forbidden, (await cititor.GetAsync("/api/spital/luna/comparare/excel", Ct)).StatusCode);
+        }
+    }
+
     [Fact]
     public async Task Certificatul_si_continuarea_lui_se_platesc_la_calculul_lunii()
     {

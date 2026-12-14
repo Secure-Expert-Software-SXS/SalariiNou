@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Salarii.Servicii;
 
 namespace Salarii.Api;
@@ -24,12 +25,14 @@ public static class EndpointuriLuna
 
         // Certificatele medicale plătite într-o lună, cu datele care se declară în D112, și corectarea acestor date (și într-o
         // lună închisă: nu schimbă banii), pentru D112 rectificativă.
-        spital.MapGet("/luna/certificate-d112", (DateOnly luna, SpitalCurent s) => Results.Ok(Serviciu(s).CertificateD112(luna)));
+        spital.MapGet("/luna/certificate-d112", (DateOnly luna, SpitalCurent s, ClaimsPrincipal u) =>
+            Results.Ok(DatePersonaleProtejate.Certificate(Serviciu(s).CertificateD112(luna), u)));
         spital.MapPut("/luna/certificate-d112/{id:long}", (long id, DateDeclarareCertificat d, SpitalCurent s) =>
             Results.Ok(Serviciu(s).CorecteazaCertificatD112(id, d))).RequireAuthorization(Politici.SpitalScriere);
 
         var a = spital.MapGroup("/angajati/{marca:long}");
-        a.MapGet("/luna", (long marca, DateOnly? luna, SpitalCurent s) => Results.Ok(Serviciu(s).LunaAngajat(marca, luna)));
+        a.MapGet("/luna", (long marca, DateOnly? luna, SpitalCurent s, ClaimsPrincipal u) =>
+            Results.Ok(DatePersonaleProtejate.Luna(Serviciu(s).LunaAngajat(marca, luna), u)));
 
         var w = a.MapGroup("").RequireAuthorization(Politici.SpitalScriere);
         w.MapPut("/ore-speciale", (long marca, OreSpecialeDate d, SpitalCurent s) => Results.Ok(Serviciu(s).SalveazaOreSpeciale(marca, d)));

@@ -21,6 +21,7 @@ public sealed class ApiPersonalTeste(MediuMultiSpital m) : TesteApi(m)
     private const string Cod = "personal";
     private const string Salarizare = "salarizare@personal.test.ro";
     private const string Consultare = "consultare@personal.test.ro";
+    private const string Contabilitate = "contabilitate@personal.test.ro";
     private static readonly DateOnly Angajare = new(2026, 9, 1);
 
     private sealed record Nomenclatoare(long Functie, long FunctieConducere, long Loc, long Regim8, long RegimJumatate,
@@ -42,6 +43,7 @@ public sealed class ApiPersonalTeste(MediuMultiSpital m) : TesteApi(m)
                 spitale.AplicaSablonNational(spital, "test");
                 await conturi.CreeazaContAsync(Salarizare, "Salarizare", Mediu.ParolaTest, Roluri.Salarizare, spital);
                 await conturi.CreeazaContAsync(Consultare, "Consultare", Mediu.ParolaTest, Roluri.Consultare, spital);
+                await conturi.CreeazaContAsync(Contabilitate, "Contabilitate", Mediu.ParolaTest, Roluri.Contabilitate, spital);
             }
         }
         var c = await Logat(Salarizare);
@@ -322,6 +324,31 @@ public sealed class ApiPersonalTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal(HttpStatusCode.OK, (await consultare.GetAsync($"/api/spital/angajati/{fisa.Marca}", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await consultare.PostAsJsonAsync("/api/spital/angajati", Angajat(n, "1751212400099", "X"), OptiuniJson, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await consultare.PostAsJsonAsync($"/api/spital/angajati/{fisa.Marca}/incetare", new { data = "2026-12-31" }, Ct)).StatusCode);
+    }
+
+    /// <summary>
+    /// Auditul, S3: CNP-ul angajatului și al copiilor și contul bancar întregi le văd doar administratorul spitalului și
+    /// salarizarea; consultarea și contabilitatea le văd ascunse, iar căutarea după CNP (de la angajare) nu le e deschisă.
+    /// </summary>
+    [Fact]
+    public async Task Consultarea_si_contabilitatea_vad_CNP_ul_si_contul_ascunse()
+    {
+        var (salarizare, n) = await Pregateste();
+        var marca = (await Citeste<FisaAngajat>(await salarizare.PostAsJsonAsync("/api/spital/angajati", Angajat(n, "1850612400080", "GDPR"), OptiuniJson, Ct))).Marca;
+
+        var intreaga = await Citeste<FisaAngajat>(await salarizare.GetAsync($"/api/spital/angajati/{marca}", Ct));
+        Assert.Equal(("1850612400080", "6150203400053", "RO49AAAA1B31007593840000"),
+            (intreaga.Persoana.Cnp, intreaga.Persoana.PersoaneIntretinere.Single().Cnp, intreaga.Contract.ContBancar));
+
+        foreach (var cont in new[] { Consultare, Contabilitate })
+        {
+            var c = await Logat(cont);
+            var f = await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}", Ct));
+            Assert.Equal(("1********0080", "6********0053", "********************0000"),
+                (f.Persoana.Cnp, f.Persoana.PersoaneIntretinere.Single().Cnp, f.Contract.ContBancar));
+            Assert.Equal(intreaga.Persoana.Nume, f.Persoana.Nume);
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsJsonAsync("/api/spital/persoane/cauta-cnp", new { cnp = "1850612400080" }, Ct)).StatusCode);
+        }
     }
 
     private sealed record CerereSchimbareIncadrareTest(DateOnly DeLa, DateIncadrare Incadrare);

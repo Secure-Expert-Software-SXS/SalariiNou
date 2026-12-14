@@ -53,7 +53,7 @@ export function Comparare() {
         venitul brut, contribuțiile, impozitul, reținerile și suma de plată ies la fel.
       </p>
       <SumeInainte c={c} scrie={scrie} />
-      <Rezultat c={c} />
+      <Rezultat c={c} scrie={scrie} />
     </Ecran>
   )
 }
@@ -153,7 +153,7 @@ function SumeInainte({ c, scrie }: { c: ComparareLuna; scrie: boolean }) {
   )
 }
 
-function Rezultat({ c }: { c: ComparareLuna }) {
+function Rezultat({ c, scrie }: { c: ComparareLuna; scrie: boolean }) {
   const [doarDeVerificat, setDoarDeVerificat] = useState(true)
   const [seDescarca, setSeDescarca] = useState(false)
   if (c.sursa === null) return null
@@ -187,10 +187,12 @@ function Rezultat({ c }: { c: ComparareLuna }) {
           <h2 id="rezultat" className="text-xl">Rezultatul</h2>
           <p className="text-sm text-muted-foreground">Față de calculul din {formatDataOra(c.dataCalcul)}.</p>
         </div>
-        <Button variant="outline" className="h-9" disabled={seDescarca} onClick={descarcaRaportul}>
-          <Download />
-          {seDescarca ? 'Se pregătește…' : 'Raportul în Excel'}
-        </Button>
+        {scrie && (
+          <Button variant="outline" className="h-9" disabled={seDescarca} onClick={descarcaRaportul}>
+            <Download />
+            {seDescarca ? 'Se pregătește…' : 'Raportul în Excel'}
+          </Button>
+        )}
       </div>
 
       <dl className="grid max-w-4xl gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4">

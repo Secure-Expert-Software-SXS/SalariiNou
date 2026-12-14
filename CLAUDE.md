@@ -459,4 +459,6 @@ Note tehnice:
   folosite de API (`/api/spital/...`) și de testul „spital gol”. `Vocabular.cs` traduce denumirile din ecrane în
   codurile vechi pe care le folosește motorul (în bază rămân codurile). Greșelile de formular: `Validare` →
   `EroareValidare` (`Salarii.Domeniu/Erori.cs`) → 400 cu problemele pe câmpuri. Citire: politica `Spital`;
-  modificare: `SpitalScriere` (administrator spital, salarizare).
+  modificare: `SpitalScriere` (administrator spital, salarizare). Datele personale întregi (CNP-ul angajatului și al copiilor,
+  contul bancar, codurile medicale ale certificatelor) le văd doar aceste două roluri; consultarea și contabilitatea le primesc
+  ascunse (`Salarii.Api/DatePersonaleProtejate.cs`, aplicat în endpointuri), iar un endpoint nou cu astfel de date trece prin el.
