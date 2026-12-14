@@ -4,7 +4,9 @@ Pornește de la `docs/20-audit.md`. Ordinea: întâi cele 6 probleme critice, ap
 importante care schimbă bani. Fiecare reparație: testul de audit al ei trece, toate celelalte teste rămân verzi, un commit.
 Coloana **Hotărâre** spune dacă e nevoie de un răspuns înainte: **Andrei**, **specialist** sau **—** (se poate face direct).
 
-Stare: propus pe 14 decembrie 2026, **neaprobat**. Nimic nu s-a reparat încă.
+Stare: aprobat de Andrei pe 14 decembrie 2026. Reparate: problemele critice (C1–C6), securitatea (S1–S3), partea 3a (în afară
+de I4 + I18, care așteaptă confirmarea specialistului) și, din afara planului inițial, D11 și D8 (secțiunea 3d). Ce rămâne
+așteaptă răspunsurile specialistului (3b) sau datele spitalului (3c), apoi secțiunea 4.
 
 ## 0. Pregătire (înainte de prima reparație)
 
@@ -89,7 +91,7 @@ valoare, nu programul.
 | I1 | Impozit pe indemnizațiile pentru copilul bolnav (09, 91), risc maternal (15) și, poate, 17 | **Pregătit (14.12.2026):** regula legală `ConcediiMedicaleFaraImpozit` (cod + de la ce lună), azi doar 08, ca în programul vechi. După răspuns se adaugă codurile cu data lor, iar cele două teste de audit pornesc. | 53 |
 | I2 | Două contracte sub salariul minim la aceeași persoană: CASS-ul spitalului iese negativ | Aceeași regulă la CAS și CASS, fără sume negative; pe contract sau pe persoană, după răspuns. Testul de audit cere „pe contract” și se schimbă dacă răspunsul e altul. | 52 |
 | I3 | Popririle nu au limita de 1/3 sau 1/2 din salariul net | Reținerea de tip poprire primește felul ei („pensie de întreținere” sau „alte datorii”). Limita o socotește programul, cu avertisment cu marca și suma. Rămâne de lămurit ordinea reținerilor și dacă programul limitează singur. | 54 |
-| I8, I9 (I8 reparat 14.12.2026: diferența se adaugă la orice contract, cum spune ecranul) | „Diferența de impozit” scrisă de mână nu are efect la un singur contract; indemnizația de conducere în sumă fixă iese 0 | Le fac să meargă sau le scot de pe ecran, după răspuns. Până atunci, la salvare apare un mesaj că nu au efect. | 61 |
+| I8, I9 (I8 reparat 14.12.2026: diferența se adaugă la orice contract, cum spune ecranul; I9, măsura de până la răspuns, 14.12.2026: indemnizația de conducere în sumă fixă nu se mai primește la Nomenclatoare și nu se mai acordă în fișă, cu mesaj) | „Diferența de impozit” scrisă de mână nu are efect la un singur contract; indemnizația de conducere în sumă fixă iese 0 | Le fac să meargă sau le scot de pe ecran, după răspuns. Până atunci, la salvare apare un mesaj că nu au efect. | 61 |
 | I16 | Om la salariul minim cu concediu medical: baza CAS/CASS poate ieși negativă | Suma netaxabilă se dă proporțional sau întreagă, după răspuns; oricum, fără bază negativă. | 59 |
 | I19, L2 | Prima zi neplătită: la certificatele în lanț, calendaristică sau lucrătoare, ce coduri, după ce dată | După răspuns. | 55 |
 | L1 | Recalcularea indemnizației la 7 și la 14 zile de boală (din iulie 2026) lipsește | Regula și câmpurile D112 (D_20a, D_21a, B3_7D). | 56 |
@@ -105,6 +107,16 @@ valoare, nu programul.
   refuză la salvare cu un mesaj clar, în loc să oprească calculul.
 - **I14, media sporurilor la concediul de odihnă:** cere istoricul lunilor, deci se face odată cu copiile lunare din programul
   vechi (întrebarea 26).
+
+### 3d. Din raportul de audit, adăugate după aprobarea planului
+
+| Nr. | Ce era greșit | Ce s-a făcut |
+| --- | --- | --- |
+| D11 | Fluturașul unei luni aduse din programul vechi dădea „eroare de program” | **Reparat (14.12.2026).** Fluturașul se face din sumele statului de plată, care citește acum și sumele vechi (vechime, ore, concedii, prime); totalul de plată, care lipsește din istoric, e cardul plus restul de plată (în copia de date, la 99% din rânduri exact netul minus impozitul și reținerile). Test: `ApiCalculTeste.Fluturasul_unei_luni_din_programul_vechi`. |
+| D8 | Fișierul BCR scrie valuta „ROL” | **Pregătit (14.12.2026).** Instrucțiunile BCR cer „moneda contului plătitor”, dar singurul lor exemplu are „ROL”; nu e sigur că „RON” e corect. Valuta e acum o setare a băncii (goală = ROL), ca și convenția. Rămâne de trimis un fișier de probă la BCR înainte de prima plată (spitalul). |
+
+Mai sunt în raport, fără loc încă în plan: D3, D5 (impozitul pe sedii secundare; specialistul a răspuns deja), D6, D7 și D12
+(„înghețarea” D100, a notei și a recapitulației unei luni închise, ca la C2), D9, D13, D14, R6, L4 și I15.
 
 ## 4. După acestea (nu fac parte din cererea de acum)
 
