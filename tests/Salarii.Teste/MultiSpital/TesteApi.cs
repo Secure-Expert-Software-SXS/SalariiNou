@@ -23,7 +23,13 @@ public abstract class TesteApi(MediuMultiSpital mediu) : IDisposable
         {
             b.UseSetting(cheie, valoare);
         }
+        Configureaza(b);
     });
+
+    /// <summary>Schimbări ale API-ului doar pentru testele unei clase.</summary>
+    protected virtual void Configureaza(Microsoft.AspNetCore.Hosting.IWebHostBuilder b)
+    {
+    }
 
     /// <summary>Ca în API: alegerile din liste circulă ca text.</summary>
     protected static readonly JsonSerializerOptions OptiuniJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };

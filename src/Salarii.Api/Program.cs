@@ -61,12 +61,15 @@ builder.Services.ConfigureApplicationCookie(o =>
     // Un API nu redirecționează spre o pagină de logare: răspunde 401 (nelogat) sau 403 (fără drept).
     o.Events = new CookieAuthenticationEvents
     {
+        // Verificarea sesiunilor deschise (cont blocat, alt rol, parolă nouă). Evenimentele de aici le înlocuiesc pe cele
+        // puse de Identity, deci fără această linie verificarea nu mai rula deloc (auditul, S2).
+        OnValidatePrincipal = SecurityStampValidator.ValidatePrincipalAsync,
         OnRedirectToLogin = c => { c.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; },
         OnRedirectToAccessDenied = c => { c.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; },
     };
 });
-// Parola schimbată sau contul blocat se aplică și sesiunilor deschise, în cel mult 5 minute.
-builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
+// Contul blocat, rolul schimbat sau parola nouă închid și sesiunile deschise, în cel mult un minut.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
 
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())

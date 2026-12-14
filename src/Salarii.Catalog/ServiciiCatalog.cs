@@ -35,7 +35,10 @@ public static class ServiciiCatalog
         s.AddScoped(sp =>
         {
             var db = new CatalogDbContext(sp.GetRequiredService<OptiuniSalarii>().OptiuniCatalog());
-            db.UtilizatorCurent = sp.GetService<IUtilizatorAudit>()?.Nume ?? "sistem";
+            if (sp.GetService<IUtilizatorAudit>() is { } audit)
+            {
+                db.UtilizatorDin(() => audit.Nume);
+            }
             return db;
         });
         s.AddScoped<ServiciuSpitale>();

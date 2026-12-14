@@ -414,7 +414,10 @@ Note tehnice:
   `SpitalAdministrator`): cont nou cu parolă provizorie generată (arătată o dată), nume și rol, blocare, parolă nouă;
   nimic nu se șterge, iar administratorul nu se poate schimba sau bloca singur. `Utilizator.AccesProvizoriu` pune în
   cookie revendicarea `salarii:acces-provizoriu`, iar toate politicile o refuză până la `POST /api/autentificare/parola`.
-  Conturile făcute din consolă au parola tastată, fără parolă provizorie.
+  Conturile făcute din consolă au parola tastată, fără parolă provizorie. Blocarea, rolul schimbat și parola nouă schimbă
+  `SecurityStamp`, iar sesiunile deschise se verifică la cel mult un minut (`OnValidatePrincipal` în `Program.cs`; fără el,
+  evenimentele cookie-ului îl înlocuiau pe cel din Identity). Catalogul află utilizatorul pentru jurnal abia la salvare
+  (`CatalogDbContext.UtilizatorDin`), fiindcă verificarea sesiunii îl deschide înainte de autentificare.
 - Modulul de administrare (super-admin, etapa 4b; detalii și pașii următori în `docs/14-administrare.md`):
   `Salarii.Catalog/ServiciuAdministrare.cs` (lista spitalelor cu starea lor; `PuneInFunctiuneAsync`: baza și cheia CNP,
   șablonul național dacă s-a cerut, primul administrator cu parolă provizorie, totul verificat înainte; numele, CUI-ul

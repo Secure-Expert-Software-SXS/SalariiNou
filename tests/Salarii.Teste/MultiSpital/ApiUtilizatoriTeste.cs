@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Salarii.Catalog;
 
@@ -33,6 +35,10 @@ public sealed partial class ApiUtilizatoriTeste(MediuMultiSpital m) : TesteApi(m
         }
         return (await Logat($"admin@{cod}.test.ro"), await Logat($"salarizare@{cod}.test.ro"));
     }
+
+    // Aici sesiunile se verifică la fiecare cerere (în program, la cel mult un minut), ca testul să nu aștepte.
+    protected override void Configureaza(IWebHostBuilder b) =>
+        b.ConfigureTestServices(s => s.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.Zero));
 
     private async Task<HttpResponseMessage> Logare(string email, string parola) =>
         await Api.CreateClient().PostAsJsonAsync("/api/autentificare/logare", new { email, parola }, Ct);
@@ -121,6 +127,34 @@ public sealed partial class ApiUtilizatoriTeste(MediuMultiSpital m) : TesteApi(m
         var strain = alfa.Single(c => !c.EsteEu);
         Assert.DoesNotContain(await Citeste<List<ContSpitalDto>>(await admin.GetAsync(U, Ct)), c => c.Id == strain.Id);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{U}/{strain.Id}/blocare", null, Ct)).StatusCode);
+    }
+
+    /// <summary>
+    /// Auditul, S2: o sesiune deschisă nu supraviețuiește blocării contului, schimbării rolului sau parolei noi; cererea
+    /// următoare primește 401 (interfața duce la logare). Sesiunea administratorului rămâne.
+    /// </summary>
+    [Fact]
+    public async Task Sesiunile_deschise_se_inchid_la_blocare_rol_nou_si_parola_noua()
+    {
+        var (admin, sal) = await Spital("sesiuni");
+        var id = (await Citeste<List<ContSpitalDto>>(await admin.GetAsync(U, Ct))).Single(c => !c.EsteEu).Id;
+        const string Rezumat = "/api/spital/rezumat";
+        Assert.Equal(HttpStatusCode.OK, (await sal.GetAsync(Rezumat, Ct)).StatusCode);
+
+        Assert.True((await admin.PostAsync($"{U}/{id}/blocare", null, Ct)).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await sal.GetAsync(Rezumat, Ct)).StatusCode);
+        Assert.True((await admin.PostAsync($"{U}/{id}/deblocare", null, Ct)).IsSuccessStatusCode);
+
+        sal = await Logat("salarizare@sesiuni.test.ro");
+        Assert.True((await admin.PutAsJsonAsync($"{U}/{id}", new ContDate("Salarizare", Roluri.Consultare), Ct)).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await sal.GetAsync(Rezumat, Ct)).StatusCode);
+
+        sal = await Logat("salarizare@sesiuni.test.ro");
+        Assert.Equal(HttpStatusCode.OK, (await sal.GetAsync(Rezumat, Ct)).StatusCode);
+        Assert.True((await admin.PostAsync($"{U}/{id}/parola-noua", null, Ct)).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await sal.GetAsync(Rezumat, Ct)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(Rezumat, Ct)).StatusCode);
     }
 
     [Fact]

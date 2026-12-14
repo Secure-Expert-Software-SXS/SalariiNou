@@ -78,7 +78,17 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : Iden
     private JurnalizareAudit? _audit;
     private JurnalizareAudit Audit => _audit ??= new JurnalizareAudit(this);
 
-    public string UtilizatorCurent { get => Audit.Utilizator; set => Audit.Utilizator = value; }
+    private string? _utilizatorFix;
+    private Func<string>? _furnizorUtilizator;
+
+    /// <summary>Cine face modificările, pentru jurnal: cel pus aici sau, altfel, cel dat de <see cref="UtilizatorDin"/>.</summary>
+    public string UtilizatorCurent { get => _utilizatorFix ?? _furnizorUtilizator?.Invoke() ?? "sistem"; set => _utilizatorFix = value; }
+
+    /// <summary>
+    /// Utilizatorul se află abia la salvare: în API contextul se poate crea înainte ca autentificarea să știe contul (de
+    /// exemplu de verificarea sesiunii deschise), iar atunci jurnalul ar fi scris „anonim”.
+    /// </summary>
+    public void UtilizatorDin(Func<string> furnizor) => _furnizorUtilizator = furnizor;
 
     public DbSet<Spital> Spitale => Set<Spital>();
     public DbSet<JurnalAudit> Jurnal => Set<JurnalAudit>();
@@ -131,11 +141,17 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : Iden
         }
     }
 
-    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
-        Audit.Salveaza(base.SaveChanges, acceptAllChangesOnSuccess);
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        Audit.Utilizator = UtilizatorCurent;
+        return Audit.Salveaza(base.SaveChanges, acceptAllChangesOnSuccess);
+    }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
-        Audit.SalveazaAsync(base.SaveChangesAsync, acceptAllChangesOnSuccess, cancellationToken);
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        Audit.Utilizator = UtilizatorCurent;
+        return Audit.SalveazaAsync(base.SaveChangesAsync, acceptAllChangesOnSuccess, cancellationToken);
+    }
 }
 
 /// <summary>Folosit de comenzile <c>dotnet ef</c>; conexiunea nu e necesară pentru crearea migrărilor.</summary>
