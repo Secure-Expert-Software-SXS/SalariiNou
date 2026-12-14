@@ -114,6 +114,8 @@ public sealed record RezultatContributii
     public decimal BazaCasUnitate { get; init; }            // BazaCasUn
     public decimal CasUnitate { get; init; }                // CasUnit
     public int CasSubSalariuMinim { get; init; }            // CassSbSMin (sic)
+    /// <summary>Venitul e sub salariul minim, dar persoana e exceptată de la baza minimă (D112: asigExc = 1, cu motivul).</summary>
+    public bool ExceptatBazaMinima { get; init; }
     public decimal CasNormaHrana { get; init; }             // CasNh
     public decimal BazaCassFaraPlafon { get; init; }        // BazaCassNp
     public decimal BazaCass { get; init; }

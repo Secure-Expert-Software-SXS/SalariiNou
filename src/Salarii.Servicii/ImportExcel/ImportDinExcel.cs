@@ -89,7 +89,7 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
     private sealed record AngajatExcel(int Rand, long Marca, string Cnp, string Nume, string Prenume, DateOnly DataAngajare, string Functie,
         string Loc, long RegimId, decimal Salariu, decimal SalariuMartie2018, FelContract Fel, bool FunctiaDeBaza, bool Determinata, long? NrContract, string Specialitate,
         string Grad, int Conditii, int Ani, int Luni, int Zile, long? BancaId, string Cont, long? SindicatId, string? Casa, bool Pensionar,
-        long? HandicapId, bool ScutitImpozit, string Sursa);
+        long? HandicapId, bool ScutitImpozit, string Sursa, bool PensieLimitaVarsta = false, bool ElevStudent = false);
     private sealed record SporExcel(int Rand, long Marca, long SporId, decimal Suma, DateOnly? DeLa, DateOnly? PanaLa);
     private sealed record IntretinereExcel(int Rand, long Marca, string Nume, string Prenume, string Cnp, RudaIntretinere Ruda, bool LaScoala);
     private sealed record VenitExcel(int Rand, long Marca, DateOnly Luna, decimal SalariuBaza, decimal Brut, decimal ZileLucratoare,
@@ -192,7 +192,8 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
             string cont = r.Text(A.Contul);
             long sindicat = r.DinLista(A.Sindicatul, sindicate, ModelExcel.ListaSindicate, false);
             string? casa = r.DinLista(A.Casa, case_, ModelExcel.ListaCase, false);
-            bool pensionar = r.DaNu(A.Pensionar, false), scutit = r.DaNu(A.ScutitImpozit, false);
+            bool limita = r.DaNu(A.PensieLimitaVarsta, false), elev = r.DaNu(A.ElevStudent, false);
+            bool pensionar = r.DaNu(A.Pensionar, false) || limita, scutit = r.DaNu(A.ScutitImpozit, false);
             long grad = r.DinLista(A.Handicap, handicap, ModelExcel.ListaHandicap, false);
 
             if (functie is not null && !numeFunctii.Contains(ModelExcel.Cheie(functie)))
@@ -244,7 +245,7 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
             angajati.Add(new AngajatExcel(r.Numar, marca!.Value, cnp!, nume!, prenume!, data!.Value, functie!, loc!, regim, salariu!.Value, salariu2018, fel,
                 deBaza, determinata, nrContract, r.Text(A.Specialitatea), r.Text(A.Gradul), cond, (int)Math.Clamp(ani!.Value, -1, 999),
                 (int)Math.Clamp(luniV, -1, 999), (int)Math.Clamp(zileV, -1, 999), banca == 0 ? null : banca, cont,
-                sindicat == 0 ? null : sindicat, casa, pensionar, grad == 0 ? null : grad, scutit, r.Text(A.Sursa)));
+                sindicat == 0 ? null : sindicat, casa, pensionar, grad == 0 ? null : grad, scutit, r.Text(A.Sursa), limita, elev));
         }
 
         // Sporurile, persoanele în întreținere și veniturile: legate de angajat prin marcă.
@@ -466,6 +467,8 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
                     Nume = a.Nume,
                     Prenume = a.Prenume,
                     Pensionar = a.Pensionar,
+                    PensieLimitaVarsta = a.PensieLimitaVarsta,
+                    ElevStudent = a.ElevStudent,
                     GradHandicapId = a.HandicapId,
                     PersoaneIntretinere = pi.Select(i => new PersoanaIntretinereDate(i.Nume, i.Prenume, i.Cnp, i.Ruda, LaScoala: i.LaScoala)).ToList(),
                 },

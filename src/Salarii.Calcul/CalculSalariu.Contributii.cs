@@ -59,6 +59,11 @@ public static partial class CalculSalariu
         bool nhInVenitBrut = set.NormaHranaInVenitBrut;
         bool nhInContributii = set.NormaHranaInContributii && !nhInVenitBrut;
         bool anulata = false;
+        bool exceptat = false;
+        // Exceptați de la baza minimă (art. 146 alin. 5^7 CF): gradul de handicap, pensionarii pentru limită de vârstă,
+        // elevii și studenții sub 26 de ani. Programul vechi scutea orice pensionar (~9689); legea, doar limita de vârstă.
+        bool scutitCas = a.ScutitCas || a.PensionarLimitaVarsta || a.ElevStudentSub26;
+        bool scutitCass = a.ScutitCass || a.PensionarLimitaVarsta || a.ElevStudentSub26;
         while (true)
         {
             decimal nh = s.NormaHrana;
@@ -103,11 +108,12 @@ public static partial class CalculSalariu
                 casUnitate = Procent(fisc.ProcentCas, salMinProportional) - casSalariu - ant.CassUnitate;
                 casSubMinim = 1;
             }
-            if (a.VenitBrutDepasesteMinim || a.ScutitCas || s.VenitBrut == 0 || bazaCasTotal > salMinProportional)
+            bool subMinimCas = bazaCasUnitate > 0 && s.VenitBrut != 0 && bazaCasTotal <= salMinProportional;
+            if (a.VenitBrutDepasesteMinim || scutitCas || s.VenitBrut == 0 || bazaCasTotal > salMinProportional)
             {
                 bazaCasUnitate = 0;
                 casUnitate = 0;
-                if (!a.VenitBrutDepasesteMinim || a.ScutitCas)
+                if (!a.VenitBrutDepasesteMinim || scutitCas)
                 {
                     casSubMinim = 0;
                 }
@@ -149,11 +155,14 @@ public static partial class CalculSalariu
                 cassUnitate = Procent(fisc.ProcentCass, salMinProportional) - cassTotal - ant.CasUnitate;
                 cassSubMinim = 1;
             }
-            if (a.VenitBrutDepasesteMinim || a.ScutitCass || s.VenitBrut == 0)
+            bool subMinimCass = bazaCassUnitate > 0 && s.VenitBrut != 0;
+            // Exceptatul nu plătește diferența, dar D112 îl declară „exceptat” (asigExc 1) cu motivul lui.
+            exceptat = !a.VenitBrutDepasesteMinim && (subMinimCas && scutitCas || subMinimCass && scutitCass);
+            if (a.VenitBrutDepasesteMinim || scutitCass || s.VenitBrut == 0)
             {
                 bazaCassUnitate = 0;
                 cassUnitate = 0;
-                if (!a.VenitBrutDepasesteMinim || a.ScutitCas)
+                if (!a.VenitBrutDepasesteMinim || scutitCas)
                 {
                     cassSubMinim = 0;
                 }
@@ -236,6 +245,7 @@ public static partial class CalculSalariu
                 BazaCasUnitate = Rotunjire.LaLeu(bazaCasUnitate),
                 CasUnitate = casUnitate,
                 CasSubSalariuMinim = casSubMinim,
+                ExceptatBazaMinima = exceptat,
                 CasNormaHrana = casNh,
                 BazaCassFaraPlafon = bazaCassNp,
                 BazaCass = bazaCass,

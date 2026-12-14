@@ -1207,6 +1207,10 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("date")
                         .HasColumnName("data_act_identitate");
 
+                    b.Property<bool>("ElevStudent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("elev_student");
+
                     b.Property<string>("Etaj")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1250,6 +1254,10 @@ namespace Salarii.Date.Migrari
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("oficiu_postal");
+
+                    b.Property<bool>("PensieLimitaVarsta")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pensie_limita_varsta");
 
                     b.Property<bool>("Pensionar")
                         .HasColumnType("boolean")

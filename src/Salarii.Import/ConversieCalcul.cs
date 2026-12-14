@@ -182,6 +182,7 @@ public sealed class ConversieCalcul
             SalariuIncadrare = f.SALINCADRA,
             SalariuMinimStudiiSuperioare = SalariuMinimStudiiSuperioare(f),
             Pensionar = f.PENSIONAR,
+            PensionarLimitaVarsta = f.PENSIONAR,
             ScutitCas = handicap?.SCUTITCAS == true,
             ScutitCass = handicap?.SCUTITCASS == true,
             ScutitImpozit = handicap?.SCUTIT_IMP == true,

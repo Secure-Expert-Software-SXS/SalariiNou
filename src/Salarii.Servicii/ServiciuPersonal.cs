@@ -500,7 +500,9 @@ public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp p
         p.Localitate = T(d.Localitate);
         p.Judet = T(d.Judet);
         p.Telefon = T(d.Telefon);
-        p.Pensionar = d.Pensionar;
+        p.Pensionar = d.Pensionar || d.PensieLimitaVarsta;
+        p.PensieLimitaVarsta = d.PensieLimitaVarsta;
+        p.ElevStudent = d.ElevStudent;
         p.GradHandicapId = d.GradHandicapId;
 
         // Persoanele din întreținere: se păstrează rândurile celor care rămân (după CNP), restul se înlocuiesc.
@@ -647,7 +649,11 @@ public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp p
             p.Strada.Trim(), p.Numar.Trim(), p.Bloc.Trim(), p.Scara.Trim(), p.Etaj.Trim(), p.Apartament.Trim(), p.Localitate.Trim(),
             p.Judet.Trim(), p.Telefon.Trim(), p.Pensionar, p.GradHandicapId,
             p.PersoaneIntretinere.OrderBy(x => x.Id).Select(x => new PersoanaIntretinereDto(x.Id, x.Nume.Trim(), x.Prenume.Trim(),
-                protectie.Decripteaza(x.CnpCriptat), Vocabular.Ruda(x.Tip), x.InIntretinere, x.LaScoala)).ToList());
+                protectie.Decripteaza(x.CnpCriptat), Vocabular.Ruda(x.Tip), x.InIntretinere, x.LaScoala)).ToList())
+        {
+            PensieLimitaVarsta = p.Pensionar && p.PensieLimitaVarsta,
+            ElevStudent = p.ElevStudent,
+        };
     }
 }
 

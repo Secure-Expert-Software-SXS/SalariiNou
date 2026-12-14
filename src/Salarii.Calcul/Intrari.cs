@@ -190,8 +190,16 @@ public sealed record IntrareAngajat
     public decimal SalariuIncadrare { get; init; }
     /// <summary>Are dreptul la salariul minim pentru studii superioare (peste 1 an vechime și funcție cu studii superioare).</summary>
     public bool SalariuMinimStudiiSuperioare { get; init; }
+    /// <summary>Pensionar (orice fel de pensie): nu e asigurat la șomaj.</summary>
     public bool Pensionar { get; init; }
-    /// <summary>Scutiri din gradul de handicap.</summary>
+    /// <summary>
+    /// Pensionar pentru limită de vârstă: exceptat de la baza minimă de CAS/CASS la timp parțial (art. 146 alin. 5^7
+    /// lit. d CF; D112 motivExc 4). Celelalte pensii nu scutesc.
+    /// </summary>
+    public bool PensionarLimitaVarsta { get; init; }
+    /// <summary>Elev sau student sub 26 de ani, într-o formă de școlarizare: exceptat de la baza minimă (lit. a; motivExc 1).</summary>
+    public bool ElevStudentSub26 { get; init; }
+    /// <summary>Scutiri din gradul de handicap (de la baza minimă; D112 motivExc 3).</summary>
     public bool ScutitCas { get; init; }
     public bool ScutitCass { get; init; }
     public bool ScutitImpozit { get; init; }

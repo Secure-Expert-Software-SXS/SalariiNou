@@ -33,7 +33,16 @@ public class Persoana
     public string OficiuPostal { get; set; } = "";
     public string Telefon { get; set; } = "";
 
+    /// <summary>Are o pensie (oricare); nu e asigurat la șomaj.</summary>
     public bool Pensionar { get; set; }
+    /// <summary>
+    /// Pensia e pentru limită de vârstă (doar cu <see cref="Pensionar"/>): exceptat de la baza minimă de CAS/CASS la timp
+    /// parțial (art. 146 alin. 5^7 lit. d CF). Programul vechi avea doar „Pensionar” și îl scutea pe oricare; la import, „Da”
+    /// devine limită de vârstă.
+    /// </summary>
+    public bool PensieLimitaVarsta { get; set; }
+    /// <summary>Elev sau student într-o formă de școlarizare; sub 26 de ani e exceptat de la baza minimă (lit. a).</summary>
+    public bool ElevStudent { get; set; }
     public long? GradHandicapId { get; set; }
 
     public List<PersoanaIntretinere> PersoaneIntretinere { get; set; } = [];

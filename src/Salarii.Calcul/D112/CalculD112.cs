@@ -24,9 +24,19 @@ public static partial class CalculD112
         var primul = contracte[0];
         DateOnly sfarsitLuna = p.Luna.AddMonths(1).AddDays(-1);
         bool pensionar = contracte.Any(c => c.Intrare.Pensionar);
-        // asigExc = 1: persoana e exceptată de la CAS/CASS la nivelul salariului minim; la un spital, motivul 5
-        // (venituri din mai multe contracte care împreună ating salariul minim, art. 146 alin. 5^7 lit. e).
-        int asigExc = contracte.Any(c => c.Intrare.VenitBrutDepasesteMinim) ? 1 : 0;
+        // asigExc = 1: persoana e exceptată de la CAS/CASS la nivelul salariului minim (art. 146 alin. 5^7 CF), cu motivul:
+        // 5 venituri din mai multe contracte care împreună ating salariul minim (bifa din fișă), altfel 1 elev sau student
+        // sub 26 de ani, 3 persoană cu handicap, 4 pensionar pentru limită de vârstă (exceptați de calcul, sub salariul minim).
+        int asigExc = 0, motivExc = 0;
+        if (contracte.Any(c => c.Intrare.VenitBrutDepasesteMinim))
+        {
+            (asigExc, motivExc) = (1, 5);
+        }
+        else if (contracte.FirstOrDefault(c => c.Rezultat.Contributii.ExceptatBazaMinima) is { } exceptat)
+        {
+            var i = exceptat.Intrare;
+            (asigExc, motivExc) = (1, i.ElevStudentSub26 ? 1 : i.ScutitCas || i.ScutitCass ? 3 : i.PensionarLimitaVarsta ? 4 : 0);
+        }
 
         var motiveB = new List<MotivSectiuneB>();
         if (contracte.Count > 1)
@@ -81,7 +91,7 @@ public static partial class CalculD112
             AsigSO = asigSO,
             AsigScu = contracte.Any(c => c.Intrare.ScutitImpozit || c.Intrare.FaraImpozit) ? 1 : 0,
             AsigExc = asigExc,
-            MotivExc = asigExc == 1 ? 5 : 0,
+            MotivExc = motivExc,
             Marci = contracte.Select(c => c.Intrare.Marca).ToList(),
             MotiveB = motiveB,
             A = a,

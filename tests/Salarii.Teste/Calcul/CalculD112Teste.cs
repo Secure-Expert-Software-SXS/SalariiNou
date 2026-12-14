@@ -623,6 +623,47 @@ public class CalculD112Teste
         Assert.True(erori.Count == 0, string.Join("\n", erori));
     }
 
+    /// <summary>
+    /// Auditul, C4: la timp parțial sub salariul minim, cei exceptați prin lege (art. 146 alin. 5^7 CF) nu au baza minimă
+    /// plătită de spital și se declară „exceptat” (asigExc 1) cu motivul lor: 4 pensionar pentru limită de vârstă, 1 elev sau
+    /// student sub 26 de ani, 3 persoană cu handicap. Alt fel de pensie nu scutește (neexceptat, 2).
+    /// </summary>
+    [Fact]
+    public void Exceptatii_de_la_baza_minima_se_declara_cu_motivul_lor()
+    {
+        // Legea lunii, ca programul ANAF (salariul minim din septembrie 2026 și suma netaxabilă din el).
+        var p = PCm with
+        {
+            Fiscal = PAng.Fiscal with
+            {
+                SalariuMinim = 4325,
+                SalariuMinimStudiiSuperioare = 4325,
+                DeduceriSalariuMinim = LegeTest.SumaNeimpozabila(PCm.Luna),
+                SalariiMinimeUltimele6Luni = PCm.Fiscal.SalariiMinimeUltimele6Luni,
+            },
+        };
+        ContractD112 Partial(long marca, string cnp, Func<IntrareAngajat, IntrareAngajat> cum)
+        {
+            var c = Contract(marca, cnp: cnp, salariu: 2000, normaIntreaga: false, orePeZi: 4, p: p);
+            var intrare = cum(c.Intrare);
+            return c with { Intrare = intrare, Rezultat = CalculSalariu.Calculeaza(intrare, p) };
+        }
+        var limita = Partial(1, "1500101400017", i => i with { Pensionar = true, PensionarLimitaVarsta = true });
+        var altaPensie = Partial(2, "1550101400018", i => i with { Pensionar = true });
+        var student = Partial(3, "5050101400013", i => i with { ElevStudentSub26 = true });
+        var handicap = Partial(4, "2800101400018", i => i with { ScutitCas = true, ScutitCass = true });
+        var asigurati = CalculD112.Asigurati([limita, altaPensie, student, handicap], p);
+
+        Assert.Equal((0m, 0m), (limita.Rezultat.Contributii.CasUnitate, limita.Rezultat.Contributii.CassUnitate));
+        Assert.True(altaPensie.Rezultat.Contributii.CasUnitate > 0);
+        Assert.Equal([(1, 4), (2, 0), (1, 1), (1, 3)], asigurati.Select(a => (a.AsigExc, a.MotivExc)));
+        // Pensionarii (oricare) nu sunt asigurați la șomaj.
+        Assert.Equal([2, 2, 1, 1], asigurati.Select(a => a.AsigSO));
+
+        var erori = DukIntegrator.Verifica("D112", FisierD112.Scrie(Declaratie(asigurati, p)));
+        Assert.True(erori.Count == 0, string.Join("\n", erori));
+    }
+
     [Theory]
     [InlineData("4221306", true)]
     [InlineData("12345674", true)]

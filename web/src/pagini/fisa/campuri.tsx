@@ -72,8 +72,15 @@ export function CampuriPersonale({ prefix = '', nom, faraCnp }: { prefix?: strin
             {nom?.gradeHandicap.map((g) => <option key={g.id} value={g.id}>{g.denumire}</option>)}
           </Alegere>
         </Camp>
+        <Camp id={id('pensie')} eticheta="Pensionar" eroare={eroare('pensie')}>
+          <Alegere id={id('pensie')} {...form.register(cale('pensie'))}>
+            <option value="nu">Nu</option>
+            <option value="limita">Pensie pentru limită de vârstă</option>
+            <option value="alta">Alt fel de pensie</option>
+          </Alegere>
+        </Camp>
         <div className="flex items-end">
-          <Bifa id={id('pensionar')} text="Pensionar" {...form.register(cale('pensionar'))} />
+          <Bifa id={id('elevStudent')} text="Elev sau student" {...form.register(cale('elevStudent'))} />
         </div>
       </GrilaCampuri>
 

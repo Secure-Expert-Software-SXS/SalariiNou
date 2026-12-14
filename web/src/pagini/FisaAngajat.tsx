@@ -229,7 +229,8 @@ function DatePersonale({ f, nom, actiune }: { f: Fisa; nom?: Nomenclatoare; acti
           <Camp eticheta="Act de identitate" lat>{act}</Camp>
           <Camp eticheta="Adresa" lat>{adresa}</Camp>
           <Camp eticheta="Telefon">{p.telefon}</Camp>
-          <Camp eticheta="Pensionar">{p.pensionar ? 'Da' : 'Nu'}</Camp>
+          <Camp eticheta="Pensionar">{!p.pensionar ? 'Nu' : p.pensieLimitaVarsta ? 'Pensie pentru limită de vârstă' : 'Alt fel de pensie'}</Camp>
+          <Camp eticheta="Elev sau student">{p.elevStudent ? 'Da' : 'Nu'}</Camp>
           <Camp eticheta="Grad de handicap">{p.gradHandicapId ? denumire(nom?.gradeHandicap, p.gradHandicapId) : 'Nu are'}</Camp>
         </Campuri>
       </Panou>

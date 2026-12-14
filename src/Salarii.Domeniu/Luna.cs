@@ -299,6 +299,8 @@ public sealed record DateContractLaInchidere
     /// <summary>CNP-urile copiilor la școală, criptate ca în baza de date.</summary>
     public List<byte[]> CnpCopiiScoalaCriptate { get; init; } = [];
     public bool Pensionar { get; init; }
+    public bool PensieLimitaVarsta { get; init; }
+    public bool ElevStudent { get; init; }
     public long? GradHandicapId { get; init; }
     public bool ScutitCas { get; init; }
     public bool ScutitCass { get; init; }

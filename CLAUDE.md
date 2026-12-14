@@ -194,6 +194,9 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
   testul golden, la un angajat; schimbă reținerile și suma de plată).
 - Parolele sunt doar „codate” (`Str2Pass`), nu criptate: nu se migrează, utilizatorii primesc parole noi.
 - Baza minimă de CAS/CASS nu scădea suma netaxabilă la salariul minim; legea o scade pentru toți (`docs/09-d112.md`).
+- Orice pensionar era scutit de baza minimă de CAS/CASS (`fispers` ~9689); legea scutește doar pensia pentru limită de vârstă
+  (art. 146 alin. 5^7 lit. d CF), plus elevii și studenții sub 26 de ani. Fișa are „Pensie pentru limită de vârstă / Alt fel de
+  pensie” și „Elev sau student”; la import, „Pensionar” din programul vechi devine limită de vârstă. În D112 motivul era mereu 5.
 - CAS-ul pe concediile medicale era rotunjit pe fiecare certificat; legea și D112 cer o singură rotunjire, pe suma lunii.
   Concediile pentru boală profesională (04) aveau CAS; ca accidentele de muncă (02, 03), nu au.
 - În D112, prima zi de concediu medical (neplătită din 2026) era numărată ca zi lucrată.

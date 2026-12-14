@@ -59,7 +59,8 @@ public static class ModelExcel
             NrContract = "Numărul contractului", Specialitatea = "Specialitatea", Gradul = "Gradul profesional",
             Conditiile = "Condițiile de muncă", VechimeAni = "Vechimea: ani", VechimeLuni = "Vechimea: luni",
             VechimeZile = "Vechimea: zile", Banca = "Banca", Contul = "Contul (IBAN sau card)", Sindicatul = "Sindicatul",
-            Casa = "Casa de sănătate", Pensionar = "Pensionar", Handicap = "Gradul de handicap", ScutitImpozit = "Scutit de impozit",
+            Casa = "Casa de sănătate", Pensionar = "Pensionar", PensieLimitaVarsta = "Pensie pentru limită de vârstă",
+            ElevStudent = "Elev sau student", Handicap = "Gradul de handicap", ScutitImpozit = "Scutit de impozit",
             Sursa = "Sursa de finanțare";
     }
 
@@ -123,7 +124,11 @@ public static class ModelExcel
             new(Angajati.Contul, "IBAN-ul (24 de caractere) sau numărul cardului.", Fel: FelColoana.TextExact, Latime: 30),
             new(Angajati.Sindicatul, "Sindicatul, dacă e membru. Gol = nu e membru.", Latime: 24, Lista: ListaSindicate),
             new(Angajati.Casa, "Casa de sănătate a angajatului. Gol = casa spitalului (din setări).", Latime: 24, Lista: ListaCase),
-            new(Angajati.Pensionar, "Da, dacă e pensionar. Gol = Nu.", Fel: FelColoana.DaNu, Lista: ListaDaNu),
+            new(Angajati.Pensionar, "Da, dacă e pensionar (orice fel de pensie). Gol = Nu.", Fel: FelColoana.DaNu, Lista: ListaDaNu),
+            new(Angajati.PensieLimitaVarsta, "Da, dacă pensia e pentru limită de vârstă: la timp parțial e scutit de baza minimă de CAS și CASS. Gol = Nu.",
+                Fel: FelColoana.DaNu, Lista: ListaDaNu),
+            new(Angajati.ElevStudent, "Da, pentru un elev sau student (sub 26 de ani e scutit de baza minimă de CAS și CASS). Gol = Nu.",
+                Fel: FelColoana.DaNu, Lista: ListaDaNu),
             new(Angajati.Handicap, "Gradul de handicap, dacă are. Gol = fără handicap.", Latime: 20, Lista: ListaHandicap),
             new(Angajati.ScutitImpozit, "Da, dacă e scutit de impozit pe venit (ex. handicap grav sau accentuat). Gol = Nu.", Fel: FelColoana.DaNu, Lista: ListaDaNu),
             new(Angajati.Sursa, "Opțional: sursa de finanțare (pentru recapitulație)."),

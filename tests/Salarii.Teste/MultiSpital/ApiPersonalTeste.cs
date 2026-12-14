@@ -128,6 +128,46 @@ public sealed class ApiPersonalTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.True(r.Plata.DePlata > 0);
     }
 
+    /// <summary>
+    /// Auditul, C4: felul pensiei (doar limita de vârstă scutește de baza minimă) și bifa de elev sau student (scutește sub 26
+    /// de ani) se salvează în fișă și ajung la calcul.
+    /// </summary>
+    [Fact]
+    public async Task Felul_pensiei_si_bifa_de_student_ajung_la_calcul()
+    {
+        var (c, n) = await Pregateste();
+        var student = await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", Angajat(n, "6050615400011", "STUDENTA", marca: 151), OptiuniJson, Ct));
+        var pensionar = await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", Angajat(n, "1500202400013", "PENSIONAR", marca: 152), OptiuniJson, Ct));
+        async Task<PersoanaDto> Modifica(FisaAngajat f, bool pensie, bool limita, bool elev) =>
+            await Citeste<PersoanaDto>(await c.PutAsJsonAsync($"/api/spital/persoane/{f.Persoana.Id}", new DatePersonale
+            {
+                Cnp = f.Persoana.Cnp, Nume = f.Persoana.Nume, Prenume = f.Persoana.Prenume,
+                Pensionar = pensie, PensieLimitaVarsta = limita, ElevStudent = elev,
+            }, OptiuniJson, Ct));
+
+        var p = await Modifica(student, false, false, true);
+        Assert.Equal((false, false, true), (p.Pensionar, p.PensieLimitaVarsta, p.ElevStudent));
+        // Pensia pentru limită de vârstă e și pensie, chiar dacă nu s-a bifat separat.
+        p = await Modifica(pensionar, false, true, false);
+        Assert.Equal((true, true, false), (p.Pensionar, p.PensieLimitaVarsta, p.ElevStudent));
+
+        await using var scope = Mediu.Scope();
+        var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+        var spital = spitale.Gaseste(Cod);
+        IntrareAngajat Intrare(long marca)
+        {
+            using var db = spitale.DeschideBaza(spital, "test");
+            var date = DateSpital.CitesteDin(db);
+            return new ConversieMotor(date, Angajare, spitale.ProtectieCnp(spital)).Intrare(date.Contracte.Single(x => x.Marca == marca));
+        }
+        Assert.Equal((false, true), (Intrare(151).PensionarLimitaVarsta, Intrare(151).ElevStudentSub26));    // 21 de ani
+        Assert.Equal((true, true, false), (Intrare(152).Pensionar, Intrare(152).PensionarLimitaVarsta, Intrare(152).ElevStudentSub26));
+
+        // Alt fel de pensie: pensionar (fără șomaj), dar fără scutirea de la baza minimă.
+        await Modifica(pensionar, true, false, false);
+        Assert.Equal((true, false), (Intrare(152).Pensionar, Intrare(152).PensionarLimitaVarsta));
+    }
+
     [Fact]
     public async Task Greselile_de_la_angajare_sunt_aratate_pe_campuri()
     {

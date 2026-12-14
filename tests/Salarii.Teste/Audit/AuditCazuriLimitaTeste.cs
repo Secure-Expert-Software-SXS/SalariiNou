@@ -96,10 +96,11 @@ public class AuditCazuriLimitaTeste(ITestOutputHelper iesire)
     /// Pensionar pentru limită de vârstă, cu jumătate de normă și 2.000 lei: e exceptat prin lege (art. 146 alin. 5^7
     /// lit. d) de la baza minimă, deci spitalul nu are de plătit nicio diferență. Bifa „Pensionar” ar trebui să ajungă.
     /// </summary>
-    [Fact(Skip = "Audit C4: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact]
     public void Pensionarul_cu_timp_partial_nu_are_baza_minima()
     {
-        var a = Angajat(2000) with { Salariu8Ore = false, OreRegimLucru = 4, Pensionar = true };
+        // Doar pensia pentru limită de vârstă scutește (art. 146 alin. 5^7 lit. d); în fișă e „Pensie pentru limită de vârstă”.
+        var a = Angajat(2000) with { Salariu8Ore = false, OreRegimLucru = 4, Pensionar = true, PensionarLimitaVarsta = true };
         var r = CalculSalariu.Calculeaza(a, Parametri());
         Scrie("pensionar 4 ore", r);
         Assert.Equal(0m, r.Contributii.CasUnitate);

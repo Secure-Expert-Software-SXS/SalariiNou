@@ -32,7 +32,9 @@ export interface ValoriPersonale {
   localitate: string
   judet: string
   telefon: string
-  pensionar: boolean
+  /** „nu”, „limita” (pentru limită de vârstă) sau „alta” (alt fel de pensie). */
+  pensie: 'nu' | 'limita' | 'alta'
+  elevStudent: boolean
   gradHandicapId: string
   persoaneIntretinere: ValoriIntretinut[]
 }
@@ -56,7 +58,8 @@ export function valoriPersonale(p?: Persoana, cnp = ''): ValoriPersonale {
     localitate: p?.localitate ?? '',
     judet: p?.judet ?? '',
     telefon: p?.telefon ?? '',
-    pensionar: p?.pensionar ?? false,
+    pensie: !p?.pensionar ? 'nu' : p.pensieLimitaVarsta ? 'limita' : 'alta',
+    elevStudent: p?.elevStudent ?? false,
     gradHandicapId: p?.gradHandicapId ? String(p.gradHandicapId) : '',
     persoaneIntretinere: (p?.persoaneIntretinere ?? []).map(({ nume, prenume, cnp: c, ruda, inIntretinere, laScoala }) => ({
       nume,
@@ -69,9 +72,11 @@ export function valoriPersonale(p?: Persoana, cnp = ''): ValoriPersonale {
   }
 }
 
-export function datePersonale(v: ValoriPersonale) {
+export function datePersonale({ pensie, ...v }: ValoriPersonale) {
   return {
     ...v,
+    pensionar: pensie !== 'nu',
+    pensieLimitaVarsta: pensie === 'limita',
     dataActIdentitate: sauNull(v.dataActIdentitate),
     gradHandicapId: v.gradHandicapId ? Number(v.gradHandicapId) : null,
   }

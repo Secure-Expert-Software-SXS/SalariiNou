@@ -23,7 +23,12 @@ public sealed class DatePersonale
     public string? Localitate { get; init; }
     public string? Judet { get; init; }
     public string? Telefon { get; init; }
+    /// <summary>Are o pensie (oricare).</summary>
     public bool Pensionar { get; init; }
+    /// <summary>Pensia e pentru limită de vârstă (scutește de baza minimă la timp parțial); implică <see cref="Pensionar"/>.</summary>
+    public bool PensieLimitaVarsta { get; init; }
+    /// <summary>Elev sau student într-o formă de școlarizare.</summary>
+    public bool ElevStudent { get; init; }
     public long? GradHandicapId { get; init; }
     public List<PersoanaIntretinereDate> PersoaneIntretinere { get; init; } = [];
 }
@@ -103,7 +108,11 @@ public sealed record PersoanaIntretinereDto(long Id, string Nume, string Prenume
 public sealed record PersoanaDto(long Id, string Cnp, string Nume, string Prenume, string Sex, DateOnly? DataNasterii,
     string NumeAnterior, string Initiala, string SerieActIdentitate, string ActEliberatDe, DateOnly? DataActIdentitate,
     string Strada, string Numar, string Bloc, string Scara, string Etaj, string Apartament, string Localitate, string Judet,
-    string Telefon, bool Pensionar, long? GradHandicapId, List<PersoanaIntretinereDto> PersoaneIntretinere);
+    string Telefon, bool Pensionar, long? GradHandicapId, List<PersoanaIntretinereDto> PersoaneIntretinere)
+{
+    public bool PensieLimitaVarsta { get; init; }
+    public bool ElevStudent { get; init; }
+}
 
 public sealed record ContractDto(long NrContract, FelContract Fel, bool LocDeMuncaPrincipal, bool Temporar, DateOnly? DataAngajare,
     DateOnly? DataIncetare, string SursaFinantare, string CasaAsigurari, long? BancaId, string Banca, string ContBancar,

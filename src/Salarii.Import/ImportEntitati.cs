@@ -337,6 +337,8 @@ public static partial class ImportEntitati
                 OficiuPostal = f0.OFPOSTAL.Trim(),
                 Telefon = f0.TELEFON.Trim(),
                 Pensionar = f0.PENSIONAR,
+                // Programul vechi avea doar „Pensionar” și îl scutea de baza minimă pe oricare: „Da” = limită de vârstă.
+                PensieLimitaVarsta = f0.PENSIONAR,
                 GradHandicapId = grade.Any(x => x.Id == f0.HANDICAPID) ? f0.HANDICAPID : null,
             };
             if (g.Select(f => (f.PENSIONAR, f.HANDICAPID)).Distinct().Count() > 1)

@@ -78,6 +78,9 @@ export interface Persoana {
   judet: string
   telefon: string
   pensionar: boolean
+  /** Pensia e pentru limită de vârstă: la timp parțial e scutit de baza minimă de CAS și CASS. */
+  pensieLimitaVarsta: boolean
+  elevStudent: boolean
   gradHandicapId: number | null
   persoaneIntretinere: PersoanaIntretinere[]
 }
