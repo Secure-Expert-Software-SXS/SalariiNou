@@ -339,6 +339,26 @@ public static partial class CalculSalariu
     {
         // FoxPro ~8767: pentru fiecare sub-perioadă, primul rând din OreSpeciale cuprins în ea.
         // Prima sub-perioadă începe la începutul lunii, ultima se termină la sfârșitul ei.
+        // Un rând care trece peste o schimbare de salariu nu intră în nicio sub-perioadă; programul vechi îl pierdea în tăcere
+        // (absențele, orele de noapte, suplimentare ...). Nu se știe în ce parte a lunii au fost, deci angajatul nu se
+        // calculează până nu se împarte pontajul (auditul, I5).
+        if (perioade.Count > 1)
+        {
+            foreach (var o in a.OreSpeciale)
+            {
+                if (o.DeLa is not { } oDeLa || o.PanaLa is not { } oPanaLa || oPanaLa < luna.DeLa || oDeLa > luna.PanaLa)
+                {
+                    continue;
+                }
+                var taiata = perioade.Skip(1).FirstOrDefault(p => oDeLa < p.Perioada.DeLa && oPanaLa >= p.Perioada.DeLa);
+                if (taiata is not null)
+                {
+                    throw new DateInvalideException(a.Marca,
+                        $"pontajul de pe {oDeLa:dd.MM}–{oPanaLa:dd.MM} cuprinde schimbarea de salariu din {taiata.Perioada.DeLa:dd.MM}; "
+                        + $"împărțiți-l în două: până pe {taiata.Perioada.DeLa.AddDays(-1):dd.MM} și de pe {taiata.Perioada.DeLa:dd.MM}.");
+                }
+            }
+        }
         for (int i = 0; i < perioade.Count; i++)
         {
             var deLa = i == 0 ? luna.DeLa : perioade[i].Perioada.DeLa;

@@ -98,9 +98,11 @@ public class AuditCalculTeste(ITestOutputHelper iesire)
 
     /// <summary>
     /// Pontaj introdus pe toată luna (3 zile absente, 40 de ore de noapte); apoi salariul se schimbă din 15. Zilele
-    /// absente și orele de noapte nu au voie să dispară: 19 zile lucrate și ore de noapte plătite.
+    /// absente și orele de noapte nu au voie să dispară în tăcere. Programul nu știe în care parte a lunii au fost
+    /// (salariul diferă), deci angajatul nu se calculează și mesajul spune cum se împarte pontajul (hotărât cu Andrei,
+    /// docs/22-plan-reparatii-audit.md). Împărțit, pontajul dă 19 zile lucrate și orele de noapte plătite.
     /// </summary>
-    [Fact(Skip = "Audit I5: de reparat (docs/22-plan-reparatii-audit.md)")]
+    [Fact]
     public void Pontajul_pe_toata_luna_nu_se_pierde_cand_salariul_se_schimba_in_luna()
     {
         var a = Angajat() with
@@ -109,8 +111,20 @@ public class AuditCalculTeste(ITestOutputHelper iesire)
             OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), ZileAbsente: 3, ZileNelucrate: 0) { OreNoapte = 40 }],
             CampuriFisa = new Dictionary<string, decimal> { ["SALT201803"] = 2200 },
         };
-        var r = CalculSalariu.Calculeaza(a, Parametri(NoapteLaMartie2018));
-        iesire.WriteLine($"pontaj 1–30 cu schimbare de salariu din 15: zile lucrate {r.ZileLucrate}, ore de noapte plătite {r.SumaNoapte}");
+        var eroare = Assert.Throws<DateInvalideException>(() => CalculSalariu.Calculeaza(a, Parametri(NoapteLaMartie2018)));
+        iesire.WriteLine(eroare.Message);
+        Assert.Contains("cuprinde schimbarea de salariu din 15.", eroare.Message);
+        Assert.Contains("până pe 14.", eroare.Message);
+
+        var impartit = a with
+        {
+            OreSpeciale =
+            [
+                new OreSpecialePerioada(Zi(1), Zi(14), ZileAbsente: 1, ZileNelucrate: 0) { OreNoapte = 20 },
+                new OreSpecialePerioada(Zi(15), Zi(30), ZileAbsente: 2, ZileNelucrate: 0) { OreNoapte = 20 },
+            ],
+        };
+        var r = CalculSalariu.Calculeaza(impartit, Parametri(NoapteLaMartie2018));
         Assert.Equal(19m, r.ZileLucrate);
         Assert.True(r.SumaNoapte > 0, "Orele de noapte au dispărut.");
     }
