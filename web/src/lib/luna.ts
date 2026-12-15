@@ -182,10 +182,11 @@ export interface SumeLuna {
   areBursa: boolean
 }
 
-export function useLunaAngajat(marca: number | null) {
+/** Luna unui angajat: luna de lucru sau, cu `luna` („2026-08”), o lună trecută (doar de citit dacă e închisă). */
+export function useLunaAngajat(marca: number | null, luna?: string | null) {
   return useQuery({
-    queryKey: ['luna-angajat', marca],
-    queryFn: () => api.get<LunaAngajat>(`/api/spital/angajati/${marca}/luna`),
+    queryKey: ['luna-angajat', marca, luna ?? null],
+    queryFn: () => api.get<LunaAngajat>(`/api/spital/angajati/${marca}/luna${luna ? `?luna=${luna}-01` : ''}`),
     enabled: marca !== null,
   })
 }

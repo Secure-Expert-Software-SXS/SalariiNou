@@ -113,4 +113,7 @@ export function sauNull(text: string | null | undefined): string | null {
 export const esteNumar = (text: string) =>
   !text.trim() || numar(text) !== null || 'Scrieți un număr, de exemplu 1250,50.'
 
+/** Regula pentru câmpurile cu număr întreg (marca, numărul contractului): textul greșit nu se mai pierde fără mesaj (auditul, U9). */
+export const esteIntreg = (mesaj: string) => (text: string) => !text.trim() || /^\d{1,9}$/.test(text.trim()) || mesaj
+
 export { numar } from './numere'

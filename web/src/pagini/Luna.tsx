@@ -160,7 +160,10 @@ function Lucru({ lunaDeLucru, nom, scrie }: { lunaDeLucru: string; nom: Nomencla
   const [parametri, setParametri] = useSearchParams()
   const marca = Number(parametri.get('marca')) || null
   const sectiune = parametri.get('sectiune') ?? 'pontaj'
-  const alege = (m: number) => setParametri({ marca: String(m), sectiune }, { replace: true })
+  // Luna văzută pentru angajat: luna de lucru sau una trecută, aleasă în antet („?lunaAngajat=2026-08”; auditul, U9).
+  const lunaVazuta = parametri.get('lunaAngajat')
+  const cuLuna = (p: Record<string, string>) => (lunaVazuta ? { ...p, lunaAngajat: lunaVazuta } : p)
+  const alege = (m: number) => setParametri(cuLuna({ marca: String(m), sectiune }), { replace: true })
   const tuturor = parametri.get('vedere') === 'pontaj'
 
   return (
@@ -200,7 +203,15 @@ function Lucru({ lunaDeLucru, nom, scrie }: { lunaDeLucru: string; nom: Nomencla
             nom={nom}
             scrie={scrie}
             sectiune={sectiune}
-            schimbaSectiunea={(s) => setParametri({ marca: String(marca), sectiune: s }, { replace: true })}
+            schimbaSectiunea={(s) => setParametri(cuLuna({ marca: String(marca), sectiune: s }), { replace: true })}
+            lunaDeLucru={lunaDeLucru.slice(0, 7)}
+            lunaVazuta={lunaVazuta}
+            schimbaLuna={(l) =>
+              setParametri(
+                l && l !== lunaDeLucru.slice(0, 7) ? { marca: String(marca), sectiune, lunaAngajat: l } : { marca: String(marca), sectiune },
+                { replace: true },
+              )
+            }
           />
         )}
       </div>
@@ -312,14 +323,20 @@ function LunaAngajatului({
   scrie,
   sectiune,
   schimbaSectiunea,
+  lunaDeLucru,
+  lunaVazuta,
+  schimbaLuna,
 }: {
   marca: number
   nom: Nomenclatoare
   scrie: boolean
   sectiune: string
   schimbaSectiunea: (s: string) => void
+  lunaDeLucru: string
+  lunaVazuta: string | null
+  schimbaLuna: (luna: string) => void
 }) {
-  const luna = useLunaAngajat(marca)
+  const luna = useLunaAngajat(marca, lunaVazuta)
   if (luna.isError) {
     const lipsa = luna.error instanceof EroareApi && (luna.error.status === 400 || luna.error.status === 404)
     return (
@@ -357,15 +374,28 @@ function LunaAngajatului({
           <h2 className="text-2xl">{l.nume}</h2>
           <p className="cifre text-sm text-muted-foreground">Marca {l.marca}</p>
         </div>
-        <Link to={`/angajati/${l.marca}`} className="text-sm text-primary underline-offset-4 hover:underline focus-visible:underline">
-          Fișa angajatului
-        </Link>
+        <div className="flex flex-wrap items-end gap-4">
+          <Camp id="luna-angajat" eticheta="Luna">
+            <AlegereLuna id="luna-angajat" valoare={lunaVazuta ?? lunaDeLucru} schimba={schimbaLuna} />
+          </Camp>
+          <Link to={`/angajati/${l.marca}`} className="pb-2 text-sm text-primary underline-offset-4 hover:underline focus-visible:underline">
+            Fișa angajatului
+          </Link>
+        </div>
       </header>
+      {lunaVazuta && lunaVazuta !== lunaDeLucru && (
+        <p className="text-sm">
+          Vedeți {numeLuna(`${lunaVazuta}-01`)}, nu luna de lucru.{' '}
+          <button type="button" className="text-primary underline-offset-4 hover:underline" onClick={() => schimbaLuna(lunaDeLucru)}>
+            Înapoi la {numeLuna(`${lunaDeLucru}-01`)}
+          </button>
+        </p>
+      )}
       {!l.modificabila && <p className="text-sm text-muted-foreground">Luna e închisă: datele se pot doar citi.</p>}
       <Tabs value={sectiune} onValueChange={(v) => schimbaSectiunea(String(v))} className="gap-4">
-        <TabsList className="flex-wrap">
+        <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
           {sectiuni.map((s) => (
-            <TabsTrigger key={s.cheie} value={s.cheie}>{etichete[s.cheie]}</TabsTrigger>
+            <TabsTrigger key={s.cheie} value={s.cheie} className="flex-none">{etichete[s.cheie]}</TabsTrigger>
           ))}
         </TabsList>
         <Panou>

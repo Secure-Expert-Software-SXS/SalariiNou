@@ -5,7 +5,7 @@ import { Alegere, Bifa, Camp, GrilaCampuri } from '@/components/formular'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { type Nomenclatoare, numeCategorieOug63, numeFelContract, numeRuda } from '@/lib/angajati'
-import { esteNumar, numar } from '@/lib/formular'
+import { esteIntreg, esteNumar, numar } from '@/lib/formular'
 import type { ValoriIntretinut } from '@/lib/valoriAngajat'
 import { InputData } from '@/components/data'
 import { esteData } from '@/lib/data'
@@ -144,7 +144,7 @@ export function CampuriContract({ prefix = '', nom }: { prefix?: string; nom?: N
   return (
     <GrilaCampuri>
       <Camp id={id('nrContract')} eticheta="Număr contract" eroare={eroare('nrContract')}>
-        <Input id={id('nrContract')} className="cifre h-9" inputMode="numeric" aria-invalid={!!eroare('nrContract')} {...form.register(cale('nrContract'))} />
+        <Input id={id('nrContract')} className="cifre h-9" inputMode="numeric" aria-invalid={!!eroare('nrContract')} {...form.register(cale('nrContract'), { validate: esteIntreg('Scrieți doar numărul contractului, fără an, de exemplu 123.') })} />
       </Camp>
       <Camp id={id('fel')} eticheta="Fel" eroare={eroare('fel')}>
         <Alegere id={id('fel')} {...form.register(cale('fel'))}>

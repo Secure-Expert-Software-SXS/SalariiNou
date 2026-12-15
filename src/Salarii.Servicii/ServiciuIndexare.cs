@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Salarii.Date;
 using Salarii.Domeniu;
@@ -37,6 +38,25 @@ public sealed record IndexarePrevizualizare(DateOnly DeLa, List<RandIndexare> Ra
 public sealed record IndexareAplicare(IndexareDate Date, List<long> Marci);
 
 public sealed record IndexareRezultat(DateOnly DeLa, int Indexati, decimal TotalInainte, decimal TotalDupa, int FunctiiIndexate = 0);
+
+/// <summary>Ultima indexare aplicată și dacă se mai poate anula (altfel, de ce nu).</summary>
+public sealed record UltimaIndexare(long Id, DateTimeOffset Data, string Utilizator, DateOnly DeLa, string Descriere, bool PoateAnula,
+    string? Motiv);
+
+/// <summary>Salariile unei indexări, înainte sau după (JSON în <see cref="IndexareAplicata"/>).</summary>
+internal sealed record SalariiIndexare(List<SalariiIndexare.ContractSalarii> Contracte, List<SalariiIndexare.FunctieSalarii> Functii)
+{
+    internal sealed record Rand(int Ordine, DateOnly? ValabilDeLa, DateOnly? ValabilPanaLa, decimal Valoare);
+    internal sealed record ContractSalarii(long ContractId, long Marca, List<Rand> Randuri);
+    internal sealed record FunctieSalarii(long Id, string Denumire, decimal[] Salarii);
+
+    internal static List<Rand> Randuri(Contract c) =>
+        c.SalariiTarifare.OrderBy(r => r.Ordine).ThenBy(r => r.ValabilDeLa).Select(r => new Rand(r.Ordine, r.ValabilDeLa, r.ValabilPanaLa, r.Valoare)).ToList();
+
+    internal static SalariiIndexare Din(IEnumerable<Contract> contracte, IEnumerable<Functie> functii) => new(
+        contracte.Select(c => new ContractSalarii(c.Id, c.Marca, Randuri(c))).ToList(),
+        functii.Select(f => new FunctieSalarii(f.Id, f.Denumire.Trim(), f.SalariiPeGradatii)).ToList());
+}
 
 public sealed class ServiciuIndexare(SalariiDbContext db)
 {
@@ -122,6 +142,9 @@ public sealed class ServiciuIndexare(SalariiDbContext db)
         var marci = a.Marci.Distinct().ToList();
         var contracte = db.Contracte.Include(c => c.Incadrari).Include(c => c.SalariiTarifare).Include(c => c.Sporuri)
             .Where(c => marci.Contains(c.Marca)).ToList();
+        var functiiIndexate = previzualizare.Functii.Select(f => f.Id).ToList();
+        // Salariile de dinainte, ca indexarea să se poată anula (auditul, U9).
+        var salariiInainte = SalariiIndexare.Din(contracte, db.Functii.AsNoTracking().Where(f => functiiIndexate.Contains(f.Id)).ToList());
         decimal inainte = 0, dupa = 0;
         foreach (var c in contracte)
         {
@@ -153,9 +176,111 @@ public sealed class ServiciuIndexare(SalariiDbContext db)
             Cheie = $"{d.DeLa:yyyy-MM-dd}",
             Operatie = $"Indexare cu {cu} de la {d.DeLa:dd.MM.yyyy}: {ce}",
         });
+        db.Indexari.Add(new IndexareAplicata
+        {
+            Data = DateTimeOffset.UtcNow,
+            Utilizator = db.Utilizator,
+            DeLa = d.DeLa,
+            Descriere = $"Indexare cu {cu} de la {d.DeLa:dd.MM.yyyy}: {ce}",
+            Inainte = JsonSerializer.Serialize(salariiInainte),
+            Dupa = JsonSerializer.Serialize(SalariiIndexare.Din(contracte, db.Functii.Where(f => functiiIndexate.Contains(f.Id)).ToList())),
+        });
         db.SaveChanges();
         tranzactie.Commit();
         return new IndexareRezultat(d.DeLa, contracte.Count, inainte, dupa, functii.Count);
+    }
+
+    /// <summary>Ultima indexare neanulată (null dacă nu e niciuna) și dacă se mai poate anula.</summary>
+    public UltimaIndexare? Ultima()
+    {
+        var x = db.Indexari.AsNoTracking().Where(i => i.AnulataLa == null).OrderByDescending(i => i.Id).FirstOrDefault();
+        if (x is null)
+        {
+            return null;
+        }
+        var motiv = MotivFaraAnulare(x, out _, out _);
+        return new UltimaIndexare(x.Id, x.Data, x.Utilizator, x.DeLa, x.Descriere, motiv is null, motiv);
+    }
+
+    /// <summary>
+    /// Anulează ultima indexare: salariile tarifare ale contractelor indexate și salariile funcțiilor revin la cele de
+    /// dinainte. Merge doar cât luna e deschisă și dacă nimeni nu le-a schimbat după indexare (altfel s-ar pierde acele
+    /// schimbări); atunci mesajul spune la cine.
+    /// </summary>
+    public void Anuleaza(long id)
+    {
+        using var tranzactie = db.Database.BeginTransaction();
+        db.BlocheazaSpitalul();
+        var x = db.Indexari.FirstOrDefault(i => i.Id == id && i.AnulataLa == null)
+            ?? throw new CerereInvalidaException("Indexarea nu mai există sau a fost deja anulată. Reîncărcați pagina.");
+        if (db.Indexari.Any(i => i.Id > id && i.AnulataLa == null))
+        {
+            throw new CerereInvalidaException("Se poate anula doar ultima indexare. Reîncărcați pagina.");
+        }
+        if (MotivFaraAnulare(x, out var inainte, out var contracte) is { } motiv)
+        {
+            throw new CerereInvalidaException(motiv);
+        }
+        foreach (var cs in inainte.Contracte)
+        {
+            var c = contracte[cs.ContractId];
+            db.RemoveRange(c.SalariiTarifare.ToList());
+            c.SalariiTarifare.Clear();
+            foreach (var r in cs.Randuri)
+            {
+                c.SalariiTarifare.Add(new SalariuTarifarContract { Ordine = r.Ordine, ValabilDeLa = r.ValabilDeLa, ValabilPanaLa = r.ValabilPanaLa, Valoare = r.Valoare });
+            }
+            _luni.ActualizeazaContract(c);
+        }
+        var functii = inainte.Functii.ToDictionary(f => f.Id);
+        foreach (var f in db.Functii.Where(f => functii.Keys.Contains(f.Id)))
+        {
+            f.SalariiPeGradatii = functii[f.Id].Salarii;
+        }
+        x.AnulataLa = DateTimeOffset.UtcNow;
+        db.Jurnal.Add(new JurnalAudit
+        {
+            Data = DateTimeOffset.UtcNow,
+            Utilizator = db.Utilizator,
+            Tabel = "salarii_tarifare",
+            Cheie = $"{x.DeLa:yyyy-MM-dd}",
+            Operatie = $"Anularea indexării: {x.Descriere}",
+        });
+        db.SaveChanges();
+        tranzactie.Commit();
+    }
+
+    /// <summary>De ce nu se poate anula indexarea (null = se poate); dă și salariile de dinainte și contractele încărcate.</summary>
+    private string? MotivFaraAnulare(IndexareAplicata x, out SalariiIndexare inainte, out Dictionary<long, Contract> contracte)
+    {
+        inainte = JsonSerializer.Deserialize<SalariiIndexare>(x.Inainte)!;
+        var dupa = JsonSerializer.Deserialize<SalariiIndexare>(x.Dupa)!;
+        var ids = dupa.Contracte.Select(c => c.ContractId).ToList();
+        contracte = db.Contracte.Include(c => c.SalariiTarifare).Where(c => ids.Contains(c.Id)).ToDictionary(c => c.Id);
+        if (x.DeLa < _luni.PrimaZiModificabila())
+        {
+            return $"Indexarea e de la {x.DeLa:dd.MM.yyyy}, dintr-o lună închisă: nu se mai poate anula. Un salariu greșit se corectează " +
+                "din fișa angajatului, în luna de lucru.";
+        }
+        var schimbate = new List<long>();
+        foreach (var cs in dupa.Contracte)
+        {
+            if (!contracte.TryGetValue(cs.ContractId, out var c) || !SalariiIndexare.Randuri(c).SequenceEqual(cs.Randuri))
+            {
+                schimbate.Add(cs.Marca);
+            }
+        }
+        if (schimbate.Count > 0)
+        {
+            return $"Salariul s-a schimbat după indexare la marca {string.Join(", ", schimbate.Take(10))}{(schimbate.Count > 10 ? " …" : "")}; " +
+                "anularea ar pierde acea schimbare. Corectați salariile din fișa angajaților.";
+        }
+        var functiiDupa = dupa.Functii.ToDictionary(f => f.Id);
+        var functiiSchimbate = db.Functii.AsNoTracking().Where(f => functiiDupa.Keys.Contains(f.Id)).AsEnumerable()
+            .Where(f => !f.SalariiPeGradatii.SequenceEqual(functiiDupa[f.Id].Salarii)).Select(f => f.Denumire.Trim()).ToList();
+        return functiiSchimbate.Count > 0
+            ? $"Salariile funcției „{functiiSchimbate[0]}” s-au schimbat după indexare; corectați-le la Nomenclatoare, Funcții."
+            : null;
     }
 
     private void Verifica(IndexareDate d)

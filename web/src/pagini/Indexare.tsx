@@ -1,7 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 import { InputData } from '@/components/data'
 import { Alegere, Camp, ProblemeFormular } from '@/components/formular'
 import {
@@ -125,7 +126,7 @@ export function Indexare() {
     onSuccess: async (r) => {
       setRezultat(r)
       setLista(null)
-      await Promise.all([['angajati'], ['angajat'], ['stat-de-plata'], ['verificare-luna'], ['inchidere'], ['rezumat'], ['jurnal'], ['nomenclatoare']].map((k) => qc.invalidateQueries({ queryKey: k })))
+      await Promise.all([['angajati'], ['angajat'], ['stat-de-plata'], ['verificare-luna'], ['inchidere'], ['rezumat'], ['jurnal'], ['nomenclatoare'], ['indexare-ultima']].map((k) => qc.invalidateQueries({ queryKey: k })))
     },
     onError: laEroare,
   })
@@ -178,12 +179,14 @@ export function Indexare() {
           <Link to="/calcul" className={cn(buttonVariants(), 'h-9')}>Calculul lunii</Link>
           <Button variant="outline" className="h-9" onClick={() => setRezultat(null)}>Altă indexare</Button>
         </div>
+        <AnulareIndexare />
       </Pagina>
     )
   }
 
   return (
     <Pagina>
+      <AnulareIndexare />
       <p className="max-w-prose text-sm text-muted-foreground">
         Salariul tarifar crește de la data aleasă: fiecare angajat primește o perioadă nouă de salariu, ca la o schimbare din
         fișă. Salariul nou se rotunjește în sus, la leu întreg. Încadrarea și salariul din martie 2018 (baza gărzilor) nu se
@@ -363,8 +366,8 @@ export function Indexare() {
                   nomenclator, de acum.{' '}
                 </>
               )}
-              Schimbarea rămâne în jurnalul modificărilor; un salariu greșit se corectează din fișa angajatului
-              {functii.length > 0 ? ', iar al unei funcții la Nomenclatoare, Funcții' : ''}.
+              Schimbarea rămâne în jurnalul modificărilor. Cât luna e deschisă, indexarea se poate anula de pe această pagină
+              („Anulează indexarea”), dacă salariile nu s-au mai schimbat între timp.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -374,6 +377,75 @@ export function Indexare() {
         </AlertDialogContent>
       </AlertDialog>
     </Pagina>
+  )
+}
+
+interface UltimaIndexare {
+  id: number
+  data: string
+  utilizator: string
+  deLa: string
+  descriere: string
+  poateAnula: boolean
+  motiv: string | null
+}
+
+/** Ultima indexare, cu „Anulează indexarea” (auditul, U9): salariile revin la cele de dinainte, cât luna e deschisă. */
+function AnulareIndexare() {
+  const qc = useQueryClient()
+  const ultima = useQuery({
+    queryKey: ['indexare-ultima'],
+    queryFn: () => api.get<{ indexare: UltimaIndexare | null }>('/api/spital/indexare/ultima'),
+  })
+  const [intrebare, setIntrebare] = useState(false)
+  const anulare = useMutation({
+    mutationFn: (id: number) => api.post(`/api/spital/indexare/${id}/anulare`),
+    onSuccess: async () => {
+      setIntrebare(false)
+      toast.success('Indexarea a fost anulată; salariile au revenit la cele de dinainte. Luna trebuie calculată din nou.')
+      await Promise.all([['angajati'], ['angajat'], ['stat-de-plata'], ['verificare-luna'], ['inchidere'], ['rezumat'], ['jurnal'], ['nomenclatoare'], ['indexare-ultima']].map((k) => qc.invalidateQueries({ queryKey: k })))
+    },
+    onError: () => setIntrebare(false),
+  })
+  const x = ultima.data?.indexare
+  if (!x) return null
+  return (
+    <section className="space-y-2 rounded-lg border bg-card p-4 text-sm" aria-label="Ultima indexare">
+      <p>
+        Ultima indexare: {x.descriere} (făcută pe {formatData(x.data.slice(0, 10))} de {x.utilizator || 'program'}).
+      </p>
+      {anulare.isError && <p className="text-destructive">{anulare.error.message}</p>}
+      {x.poateAnula ? (
+        <Button variant="outline" className="h-9" disabled={anulare.isPending} onClick={() => setIntrebare(true)}>
+          Anulează indexarea
+        </Button>
+      ) : (
+        <p className="text-muted-foreground">{x.motiv}</p>
+      )}
+      <AlertDialog open={intrebare} onOpenChange={(d) => !d && !anulare.isPending && setIntrebare(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Anulați indexarea?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {x.descriere}. Salariile tarifare ale acestor angajați (și salariile funcțiilor, dacă au fost indexate) revin la
+              cele de dinainte. Anularea rămâne în jurnalul modificărilor.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={anulare.isPending}>Nu anulez</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={anulare.isPending}
+              onClick={(e) => {
+                e.preventDefault()
+                anulare.mutate(x.id)
+              }}
+            >
+              {anulare.isPending ? 'Se anulează…' : 'Anulează indexarea'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
   )
 }
 

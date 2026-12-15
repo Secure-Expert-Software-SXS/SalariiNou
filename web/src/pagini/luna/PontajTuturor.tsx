@@ -259,7 +259,7 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
       )}
 
       <div className="overflow-hidden rounded-lg border bg-card">
-        <Table lunga containerClassName="max-h-[calc(100svh-19rem)]" className="text-[13px]">
+        <Table lunga containerClassName="max-h-[calc(100svh-19rem)]" className="text-sm">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="left-0 z-20 w-14 text-right">Marca</TableHead>

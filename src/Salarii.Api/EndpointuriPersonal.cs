@@ -29,6 +29,14 @@ public static class EndpointuriPersonal
             .RequireAuthorization(Politici.SpitalScriere);
         spital.MapPost("/indexare", (IndexareAplicare a, SpitalCurent s) => Results.Ok(new ServiciuIndexare(s.Baza).Aplica(a)))
             .RequireAuthorization(Politici.SpitalScriere);
+        // Ultima indexare și anularea ei (auditul, U9): salariile revin la cele de dinainte, cât luna e deschisă.
+        spital.MapGet("/indexare/ultima", (SpitalCurent s) => Results.Ok(new { indexare = new ServiciuIndexare(s.Baza).Ultima() }))
+            .RequireAuthorization(Politici.SpitalScriere);
+        spital.MapPost("/indexare/{id:long}/anulare", (long id, SpitalCurent s) =>
+        {
+            new ServiciuIndexare(s.Baza).Anuleaza(id);
+            return Results.NoContent();
+        }).RequireAuthorization(Politici.SpitalScriere);
 
         // Verificarea încadrării: salariul fiecăruia față de cel stabilit pentru funcția și gradația lui; apoi, pentru cei
         // aleși, salariul funcției de la data verificării.

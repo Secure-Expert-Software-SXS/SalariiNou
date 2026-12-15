@@ -309,6 +309,9 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
         var fisa = await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{b}", Ct));
         Assert.Equal([(4325m, (DateOnly?)new DateOnly(2026, 9, 14)), (4542m, null)], fisa.Salarii.Select(x => (x.Valoare, x.PanaLa)));
         Assert.Equal(deLa, fisa.Salarii[1].DeLa);
+        async Task<UltimaIndexare?> Ultima() =>
+            (await Json(await c.GetAsync("/api/spital/indexare/ultima", Ct))).GetProperty("indexare").Deserialize<UltimaIndexare>(OptiuniJson);
+        long prima = (await Ultima())!.Id;
 
         // O a doua indexare de la aceeași dată nu se mai poate face la cei indexați; una cu sumă fixă, la cel rămas.
         lista = await Citeste<IndexarePrevizualizare>(await c.PostAsJsonAsync("/api/spital/indexare/previzualizare", new IndexareDate(deLa, Suma: 300), OptiuniJson, Ct));
@@ -321,6 +324,25 @@ public sealed class ApiLunaTeste(MediuMultiSpital m) : TesteApi(m)
 
         var jurnal = await Citeste<JurnalDto>(await c.GetAsync("/api/spital/jurnal?ce=Salariul%20tarifar", Ct));
         Assert.Contains(jurnal.Randuri, r => r.Operatie == "Indexare cu 5% de la 15.09.2026: 2 angajați");
+
+        // Auditul, U9: ultima indexare se poate anula; salariile revin la cele de dinainte. Doar ultima: prima se poate
+        // anula abia după ea.
+        var ultima = (await Ultima())!;
+        Assert.Equal(("Indexare cu 300 lei de la 15.09.2026: un angajat", true), (ultima.Descriere, ultima.PoateAnula));
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync($"/api/spital/indexare/{prima}/anulare", null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await c.PostAsync($"/api/spital/indexare/{ultima.Id}/anulare", null, Ct)).StatusCode);
+        Assert.Equal([(5280m, (DateOnly?)null)], (await Citeste<FisaAngajat>(await c.GetAsync($"/api/spital/angajati/{s}", Ct))).Salarii.Select(x => (x.Valoare, x.PanaLa)));
+
+        // Cea de 5%: după ea salariul lui b s-a schimbat din fișă, deci anularea ar pierde schimbarea și nu se face.
+        ultima = (await Ultima())!;
+        Assert.Equal(prima, ultima.Id);
+        await Citeste<FisaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{b}/incadrari", new Salarii.Api.CerereSchimbareIncadrare(new(2026, 9, 20),
+            new DateIncadrare { FunctieId = n.Functie, LocMuncaId = n.Loc, RegimLucruId = n.Regim8, SalariuTarifar = 4600, SalariuMartie2018 = 4325 }),
+            OptiuniJson, Ct));
+        ultima = (await Ultima())!;
+        Assert.False(ultima.PoateAnula);
+        Assert.Contains($"marca {b}", ultima.Motiv);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync($"/api/spital/indexare/{ultima.Id}/anulare", null, Ct)).StatusCode);
     }
 
     [Fact]

@@ -949,6 +949,52 @@ namespace Salarii.Date.Migrari
                     b.ToTable("contracte_incadrari", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Domeniu.IndexareAplicata", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset?>("AnulataLa")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("anulata_la");
+
+                    b.Property<DateTimeOffset>("Data")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data");
+
+                    b.Property<DateOnly>("DeLa")
+                        .HasColumnType("date")
+                        .HasColumnName("de_la");
+
+                    b.Property<string>("Descriere")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("descriere");
+
+                    b.Property<string>("Dupa")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("dupa");
+
+                    b.Property<string>("Inainte")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("inainte");
+
+                    b.Property<string>("Utilizator")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("utilizator");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("indexari", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Domeniu.JurnalAudit", b =>
                 {
                     b.Property<long>("Id")

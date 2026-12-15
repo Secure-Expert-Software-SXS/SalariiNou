@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Alegere, ButoaneFormular, Camp, GrilaCampuri, ProblemeFormular } from '@/components/formular'
-import { numar, useTrimitere } from '@/lib/formular'
+import { esteNumar, numar, useTrimitere } from '@/lib/formular'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -150,7 +150,7 @@ function FormularSpor({ f, nom, acordat, gata }: { f: FisaAngajat; nom?: Nomencl
         </Camp>
         {cuSuma && (
           <Camp id="valoare" eticheta="Suma lunară (lei)" eroare={e.valoare?.message}>
-            <Input id="valoare" className="cifre h-9" inputMode="decimal" aria-invalid={!!e.valoare} {...form.register('valoare')} />
+            <Input id="valoare" className="cifre h-9" inputMode="decimal" aria-invalid={!!e.valoare} {...form.register('valoare', { validate: esteNumar })} />
           </Camp>
         )}
         <Camp id="deLa" eticheta="De la" eroare={e.deLa?.message} explicatie="Gol: de la angajare (sau de la luna de lucru).">

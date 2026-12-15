@@ -18,7 +18,7 @@ import {
 } from '@/lib/angajati'
 import { api, EroareApi } from '@/lib/api'
 import { formatData, formatLei } from '@/lib/format'
-import { numar, useTrimitere } from '@/lib/formular'
+import { esteIntreg, esteNumar, numar, useTrimitere } from '@/lib/formular'
 import { poateScrie, useEu } from '@/lib/sesiune'
 import { focalizeazaPrimul } from '@/lib/tastatura'
 import { cn } from '@/lib/utils'
@@ -422,7 +422,7 @@ function PasContract({ nom, lunaDeLucru }: { nom: Nomenclatoare; lunaDeLucru: st
           />
         </Camp>
         <Camp id="marca" eticheta="Marca" eroare={e.marca?.message} explicatie="Gol: următoarea marcă liberă.">
-          <Input id="marca" className="cifre h-9" inputMode="numeric" aria-invalid={!!e.marca} {...form.register('marca')} />
+          <Input id="marca" className="cifre h-9" inputMode="numeric" aria-invalid={!!e.marca} {...form.register('marca', { validate: esteIntreg('Marca e un număr întreg, de exemplu 1234. Lăsați gol pentru următoarea marcă liberă.') })} />
         </Camp>
       </GrilaCampuri>
       <CampuriContract prefix="contract." nom={nom} />
@@ -489,7 +489,7 @@ function RandSpor({ i, nom, disponibile, scoate }: { i: number; nom: Nomenclatoa
       </Camp>
       {cuSuma ? (
         <Camp id={`sporuri-${i}-valoare`} eticheta="Suma lunară (lei)" eroare={e?.valoare?.message}>
-          <Input id={`sporuri-${i}-valoare`} className="cifre h-9" inputMode="decimal" aria-invalid={!!e?.valoare} {...form.register(`sporuri.${i}.valoare`)} />
+          <Input id={`sporuri-${i}-valoare`} className="cifre h-9" inputMode="decimal" aria-invalid={!!e?.valoare} {...form.register(`sporuri.${i}.valoare`, { validate: esteNumar })} />
         </Camp>
       ) : (
         <div />

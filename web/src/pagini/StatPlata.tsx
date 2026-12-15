@@ -188,7 +188,7 @@ export function StatPlata() {
               : `${angajati} angajați, pe ${s.grupe.length === 1 ? 'un loc de muncă' : `${s.grupe.length} locuri de muncă`}.`}
           </p>
 
-          <Table containerClassName="max-h-[calc(100vh-17rem)] overflow-y-auto rounded-lg border" className="text-[13px]">
+          <Table containerClassName="max-h-[calc(100vh-17rem)] overflow-y-auto rounded-lg border" className="text-sm">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <Antet className="left-0 z-30 w-16 max-w-16 min-w-16 text-right">Marca</Antet>

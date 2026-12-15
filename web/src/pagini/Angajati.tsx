@@ -10,6 +10,7 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table'
+import { useQuery } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Scale, Search, TrendingUp, UserPlus } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Badge } from '@/components/ui/badge'
@@ -17,7 +18,8 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { type AngajatInLista, numeFelContract, useAngajati } from '@/lib/angajati'
+import { type AltContract, type AngajatInLista, numeFelContract, useAngajati } from '@/lib/angajati'
+import { api, EroareApi } from '@/lib/api'
 import { formatData, normalizeaza } from '@/lib/format'
 import { poateScrie, useEu } from '@/lib/sesiune'
 import { laSageti } from '@/lib/tastatura'
@@ -108,6 +110,15 @@ export function Angajati() {
     getColumnCanGlobalFilter: (c) => c.id === 'marca',
   })
   const randuri = tabel.getRowModel().rows
+  // Un CNP întreg în căutare (13 cifre) se caută la server: lista nu are CNP-urile (auditul, U9). Doar rolurile care
+  // văd CNP-urile pot căuta după el; căutarea se trece în jurnalul accesului.
+  const cnp = /^\d{13}$/.test(cauta.trim()) && poateScrie(eu.data) ? cauta.trim() : null
+  const dupaCnp = useQuery({
+    queryKey: ['cauta-cnp', cnp],
+    enabled: cnp !== null,
+    queryFn: () =>
+      api.post<{ persoana: { nume: string; prenume: string; contracte: AltContract[] } | null }>('/api/spital/persoane/cauta-cnp', { cnp }),
+  })
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
@@ -144,14 +155,16 @@ export function Angajati() {
           <Input
             type="search"
             aria-label="Caută angajat"
-            placeholder="Caută după nume, marcă, funcție…"
+            placeholder="Caută după nume, marcă, funcție, CNP…"
             className="h-9 pl-8"
             autoFocus
             value={cauta}
             onChange={(e) => schimba('cauta', e.target.value || null)}
             onKeyDown={(e) => {
-              // Enter cu un singur rezultat deschide direct fișa; săgeata în jos trece în listă.
+              // Enter cu un singur rezultat (sau un CNP cu un singur contract) deschide direct fișa; săgeata în jos trece în listă.
+              const contracte = dupaCnp.data?.persoana?.contracte ?? []
               if (e.key === 'Enter' && randuri.length === 1) navigheaza(`/angajati/${randuri[0].original.marca}`)
+              else if (e.key === 'Enter' && cnp && randuri.length === 0 && contracte.length === 1) navigheaza(`/angajati/${contracte[0].marca}`)
               if (e.key === 'ArrowDown') {
                 e.preventDefault()
                 document.querySelector<HTMLElement>('[data-rand]')?.focus()
@@ -228,7 +241,29 @@ export function Angajati() {
               {randuri.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={coloane.length} className="py-8 text-center text-muted-foreground">
-                    Niciun angajat nu se potrivește cu „{cauta}”.{' '}
+                    {cnp && dupaCnp.data?.persoana ? (
+                      <span className="mr-1 text-foreground">
+                        CNP-ul e al lui {dupaCnp.data.persoana.nume} {dupaCnp.data.persoana.prenume}:{' '}
+                        {dupaCnp.data.persoana.contracte.map((c, i) => (
+                          <span key={c.marca}>
+                            {i > 0 && ', '}
+                            <Link to={`/angajati/${c.marca}`} className="text-primary underline-offset-4 hover:underline">
+                              marca {c.marca}
+                            </Link>
+                            {c.dataIncetare && ` (plecat la ${formatData(c.dataIncetare)})`}
+                          </span>
+                        ))}
+                        .
+                      </span>
+                    ) : cnp && dupaCnp.isFetching ? (
+                      'Se caută CNP-ul… '
+                    ) : cnp && dupaCnp.isError ? (
+                      <>{dupaCnp.error instanceof EroareApi ? (dupaCnp.error.campuri.cnp?.join(' ') ?? dupaCnp.error.message) : dupaCnp.error.message}{' '}</>
+                    ) : cnp && dupaCnp.data ? (
+                      <>Niciun angajat nu are CNP-ul {cnp}.{' '}</>
+                    ) : (
+                      <>Niciun angajat nu se potrivește cu „{cauta}”.{' '}</>
+                    )}
                     <button type="button" className="text-primary underline-offset-4 hover:underline" onClick={() => schimba('cauta', null)}>
                       Arată toată lista
                     </button>

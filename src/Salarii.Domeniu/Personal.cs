@@ -194,3 +194,23 @@ public class SporAcordat
     /// <summary>Orele lucrate în condițiile sporului (spang.NRORE, la sporul Covid).</summary>
     public decimal NrOre { get; set; }
 }
+
+/// <summary>
+/// O indexare aplicată, cu salariile de dinainte și de după (JSON), ca ultima să se poată anula dintr-o mișcare dacă
+/// procentul a fost greșit (auditul, U9). Modificările de salarii rămân oricum și în jurnalul de audit.
+/// </summary>
+public class IndexareAplicata : IFaraJurnalAudit
+{
+    public long Id { get; set; }
+    public DateTimeOffset Data { get; set; }
+    public string Utilizator { get; set; } = "";
+    /// <summary>Data de la care s-a aplicat indexarea.</summary>
+    public DateOnly DeLa { get; set; }
+    /// <summary>Ce s-a făcut, în cuvintele jurnalului („Indexare cu 5% de la 01.10.2026: 12 angajați”).</summary>
+    public string Descriere { get; set; } = "";
+    /// <summary>JSON: salariile tarifare ale contractelor indexate și salariile funcțiilor, înainte de indexare.</summary>
+    public string Inainte { get; set; } = "{}";
+    /// <summary>JSON: aceleași, după indexare (anularea verifică întâi că nu s-au schimbat între timp).</summary>
+    public string Dupa { get; set; } = "{}";
+    public DateTimeOffset? AnulataLa { get; set; }
+}
