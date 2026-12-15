@@ -4,6 +4,16 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Camp } from '@/components/formular'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -59,6 +69,8 @@ export function Luna() {
 /** Luna nu e pornită: la un spital nou prima lună se pornește de aici; următoarele se deschid la închidere. */
 function Pornire({ stare, scrie }: { stare: StareLuni; scrie: boolean }) {
   const [luna, setLuna] = useState(stare.lunaDeLucru.slice(0, 7))
+  // Prima lună nu se mai schimbă după pornire, deci se cere confirmare (auditul, U8).
+  const [confirmare, setConfirmare] = useState(false)
   const qc = useQueryClient()
   const pornire = useMutation({
     mutationFn: () => api.post('/api/spital/luna/pornire', { luna: `${luna}-01` }),
@@ -66,7 +78,9 @@ function Pornire({ stare, scrie }: { stare: StareLuni; scrie: boolean }) {
       await Promise.all([['luna'], ['rezumat'], ['angajati'], ['stat-de-plata'], ['inchidere']].map((k) => qc.invalidateQueries({ queryKey: k })))
       toast.success('Luna a fost pornită.')
     },
+    onSettled: () => setConfirmare(false),
   })
+  const numeAles = /^\d{4}-\d{2}$/.test(luna) ? numeLuna(`${luna}-01`) : luna
   const greseala = pornire.error instanceof EroareApi ? (pornire.error.campuri.luna?.join(' ') ?? pornire.error.message) : pornire.error?.message
 
   return (
@@ -83,7 +97,7 @@ function Pornire({ stare, scrie }: { stare: StareLuni; scrie: boolean }) {
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  pornire.mutate()
+                  if (luna) setConfirmare(true)
                 }}
               >
                 <Camp id="luna" eticheta="Luna" eroare={greseala}>
@@ -92,6 +106,29 @@ function Pornire({ stare, scrie }: { stare: StareLuni; scrie: boolean }) {
                 <Button type="submit" className="h-9" disabled={pornire.isPending || !luna}>
                   {pornire.isPending ? 'Se pornește…' : 'Pornește luna'}
                 </Button>
+                <AlertDialog open={confirmare} onOpenChange={(d) => !d && !pornire.isPending && setConfirmare(false)}>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Porniți salarizarea din {numeAles}?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Prima lună nu se mai poate schimba după pornire: toți angajații activi primesc luna {numeAles}, iar lunile
+                        de dinainte nu se mai pot lucra în program. Verificați că e luna din care plătiți salariile cu programul nou.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel disabled={pornire.isPending}>Înapoi</AlertDialogCancel>
+                      <AlertDialogAction
+                        disabled={pornire.isPending}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          pornire.mutate()
+                        }}
+                      >
+                        {pornire.isPending ? 'Se pornește…' : `Pornesc ${numeAles}`}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </form>
             ) : (
               <p className="text-sm">Luna o pornește salarizarea.</p>

@@ -150,6 +150,8 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         await p.GetByLabel("Luna", new() { Exact = true }).SelectOptionAsync(new SelectOptionValue { Label = "septembrie" });
         await p.GetByLabel("Anul").FillAsync("2026");
         await p.GetByRole(AriaRole.Button, new() { Name = "Pornește luna" }).ClickAsync();
+        // Prima lună nu se mai schimbă după pornire, deci programul întreabă întâi (auditul, U8).
+        await p.GetByRole(AriaRole.Button, new() { Name = "Pornesc septembrie 2026" }).ClickAsync();
         await Expect(p.GetByRole(AriaRole.Heading, new() { Name = "septembrie 2026" })).ToBeVisibleAsync();
 
         // Casa de sănătate a spitalului (pentru D112): fără ea, declarația are greșeli și luna nu se închide.
