@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Salarii.Date;
 using Salarii.Domeniu;
 using Salarii.Servicii.Contabilitate;
 using Salarii.Servicii.Documente;
@@ -257,14 +258,15 @@ public sealed partial class ServiciuDocumente
         var tipuri = db.TipuriConcediuMedical.AsNoTracking().ToDictionary(t => t.Id, t => t.Denumire.Trim());
         var dupa = db.CertificateMedicale.AsNoTracking().AsEnumerable()
             .Where(c => marci.ContainsKey(c.ContractId))
-            .GroupBy(c => (Marca: marci[c.ContractId], Id: c.IdVechi ?? c.Id))
+            .GroupBy(c => (Marca: marci[c.ContractId], Id: ConversieMotor.IdCertificat(c)))
             .ToDictionary(g => g.Key, g =>
             {
                 var c = g.First();
                 string tip = c.TipConcediuMedicalId is { } t && tipuri.TryGetValue(t, out var d) ? Text.Prima(d) : "";
                 return new CertificatLista($"{c.Seria.Trim()} {c.Numar.Trim()}".Trim(), c.DeLa, c.PanaLa, tip);
             });
-        return (marca, id) => dupa.GetValueOrDefault((marca, id));
+        // O lună calculată înainte ca certificatele noi să aibă număr cu minus le are cu plus.
+        return (marca, id) => dupa.GetValueOrDefault((marca, id)) ?? (id > 0 ? dupa.GetValueOrDefault((marca, -id)) : null);
     }
 
     private static string NumeFisier(ListaLunara l, bool centralizat, string extensie) =>

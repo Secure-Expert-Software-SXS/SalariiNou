@@ -413,7 +413,12 @@ public sealed class ConversieMotor
 
     // ---------------------------------------------------------------- reguli din programul vechi
 
-    private static long IdCertificat(CertificatMedical c) => c.IdVechi ?? c.Id;
+    /// <summary>
+    /// Identificatorul certificatului în motor (și în rezultatul păstrat): numărul din programul vechi la cele importate,
+    /// iar la cele introduse în program numărul lor cu minus, ca un certificat nou să nu se confunde niciodată cu unul
+    /// importat care are același număr vechi (auditul, D14 / DOC-8).
+    /// </summary>
+    public static long IdCertificat(CertificatMedical c) => c.IdVechi ?? -c.Id;
 
     private static string LunaText(CertificatMedical c) => c.LunaPlata is { } l ? $"{l:yyyyMM}" : "";
 

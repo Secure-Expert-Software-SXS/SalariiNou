@@ -373,4 +373,40 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
         luna = await Citeste<LunaAngajat>(await c.DeleteAsync($"{a}/{cm.Id}", Ct));
         Assert.Empty(luna.ConcediiMedicale);
     }
+    /// <summary>
+    /// Auditul, D14 (DOC-8): un certificat adus din programul vechi cu numărul vechi 5 și unul introdus în program cu numărul
+    /// 5, la același angajat, nu se mai confundă (nici la calcul, nici în lista concediilor medicale): în motor, certificatele
+    /// noi au numărul cu minus. Două certificate de câte 3 zile (7–9.09 și 21–23.09), prima zi neplătită:
+    /// 2 × 157,14 = 314,28 → 314 lei fiecare.
+    /// </summary>
+    [Fact]
+    public async Task Un_certificat_importat_nu_se_confunda_cu_unul_nou_cu_acelasi_numar()
+    {
+        var (c, n) = await Spital();
+        long marca = await Angajeaza(c, n, "1890612400198", "DOICERTIFICATE");
+        string a = $"/api/spital/angajati/{marca}/concedii-medicale";
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 7), new(2026, 9, 9), "1101", continuare: false), OptiuniJson, Ct));
+        await Citeste<LunaAngajat>(await c.PostAsJsonAsync(a, Certificat(BoalaObisnuita, new(2026, 9, 21), new(2026, 9, 23), "1102", continuare: false), OptiuniJson, Ct));
+        await using (var scope = Mediu.Scope())
+        {
+            var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+            await using var db = spitale.DeschideBaza(spitale.Gaseste(Cod), "test");
+            long contract = await db.Contracte.Where(x => x.Marca == marca).Select(x => x.Id).SingleAsync(Ct);
+            var cert = await db.CertificateMedicale.Where(x => x.ContractId == contract).OrderBy(x => x.Id).ToListAsync(Ct);
+            // Al doilea pare adus din programul vechi, unde avea exact numărul de rând al primului.
+            cert[1].IdVechi = cert[0].Id;
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var luna = await Citeste<LunaAngajat>(await c.GetAsync($"/api/spital/angajati/{marca}/luna", Ct));
+        Assert.Equal([("1101", 2, 314m), ("1102", 2, 314m)],
+            luna.ConcediiMedicale.OrderBy(x => x.Numar).Select(x => (x.Numar, x.ZileUnitate, x.SumaUnitate)));
+        var stat = await Citeste<StatDePlata>(await c.GetAsync("/api/spital/luna/stat-de-plata", Ct));
+        Assert.Equal(628m, stat.Grupe.SelectMany(g => g.Randuri).Single(r => r.Marca == marca).ConcediiMedicale);
+        var lista = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/concedii-medicale", Ct))).Lista;
+        var texte = lista.Grupe.SelectMany(g => g.Randuri).SelectMany(r => r.Valori).Select(v => v?.ToString() ?? "").ToList();
+        Assert.Contains(texte, t => t.Contains("1101", StringComparison.Ordinal));
+        Assert.Contains(texte, t => t.Contains("1102", StringComparison.Ordinal));
+    }
 }

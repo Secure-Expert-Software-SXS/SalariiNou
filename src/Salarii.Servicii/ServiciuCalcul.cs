@@ -118,7 +118,7 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
             });
         }
         // Ca programul vechi (concmang): zilele și sumele fiecărui certificat plătit în lună, pe plătitori.
-        var certificate = db.CertificateMedicale.Where(m => m.LunaPlata == l).ToList().ToLookup(m => (m.ContractId, m.IdVechi ?? m.Id));
+        var certificate = db.CertificateMedicale.Where(m => m.LunaPlata == l).ToList().ToLookup(m => (m.ContractId, ConversieMotor.IdCertificat(m)));
         foreach (var r in rezultat.Rezultate)
         {
             foreach (var cm in r.ConcediiMedicale)
