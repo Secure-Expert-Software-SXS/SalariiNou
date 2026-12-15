@@ -20,7 +20,7 @@ public class PlataGoldenTeste(ITestOutputHelper iesire)
         {
             var p = r.Plata;
             decimal sindicat = 0;
-            if (Golden.SindicatDinIstoric(conversie, f) && f.R_SINDIC != p.Sindicat)
+            if (f.R_SINDIC != p.Sindicat && Golden.SindicatVechiDinIstoric(conversie, f, r) == f.R_SINDIC)
             {
                 sindicat = f.R_SINDIC - p.Sindicat;
                 explicate.Add(new Diferenta(f.MARCA, "R_SINDIC", f.R_SINDIC, p.Sindicat));

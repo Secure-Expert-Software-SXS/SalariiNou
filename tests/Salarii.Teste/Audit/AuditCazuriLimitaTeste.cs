@@ -187,6 +187,49 @@ public class AuditCazuriLimitaTeste(ITestOutputHelper iesire)
         Assert.Equal(440m, r.Contributii.Cass);
     }
 
+    /// <summary>
+    /// Accidentul de muncă (02, 03) și boala profesională (04) nu au CAS pe indemnizație (le plătește FAAMBP); programul vechi
+    /// punea CAS la 04 (auditul, T2).
+    /// </summary>
+    [Theory]
+    [InlineData("02")]
+    [InlineData("03")]
+    [InlineData("04")]
+    public void Accidentul_de_munca_si_boala_profesionala_nu_au_CAS_pe_indemnizatie(string cod)
+    {
+        var r = CuCertificat(Boala, cod);
+        Assert.Equal(0m, r.Contributii.BazaCasCm);
+        Assert.Equal(0m, r.Contributii.CasCm);
+    }
+
+    /// <summary>
+    /// Două certificate în aceeași lună: CAS-ul pe indemnizații se rotunjește o singură dată, pe suma lunii (legea și D112:
+    /// B4_8 = ROUND(B4_7 × 25%)), nu pe fiecare certificat, ca în programul vechi (auditul, T2). Sumele sunt alese așa încât
+    /// cele două feluri de rotunjire să dea rezultate diferite.
+    /// </summary>
+    [Fact]
+    public void CAS_ul_pe_doua_certificate_se_rotunjeste_o_singura_data()
+    {
+        ConcediuMedical Certificat(long id, int de, int pana) =>
+            new(Zi(de), Zi(pana), pana - de + 1, "01") { IdCertificat = id, TipId = Boala, XDeLa = Zi(de), IndemnizatieZilnica = 101 };
+        var a = Angajat() with
+        {
+            ConcediiMedicale = [Certificat(1, 7, 8), Certificat(2, 14, 15)],
+            ConcediiMedicaleDePlata = [Certificat(1, 7, 8), Certificat(2, 14, 15)],
+            ConcediiMedicaleSuprapuse =
+            [
+                new ConcediuMedicalLuna(1, "202609", Zi(8)) { CodIndemnizatieTip = "01" },
+                new ConcediuMedicalLuna(2, "202609", Zi(15)) { CodIndemnizatieTip = "01" },
+            ],
+        };
+        var r = CalculSalariu.Calculeaza(a, Parametri());
+        Scrie("două certificate", r);
+        var indemnizatii = r.ConcediiMedicale.Select(c => c.SumaIndemnizatieAngajator + c.SumaIndemnizatieBuget + c.SumaIndemnizatieFaambp).ToList();
+        Assert.Equal(2, indemnizatii.Count);
+        Assert.NotEqual(0m, DiferenteProgramVechi.RotunjireCasCm(r, 25));
+        Assert.Equal(Rotunjire.LaLeu(indemnizatii.Sum() * 25 / 100), r.Contributii.CasCm);
+    }
+
     // ------------------------------------------------------------------ scutiri
 
     /// <summary>Handicap grav / accentuat: scutit de impozit (art. 60 pct. 1 CF), dar CAS și CASS se rețin întregi.</summary>

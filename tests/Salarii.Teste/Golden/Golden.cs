@@ -29,7 +29,7 @@ public static class Golden
     public static (DateLegacy Date, ConversieCalcul Conversie) DateSauSari()
     {
         var d = Incarcare.Value;
-        Assert.SkipWhen(d is null, "Copia de date (DATA_DIR) nu e disponibilă pe acest calculator.");
+        Livrare.SkipWhen(d is null, "Copia de date (DATA_DIR) nu e disponibilă pe acest calculator.");
         return d!.Value;
     }
 
@@ -70,6 +70,7 @@ public static class Golden
         var calcul = CalculeazaLunaSauSari();
         Assert.NotEmpty(calcul.Rezultate);
         decimal procentCas = DateSauSari().Conversie.Parametri.Fiscal.ProcentCas;
+        decimal cotaImpozit = DateSauSari().Conversie.Parametri.Fiscal.GrilaImpozit.Max(t => t.Procent);
         var diferente = new List<Diferenta>();
         var rotunjire = new List<Diferenta>();
         var deduceri = new List<Diferenta>();
@@ -77,22 +78,40 @@ public static class Golden
         {
             var aici = new List<Diferenta>();
             compara(aici, f, r);
+            // Diferențele explicate se acceptă doar cu semnul și mărimea pe care le dă greșeala (auditul, T1), nu „cel mult
+            // cât greșeala”: CAS-ul pe concediile medicale e mai mic cu `dif` (vechi − nou), deci venitul net și baza impozitului
+            // cresc cu `dif`; deducerile scăzute în plus de programul vechi cresc baza cu `nededuse`. Impozitul crește cu baza
+            // înmulțită cu cota (±1 leu din rotunjire), iar sumele de plată scad cu impozitul și cresc cu CAS-ul neplătit.
             decimal dif = DiferentaRotunjireCasCm(r, procentCas);
             decimal nededuse = DeduceriInAfaraFunctieiDeBaza(r);
+            decimal dBaza = dif + nededuse;
+            // Din fișe, nu din diferențele găsite: unele teste nu compară impozitul.
+            decimal dImpozit = r.Contributii.Impozit - f.IMPOZIT;
+            bool impozitPotrivit = dBaza != 0 && (dImpozit == 0 || Math.Sign(dImpozit) == Math.Sign(dBaza))
+                && Math.Abs(dImpozit - dBaza * cotaImpozit) < 1;
             foreach (var d in aici)
             {
-                if (dif != 0 && CampuriRotunjireCasCm.Contains(d.Camp) && Math.Abs(d.Nou - d.Vechi) <= Math.Abs(dif))
+                decimal delta = d.Nou - d.Vechi;
+                bool explicata = d.Camp switch
+                {
+                    "SUMA5" or "CASANG_CM" => dif != 0 && delta == -dif,
+                    "VENITNET" => dif != 0 && delta == dif,
+                    "BAZAIMP" => dBaza != 0 && delta == dBaza,
+                    "IMPOZIT" => impozitPotrivit,
+                    "SALNETREAL" or "DEPLATA" or "SUMACARD" or "RESTPLATA" => impozitPotrivit && delta == dif - dImpozit,
+                    _ => false,
+                };
+                if (!explicata)
+                {
+                    diferente.Add(d);
+                }
+                else if (dif != 0 && CampuriRotunjireCasCm.Contains(d.Camp))
                 {
                     rotunjire.Add(d);
                 }
-                else if (nededuse > 0 && CampuriDeduceri.Contains(d.Camp)
-                    && (d.Camp == "BAZAIMP" ? d.Nou - d.Vechi == nededuse : Math.Abs(d.Nou - d.Vechi) <= nededuse))
-                {
-                    deduceri.Add(d);
-                }
                 else
                 {
-                    diferente.Add(d);
+                    deduceri.Add(d);
                 }
             }
         }
@@ -117,10 +136,6 @@ public static class Golden
                 ? $"\n{calcul.Erori.Count} angajați necalculați:\n  " + string.Join("\n  ", calcul.Erori)
                 : ""));
     }
-
-    /// <summary>Câmpurile pe care le schimbă baza impozitului.</summary>
-    private static readonly HashSet<string> CampuriDeduceri =
-        ["BAZAIMP", "IMPOZIT", "SALNETREAL", "DEPLATA", "SUMACARD", "RESTPLATA"];
 
     /// <summary>
     /// Diferență explicată: programul vechi scădea din baza impozitului sindicatul și reținerile deductibile (SMSR,
@@ -176,4 +191,43 @@ public static class Golden
     public static bool SindicatDinIstoric(ConversieCalcul conversie, Fispers f) =>
         f.ORECO + f.ORE_CE != 0
         && conversie.Intrare(f).Sindicat.Formula.Contains("SALBAZAZL", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Cotizația pe care a dat-o programul vechi cu greșeala lui (vezi <see cref="SindicatDinIstoric"/>): aceeași formulă, cu
+    /// SalBazaZl din ultimul rând citit de <c>setvaloaresalariupentrucoistoric</c> (fispers ~3012: primele 3 luni din istoric,
+    /// de la cea mai nouă, cu <c>Scatter Memvar</c> pe fiecare, deci rămâne cea mai veche). Null dacă greșeala nu se aplică.
+    /// O diferență de sindicat se acceptă doar dacă programul vechi a dat exact această sumă (auditul, T1).
+    /// </summary>
+    public static decimal? SindicatVechiDinIstoric(ConversieCalcul conversie, Fispers f, RezultatCalcul r)
+    {
+        if (!SindicatDinIstoric(conversie, f))
+        {
+            return null;
+        }
+        var randuri = DateSauSari().Date.Istoric
+            .Where(i => i.MARCA == f.MARCA && int.TryParse(i.LUNA.Trim(), out var n) && n > 200704)
+            .OrderByDescending(i => i.LUNA.Trim(), StringComparer.Ordinal)
+            .Take(3)
+            .ToList();
+        if (randuri.Count == 0)
+        {
+            return null;
+        }
+        decimal salBazaZl = randuri[^1].SALBAZAZL;
+        var a = conversie.Intrare(f);
+        string formula = a.Sindicat.Formula;
+        if (conversie.Parametri.Setari.SindicatFaraPrima2)
+        {
+            formula = formula.ToUpperInvariant().Replace("VENITBRUT1", "(VENITBRUT1-PRIMA2)", StringComparison.Ordinal);
+        }
+        decimal v = Rotunjire.LaLeu(FormulaSimpla.Evalueaza(formula, camp => camp switch
+        {
+            "VENITBRUT1" => r.VenitBrut1,
+            "VENITBRUT" => r.VenitBrut,
+            "PRIMA2" => a.Prima2,
+            "SALBAZAZL" or "SALBAZARLZ" => salBazaZl,
+            _ => a.CampuriFisa[camp],
+        }));
+        return a.Sindicat.Plafon > 0 ? Math.Min(v, a.Sindicat.Plafon) : v;
+    }
 }

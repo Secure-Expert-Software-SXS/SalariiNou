@@ -72,6 +72,26 @@ public class CalculLunaTeste
         Assert.Equal(751m, luna.Rezultate[1].Contributii.Cas);
     }
 
+    /// <summary>
+    /// Trei contracte pe același CNP (auditul, T2): fiecare vede contribuțiile tuturor celor de dinainte, iar totalul e
+    /// CAS-ul sumei rotunjit o dată. 3 × 3.001 lei: 750,25 → 750; 1.500,50 → 1.501 (deci 751); 2.250,75 → 2.251 (deci 750).
+    /// Un alt CNP calculat între ele nu schimbă nimic.
+    /// </summary>
+    [Fact]
+    public void La_cumul_cu_trei_contracte_al_treilea_vede_ambele_contracte_anterioare()
+    {
+        const string Cnp = "1900101000000";
+        var luna = CalculLuna.Calculeaza(
+            [Angajat(3, 3001, Cnp), Angajat(1, 3001, Cnp), Angajat(2, 3001, "2900101000000"), Angajat(4, 3001, Cnp)],
+            Parametri(), cumulPeCnp: true);
+        var acelasiCnp = luna.Rezultate.Where(r => r.Marca != 2).ToList();
+
+        Assert.Equal([750m, 751m, 750m], acelasiCnp.Select(r => r.Contributii.Cas));
+        Assert.Equal(Rotunjire.LaLeu(3 * 3001 * 25m / 100), acelasiCnp.Sum(r => r.Contributii.Cas));
+        Assert.Equal(Rotunjire.LaLeu(3 * 3001 * 10m / 100), acelasiCnp.Sum(r => r.Contributii.Cass));
+        Assert.Equal(750m, luna.Rezultate.Single(r => r.Marca == 2).Contributii.Cas);
+    }
+
     [Fact]
     public void Fara_setarea_91_contractele_se_calculeaza_separat()
     {

@@ -67,7 +67,7 @@ public class ContributiiGoldenTeste(ITestOutputHelper iesire)
             var c = r.Contributii;
             Golden.Compara(d, f, "VENITNET", f.VENITNET, c.VenitNet);
             Golden.Compara(d, f, "DEDPERS", f.DEDPERS, c.DeducerePersonala);
-            if (Golden.SindicatDinIstoric(conversie, f) && f.R_SINDIC != c.Sindicat)
+            if (f.R_SINDIC != c.Sindicat && Golden.SindicatVechiDinIstoric(conversie, f, r) == f.R_SINDIC)
             {
                 explicate.Add(new Diferenta(f.MARCA, "R_SINDIC", f.R_SINDIC, c.Sindicat));
             }

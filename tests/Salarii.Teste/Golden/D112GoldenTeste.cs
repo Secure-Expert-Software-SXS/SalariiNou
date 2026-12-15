@@ -407,6 +407,12 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
         // - baza și impozitul în afara funcției de bază: reținerile deductibile se scad doar la funcția de bază (art. 78 CF).
         var vechiA = Tabel("ASIGURATA.DBF").Select(r => N(r, "ASIG_ID")).ToHashSet();
         var dupaMarca = asigurati.ToDictionary(a => a.Marci[0]);
+        decimal cotaImpozit = Golden.DateSauSari().Conversie.Parametri.Fiscal.GrilaImpozit.Max(t => t.Procent);
+        bool ImpozitDinDeduceri(AsiguratD112 a, decimal dImpozit)
+        {
+            decimal nededuse = a.Marci.Sum(m => Golden.DeduceriInAfaraFunctieiDeBaza(Rezultate[m]));
+            return nededuse > 0 && dImpozit >= 0 && Math.Abs(dImpozit - nededuse * cotaImpozit) < 1;
+        }
         bool Explicata(Diferenta d)
         {
             var a = dupaMarca[d.Marca];
@@ -418,7 +424,11 @@ public class D112GoldenTeste(ITestOutputHelper iesire)
                 "E3_9" or "E1_2" => a.B?.B3 is not null && d.Nou - d.Vechi == -1,
                 "E3_14" or "E3_16" or "E1_6" when a.B?.B3 is not null && d.Nou - d.Vechi == 1 => true,
                 "E3_14" or "E2_3" => d.Nou - d.Vechi == a.Marci.Sum(m => Golden.DeduceriInAfaraFunctieiDeBaza(Rezultate[m])) && d.Nou > d.Vechi,
-                "E3_15" or "E3_16" or "E2_4" => Math.Abs(d.Nou - d.Vechi) <= a.Marci.Sum(m => Golden.DeduceriInAfaraFunctieiDeBaza(Rezultate[m])),
+                // Auditul, T1: impozitul crește cu baza în plus înmulțită cu cota (±1 leu din rotunjire), iar suma încasată
+                // scade exact cu cât a crescut impozitul; nu „orice diferență cel mult cât toată reținerea”.
+                "E3_15" or "E2_4" => ImpozitDinDeduceri(a, d.Nou - d.Vechi),
+                "E3_16" => diferente.Where(x => x.Marca == d.Marca && x.Camp == "E3_15").Sum(x => x.Nou - x.Vechi) is var dImp
+                    && ImpozitDinDeduceri(a, dImp) && d.Nou - d.Vechi == -dImp,
                 _ => false,
             };
         }

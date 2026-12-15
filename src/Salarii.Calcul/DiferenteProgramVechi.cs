@@ -12,26 +12,30 @@ public enum SumaComparata
 }
 
 /// <summary>
-/// O greșeală cunoscută a programului vechi, corectată după lege, care explică o diferență: ce sume schimbă și cu cât
-/// cel mult (în lei, în plus sau în minus).
+/// O greșeală cunoscută a programului vechi, corectată după lege, care explică o diferență: cu cât schimbă fiecare sumă
+/// (acum − înainte, cu semn), cu o toleranță de rotunjire în lei.
 /// </summary>
-public sealed record ExplicatieDiferenta(string Text, decimal Marja, IReadOnlySet<SumaComparata> Sume);
+public sealed record ExplicatieDiferenta(string Text, IReadOnlyDictionary<SumaComparata, decimal> Efect, decimal Toleranta = 1)
+{
+    public IEnumerable<SumaComparata> Sume => Efect.Keys;
+}
 
 /// <summary>Ce mai trebuie, în afara rezultatului nou, ca să se recunoască greșelile programului vechi.</summary>
 /// <param name="SindicatVechi">Cotizația de sindicat calculată de programul vechi (R_SINDIC).</param>
 /// <param name="DeducereVeche">Deducerea personală calculată de programul vechi (DEDPERS).</param>
 /// <param name="FormulaSindicatCuSalariulZilelor">Formula sindicatului angajatului folosește SalBazaZl.</param>
-public sealed record DateProgramVechi(decimal? SindicatVechi, decimal? DeducereVeche, bool FormulaSindicatCuSalariulZilelor);
+/// <param name="PersoaneIntretinere">Persoanele în întreținere (greșeala grilei era doar la una), dacă se știu.</param>
+public sealed record DateProgramVechi(decimal? SindicatVechi, decimal? DeducereVeche, bool FormulaSindicatCuSalariulZilelor,
+    int? PersoaneIntretinere = null);
 
 /// <summary>
 /// Diferențele explicate dintre programul vechi și cel nou: locurile unde programul vechi greșea față de lege (lista din
 /// CLAUDE.md, „Greșeli cunoscute în programul vechi”), recunoscute pe angajat din rezultatul calculului nou. Folosite de
-/// raportul primei luni și de testele golden.
+/// raportul primei luni și de testele golden. Fiecare explicație spune diferența AȘTEPTATĂ, cu semn, pe fiecare sumă; o
+/// diferență se socotește explicată doar dacă e aceea, cu cel mult rotunjirile (auditul, T1 și anexa 02, constatarea 6).
 /// </summary>
 public static class DiferenteProgramVechi
 {
-    private static readonly HashSet<SumaComparata> Impozitul = [SumaComparata.Impozit, SumaComparata.DePlata];
-
     public const string TextCasCm = "CAS-ul pe concediile medicale: programul vechi îl rotunjea pe fiecare certificat; legea cere o singură " +
         "rotunjire, pe suma lunii.";
     public const string TextDeduceri = "Cotizația de sindicat și reținerile deductibile se scad din baza impozitului doar la funcția de bază " +
@@ -44,48 +48,84 @@ public static class DiferenteProgramVechi
         "brut; programul nou le numără o singură dată.";
 
     /// <summary>Greșelile programului vechi care se recunosc la acest angajat (lista goală = niciuna).</summary>
-    public static List<ExplicatieDiferenta> Explicatii(RezultatCalcul r, decimal procentCas, decimal salariuMinim, DateProgramVechi vechi)
+    public static List<ExplicatieDiferenta> Explicatii(RezultatCalcul r, ParametriFiscali fisc, DateProgramVechi vechi)
     {
         var lista = new List<ExplicatieDiferenta>();
-        decimal casCm = Math.Abs(RotunjireCasCm(r, procentCas));
-        if (casCm != 0)
+        decimal cota = fisc.GrilaImpozit.Count == 0 ? 0 : fisc.GrilaImpozit.Max(t => t.Procent);
+        decimal Impozit(decimal baza) => Rotunjire.LaLeu(baza * cota);
+
+        // CAS-ul pe concediile medicale: programul vechi lua `dif` în plus (sau în minus); baza impozitului crește cu el.
+        decimal dif = RotunjireCasCm(r, fisc.ProcentCas);
+        if (dif != 0)
         {
-            lista.Add(new(TextCasCm, casCm, new HashSet<SumaComparata> { SumaComparata.Cas, SumaComparata.Impozit, SumaComparata.DePlata }));
+            lista.Add(new(TextCasCm, new Dictionary<SumaComparata, decimal>
+            {
+                [SumaComparata.Cas] = -dif, [SumaComparata.Impozit] = Impozit(dif), [SumaComparata.DePlata] = dif - Impozit(dif),
+            }));
         }
+        // Deducerile scăzute în plus de programul vechi: baza impozitului e acum mai mare cu ele.
         decimal nededuse = DeduceriInAfaraFunctieiDeBaza(r);
         if (nededuse != 0)
         {
-            lista.Add(new(TextDeduceri, nededuse, Impozitul));
+            lista.Add(new(TextDeduceri, new Dictionary<SumaComparata, decimal>
+            {
+                [SumaComparata.Impozit] = Impozit(nededuse), [SumaComparata.DePlata] = -Impozit(nededuse),
+            }));
         }
         if (vechi.SindicatVechi is { } sv && sv != r.Contributii.Sindicat && SindicatDinIstoric(r, vechi.FormulaSindicatCuSalariulZilelor))
         {
-            lista.Add(new(TextSindicat, Math.Abs(sv - r.Contributii.Sindicat),
-                new HashSet<SumaComparata> { SumaComparata.Retineri, SumaComparata.DePlata }));
-        }
-        if (vechi.DeducereVeche is { } dv && dv < r.Contributii.DeducerePersonala && InTransaGresita(r.VenitBrut, salariuMinim))
-        {
-            lista.Add(new(TextDeducere, r.Contributii.DeducerePersonala - dv, Impozitul));
-        }
-        decimal garzi = GarziDublate(r);
-        if (garzi != 0)
-        {
-            lista.Add(new(TextGarzi, Math.Abs(garzi), new HashSet<SumaComparata>
+            decimal d = r.Contributii.Sindicat - sv;
+            lista.Add(new(TextSindicat, new Dictionary<SumaComparata, decimal>
             {
-                SumaComparata.VenitBrut, SumaComparata.Cas, SumaComparata.Cass, SumaComparata.Impozit, SumaComparata.DePlata,
+                [SumaComparata.Retineri] = d, [SumaComparata.DePlata] = -d,
+            }, 0));
+        }
+        // Grila deducerii: la o persoană în întreținere, 0,12% în loc de 12% (sau 0,07% în loc de 7%) din salariul minim. Se
+        // recunoaște după diferența exactă de deducere, nu după tranșa venitului (venitul grilei poate cuprinde hrana).
+        if (vechi.DeducereVeche is { } dv && vechi.PersoaneIntretinere is null or 1
+            && r.Contributii.DeducerePersonala - dv is var dd && dd > 0 && GreselileGrilei(fisc.SalariuMinim).Contains(dd))
+        {
+            lista.Add(new(TextDeducere, new Dictionary<SumaComparata, decimal>
+            {
+                [SumaComparata.Impozit] = -Impozit(dd), [SumaComparata.DePlata] = Impozit(dd),
             }));
+        }
+        // Gărzile numărate de două ori: brutul vechi avea `g` în plus, deci și contribuțiile și impozitul pe ele.
+        decimal g = GarziDublate(r);
+        if (g != 0)
+        {
+            decimal cas = Rotunjire.LaLeu(g * fisc.ProcentCas / 100), cass = Rotunjire.LaLeu(g * fisc.ProcentCass / 100);
+            decimal imp = Impozit(g - cas - cass);
+            lista.Add(new(TextGarzi, new Dictionary<SumaComparata, decimal>
+            {
+                [SumaComparata.VenitBrut] = -g, [SumaComparata.Cas] = -cas, [SumaComparata.Cass] = -cass,
+                [SumaComparata.Impozit] = -imp, [SumaComparata.DePlata] = -(g - cas - cass - imp),
+            }, 3));
         }
         return lista;
     }
 
     /// <summary>
-    /// Explicațiile care acoperă diferența unei sume: cele care schimbă suma, dacă împreună pot da cel puțin diferența
-    /// (altfel lista e goală și diferența rămâne neexplicată).
+    /// Explicațiile care acoperă diferența unei sume (acum − înainte): cele care schimbă suma, dacă împreună dau chiar
+    /// diferența, cu semn, cel mult cu rotunjirile lor (altfel lista e goală și diferența rămâne neexplicată).
     /// </summary>
     public static List<ExplicatieDiferenta> Acopera(IEnumerable<ExplicatieDiferenta> explicatii, SumaComparata suma, decimal diferenta)
     {
-        var potrivite = explicatii.Where(e => e.Sume.Contains(suma)).ToList();
-        return potrivite.Sum(e => e.Marja) >= Math.Abs(diferenta) ? potrivite : [];
+        var potrivite = explicatii.Where(e => e.Efect.ContainsKey(suma)).ToList();
+        if (potrivite.Count == 0)
+        {
+            return [];
+        }
+        decimal asteptat = potrivite.Sum(e => e.Efect[suma]);
+        return Math.Abs(diferenta - asteptat) <= potrivite.Sum(e => e.Toleranta) ? potrivite : [];
     }
+
+    /// <summary>Cu cât era mai mică deducerea veche în cele două tranșe greșite (12% față de 0,12%, 7% față de 0,07%).</summary>
+    private static decimal[] GreselileGrilei(decimal salariuMinim) =>
+    [
+        decimal.Truncate(salariuMinim * 12 / 100) - decimal.Truncate(salariuMinim * 0.12m / 100),
+        decimal.Truncate(salariuMinim * 7 / 100) - decimal.Truncate(salariuMinim * 0.07m / 100),
+    ];
 
     /// <summary>
     /// Programul vechi calcula CAS-ul pe concediile medicale pe fiecare certificat, rotunjit pe certificat; legea (cota
@@ -113,11 +153,6 @@ public static class DiferenteProgramVechi
     /// </summary>
     public static bool SindicatDinIstoric(RezultatCalcul r, bool formulaCuSalariulZilelor) =>
         formulaCuSalariulZilelor && r.ZileConcediuOdihna + r.ZileEvenimente != 0;
-
-    /// <summary>Tranșele grilei unde programul vechi greșea procentul pentru o persoană în întreținere (SM+1251 – SM+1300, SM+1751 – SM+1800).</summary>
-    public static bool InTransaGresita(decimal venitBrut, decimal salariuMinim) =>
-        (venitBrut >= salariuMinim + 1251 && venitBrut <= salariuMinim + 1300)
-        || (venitBrut >= salariuMinim + 1751 && venitBrut <= salariuMinim + 1800);
 
     /// <summary>
     /// La o schimbare de salariu în timpul lunii, programul vechi scria totalul gărzilor și pe prima perioadă, deci gărzile

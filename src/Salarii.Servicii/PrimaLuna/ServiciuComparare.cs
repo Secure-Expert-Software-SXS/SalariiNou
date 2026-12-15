@@ -92,13 +92,16 @@ public sealed class ServiciuComparare(SalariiDbContext db, ProtectieCnp protecti
 
         // Greșelile programului vechi se recunosc doar la sumele venite din el (alt program poate să nu le aibă).
         bool programVechi = sursa == SumePlatiteAnterior.SursaProgramVechi;
-        decimal procentCas = 0, salariuMinim = 0;
+        ParametriFiscali fisc = new();
         var cuSalariulZilelor = new HashSet<long>();
+        var persoaneIntretinere = new Dictionary<long, int>();
         if (programVechi)
         {
             var date = DateSpital.CitesteDin(db);
             var conversie = new ConversieMotor(date, l, protectie);
-            (procentCas, salariuMinim) = (conversie.Parametri.Fiscal.ProcentCas, conversie.Parametri.Fiscal.SalariuMinim);
+            fisc = conversie.Parametri.Fiscal;
+            var intretinere = date.Persoane.ToDictionary(p => p.Id, p => p.PersoaneIntretinere.Count(x => x.InIntretinere));
+            persoaneIntretinere = date.Contracte.ToDictionary(c => c.Id, c => intretinere.GetValueOrDefault(c.PersoanaId));
             cuSalariulZilelor = date.Contracte
                 .Where(c => conversie.FormulaSindicat(c).Contains("SALBAZAZL", StringComparison.OrdinalIgnoreCase)).Select(c => c.Id).ToHashSet();
         }
@@ -119,8 +122,9 @@ public sealed class ServiciuComparare(SalariiDbContext db, ProtectieCnp protecti
             if (programVechi)
             {
                 var r = JsonSerializer.Deserialize<RezultatCalcul>(n.RezultatComplet)!;
-                explicatii = DiferenteProgramVechi.Explicatii(r, procentCas, salariuMinim,
-                    new DateProgramVechi(v.Sindicat, v.DeducerePersonala, cuSalariulZilelor.Contains(contractId)));
+                explicatii = DiferenteProgramVechi.Explicatii(r, fisc,
+                    new DateProgramVechi(v.Sindicat, v.DeducerePersonala, cuSalariulZilelor.Contains(contractId),
+                        persoaneIntretinere.GetValueOrDefault(contractId)));
             }
             bool areNeexplicate = false, areDiferente = false;
             foreach (var (suma, nume) in Sume)
