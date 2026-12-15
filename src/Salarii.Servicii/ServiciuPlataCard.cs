@@ -19,8 +19,14 @@ public sealed record BancaPlataDto(long BancaId, string Banca, FormatFisierBanca
 /// <param name="TotalCard">Suma pe card a tuturor angajaților (din statul de plată).</param>
 /// <param name="Probleme">Persoanele care nu intră în niciun fișier (cont greșit, bancă necunoscută ...).</param>
 /// <param name="Avertisment">Datele lunii de lucru s-au schimbat după calcul: statul (și plata) nu mai e la zi.</param>
+/// <param name="Surse">Sursele de finanțare ale celor plătiți pe card în lună (pentru alegere; „Fără sursă” la cei fără).</param>
+/// <param name="Sursa">Sursa aleasă (null = toate).</param>
 public sealed record PlataCardDto(DateOnly? Luna, List<DateOnly> LuniCalculate, DateTimeOffset? DataCalcul, decimal TotalCard,
-    List<BancaPlataDto> Banci, List<ProblemaDto> Probleme, string? Avertisment, string DetaliiImplicite);
+    List<BancaPlataDto> Banci, List<ProblemaDto> Probleme, string? Avertisment, string DetaliiImplicite)
+{
+    public List<string> Surse { get; init; } = [];
+    public string? Sursa { get; init; }
+}
 
 /// <summary>Ce se cere la fișierul BCR: data plății și textul de la „Detalii plată”.</summary>
 public sealed record FisierBcrDate(DateOnly DataPlata, string Detalii);
@@ -28,7 +34,9 @@ public sealed record FisierBcrDate(DateOnly DataPlata, string Detalii);
 /// <summary>
 /// Plata salariilor pe card, din rezultatele păstrate la calculul lunii (aceleași sume ca în statul de plată): suma pe
 /// card a fiecărei persoane (toate contractele ei, adunate pe CNP, ca în programul vechi), banca recunoscută din IBAN și
-/// fișierul pentru fiecare bancă: lista Excel cu coloanele alese sau fișierul de plăți salarii BCR.
+/// fișierul pentru fiecare bancă: lista Excel cu coloanele alese sau fișierul de plăți salarii BCR. Plata se poate face și
+/// pe o singură sursă de finanțare (fiecare sursă se plătește din alt cont, ca în programul vechi; auditul, D9): atunci intră
+/// doar contractele acelei surse, cu sursa din luna plății (la o lună închisă, cea de la închidere).
 /// </summary>
 public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protectie)
 {
@@ -42,28 +50,34 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
 
     private static readonly CultureInfo Ro = CultureInfo.GetCultureInfo("ro-RO");
 
-    public PlataCardDto Rezumat(DateOnly? luna = null)
+    /// <summary>Cum apare la alegere sursa contractelor care nu au una scrisă.</summary>
+    public const string FaraSursa = "Fără sursă";
+
+    public PlataCardDto Rezumat(DateOnly? luna = null, string? sursa = null)
     {
         var luni = LuniCalculate();
         if (luni.Count == 0 && luna is null)
         {
             return new PlataCardDto(null, luni, null, 0, [], [], null, "");
         }
-        var p = Pregateste(luna, luni);
+        var p = Pregateste(luna, luni, sursa);
         var banci = p.Banci.Select(b => new BancaPlataDto(b.Banca.Id, b.Banca.Nume.Trim(), b.Banca.FormatFisier, b.Plati.Count,
             b.Plati.Sum(x => x.Suma), b.Probleme)).ToList();
-        return new PlataCardDto(p.Luna, luni, p.DataCalcul, p.TotalCard, banci, p.Probleme, Avertisment(p.Luna), DetaliiImplicite(p.Luna));
+        return new PlataCardDto(p.Luna, luni, p.DataCalcul, p.TotalCard, banci, p.Probleme, Avertisment(p.Luna), DetaliiImplicite(p.Luna))
+        {
+            Surse = p.Surse, Sursa = p.Sursa,
+        };
     }
 
     /// <summary>Lista Excel pentru o bancă (orice format), cu coloanele alese pentru ea.</summary>
-    public (string Nume, byte[] Continut) ListaExcel(DateOnly luna, long bancaId)
+    public (string Nume, byte[] Continut) ListaExcel(DateOnly luna, long bancaId, string? sursa = null)
     {
-        var (l, b) = Banca(luna, bancaId, faraProblemeBanca: false);
+        var (l, b, s) = Banca(luna, bancaId, faraProblemeBanca: false, sursa);
         using var wb = new XLWorkbook();
         var ws = wb.AddWorksheet("Salarii");
         ws.Cell(1, 1).Value = b.Banca.Nume.Trim();
         ws.Cell(1, 1).Style.Font.Bold = true;
-        ws.Cell(3, 1).Value = $"Sume pentru luna {l.ToString("MMMM yyyy", Ro)}";
+        ws.Cell(3, 1).Value = $"Sume pentru luna {l.ToString("MMMM yyyy", Ro)}" + (s is null ? "" : $", sursa de finanțare: {s}");
         ws.Cell(3, 1).Style.Font.Bold = true;
         var coloane = b.Banca.ColoaneLista.Count > 0 ? b.Banca.ColoaneLista : ColoanaListaBanca.Implicite();
         const int antet = 5;
@@ -113,7 +127,8 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
         ws.Columns(1, Math.Max(1, coloane.Count)).AdjustToContents();
         using var flux = new MemoryStream();
         wb.SaveAs(flux);
-        return ($"Salarii_{FaraDiacritice(b.Banca.Nume).Replace(' ', '_')}_{l:yyyy}_{l:MM}.xlsx", flux.ToArray());
+        string numeSursa = s is null ? "" : "_" + new string(FaraDiacritice(s).Select(ch => char.IsLetterOrDigit(ch) ? ch : '_').ToArray());
+        return ($"Salarii_{FaraDiacritice(b.Banca.Nume).Replace(' ', '_')}{numeSursa}_{l:yyyy}_{l:MM}.xlsx", flux.ToArray());
     }
 
     /// <summary>
@@ -121,7 +136,7 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
     /// convenția, totalul, contul spitalului, valuta și data plății, apoi câte un rând pe persoană (suma, IBAN-ul, numărul
     /// ordinului, numele, detaliile, CNP-ul). Numele recomandat: aallzzhhmm.csv.
     /// </summary>
-    public (string Nume, byte[] Continut) FisierBcr(DateOnly luna, long bancaId, FisierBcrDate d, DateTime acum)
+    public (string Nume, byte[] Continut) FisierBcr(DateOnly luna, long bancaId, FisierBcrDate d, DateTime acum, string? sursa = null)
     {
         var v = new Validare();
         v.Verifica(d.DataPlata >= DateOnly.FromDateTime(acum), "dataPlata", "Data plății nu poate fi în trecut (BCR nu primește fișierul).");
@@ -132,7 +147,7 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
             "Textul plății poate avea doar litere, cifre, spații și semnele / - ? : ( ) . , ' + _ & ;");
         v.AruncaDacaAreProbleme();
 
-        var (_, b) = Banca(luna, bancaId, faraProblemeBanca: true);
+        var (_, b, _) = Banca(luna, bancaId, faraProblemeBanca: true, sursa);
         if (b.Banca.FormatFisier != FormatFisierBanca.Bcr)
         {
             throw new CerereInvalidaException($"Pentru {b.Banca.Nume.Trim()} se face lista Excel, nu fișierul BCR.");
@@ -158,24 +173,26 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
 
     private sealed record GrupaBanca(Banca Banca, List<Plata> Plati, List<string> Probleme);
 
-    private sealed record Pregatire(DateOnly Luna, DateTimeOffset? DataCalcul, decimal TotalCard, List<GrupaBanca> Banci, List<ProblemaDto> Probleme);
+    private sealed record Pregatire(DateOnly Luna, DateTimeOffset? DataCalcul, decimal TotalCard, List<GrupaBanca> Banci, List<ProblemaDto> Probleme,
+        List<string> Surse, string? Sursa);
 
-    private (DateOnly Luna, GrupaBanca Banca) Banca(DateOnly luna, long bancaId, bool faraProblemeBanca)
+    private (DateOnly Luna, GrupaBanca Banca, string? Sursa) Banca(DateOnly luna, long bancaId, bool faraProblemeBanca, string? sursa)
     {
-        var p = Pregateste(luna, LuniCalculate());
+        var p = Pregateste(luna, LuniCalculate(), sursa);
         var b = p.Banci.FirstOrDefault(x => x.Banca.Id == bancaId)
-            ?? throw new CerereInvalidaException($"În {p.Luna:MM.yyyy} nu se plătește nimic pe card la această bancă.");
+            ?? throw new CerereInvalidaException($"În {p.Luna:MM.yyyy} nu se plătește nimic pe card la această bancă"
+                + (p.Sursa is null ? "." : $" din sursa „{p.Sursa}”."));
         if (faraProblemeBanca && b.Probleme.Count > 0)
         {
             throw new CerereInvalidaException(string.Join(" ", b.Probleme));
         }
-        return (p.Luna, b);
+        return (p.Luna, b, p.Sursa);
     }
 
     private List<DateOnly> LuniCalculate() =>
         db.Rezultate.AsNoTracking().Select(r => r.Luna).Distinct().OrderByDescending(l => l).ToList();
 
-    private Pregatire Pregateste(DateOnly? luna, List<DateOnly> luni)
+    private Pregatire Pregateste(DateOnly? luna, List<DateOnly> luni, string? sursa)
     {
         var l = luna is { } z ? LuniSpital.PrimaZiDinLuna(z) : luni[0];
         if (!luni.Contains(l))
@@ -187,7 +204,21 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
         var cuCard = rezultate.Where(r => r.SumaCard != 0).ToList();
         var idContracte = cuCard.Select(r => r.ContractId).ToHashSet();
         var contracte = db.Contracte.AsNoTracking().Where(c => idContracte.Contains(c.Id))
-            .Select(c => new { c.Id, c.Marca, c.PersoanaId, c.NrCard, c.BancaId }).ToDictionary(c => c.Id);
+            .Select(c => new { c.Id, c.Marca, c.PersoanaId, c.NrCard, c.BancaId, c.SursaFinantare }).ToDictionary(c => c.Id);
+        // Sursa de finanțare nu are istoric: într-o lună închisă, cea păstrată la închidere (ca recapitulația și nota).
+        var laInchidere = db.ValoriLuna.AsNoTracking().Where(v => v.Luna == l && idContracte.Contains(v.ContractId) && v.DateLaInchidere != null)
+            .Select(v => new { v.ContractId, v.DateLaInchidere }).AsEnumerable()
+            .ToDictionary(v => v.ContractId, v => v.DateLaInchidere!.SursaFinantare);
+        string SursaContract(long id) =>
+            (laInchidere.TryGetValue(id, out var s) ? s : contracte[id].SursaFinantare).Trim() is { Length: > 0 } t ? t : FaraSursa;
+        var surse = idContracte.Select(SursaContract).Distinct().Order(StringComparer.Create(Ro, true)).ToList();
+        string? aleasa = string.IsNullOrWhiteSpace(sursa) ? null
+            : surse.FirstOrDefault(s => s.Equals(sursa.Trim(), StringComparison.CurrentCultureIgnoreCase))
+              ?? throw new CerereInvalidaException($"În {l:MM.yyyy} nimeni nu e plătit pe card din sursa „{sursa.Trim()}”.");
+        if (aleasa is not null)
+        {
+            cuCard = cuCard.Where(r => SursaContract(r.ContractId) == aleasa).ToList();
+        }
         var idPersoane = contracte.Values.Select(c => c.PersoanaId).ToHashSet();
         var persoane = db.Persoane.AsNoTracking().Where(p => idPersoane.Contains(p.Id))
             .Select(p => new { p.Id, p.Nume, p.Prenume, p.CnpCriptat }).ToDictionary(p => p.Id);
@@ -255,7 +286,7 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
             return new GrupaBanca(x.Banca, plati, ProblemeBanca(x.Banca, plati));
         }).ToList();
         return new Pregatire(l, dataCalcul, cuCard.Sum(r => r.SumaCard), rezultat,
-            probleme.OrderBy(p => p.Marca).ToList());
+            probleme.OrderBy(p => p.Marca).ToList(), surse, aleasa);
     }
 
     /// <summary>Ce oprește fișierul unei bănci (la lista Excel, nimic).</summary>

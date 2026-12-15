@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { numeFormatFisierBanca } from '@/lib/angajati'
 import { poateDescarcaDeclaratii } from '@/lib/d112'
 import { formatDataOra, formatLei, numeLuna } from '@/lib/format'
-import { type BancaPlata, descarcaFisierBanca, usePlataCard } from '@/lib/plataCard'
+import { type BancaPlata, cuSursa, descarcaFisierBanca, usePlataCard } from '@/lib/plataCard'
 import { useEu } from '@/lib/sesiune'
 import { InputData } from '@/components/data'
 
@@ -25,21 +25,23 @@ function azi() {
 
 /**
  * Plata salariilor pe card a unei luni calculate: sumele pe bănci (banca se recunoaște din IBAN), cine nu intră în
- * niciun fișier și fișierul fiecărei bănci: lista Excel sau fișierul de salarii BCR. Luna stă în adresă (?luna=2026-09).
+ * niciun fișier și fișierul fiecărei bănci: lista Excel sau fișierul de salarii BCR. Luna stă în adresă (?luna=2026-09),
+ * la fel sursa de finanțare (?sursa=…), când fiecare sursă se plătește din alt cont.
  */
 export function PlataCard() {
   const [parametri, setParametri] = useSearchParams()
   const aleasa = parametri.get('luna')
   const luna = aleasa && /^\d{4}-\d{2}$/.test(aleasa) ? `${aleasa}-01` : undefined
-  const plata = usePlataCard(luna)
+  const sursaAleasa = parametri.get('sursa') || undefined
+  const plata = usePlataCard(luna, sursaAleasa)
   const poateDescarca = poateDescarcaDeclaratii(useEu().data)
 
   if (plata.error) {
     return (
       <Ecran>
         <p className="text-destructive">{plata.error.message}</p>
-        {luna ? (
-          <Link to="/plata-card" className={buttonVariants({ variant: 'outline', className: 'h-9' })}>Ultima lună calculată</Link>
+        {luna || sursaAleasa ? (
+          <Link to="/plata-card" className={buttonVariants({ variant: 'outline', className: 'h-9' })}>Ultima lună calculată, toate sursele</Link>
         ) : (
           <Button variant="outline" className="h-9" onClick={() => window.location.reload()}>Încearcă din nou</Button>
         )}
@@ -80,6 +82,19 @@ export function PlataCard() {
             {p.luniCalculate.map((l) => <option key={l} value={l}>{numeLuna(l)}</option>)}
           </Alegere>
         </Camp>
+        {(p.surse.length > 1 || p.sursa) && (
+          <Camp id="sursa" eticheta="Sursa de finanțare">
+            <Alegere
+              id="sursa"
+              className="w-64"
+              value={p.sursa ?? ''}
+              onChange={(e) => setParametri({ luna: luna0.slice(0, 7), ...(e.target.value ? { sursa: e.target.value } : {}) }, { replace: true })}
+            >
+              <option value="">Toate sursele</option>
+              {p.surse.map((s) => <option key={s} value={s}>{s}</option>)}
+            </Alegere>
+          </Camp>
+        )}
         {p.dataCalcul && (
           <p className="pb-2 text-sm text-muted-foreground">
             Din calculul făcut pe <span className="cifre">{formatDataOra(p.dataCalcul)}</span> (aceleași sume ca în statul de plată).
@@ -98,7 +113,7 @@ export function PlataCard() {
       <section aria-labelledby="banci" className="max-w-4xl space-y-3">
         <h2 id="banci" className="text-xl">Pe bănci</h2>
         <p>
-          Pe card, în statul de plată: <span className="cifre font-medium">{formatLei(p.totalCard)} lei</span>.
+          Pe card, în statul de plată{p.sursa ? `, din sursa „${p.sursa}”` : ''}: <span className="cifre font-medium">{formatLei(p.totalCard)} lei</span>.
           {' '}În fișierele de mai jos: <span className="cifre font-medium">{formatLei(inFisiere)} lei</span>, {persoane === 1 ? 'o persoană' : `${persoane} persoane`}.
         </p>
         {p.banci.length === 0 ? (
@@ -122,7 +137,7 @@ export function PlataCard() {
                   <TableCell className="cifre text-right">{b.persoane}</TableCell>
                   <TableCell className="cifre text-right">{formatLei(b.total)}</TableCell>
                   <TableCell className="text-right">
-                    {poateDescarca && <DescarcaLista luna={luna0} banca={b} />}
+                    {poateDescarca && <DescarcaLista luna={luna0} banca={b} sursa={p.sursa} />}
                   </TableCell>
                 </TableRow>
               ))}
@@ -162,13 +177,13 @@ export function PlataCard() {
       )}
 
       {bcr.map((b) => (
-        <FisierBcr key={b.bancaId} luna={luna0} banca={b} detaliiImplicite={p.detaliiImplicite} poateDescarca={poateDescarca} />
+        <FisierBcr key={b.bancaId} luna={luna0} banca={b} sursa={p.sursa} detaliiImplicite={p.detaliiImplicite} poateDescarca={poateDescarca} />
       ))}
     </Ecran>
   )
 }
 
-function DescarcaLista({ luna, banca }: { luna: string; banca: BancaPlata }) {
+function DescarcaLista({ luna, banca, sursa }: { luna: string; banca: BancaPlata; sursa: string | null }) {
   const [eroare, setEroare] = useState<string | null>(null)
   const [lucreaza, setLucreaza] = useState(false)
   return (
@@ -178,7 +193,7 @@ function DescarcaLista({ luna, banca }: { luna: string; banca: BancaPlata }) {
           setEroare(null)
           setLucreaza(true)
           try {
-            await descarcaFisierBanca(`/api/spital/plata-card/lista?luna=${luna}&banca=${banca.bancaId}`)
+            await descarcaFisierBanca(`/api/spital/plata-card/lista?luna=${luna}&banca=${banca.bancaId}${cuSursa(sursa)}`)
           } catch (e) {
             setEroare(e instanceof Error ? e.message : 'Fișierul nu s-a putut face.')
           } finally {
@@ -194,7 +209,7 @@ function DescarcaLista({ luna, banca }: { luna: string; banca: BancaPlata }) {
 }
 
 /** Fișierul de salarii BCR: data plății și textul plății, apoi descărcarea (doar fără probleme la bancă). */
-function FisierBcr({ luna, banca, detaliiImplicite, poateDescarca }: { luna: string; banca: BancaPlata; detaliiImplicite: string; poateDescarca: boolean }) {
+function FisierBcr({ luna, banca, sursa, detaliiImplicite, poateDescarca }: { luna: string; banca: BancaPlata; sursa: string | null; detaliiImplicite: string; poateDescarca: boolean }) {
   const [data, setData] = useState(azi())
   const [detalii, setDetalii] = useState(detaliiImplicite)
   const [eroare, setEroare] = useState<string | null>(null)
@@ -227,7 +242,7 @@ function FisierBcr({ luna, banca, detaliiImplicite, poateDescarca }: { luna: str
               setEroare(null)
               setLucreaza(true)
               try {
-                await descarcaFisierBanca(`/api/spital/plata-card/bcr?luna=${luna}&banca=${banca.bancaId}&dataPlata=${data}&detalii=${encodeURIComponent(detalii)}`)
+                await descarcaFisierBanca(`/api/spital/plata-card/bcr?luna=${luna}&banca=${banca.bancaId}&dataPlata=${data}&detalii=${encodeURIComponent(detalii)}${cuSursa(sursa)}`)
               } catch (e) {
                 setEroare(e instanceof Error ? e.message : 'Fișierul nu s-a putut face.')
               } finally {

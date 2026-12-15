@@ -63,12 +63,12 @@ public sealed class ApiPlataCardTeste(MediuMultiSpital m) : TesteApi(m)
         await Citeste<StareLuni>(await c.PostAsJsonAsync("/api/spital/luna/pornire", new { luna = "2026-09-01" }, Ct));
         await CompleteazaDateDeclaratii(c);
 
-        async Task<long> Angajeaza(string cnp, string nume, string cont, long banca) =>
+        async Task<long> Angajeaza(string cnp, string nume, string cont, long banca, string? sursa = null) =>
             (await Citeste<FisaAngajat>(await c.PostAsJsonAsync("/api/spital/angajati", new DateAngajare
             {
                 Persoana = new DatePersonale { Cnp = cnp, Nume = nume, Prenume = "Ion" },
                 DataAngajare = new(2026, 1, 15),
-                Contract = new DateContract { ContBancar = cont, BancaId = banca },
+                Contract = new DateContract { ContBancar = cont, BancaId = banca, SursaFinantare = sursa },
                 Incadrare = new DateIncadrare { FunctieId = functie, LocMuncaId = loc, RegimLucruId = regim, SalariuTarifar = 5000 },
                 Vechime = new VechimeDate(4, 0, 0, Septembrie),
             }, OptiuniJson, Ct))).Marca;
@@ -77,7 +77,7 @@ public sealed class ApiPlataCardTeste(MediuMultiSpital m) : TesteApi(m)
         // D cu un IBAN al unei bănci care nu e în nomenclator.
         string ibanA = Iban("RNCB", "0001000000000001");
         long a = await Angajeaza("1780312400213", "POPESCU", ibanA, bt.Id);
-        long b = await Angajeaza("1821107400247", "GEORGESCU", Iban("BTRL", "0001000000000002"), bt.Id);
+        long b = await Angajeaza("1821107400247", "GEORGESCU", Iban("BTRL", "0001000000000002"), bt.Id, "Venituri proprii");
         long cc = await Angajeaza("2900707400258", "DUMITRESCU", "4000123412349999", bt.Id);
         long d = await Angajeaza("2850519400221", "IONESCU", Iban("ABCD", "0001000000000003"), bt.Id);
         await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
@@ -159,6 +159,28 @@ public sealed class ApiPlataCardTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal((1, "DUMITRESCU Ion"), (ws2.Cell(6, 1).GetValue<int>(), ws2.Cell(6, 3).GetString()));
         p = await Probleme(await c.PutAsJsonAsync($"{n}/banci/{bt.Id}", new BancaDate(bt.Nume, ColoaneLista: [new("Nume", CampListaBanca.Nume)]), OptiuniJson, Ct));
         Assert.Contains("contul (IBAN) și suma", p["coloaneLista"][0], StringComparison.Ordinal);
+
+        // Auditul, D9: fiecare sursă de finanțare se plătește din alt cont, deci și fișierul se face pe sursă. B e pe
+        // „Venituri proprii”, ceilalți fără sursă.
+        var peSursa = await Citeste<PlataCardDto>(await c.GetAsync("/api/spital/plata-card?sursa=Venituri%20proprii", Ct));
+        Assert.Equal([ServiciuPlataCard.FaraSursa, "Venituri proprii"], peSursa.Surse);
+        Assert.Equal(("Venituri proprii", Card(b)), (peSursa.Sursa, peSursa.TotalCard));
+        Assert.Equal((bt.Id, 1, Card(b)), (Assert.Single(peSursa.Banci).BancaId, peSursa.Banci[0].Persoane, peSursa.Banci[0].Total));
+        r = await c.GetAsync($"/api/spital/plata-card/lista?luna=2026-09-01&banca={bt.Id}&sursa=Venituri%20proprii", Ct);
+        Assert.Equal("Salarii_Banca_Transilvania_Venituri_proprii_2026_09.xlsx", r.Content.Headers.ContentDisposition!.FileName!.Trim('"'));
+        using (var wb3 = new XLWorkbook(await r.Content.ReadAsStreamAsync(Ct)))
+        {
+            var ws3 = wb3.Worksheet(1);
+            Assert.Equal("Sume pentru luna septembrie 2026, sursa de finanțare: Venituri proprii", ws3.Cell(3, 1).GetString());
+            Assert.Equal("GEORGESCU Ion", ws3.Cell(6, 3).GetString());
+            Assert.Equal("Total: 1 persoană", ws3.Cell(7, 1).GetString());
+        }
+        var fara = await Citeste<PlataCardDto>(await c.GetAsync($"/api/spital/plata-card?sursa={Uri.EscapeDataString(ServiciuPlataCard.FaraSursa)}", Ct));
+        Assert.Equal(plata.TotalCard - Card(b) - Card(d), fara.Banci.Sum(x => x.Total));
+        r = await c.GetAsync($"/api/spital/plata-card/lista?luna=2026-09-01&banca={bcr.Id}&sursa=Venituri%20proprii", Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("din sursa „Venituri proprii”", await Detaliu(r), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/spital/plata-card?sursa=Alta", Ct)).StatusCode);
 
         // Fișierele au CNP-urile și conturile: nu le descarcă un cont de consultare.
         Assert.Equal(HttpStatusCode.Forbidden, (await (await LogatConsultare()).GetAsync($"/api/spital/plata-card/lista?luna=2026-09-01&banca={bt.Id}", Ct)).StatusCode);

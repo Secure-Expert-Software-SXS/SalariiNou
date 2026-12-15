@@ -29,14 +29,25 @@ export interface PlataCard {
   /** Datele lunii de lucru s-au schimbat după calcul. */
   avertisment: string | null
   detaliiImplicite: string
+  /** Sursele de finanțare ale celor plătiți pe card în lună („Fără sursă” la cei fără). */
+  surse: string[]
+  /** Sursa aleasă; null = toate. */
+  sursa: string | null
 }
 
-export function usePlataCard(luna: string | undefined) {
+export function usePlataCard(luna: string | undefined, sursa: string | undefined) {
+  const q = new URLSearchParams()
+  if (luna) q.set('luna', luna)
+  if (sursa) q.set('sursa', sursa)
+  const s = q.toString()
   return useQuery({
-    queryKey: ['plata-card', luna ?? ''],
-    queryFn: () => api.get<PlataCard>(`/api/spital/plata-card${luna ? `?luna=${luna}` : ''}`),
+    queryKey: ['plata-card', luna ?? '', sursa ?? ''],
+    queryFn: () => api.get<PlataCard>(`/api/spital/plata-card${s ? `?${s}` : ''}`),
   })
 }
+
+/** Partea de adresă cu sursa aleasă, pentru fișierele unei bănci. */
+export const cuSursa = (sursa: string | null) => (sursa ? `&sursa=${encodeURIComponent(sursa)}` : '')
 
 /** Fișierul pentru bancă (lista Excel sau fișierul BCR). */
 export const descarcaFisierBanca = (cale: string) =>
