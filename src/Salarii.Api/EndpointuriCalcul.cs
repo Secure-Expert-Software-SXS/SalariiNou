@@ -17,19 +17,20 @@ public static class EndpointuriCalcul
         spital.MapGet("/luna/verificare", (DateOnly? luna, SpitalCurent s) => Results.Ok(Serviciu(s).Verifica(luna)));
         spital.MapPost("/luna/calcul", (DateOnly? luna, SpitalCurent s) => Results.Ok(Serviciu(s).Calculeaza(luna)))
             .RequireAuthorization(Politici.SpitalScriere);
-        spital.MapGet("/luna/stat-de-plata", (DateOnly? luna, SpitalCurent s) => Results.Ok(Serviciu(s).Stat(luna)));
+        spital.MapGet("/luna/stat-de-plata", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
+            Results.Ok(Serviciu(s).Stat(luna, loc, sursa)));
 
         // Documentele lunii calculate (aceleași sume ca statul de pe ecran, fără CNP-uri): oricine din spital.
         static ServiciuDocumente Documente(SpitalCurent s) =>
             new(s.Baza, s.Cnp, new SpitalCatalogD112(s.Spital!.Cui, s.Spital.Nume, s.Spital.Adresa));
-        spital.MapGet("/luna/stat-de-plata/pdf", (DateOnly? luna, SpitalCurent s) =>
+        spital.MapGet("/luna/stat-de-plata/pdf", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
         {
-            var (nume, continut) = Documente(s).StatPdf(luna);
+            var (nume, continut) = Documente(s).StatPdf(luna, loc, sursa);
             return Results.File(continut, "application/pdf", nume);
         });
-        spital.MapGet("/luna/stat-de-plata/excel", (DateOnly? luna, SpitalCurent s) =>
+        spital.MapGet("/luna/stat-de-plata/excel", (DateOnly? luna, string? loc, string? sursa, SpitalCurent s) =>
         {
-            var (nume, continut) = Documente(s).StatExcel(luna);
+            var (nume, continut) = Documente(s).StatExcel(luna, loc, sursa);
             return Results.File(continut, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nume);
         });
         spital.MapGet("/luna/fluturasi/luni", (long marca, SpitalCurent s) => Results.Ok(Documente(s).LuniCalculate(marca)));

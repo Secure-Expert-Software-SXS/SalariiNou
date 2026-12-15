@@ -8,34 +8,38 @@ namespace Salarii.Servicii.Documente;
 public sealed record AntetDocument(string Spital, string Adresa, IReadOnlyList<(string Functie, string Nume)> Semnaturi);
 
 /// <summary>
-/// Statul de plată tipărit (A4 orizontal), cu aceleași sume ca ecranul: pe locuri de muncă, cu totaluri, câte două
+/// Statul de plată tipărit (A4 orizontal), cu aceleași sume ca ecranul: pe locuri de muncă, cu totaluri, câte trei
 /// valori în fiecare coloană (ca în programul vechi, ca să încapă pe lățimea paginii), certificarea și semnăturile.
+/// Rândul se verifică cu creionul (auditul, D13): veniturile adunate dau venitul brut; brut − CAS − CASS = venit net;
+/// venit net − impozit − total rețineri + sume adăugate = total de plată = card + numerar.
 /// </summary>
 public static class StatPlataPdf
 {
-    /// <summary>Coloanele: titlul de sus, titlul de jos, valoarea de sus, valoarea de jos.</summary>
-    private static readonly (string Sus, string Jos, Func<RandStat, decimal> ValSus, Func<RandStat, decimal> ValJos)[] Sume =
+    /// <summary>O valoare dintr-o coloană: titlul, valoarea și dacă se scrie aldin și chiar când e 0.</summary>
+    private sealed record Suma(string Titlu, Func<RandStat, decimal> Valoare, bool Mereu = false);
+
+    /// <summary>Coloanele, câte trei valori. Prima valoare din prima coloană sunt zilele lucrate (nu lei).</summary>
+    private static readonly Suma[][] Sume =
     [
-        ("Sal. tarifar", "Zile lucrate", r => r.SalariuTarifar, r => r.ZileLucrate),
-        ("Sal. de bază", "Spor vechime", r => r.SalariuBaza, r => r.SporVechime),
-        ("Sporuri", "Ore supl., noapte", r => r.Sporuri, r => r.OreSuplimentare),
-        ("Gărzi", "Concediu odihnă", r => r.Garzi, r => r.IndemnizatieConcediu),
-        ("Concedii medicale", "Prime", r => r.ConcediiMedicale, r => r.Prime),
-        ("Alte venituri", "VENIT BRUT", r => r.AlteVenituri, r => r.VenitBrut),
-        ("CAS", "CASS", r => r.Cas, r => r.Cass),
-        ("Deducere pers.", "Impozit", r => r.DeducerePersonala, r => r.Impozit),
-        ("Rețineri", "TOTAL DE PLATĂ", r => r.Retineri, r => r.DePlata),
-        ("Pe card", "Numerar", r => r.Card, r => r.RestPlata),
+        [new("Zile lucrate", r => r.ZileLucrate), new("Sal. tarifar", r => r.SalariuTarifar), new("Sal. de bază", r => r.SalariuBaza)],
+        [new("Spor vechime", r => r.SporVechime), new("Alte sporuri", r => r.Sporuri), new("Ore supl., noapte", r => r.OreSuplimentare)],
+        [new("Gărzi", r => r.Garzi), new("Concediu odihnă", r => r.IndemnizatieConcediu), new("Concedii medicale", r => r.ConcediiMedicale)],
+        [new("Prime", r => r.Prime), new("Alte venituri", r => r.AlteVenituri), new("VENIT BRUT", r => r.VenitBrut, Mereu: true)],
+        [new("CAS", r => r.Cas), new("CASS", r => r.Cass), new("Venit net", r => r.VenitNet, Mereu: true)],
+        [new("Deducere pers.", r => r.DeducerePersonala), new("Baza impozit", r => r.BazaImpozit), new("Impozit", r => r.Impozit)],
+        [new("Avans", r => r.Avans), new("Popriri", r => r.Popriri), new("Sindicat", r => r.Sindicat)],
+        [new("Alte rețineri", r => r.AlteRetineri), new("Total rețineri", r => r.Retineri), new("Sume adăugate", r => r.SumeAdaugate)],
+        [new("TOTAL DE PLATĂ", r => r.DePlata, Mereu: true), new("Pe card", r => r.Card), new("Numerar", r => r.RestPlata)],
     ];
 
     public static byte[] Scrie(StatDePlata stat, AntetDocument antet)
     {
         string luna = Luna(stat.Luna);
         var (doc, s) = Nou($"Stat de plată {luna}", orizontal: true, marimeLitera: 7.5);
-        Antet(s, antet, luna, stat.DataCalcul);
+        Antet(s, antet, luna, stat.DataCalcul, stat.Filtru);
 
-        // 273 mm utili: nr./marcă, nume/funcție, 10 coloane de sume, semnătura.
-        var t = Tabel(s, [12, 50, .. Enumerable.Repeat(19.0, 10), 21]);
+        // 273 mm utili: nr./marcă, nume/funcție, 9 coloane de sume, semnătura.
+        var t = Tabel(s, [12, 50, .. Enumerable.Repeat(21.0, 9), 22]);
         t.Borders.Width = 0.4;
         t.Borders.Color = Colors.Gray;
         t.LeftPadding = Unit.FromMillimeter(1);
@@ -52,16 +56,19 @@ public static class StatPlataPdf
         Doua(cap.Cells[1], "Numele și prenumele", "Funcția", ParagraphAlignment.Left);
         for (int i = 0; i < Sume.Length; i++)
         {
-            Doua(cap.Cells[2 + i], Sume[i].Sus, Sume[i].Jos, ParagraphAlignment.Right);
+            foreach (var x in Sume[i])
+            {
+                Text(cap.Cells[2 + i], x.Titlu, aliniere: ParagraphAlignment.Right);
+            }
         }
-        Text(cap.Cells[12], "Semnătura", aliniere: ParagraphAlignment.Center);
+        Text(cap.Cells[2 + Sume.Length], "Semnătura", aliniere: ParagraphAlignment.Center);
 
         int nr = 0;
         foreach (var g in stat.Grupe)
         {
             var titlu = t.AddRow();
             titlu.KeepWith = 1;
-            titlu.Cells[0].MergeRight = 12;
+            titlu.Cells[0].MergeRight = 2 + Sume.Length;
             titlu.Shading.Color = Colors.WhiteSmoke;
             Text(titlu.Cells[0], g.LocMunca, aldin: true);
             foreach (var r in g.Randuri)
@@ -80,7 +87,7 @@ public static class StatPlataPdf
         return Randeaza(doc);
     }
 
-    private static void Antet(Section s, AntetDocument antet, string luna, DateTimeOffset? dataCalcul)
+    private static void Antet(Section s, AntetDocument antet, string luna, DateTimeOffset? dataCalcul, string? filtru)
     {
         var h = s.Headers.Primary;
         var t = h.AddTable();
@@ -96,6 +103,10 @@ public static class StatPlataPdf
         var titlu = Text(r.Cells[1], "STAT DE PLATĂ", aldin: true, aliniere: ParagraphAlignment.Center);
         titlu.Format.Font.Size = 12;
         Text(r.Cells[1], $"pentru luna {luna}", aliniere: ParagraphAlignment.Center).Format.Font.Size = 9;
+        if (filtru is not null)
+        {
+            Text(r.Cells[1], char.ToUpper(filtru[0], Ro) + filtru[1..], aliniere: ParagraphAlignment.Center).Format.Font.Size = 9;
+        }
         AdaugaPagina(Text(r.Cells[2], "", aliniere: ParagraphAlignment.Right));
         if (dataCalcul is { } d)
         {
@@ -114,11 +125,14 @@ public static class StatPlataPdf
         for (int i = 0; i < Sume.Length; i++)
         {
             var c = rand.Cells[2 + i];
-            var (_, _, sus, jos) = Sume[i];
-            Text(c, Lei(sus(r)), aliniere: ParagraphAlignment.Right);
-            // Zilele lucrate nu sunt lei (și la totaluri nu se adună); venitul brut și totalul de plată se scriu mereu, aldin.
-            string valJos = i == 0 ? (zileCaNumar ? Numar(jos(r)) : "") : Lei(jos(r), golLaZero: !(i is 5 or 8));
-            Text(c, valJos, aldin: aldin || i is 5 or 8, aliniere: ParagraphAlignment.Right);
+            for (int j = 0; j < Sume[i].Length; j++)
+            {
+                var x = Sume[i][j];
+                // Zilele lucrate nu sunt lei (și la totaluri nu se adună); venitul brut, cel net și totalul de plată se scriu
+                // mereu, aldin.
+                string val = i == 0 && j == 0 ? (zileCaNumar ? Numar(x.Valoare(r)) : "") : Lei(x.Valoare(r), golLaZero: !x.Mereu);
+                Text(c, val, aldin: aldin || x.Mereu, aliniere: ParagraphAlignment.Right);
+            }
         }
     }
 

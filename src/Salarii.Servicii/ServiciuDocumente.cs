@@ -18,17 +18,25 @@ public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp 
 {
     private static readonly CultureInfo Ro = CultureInfo.GetCultureInfo("ro-RO");
 
-    public (string Nume, byte[] Continut) StatPdf(DateOnly? luna = null)
+    /// <summary>Statul de plată în PDF: tot spitalul sau doar un loc de muncă și/sau o sursă de finanțare.</summary>
+    public (string Nume, byte[] Continut) StatPdf(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
     {
-        var stat = Stat(luna);
-        return ($"Stat_plata_{stat.Luna:yyyy}_{stat.Luna:MM}.pdf", StatPlataPdf.Scrie(stat, Antet()));
+        var stat = Stat(luna, locMunca, sursa);
+        return ($"Stat_plata{SufixFiltru(locMunca, sursa)}_{stat.Luna:yyyy}_{stat.Luna:MM}.pdf", StatPlataPdf.Scrie(stat, Antet()));
     }
 
-    public (string Nume, byte[] Continut) StatExcel(DateOnly? luna = null)
+    public (string Nume, byte[] Continut) StatExcel(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
     {
-        var stat = Stat(luna);
-        return ($"Stat_plata_{stat.Luna:yyyy}_{stat.Luna:MM}.xlsx", StatExcelScrie(stat));
+        var stat = Stat(luna, locMunca, sursa);
+        return ($"Stat_plata{SufixFiltru(locMunca, sursa)}_{stat.Luna:yyyy}_{stat.Luna:MM}.xlsx", StatExcelScrie(stat));
     }
+
+    /// <summary>Locul și sursa în numele fișierului (litere fără diacritice, cifre și „_”).</summary>
+    private static string SufixFiltru(string? locMunca, string? sursa) =>
+        string.Concat(new[] { locMunca, sursa }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => "_" + new string(
+            x!.Trim().Normalize(System.Text.NormalizationForm.FormD)
+                .Where(ch => CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+                .Select(ch => char.IsAsciiLetterOrDigit(ch) ? ch : '_').ToArray())));
 
     /// <summary>Fluturașii lunii, în ordinea statului de plată; doar ai mărcii date, dacă e dată.</summary>
     public (string Nume, byte[] Continut) FluturasiPdf(DateOnly? luna = null, long? marca = null)
@@ -186,9 +194,13 @@ public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp 
         return (lista, filtru.Count == 0 ? "Tot spitalul" : "Doar " + string.Join(", ", filtru));
     }
 
-    private StatDePlata Stat(DateOnly? luna)
+    private StatDePlata Stat(DateOnly? luna, string? locMunca = null, string? sursa = null)
     {
-        var stat = new ServiciuCalcul(db, protectie).Stat(luna);
+        var stat = new ServiciuCalcul(db, protectie).Stat(luna, locMunca, sursa);
+        if (stat.Grupe.Count == 0 && stat.Filtru is not null && stat.DataCalcul is not null)
+        {
+            throw new CerereInvalidaException($"Nu e niciun angajat calculat în {stat.Luna:MM.yyyy} pentru {stat.Filtru}.");
+        }
         if (stat.Grupe.Count == 0)
         {
             throw new CerereInvalidaException(
@@ -224,8 +236,15 @@ public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp 
         ("CAS", r => r.Cas),
         ("CASS", r => r.Cass),
         ("Deducere personală", r => r.DeducerePersonala),
+        ("Venit net", r => r.VenitNet),
+        ("Baza de impozit", r => r.BazaImpozit),
         ("Impozit", r => r.Impozit),
-        ("Rețineri", r => r.Retineri),
+        ("Avans", r => r.Avans),
+        ("Popriri", r => r.Popriri),
+        ("Sindicat", r => r.Sindicat),
+        ("Alte rețineri", r => r.AlteRetineri),
+        ("Total rețineri", r => r.Retineri),
+        ("Sume adăugate", r => r.SumeAdaugate),
         ("Total de plată", r => r.DePlata),
         ("Pe card", r => r.Card),
         ("Numerar", r => r.RestPlata),
@@ -237,7 +256,8 @@ public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp 
         var ws = wb.Worksheets.Add("Stat de plată");
         ws.Cell(1, 1).Value = spital.Denumire;
         ws.Cell(1, 1).Style.Font.Bold = true;
-        ws.Cell(2, 1).Value = $"Stat de plată pentru luna {stat.Luna.ToString("MMMM yyyy", Ro)}";
+        ws.Cell(2, 1).Value = $"Stat de plată pentru luna {stat.Luna.ToString("MMMM yyyy", Ro)}"
+            + (stat.Filtru is null ? "" : $", {stat.Filtru}");
         ws.Cell(2, 1).Style.Font.Bold = true;
         ws.Cell(2, 1).Style.Font.FontSize = 13;
 

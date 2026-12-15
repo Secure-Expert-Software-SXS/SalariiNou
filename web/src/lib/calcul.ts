@@ -56,6 +56,15 @@ export interface RandStat {
   dePlata: number
   card: number
   restPlata: number
+  /** Venitul brut minus CAS și CASS, înainte de impozit. */
+  venitNet: number
+  bazaImpozit: number
+  avans: number
+  popriri: number
+  sindicat: number
+  alteRetineri: number
+  /** Ce se adaugă la plată fără să fie în brut (diferențe de net, hrana în afara brutului): închide rândul. */
+  sumeAdaugate: number
 }
 
 export interface GrupaStat {
@@ -71,6 +80,11 @@ export interface StatDePlata {
   grupe: GrupaStat[]
   total: RandStat
   probleme: ProblemaLuna[]
+  /** Ce cuprinde statul: null = tot spitalul. */
+  filtru: string | null
+  /** Locurile de muncă și sursele de finanțare ale lunii, pentru alegere. */
+  locuri: string[]
+  surse: string[]
 }
 
 export interface VerificareInchidere {
@@ -99,10 +113,15 @@ export function useVerificareLuna(activ = true) {
 }
 
 /** Statul de plată al unei luni (prima zi a ei), din rezultatele păstrate la calcul. */
-export function useStatDePlata(luna: string | undefined) {
+/** Partea de adresă cu locul de muncă și sursa de finanțare alese (goale = tot spitalul). */
+export function filtruStat(loc = '', sursa = '') {
+  return (loc ? `&loc=${encodeURIComponent(loc)}` : '') + (sursa ? `&sursa=${encodeURIComponent(sursa)}` : '')
+}
+
+export function useStatDePlata(luna: string | undefined, loc = '', sursa = '') {
   return useQuery({
-    queryKey: ['stat-de-plata', luna],
-    queryFn: () => api.get<StatDePlata>(`/api/spital/luna/stat-de-plata?luna=${luna}`),
+    queryKey: ['stat-de-plata', luna, loc, sursa],
+    queryFn: () => api.get<StatDePlata>(`/api/spital/luna/stat-de-plata?luna=${luna}${filtruStat(loc, sursa)}`),
     enabled: !!luna,
   })
 }

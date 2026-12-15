@@ -187,6 +187,25 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal((stat.Total.VenitBrut, stat.Total.DePlata), (calcul.TotalVenitBrut, calcul.TotalDePlata));
         Assert.Equal((stat.Total.VenitBrut, stat.Total.Impozit, stat.Total.DePlata), (grupa.Total.VenitBrut, grupa.Total.Impozit, grupa.Total.DePlata));
         Assert.Contains(stat.Probleme, p => p.Marca == b && p.Tip == ServiciuCalcul.TipFaraCont);
+        // Auditul, D13: fiecare rând se închide la vedere, cu creionul: brut − CAS − CASS = venit net; venit net − impozit −
+        // rețineri + sume adăugate = de plată; reținerile pe feluri dau totalul lor. Aici nu sunt sume adăugate (hrana e în brut).
+        // La C: avans 0, popriri 0, sindicat 53, alte rețineri 200 + 30 (CAR-ul și impozitul pe hrană).
+        foreach (var x in stat.Grupe.SelectMany(g => g.Randuri).Append(stat.Total))
+        {
+            Assert.Equal(x.VenitBrut - x.Cas - x.Cass, x.VenitNet);
+            Assert.Equal((x.DePlata, 0m), (x.VenitNet - x.Impozit - x.Retineri + x.SumeAdaugate, x.SumeAdaugate));
+            Assert.Equal(x.Retineri, x.Avans + x.Popriri + x.Sindicat + x.AlteRetineri);
+        }
+        Assert.Equal((0m, 0m, 53m, 230m), r[cc] is var rc ? (rc.Avans, rc.Popriri, rc.Sindicat, rc.AlteRetineri) : default);
+        // Baza de impozit a lui C: venitul net minus sindicatul și minus hrana scutită, 4384 − 53 − 300 = 4031 (10% = 403).
+        Assert.Equal((4384m, 4031m), (r[cc].VenitNet, r[cc].BazaImpozit));
+        // Statul doar pentru un loc de muncă (și în PDF): totalul e cel al grupei; o sursă fără angajați spune asta.
+        var doarLoc = await Citeste<StatDePlata>(await c.GetAsync($"/api/spital/luna/stat-de-plata?loc={Uri.EscapeDataString(grupa.LocMunca)}", Ct));
+        Assert.Equal(($"locul de muncă {grupa.LocMunca}", grupa.Total.DePlata), (doarLoc.Filtru, Assert.Single(doarLoc.Grupe).Total.DePlata));
+        Assert.Equal(stat.Grupe.Select(g => g.LocMunca), stat.Locuri);
+        var faraSursa = await c.GetAsync("/api/spital/luna/stat-de-plata/pdf?sursa=Alta", Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, faraSursa.StatusCode);
+        Assert.Contains("sursa de finanțare Alta", await Detaliu(faraSursa), StringComparison.Ordinal);
 
         // ---- 8a. Statul de plată tipărit (PDF, Excel) și fluturașii, cu aceleași sume.
         // Fluturașul lui C: veniturile adunate dau venitul brut (6744), iar venitul brut minus contribuții, impozit și
@@ -243,10 +262,10 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         {
             var ws = wb.Worksheet(1);
             Assert.Equal("Stat de plată pentru luna septembrie 2026", ws.Cell(2, 1).GetString());
-            // Rândul 5 e primul angajat (A, cea mai mică marcă); coloana 17 e venitul brut, 23 totalul de plată.
-            Assert.Equal(("Venit brut", "Total de plată"), (ws.Cell(4, 17).GetString(), ws.Cell(4, 23).GetString()));
-            Assert.Equal((a, 6847m, 4005m), (ws.Cell(5, 2).GetValue<long>(), ws.Cell(5, 17).GetValue<decimal>(), ws.Cell(5, 23).GetValue<decimal>()));
-            Assert.Equal(("Total general", stat.Total.DePlata), (ws.Cell(10, 3).GetString(), ws.Cell(10, 23).GetValue<decimal>()));
+            // Rândul 5 e primul angajat (A, cea mai mică marcă); coloana 17 e venitul brut, 30 totalul de plată.
+            Assert.Equal(("Venit brut", "Total de plată"), (ws.Cell(4, 17).GetString(), ws.Cell(4, 30).GetString()));
+            Assert.Equal((a, 6847m, 4005m), (ws.Cell(5, 2).GetValue<long>(), ws.Cell(5, 17).GetValue<decimal>(), ws.Cell(5, 30).GetValue<decimal>()));
+            Assert.Equal(("Total general", stat.Total.DePlata), (ws.Cell(10, 3).GetString(), ws.Cell(10, 30).GetValue<decimal>()));
         }
 
         // ---- 8a'. Recapitulația lunii: veniturile adunate dau venitul brut, iar venitul brut minus contribuții, impozit și

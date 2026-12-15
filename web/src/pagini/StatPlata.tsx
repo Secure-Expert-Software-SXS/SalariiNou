@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useLuna } from '@/lib/angajati'
 import { descarca } from '@/lib/api'
-import { type RandStat, schimbatDupaCalcul, useStatDePlata, useVerificareInchidere } from '@/lib/calcul'
+import { filtruStat, type RandStat, schimbatDupaCalcul, useStatDePlata, useVerificareInchidere } from '@/lib/calcul'
 import { formatDataOra, formatLei, normalizeaza, numeLuna } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AlegereLuna } from '@/components/data'
@@ -39,9 +39,16 @@ const coloane: Coloana[] = [
   { cheie: 'venitBrut', antet: 'Venit brut', in: 'mereu' },
   { cheie: 'cas', antet: 'CAS', in: 'retineri' },
   { cheie: 'cass', antet: 'CASS', in: 'retineri' },
+  { cheie: 'venitNet', antet: 'Venit net', in: 'retineri' },
   { cheie: 'deducerePersonala', antet: 'Deducere personală', in: 'retineri' },
+  { cheie: 'bazaImpozit', antet: 'Baza de impozit', in: 'retineri' },
   { cheie: 'impozit', antet: 'Impozit', in: 'retineri' },
-  { cheie: 'retineri', antet: 'Rețineri', in: 'retineri' },
+  { cheie: 'avans', antet: 'Avans', in: 'retineri' },
+  { cheie: 'popriri', antet: 'Popriri', in: 'retineri' },
+  { cheie: 'sindicat', antet: 'Sindicat', in: 'retineri' },
+  { cheie: 'alteRetineri', antet: 'Alte rețineri', in: 'retineri' },
+  { cheie: 'retineri', antet: 'Total rețineri', in: 'retineri' },
+  { cheie: 'sumeAdaugate', antet: 'Sume adăugate la plată', in: 'retineri' },
   { cheie: 'dePlata', antet: 'De plată', in: 'mereu' },
   { cheie: 'card', antet: 'Pe card', in: 'retineri' },
   { cheie: 'restPlata', antet: 'Rest de plată', in: 'retineri' },
@@ -61,7 +68,9 @@ function suma(r: RandStat, c: Coloana, total: boolean): string {
 
 /**
  * Statul de plată al lunii, din rezultatele calculului: pe locuri de muncă, cu totalul fiecăruia și totalul general.
- * Luna stă în adresă (?luna=2026-09), ca să se poată vedea și statele lunilor trecute.
+ * Luna stă în adresă (?luna=2026-09), ca să se poată vedea și statele lunilor trecute; la fel locul de muncă și sursa de
+ * finanțare (?loc=…&sursa=…), care se aplică și statului tipărit și celui din Excel. Rândul se închide la vedere:
+ * venit net − impozit − total rețineri + sume adăugate = de plată.
  */
 export function StatPlata() {
   const stare = useLuna()
@@ -69,12 +78,13 @@ export function StatPlata() {
   const lunaDeLucru = stare.data?.lunaDeLucru
   const aleasa = parametri.get('luna')
   const luna = aleasa && /^\d{4}-\d{2}$/.test(aleasa) ? `${aleasa}-01` : lunaDeLucru
-  const stat = useStatDePlata(luna)
+  const loc = parametri.get('loc') ?? ''
+  const sursa = parametri.get('sursa') ?? ''
+  const stat = useStatDePlata(luna, loc, sursa)
   const eLunaDeLucru = luna === lunaDeLucru
   const inchidere = useVerificareInchidere(eLunaDeLucru && stare.data?.pornita === true)
 
   const [cauta, setCauta] = useState('')
-  const [loc, setLoc] = useState('')
   const [vedere, setVedere] = useState<Vedere>('toate')
 
   const eroare = stare.error ?? stat.error
@@ -102,9 +112,8 @@ export function StatPlata() {
   const schimbat = eLunaDeLucru ? schimbatDupaCalcul(inchidere.data) : undefined
   const vizibile = coloane.filter((c) => vedere === 'toate' || c.in === 'mereu' || c.in === vedere)
   const text = normalizeaza(cauta.trim())
-  const filtrat = text !== '' || loc !== ''
+  const filtrat = text !== ''
   const grupe = s.grupe
-    .filter((g) => loc === '' || g.locMunca === loc)
     .map((g) => ({
       ...g,
       randuri: text === '' ? g.randuri : g.randuri.filter((r) => String(r.marca).startsWith(text) || normalizeaza(r.nume).includes(text)),
@@ -114,12 +123,13 @@ export function StatPlata() {
   const gasiti = grupe.reduce((n, g) => n + g.randuri.length, 0)
   const nrColoane = vizibile.length + 2
 
-  const alegeLuna = (valoare: string) => {
+  const alege = (cheie: 'luna' | 'loc' | 'sursa', valoare: string) => {
     const p = new URLSearchParams(parametri)
-    if (valoare) p.set('luna', valoare)
-    else p.delete('luna')
+    if (valoare) p.set(cheie, valoare)
+    else p.delete(cheie)
     setParametri(p, { replace: true })
   }
+  const alegeLuna = (valoare: string) => alege('luna', valoare)
 
   return (
     <Ecran subtitlu={numeLuna(luna)}>
@@ -132,7 +142,7 @@ export function StatPlata() {
             Calculat pe <span className="cifre">{formatDataOra(s.dataCalcul)}</span>.
           </p>
         )}
-        {s.dataCalcul && <Documente luna={luna} />}
+        {s.dataCalcul && <Documente luna={luna} loc={loc} sursa={sursa} />}
       </div>
 
       {!s.dataCalcul ? (
@@ -168,11 +178,19 @@ export function StatPlata() {
               </div>
             </Camp>
             <Camp id="loc" eticheta="Locul de muncă">
-              <Alegere id="loc" className="w-64" value={loc} onChange={(e) => setLoc(e.target.value)}>
+              <Alegere id="loc" className="w-64" value={loc} onChange={(e) => alege('loc', e.target.value)}>
                 <option value="">Toate</option>
-                {s.grupe.map((g) => <option key={g.locMunca} value={g.locMunca}>{g.locMunca}</option>)}
+                {s.locuri.map((l) => <option key={l} value={l}>{l}</option>)}
               </Alegere>
             </Camp>
+            {(s.surse.length > 0 || sursa) && (
+              <Camp id="sursa" eticheta="Sursa de finanțare">
+                <Alegere id="sursa" className="w-56" value={sursa} onChange={(e) => alege('sursa', e.target.value)}>
+                  <option value="">Toate</option>
+                  {s.surse.map((x) => <option key={x} value={x}>{x}</option>)}
+                </Alegere>
+              </Camp>
+            )}
             <div role="group" aria-label="Coloanele afișate" className="flex gap-1 pb-px">
               {vederi.map(([v, eticheta]) => (
                 <Button key={v} variant={vedere === v ? 'secondary' : 'ghost'} size="sm" className="h-9" aria-pressed={vedere === v} onClick={() => setVedere(v)}>
@@ -184,8 +202,8 @@ export function StatPlata() {
 
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {filtrat
-              ? `${gasiti} din ${angajati} angajați. Totalurile de grupă și totalul general apar fără căutare și cu toate locurile de muncă.`
-              : `${angajati} angajați, pe ${s.grupe.length === 1 ? 'un loc de muncă' : `${s.grupe.length} locuri de muncă`}.`}
+              ? `${gasiti} din ${angajati} angajați. Totalurile de grupă și totalul general apar fără căutare.`
+              : `${angajati} angajați, pe ${s.grupe.length === 1 ? 'un loc de muncă' : `${s.grupe.length} locuri de muncă`}${s.filtru ? ` (doar ${s.filtru})` : ''}.`}
           </p>
 
           <Table containerClassName="max-h-[calc(100vh-17rem)] overflow-y-auto rounded-lg border" className="text-sm">
@@ -236,7 +254,7 @@ export function StatPlata() {
 }
 
 /** Statul tipărit (PDF), statul în Excel și fluturașii, din același calcul ca tabelul. */
-function Documente({ luna }: { luna: string }) {
+function Documente({ luna, loc, sursa }: { luna: string; loc: string; sursa: string }) {
   const [lucreaza, setLucreaza] = useState<string | null>(null)
   const [eroare, setEroare] = useState<string | null>(null)
   const fisiere: [string, string][] = [
@@ -253,7 +271,8 @@ function Documente({ luna }: { luna: string }) {
               setEroare(null)
               setLucreaza(cale)
               try {
-                await descarca(`/api/spital/luna/${cale}?luna=${luna}`)
+                // Locul și sursa se aplică statului; fluturașii sunt ai tuturor.
+                await descarca(`/api/spital/luna/${cale}?luna=${luna}${cale.startsWith('stat') ? filtruStat(loc, sursa) : ''}`)
               } catch (e) {
                 setEroare(e instanceof Error ? e.message : 'Fișierul nu s-a putut face.')
               } finally {

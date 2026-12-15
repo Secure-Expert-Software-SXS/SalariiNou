@@ -23,14 +23,28 @@ public sealed record CalculLunaDto(DateOnly Luna, DateTimeOffset DataCalcul, int
 /// <param name="OreSuplimentare">Orele suplimentare, de noapte și dublate.</param>
 /// <param name="IndemnizatieConcediu">Concediul de odihnă, evenimentele și zilele libere pentru copii.</param>
 /// <param name="Prime">Primele, premiile, diferențele și sumele din OUG 63/2023.</param>
+/// <param name="Retineri">Toate reținerile (avansul, popririle, sindicatul și celelalte).</param>
+/// <param name="VenitNet">Venitul brut minus CAS, CASS (și șomajul, unde e cazul), înainte de impozit.</param>
+/// <param name="SumeAdaugate">Ce se adaugă la plată fără să fie în venitul brut (diferențele de net, indemnizația de hrană
+/// când nu intră în brut): cu ea rândul se închide la vedere, venit net − impozit − rețineri + sume adăugate = de plată
+/// (auditul, D13).</param>
 public sealed record RandStat(long Marca, string Nume, string Functie, decimal SalariuTarifar, decimal ZileLucrate, decimal SalariuBaza,
     decimal SporVechime, decimal Sporuri, decimal OreSuplimentare, decimal Garzi, decimal IndemnizatieConcediu, decimal ConcediiMedicale,
     decimal Prime, decimal AlteVenituri, decimal VenitBrut, decimal Cas, decimal Cass, decimal DeducerePersonala, decimal Impozit, decimal Retineri, decimal DePlata,
-    decimal Card, decimal RestPlata);
+    decimal Card, decimal RestPlata, decimal VenitNet = 0, decimal BazaImpozit = 0, decimal Avans = 0, decimal Popriri = 0, decimal Sindicat = 0,
+    decimal AlteRetineri = 0, decimal SumeAdaugate = 0);
 
 public sealed record GrupaStat(string LocMunca, List<RandStat> Randuri, RandStat Total);
 
-public sealed record StatDePlata(DateOnly Luna, DateTimeOffset? DataCalcul, List<GrupaStat> Grupe, RandStat Total, List<ProblemaDto> Probleme);
+/// <param name="Filtru">Ce angajați cuprinde statul: null = tot spitalul, altfel „locul de muncă …, sursa de finanțare …”.</param>
+/// <param name="Locuri">Locurile de muncă cu angajați calculați în lună (pentru alegere).</param>
+/// <param name="Surse">Sursele de finanțare ale angajaților calculați în lună (pentru alegere; la o lună închisă, cele de atunci).</param>
+public sealed record StatDePlata(DateOnly Luna, DateTimeOffset? DataCalcul, List<GrupaStat> Grupe, RandStat Total, List<ProblemaDto> Probleme)
+{
+    public string? Filtru { get; init; }
+    public List<string> Locuri { get; init; } = [];
+    public List<string> Surse { get; init; } = [];
+}
 
 /// <summary>
 /// Calculul lunii: verificarea dinainte (lista de problemelor, fără să se scrie nimic), calculul tuturor angajaților
@@ -149,10 +163,17 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
     }
 
     /// <summary>Statul de plată din rezultatele păstrate ale lunii, pe locuri de muncă, cu totaluri.</summary>
-    public StatDePlata Stat(DateOnly? luna = null)
+    /// <summary>
+    /// Statul de plată al lunii, din rezultatele păstrate: tot spitalul sau doar un loc de muncă și/sau o sursă de finanțare
+    /// (cum îl cere trezoreria pe fiecare sursă). Sursa e cea a lunii (la o lună închisă, cea păstrată la închidere).
+    /// </summary>
+    public StatDePlata Stat(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
     {
         var l = LuniSpital.PrimaZiDinLuna(luna ?? _luni.LunaDeLucru());
         var rezultate = db.Rezultate.AsNoTracking().Where(r => r.Luna == l).ToList();
+        var laInchidere = db.ValoriLuna.AsNoTracking().Where(v => v.Luna == l && v.DateLaInchidere != null)
+            .Select(v => new { v.ContractId, v.DateLaInchidere }).AsEnumerable()
+            .ToDictionary(v => v.ContractId, v => v.DateLaInchidere!.SursaFinantare.Trim());
         var contracte = db.Contracte.AsNoTracking().Include(c => c.Incadrari).ToDictionary(c => c.Id);
         var persoane = db.Persoane.AsNoTracking().Select(p => new { p.Id, p.Nume, p.Prenume }).ToDictionary(p => p.Id);
         var functii = db.Functii.AsNoTracking().ToDictionary(f => f.Id, f => f.Denumire.Trim());
@@ -165,8 +186,23 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
             var inc = LuniSpital.IncadrareLa(c, l);
             var loc = inc?.LocMuncaId is { } idl && locuri.TryGetValue(idl, out var x) ? x : ("Fără loc de muncă", "~");
             string functie = inc?.FunctieId is { } f && functii.TryGetValue(f, out var df) ? df : inc?.DenumireFunctie.Trim() ?? "";
-            return (Loc: loc, Rand: Rand(c.Marca, $"{p.Nume.Trim()} {p.Prenume.Trim()}", functie, r));
+            string sursaContract = laInchidere.TryGetValue(c.Id, out var si) ? si : c.SursaFinantare.Trim();
+            return (Loc: loc, Sursa: sursaContract, Rand: Rand(c.Marca, $"{p.Nume.Trim()} {p.Prenume.Trim()}", functie, r));
         }).ToList();
+        var locuriLuna = randuri.Select(x => x.Loc).Distinct().OrderBy(x => x.Item2, StringComparer.Ordinal)
+            .ThenBy(x => x.Item1, StringComparer.CurrentCulture).Select(x => x.Item1).Distinct().ToList();
+        var surseLuna = randuri.Select(x => x.Sursa).Where(x => x.Length > 0).Distinct().Order(StringComparer.CurrentCulture).ToList();
+        var filtru = new List<string>();
+        if (!string.IsNullOrWhiteSpace(locMunca))
+        {
+            randuri = randuri.Where(x => x.Loc.Item1 == locMunca.Trim()).ToList();
+            filtru.Add($"locul de muncă {locMunca.Trim()}");
+        }
+        if (!string.IsNullOrWhiteSpace(sursa))
+        {
+            randuri = randuri.Where(x => x.Sursa == sursa.Trim()).ToList();
+            filtru.Add($"sursa de finanțare {sursa.Trim()}");
+        }
 
         var grupe = randuri.GroupBy(x => x.Loc).OrderBy(g => g.Key.Item2, StringComparer.Ordinal).ThenBy(g => g.Key.Item1, StringComparer.CurrentCulture)
             .Select(g =>
@@ -178,7 +214,12 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         var nume = Nume();
         return new StatDePlata(l, rezultate.Select(r => (DateTimeOffset?)r.DataCalcul).Max(), grupe,
             Total("Total general", randuri.Select(x => x.Rand).ToList()),
-            probleme.Select(p => new ProblemaDto(p.Marca, nume.GetValueOrDefault(p.Marca, ""), p.Tip, p.Mesaj, EsteGrava(p.Tip))).ToList());
+            probleme.Select(p => new ProblemaDto(p.Marca, nume.GetValueOrDefault(p.Marca, ""), p.Tip, p.Mesaj, EsteGrava(p.Tip))).ToList())
+        {
+            Filtru = filtru.Count == 0 ? null : string.Join(", ", filtru),
+            Locuri = locuriLuna,
+            Surse = surseLuna,
+        };
     }
 
     // ------------------------------------------------------------------ calculul
@@ -351,9 +392,17 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         decimal medicale = V("CMUnitate") + V("CMAsigurari") + V("CMAccident");
         decimal prime = V("Prime") + V("Premii") + V("Diferente") + V("Oug63Garzi") + V("Oug63Asistenti") + V("Oug63ZileRepaus");
         decimal alte = r.VenitBrut - r.SalariuBaza - sporVechime - sporuri - ore - garzi - concediu - medicale - prime;
+        decimal dePlata = altaSursa ? RezultatPastrat.DePlata(r) : r.DePlata;
+        // Reținerile pe feluri (ca pe fișa veche): avansul (și cel de concediu), popririle, sindicatul; restul la „alte”.
+        decimal avans = V("Plata", "Avans") + V("Plata", "AvansConcediuOdihna");
+        decimal popriri = V("Plata", "Popriri");
+        decimal sindicat = V("Plata", "Sindicat");
+        // O lună adusă din programul vechi fără venitul net nu are cum să arate sumele adăugate.
+        decimal adaugate = altaSursa && r.VenitNet == 0 ? 0 : dePlata - (r.VenitNet - r.Impozit - r.TotalRetineri);
         return new RandStat(marca, nume, functie, V("SalariuTarifar"), r.ZileLucrate, r.SalariuBaza, sporVechime, sporuri, ore, garzi,
             concediu, medicale, prime, alte, r.VenitBrut, r.Cas, r.Cass, r.DeducerePersonala, r.Impozit, r.TotalRetineri,
-            altaSursa ? RezultatPastrat.DePlata(r) : r.DePlata, r.SumaCard, r.RestPlata);
+            dePlata, r.SumaCard, r.RestPlata, r.VenitNet, r.BazaImpozit, avans, popriri, sindicat,
+            r.TotalRetineri - avans - popriri - sindicat, adaugate);
     }
 
     private static RandStat Total(string titlu, List<RandStat> r) => new(0, titlu, "",
@@ -361,5 +410,6 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         r.Sum(x => x.OreSuplimentare), r.Sum(x => x.Garzi), r.Sum(x => x.IndemnizatieConcediu), r.Sum(x => x.ConcediiMedicale),
         r.Sum(x => x.Prime), r.Sum(x => x.AlteVenituri), r.Sum(x => x.VenitBrut),
         r.Sum(x => x.Cas), r.Sum(x => x.Cass), r.Sum(x => x.DeducerePersonala), r.Sum(x => x.Impozit), r.Sum(x => x.Retineri),
-        r.Sum(x => x.DePlata), r.Sum(x => x.Card), r.Sum(x => x.RestPlata));
+        r.Sum(x => x.DePlata), r.Sum(x => x.Card), r.Sum(x => x.RestPlata), r.Sum(x => x.VenitNet), r.Sum(x => x.BazaImpozit),
+        r.Sum(x => x.Avans), r.Sum(x => x.Popriri), r.Sum(x => x.Sindicat), r.Sum(x => x.AlteRetineri), r.Sum(x => x.SumeAdaugate));
 }
