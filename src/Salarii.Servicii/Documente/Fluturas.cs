@@ -16,9 +16,15 @@ public sealed record LinieFluturas(string Denumire, string Detaliu, decimal? Sum
 public sealed record FluturasSalariu(long Marca, string Nume, string Functie, string LocMunca, decimal SalariuIncadrare,
     List<LinieFluturas> Venituri, decimal VenitBrut, List<LinieFluturas> Retineri, decimal DePlata, decimal Card, decimal Numerar)
 {
-    /// <summary>Fluturașul din rezultatul calculului păstrat al lunii.</summary>
+    /// <summary>
+    /// Fluturașul din rezultatul calculului păstrat al lunii. Fiecare spor și fiecare certificat medical au rândul lor, iar
+    /// indemnizația de hrană apare cu suma ei (auditul, D13): angajatul vede ce a primit, fără să întrebe la ghișeu.
+    /// </summary>
     /// <param name="numeRetinere">Denumirea unui tip de reținere din nomenclator.</param>
-    public static FluturasSalariu Din(RezultatCalcul r, string nume, string functie, string locMunca, Func<long, string> numeRetinere)
+    /// <param name="numeSpor">Denumirea unui spor din nomenclator (null = sporurile într-un singur rând).</param>
+    /// <param name="hranaInBrut">Setarea lunii „indemnizația de hrană intră în venitul brut” (altfel e la sumele adăugate).</param>
+    public static FluturasSalariu Din(RezultatCalcul r, string nume, string functie, string locMunca, Func<long, string> numeRetinere,
+        Func<long, string>? numeSpor = null, bool hranaInBrut = true)
     {
         var v = new List<LinieFluturas>();
         void Venit(string denumire, string detaliu, decimal suma)
@@ -33,21 +39,41 @@ public sealed record FluturasSalariu(long Marca, string Nume, string Functie, st
 
         Venit("Salariul de bază", Zile(r.ZileLucrate), r.SalariuBaza);
         Venit("Sporul de vechime", r.ProcentVechime == 0 ? "" : $"{Numar(r.ProcentVechime)}%", r.SporVechime);
-        Venit("Sporuri", "", r.Spor2 + r.SporCFP + r.SporSuplimentar);
+        decimal sporuri = r.Spor2 + r.SporCFP + r.SporSuplimentar;
+        var peSpor = numeSpor is null ? [] : r.SporuriCalculate.Where(x => x.Valoare != 0).GroupBy(x => x.SporId)
+            .Select(g => (Nume: numeSpor(g.Key), Suma: g.Sum(x => x.Valoare))).ToList();
+        foreach (var (numeS, suma) in peSpor)
+        {
+            Venit(numeS, "", suma);
+        }
+        // Sporul suplimentar și rotunjirile pe perioadele lunii (ca în recapitulație).
+        Venit(peSpor.Count == 0 ? "Sporuri" : "Alte sporuri", "", sporuri - peSpor.Sum(x => x.Suma));
         Venit("Ore suplimentare", Ore(r.OreSuplimentare), r.SumaOreSuplimentare);
         Venit("Ore de noapte", Ore(r.OreNoapte), r.SumaNoapte);
         Venit("Ore plătite dublu", Ore(r.OreDuble), r.ValoareOreDuble);
         Venit("Gărzi", Ore(r.GarziCalculate.Sum(g => g.NrOre)), r.Garzi);
         Venit("Concediu de odihnă", Zile(r.ZileConcediuOdihna), r.IndemnizatieCO);
         Venit("Zile libere plătite", Zile(r.ZileEvenimente + r.ZileLibereCopii), r.ValoareEvenimente + r.ValoareZileLibereCopii);
-        Venit("Concedii medicale", Zile(r.ZileCMPlatite), r.CMUnitate + r.CMAsigurari + r.CMAccident);
+        decimal medicale = r.CMUnitate + r.CMAsigurari + r.CMAccident;
+        var certificate = r.ConcediiMedicale.Where(x => x.ValoareUnitate + x.ValoareAsigurari != 0).ToList();
+        foreach (var cm in certificate)
+        {
+            string plata = cm.ValoareAsigurari == 0 ? "" : $", din care {Lei(cm.ValoareAsigurari)} lei din FNUASS";
+            Venit($"Concediu medical, cod {cm.CodIndemnizatie.Trim()}", Zile(cm.ZileLc) + plata, cm.ValoareUnitate + cm.ValoareAsigurari);
+        }
+        Venit(certificate.Count == 0 ? "Concedii medicale" : "Alte sume pentru concedii medicale",
+            certificate.Count == 0 ? Zile(r.ZileCMPlatite) : "", medicale - certificate.Sum(x => x.ValoareUnitate + x.ValoareAsigurari));
         Venit("Prime", "", r.Prime);
         Venit("Premii", "", r.Premii);
         Venit("Diferențe", "", r.Diferente);
         Venit("Sume OUG 63/2023", "", r.Oug63Garzi + r.Oug63Asistenti + r.Oug63ZileRepaus);
-        // Restul venitului brut (ca la statul de plată): de obicei indemnizația de hrană; penalizările îl scad.
-        decimal rest = r.VenitBrut - v.Sum(x => x.Suma!.Value);
-        Venit(rest == r.NormaHrana ? "Indemnizația de hrană" : "Alte sume", "", rest);
+        // Indemnizația de hrană cu suma ei, când intră în venitul brut (altfel e la sumele adăugate la plată); restul
+        // venitului brut (penalizări, sume compensate ...) separat.
+        if (hranaInBrut)
+        {
+            Venit("Indemnizația de hrană", "", r.NormaHrana);
+        }
+        Venit("Alte sume", "", r.VenitBrut - v.Sum(x => x.Suma!.Value));
 
         var c = r.Contributii;
         var p = r.Plata;

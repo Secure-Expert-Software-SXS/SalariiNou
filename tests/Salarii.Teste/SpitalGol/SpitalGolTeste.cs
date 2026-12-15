@@ -211,7 +211,8 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         // Fluturașul lui C: veniturile adunate dau venitul brut (6744), iar venitul brut minus contribuții, impozit și
         // rețineri dă totalul de plată: 6744 − 1686 − 674 − 403 − 30 − 200 − 53 = 3698.
         var fluturasC = Assert.Single(await Citeste<List<FluturasSalariu>>(await c.GetAsync($"/api/spital/luna/fluturasi/date?marca={cc}", Ct)));
-        Assert.Equal([("Salariul de bază", "19 zile", 4560m), ("Sporuri", "", 684m), ("Gărzi", "16 ore", 480m),
+        // Auditul, D13: fiecare spor are rândul lui, cu denumirea din nomenclator.
+        Assert.Equal([("Salariul de bază", "19 zile", 4560m), ("Spor pentru condiții deosebit de periculoase", "", 684m), ("Gărzi", "16 ore", 480m),
             ("Concediu de odihnă", "3 zile", 720m), ("Indemnizația de hrană", "", 300m)],
             fluturasC.Venituri.Select(x => (x.Denumire, x.Detaliu, x.Suma!.Value)));
         Assert.Equal([("CAS (pensie)", 1686m), ("CASS (sănătate)", 674m), ("Impozitul pe venit", 403m),
@@ -224,6 +225,10 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         var fluturasB = fluturasi.Single(x => x.Marca == b);
         Assert.Contains(new LinieFluturas("Deducerea personală", "1.029", null), fluturasB.Retineri);
         Assert.Equal((2919m, 0m, 2919m), (fluturasB.DePlata, fluturasB.Card, fluturasB.Numerar));
+        // D: certificatul medical are rândul lui, cu codul și zilele plătite (503 lei, toți de la spital).
+        var cmFluturasD = Assert.Single(fluturasi.Single(x => x.Marca == d).Venituri, x => x.Denumire.StartsWith("Concediu medical", StringComparison.Ordinal));
+        Assert.Equal(503m, cmFluturasD.Suma);
+        Assert.Matches(@"^Concediu medical, cod \d\d$", cmFluturasD.Denumire);
         Assert.All(fluturasi, f =>
         {
             Assert.Equal(f.VenitBrut, f.Venituri.Sum(x => x.Suma!.Value));
