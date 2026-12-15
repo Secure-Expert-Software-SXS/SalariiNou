@@ -482,7 +482,7 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
             (fisier.Content.Headers.ContentType?.MediaType, fisier.Content.Headers.ContentDisposition?.FileName));
         var xml = XDocument.Load(await fisier.Content.ReadAsStreamAsync(Ct));
         // Și programul ANAF (DUKIntegrator), când e pe calculator, îl primește fără greșeli.
-        if (DukIntegrator.Disponibil)
+        if (DukIntegrator.Disponibil || Livrare.Activa)
         {
             Assert.Empty(DukIntegrator.Verifica("D112", xml));
         }
@@ -536,7 +536,7 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal(HttpStatusCode.OK, fisierRect.StatusCode);
         Assert.Equal("D112_12345674_2026_09_rectificativa.xml", fisierRect.Content.Headers.ContentDisposition?.FileName);
         var xmlRect = XDocument.Load(await fisierRect.Content.ReadAsStreamAsync(Ct));
-        if (DukIntegrator.Disponibil)
+        if (DukIntegrator.Disponibil || Livrare.Activa)
         {
             Assert.Empty(DukIntegrator.Verifica("D112", xmlRect));
         }

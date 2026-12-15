@@ -50,7 +50,7 @@ public sealed class ScripturiInstalareTeste
     public async Task PowerShell_citeste_scripturile_fara_greseli_si_fara_texte_taiate()
     {
         var powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
-        Assert.SkipUnless(OperatingSystem.IsWindows() && File.Exists(powershell), "Fără Windows PowerShell pe acest calculator.");
+        Livrare.SkipUnless(OperatingSystem.IsWindows() && File.Exists(powershell), "Fără Windows PowerShell pe acest calculator.");
 
         // Pentru fiecare script: greșelile de sintaxă și textele care încep sau se termină cu „ sau ” (semn că au fost tăiate);
         // la sfârșit, câte scripturi a citit (ca testul să nu treacă fără să fi verificat ceva).

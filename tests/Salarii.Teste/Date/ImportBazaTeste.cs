@@ -20,7 +20,7 @@ public class ImportBazaTeste(ITestOutputHelper iesire)
     {
         var (legacy, _) = G.DateSauSari();
         var conexiune = ConexiuneBaza.Gaseste();
-        Assert.SkipWhen(conexiune is null, "Baza de date (DB_CONEXIUNE) nu e configurată pe acest calculator.");
+        Livrare.SkipWhen(conexiune is null, "Baza de date (DB_CONEXIUNE) nu e configurată pe acest calculator.");
         var cs = new NpgsqlConnectionStringBuilder(conexiune) { Database = $"{new NpgsqlConnectionStringBuilder(conexiune).Database}_test_import" };
         var optiuni = ConexiuneBaza.Optiuni(cs.ConnectionString);
         var protectie = new ProtectieCnp(ProtectieCnp.DinText(ProtectieCnp.CheieNoua()));

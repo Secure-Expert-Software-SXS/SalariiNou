@@ -21,7 +21,7 @@ public class ImportDateRealeTeste
     private static DateLegacy DateSauSari()
     {
         var d = Date.Value;
-        Assert.SkipWhen(d is null, "Copia de date (DATA_DIR) nu e disponibilă pe acest calculator.");
+        Livrare.SkipWhen(d is null, "Copia de date (DATA_DIR) nu e disponibilă pe acest calculator.");
         return d!;
     }
 
@@ -124,7 +124,7 @@ public class ImportDateRealeTeste
     public void Clasele_generate_au_exact_coloanele_din_fisier(Type clasa)
     {
         var dir = CaleDate.Gaseste();
-        Assert.SkipWhen(dir is null || !Directory.Exists(dir), "Copia de date (DATA_DIR) nu e disponibilă pe acest calculator.");
+        Livrare.SkipWhen(dir is null || !Directory.Exists(dir), "Copia de date (DATA_DIR) nu e disponibilă pe acest calculator.");
 
         var caleRelativa = (string)clasa.GetField("CaleRelativa")!.GetValue(null)!;
         var cale = Directory.EnumerateFiles(Path.Combine(dir!, Path.GetDirectoryName(caleRelativa) ?? ""))

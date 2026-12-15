@@ -25,7 +25,7 @@ internal static class ArhivaCopie
 
     public static string SauSari()
     {
-        Assert.SkipWhen(Implicita.Value is null, "Copia de date (DATA_DIR) nu e disponibilă pe acest calculator.");
+        Livrare.SkipWhen(Implicita.Value is null, "Copia de date (DATA_DIR) nu e disponibilă pe acest calculator.");
         return Implicita.Value!;
     }
 

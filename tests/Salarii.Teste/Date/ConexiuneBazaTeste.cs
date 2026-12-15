@@ -13,7 +13,7 @@ public class ConexiuneBazaTeste
     private static SalariiDbContext ContextSauSari()
     {
         var conexiune = ConexiuneBaza.Gaseste();
-        Assert.SkipWhen(conexiune is null, "Baza de date (DB_CONEXIUNE) nu e configurată pe acest calculator.");
+        Livrare.SkipWhen(conexiune is null, "Baza de date (DB_CONEXIUNE) nu e configurată pe acest calculator.");
         return new SalariiDbContext(ConexiuneBaza.Optiuni(conexiune!));
     }
 

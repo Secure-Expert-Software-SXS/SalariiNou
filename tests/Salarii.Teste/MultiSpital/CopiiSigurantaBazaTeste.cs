@@ -22,7 +22,7 @@ public class CopiiSigurantaBazaTeste(MediuMultiSpital mediu)
     private void SariDacaLipsesc()
     {
         mediu.SariDacaLipseste();
-        Assert.SkipWhen(UneltePostgres.CautaDosar(null) is null, "pg_dump nu e pe acest calculator.");
+        Livrare.SkipWhen(UneltePostgres.CautaDosar(null) is null, "pg_dump nu e pe acest calculator.");
     }
 
     private int Persoane(AsyncServiceScope scope, string cod)

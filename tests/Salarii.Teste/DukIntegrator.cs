@@ -40,7 +40,7 @@ public static class DukIntegrator
     public static IReadOnlyList<string> Verifica(string tipDeclaratie, XDocument fisier, bool siAtentionari = false)
     {
         var dist = Dosar.Value;
-        Assert.SkipWhen(dist is null, "DUKIntegrator (programul ANAF) nu e pe acest calculator.");
+        Livrare.SkipWhen(dist is null, "DUKIntegrator (programul ANAF) nu e pe acest calculator.");
         var lucru = Directory.CreateTempSubdirectory("salarii_duk_");
         try
         {

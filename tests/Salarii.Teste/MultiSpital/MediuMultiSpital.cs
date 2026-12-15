@@ -35,7 +35,7 @@ public sealed class MediuMultiSpital : IAsyncLifetime
     private string _catalog = "";
     private string _dirChei = "";
 
-    public void SariDacaLipseste() => Assert.SkipUnless(Disponibil, "Baza de date (DB_CONEXIUNE) nu e configurată pe acest calculator.");
+    public void SariDacaLipseste() => Livrare.SkipUnless(Disponibil, "Baza de date (DB_CONEXIUNE) nu e configurată pe acest calculator.");
 
     public async ValueTask InitializeAsync()
     {

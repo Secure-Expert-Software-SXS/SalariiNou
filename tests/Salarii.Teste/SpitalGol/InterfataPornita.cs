@@ -26,7 +26,7 @@ public sealed class InterfataPornita : IAsyncDisposable
     {
         mediu.SariDacaLipseste();
         string web = Path.Combine(RadacinaProiect(), "web");
-        Assert.SkipUnless(Directory.Exists(Path.Combine(web, "node_modules")),
+        Livrare.SkipUnless(Directory.Exists(Path.Combine(web, "node_modules")),
             "Interfața nu are pachetele instalate: rulați „npm install” în dosarul web.");
         ConstruiesteDacaE(web);
 
@@ -78,7 +78,7 @@ public sealed class InterfataPornita : IAsyncDisposable
             }
         }
         await p.DisposeAsync();
-        Assert.Skip("Nu am găsit Microsoft Edge sau Google Chrome pe acest calculator.");
+        Livrare.Skip("Nu am găsit Microsoft Edge sau Google Chrome pe acest calculator.");
         return p;
     }
 
