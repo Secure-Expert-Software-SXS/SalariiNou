@@ -38,7 +38,7 @@ public static class NotaContabila
             || (cod.StartsWith(SumeNota.PrefixSpor, StringComparison.Ordinal) && !explicite.Contains(cod) && r.Sume.Contains(SumeNota.ToateSporurile))
             || (cod.StartsWith(SumeNota.PrefixRetinere, StringComparison.Ordinal) && !explicite.Contains(cod) && r.Sume.Contains(SumeNota.ToateRetinerile));
 
-        var peContract = contracte.Select(c => (Contract: c, Sume: SumeNota.PeContract(c))).ToList();
+        var peContract = contracte.Select(c => (Contract: c, Sume: SumeNota.PeContract(c, luna.HranaInBrut))).ToList();
         NotaParte Parte(string titlu, IEnumerable<Dictionary<string, decimal>> sume)
         {
             var total = new Dictionary<string, decimal>();

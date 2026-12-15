@@ -111,9 +111,11 @@ public static class SumeNota
 
     /// <summary>
     /// Sumele unui contract pe coduri (fără codurile „toate”, care se rezolvă în notă). Veniturile adunate dau venitul
-    /// brut; reținerile adunate dau venitul brut − totalul de plată.
+    /// brut; reținerile adunate dau venitul brut − totalul de plată. Indemnizația de hrană e mereu o cheltuială a ei: când
+    /// nu intră în venitul brut (<paramref name="hranaInBrut"/> = Nu), veniturile dau brutul plus hrana, iar sumele adăugate
+    /// la plată sunt fără ea (altfel „Alte venituri” ieșea cu minus hrana și hrana apărea de două ori; auditul, D14).
     /// </summary>
-    public static Dictionary<string, decimal> PeContract(ContractLuna c)
+    public static Dictionary<string, decimal> PeContract(ContractLuna c, bool hranaInBrut = true)
     {
         var r = c.Rezultat;
         var k = r.Contributii;
@@ -156,7 +158,8 @@ public static class SumeNota
         Pune("CmSpital", r.CMUnitate);
         Pune("CmFnuass", r.CMAsigurari);
         Pune("CmFaambp", r.CMAccident);
-        Pune("AlteVenituri", r.VenitBrut - v.Values.Sum());
+        decimal hranaPeste = hranaInBrut ? 0 : r.NormaHrana;
+        Pune("AlteVenituri", r.VenitBrut + hranaPeste - v.Values.Sum());
 
         // Rețineri (ca la fluturaș): venitul brut − rețineri + sumele adăugate = totalul de plată.
         Pune("Cas", k.Cas);
@@ -175,7 +178,7 @@ public static class SumeNota
         }
         Pune("AlteRetineri", p.TotalRetineri - impTichete - impHrana - p.Sindicat - p.Retineri.Sum(x => x.Valoare));
         // Pozitivă = se adaugă la plată (ex. sume neimpozabile); rândurile notei o înregistrează cu semnul ei.
-        Pune("SumeAdaugate", p.DePlata - (k.VenitNet - k.Impozit - p.TotalRetineri));
+        Pune("SumeAdaugate", p.DePlata - (k.VenitNet - k.Impozit - p.TotalRetineri) - hranaPeste);
 
         var a = c.Angajator;
         Pune("Cam", a.Cam);

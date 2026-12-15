@@ -104,7 +104,11 @@ public static class Recapitulatie
             DinCare("pentru asistenți, tehnicieni, moașe, surori medicale", S(c => c.Rezultat.Oug63Asistenti));
             DinCare("pentru zilele de repaus săptămânal", S(c => c.Rezultat.Oug63ZileRepaus));
         }
-        Principal("Indemnizația de hrană", S(c => c.Rezultat.NormaHrana));
+        // Hrana în afara venitului brut nu e un venit al brutului: apare la sumele adăugate la plată (auditul, D14).
+        if (luna.HranaInBrut)
+        {
+            Principal("Indemnizația de hrană", S(c => c.Rezultat.NormaHrana));
+        }
         decimal medicale = S(c => c.Rezultat.CMUnitate + c.Rezultat.CMAsigurari + c.Rezultat.CMAccident);
         decimal brut = S(c => c.Rezultat.VenitBrut);
         decimal faraCm = brut - medicale;
@@ -158,7 +162,12 @@ public static class Recapitulatie
         decimal impozit = S(c => c.Rezultat.Contributii.Impozit);
         Principal("TOTAL CONTRIBUȚII, IMPOZIT ȘI REȚINERI", brut - venitNet + impozit + totalRetineri, mereu: true, total: true);
         decimal dePlata = S(c => c.Rezultat.Plata.DePlata);
-        Principal("Sume adăugate la plată (neimpozabile)", dePlata - (venitNet - impozit - totalRetineri));
+        decimal adaugate = dePlata - (venitNet - impozit - totalRetineri);
+        Principal("Sume adăugate la plată (neimpozabile)", adaugate);
+        if (!luna.HranaInBrut && adaugate != 0)
+        {
+            DinCare("indemnizația de hrană", S(c => c.Rezultat.NormaHrana));
+        }
         Principal("TOTAL DE PLATĂ", dePlata, mereu: true, total: true);
         DinCare("pe card", S(c => c.Rezultat.Plata.SumaCard));
         DinCare("în numerar", S(c => c.Rezultat.Plata.RestPlata));

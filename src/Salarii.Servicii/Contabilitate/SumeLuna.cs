@@ -42,6 +42,12 @@ public sealed record LunaContabila(DateOnly Luna, DateTimeOffset DataCalcul, Pro
 {
     /// <summary>Vărsământul lunii pentru persoanele cu handicap neîncadrate (null dacă baza nu are parametrii lui).</summary>
     public RezultatFondHandicap? FondHandicap { get; init; }
+
+    /// <summary>
+    /// Setarea lunii „indemnizația de hrană intră în venitul brut”. Când e Nu, hrana se plătește peste venitul net (e în
+    /// sumele adăugate la plată), deci nu e un venit din care se adună brutul (auditul, D14).
+    /// </summary>
+    public bool HranaInBrut { get; init; } = true;
 }
 
 /// <summary>
@@ -142,6 +148,7 @@ public static class SumeLuna
             db.TipuriRetinere.AsNoTracking().ToDictionary(t => t.Id, t => Text.Prima(t.Denumire.Trim())))
         {
             FondHandicap = fond,
+            HranaInBrut = p.Setari.NormaHranaInVenitBrut,
         };
     }
 
