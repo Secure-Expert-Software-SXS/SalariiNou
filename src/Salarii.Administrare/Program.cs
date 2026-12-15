@@ -187,7 +187,7 @@ try
             {
                 Console.WriteLine(linie);
             }
-            Console.WriteLine("Catalogul și bazele spitalelor active sunt la zi.");
+            Console.WriteLine("Catalogul și bazele spitalelor (și ale celor dezactivate) sunt la zi.");
             // Cheile: a fiecărui spital deschide CNP-urile din baza lui; toate sunt și în al doilea loc (auditul, C5 și R13).
             // Doar avertismente: o actualizare nu se oprește pentru ele, dar omul de IT le vede.
             var catalogMigrare = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();

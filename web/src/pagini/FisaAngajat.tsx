@@ -52,6 +52,12 @@ export function FisaAngajat() {
   const scrie = poateScrie(useEu().data)
   const [editare, setEditare] = useState<Editare>(null)
   const gata = () => setEditare(null)
+  // Formularul nesalvat al altei secțiuni se închide la schimbarea secțiunii (după confirmare, dacă avea date nesalvate).
+  const [sectiuneaFormularului, setSectiuneaFormularului] = useState(sectiune)
+  if (sectiuneaFormularului !== sectiune) {
+    setSectiuneaFormularului(sectiune)
+    if (editare !== 'incetare') setEditare(null)
+  }
   // Butonul care deschide un formular; nu apare cât timp alt formular e deschis.
   const modifica = (ce: Exclude<Editare, null>, text = 'Modifică') =>
     scrie && editare === null ? (
@@ -129,7 +135,7 @@ export function FisaAngajat() {
         value={sectiune}
         onValueChange={(v) => {
           // Formularul nesalvat al altei secțiuni se închide la schimbarea secțiunii.
-          if (editare !== 'incetare') setEditare(null)
+          // Formularul deschis se închide abia după ce secțiunea chiar s-a schimbat (cu date nesalvate se întreabă întâi).
           setParametri({ sectiune: String(v) }, { replace: true })
         }}
         className="gap-4"

@@ -1,24 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { type KeyboardEvent, useMemo, useState } from 'react'
-import { Link, useBlocker } from 'react-router'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Alegere, Camp } from '@/components/formular'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, EroareApi } from '@/lib/api'
+import { marcheazaSalvat, useNesalvat } from '@/lib/nesalvat'
 import { formatData, formatNumar, normalizeaza } from '@/lib/format'
 import { numar } from '@/lib/formular'
 import { cn } from '@/lib/utils'
@@ -103,6 +94,7 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
         })),
       }),
     onSuccess: async () => {
+      marcheazaSalvat(idNesalvat)
       setScrise({})
       setGreseli({})
       await Promise.all([['pontaj'], ['luna-angajat'], ['stat-de-plata'], ['verificare-luna'], ['inchidere'], ['rezumat']].map((k) => qc.invalidateQueries({ queryKey: k })))
@@ -121,7 +113,8 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
     },
   })
 
-  const blocare = useBlocker(({ currentLocation, nextLocation }) => deSalvat.length > 0 && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search))
+  // Pontajul scris și nesalvat cere confirmare la ieșire (întrebarea comună, `GardaNesalvate`).
+  const idNesalvat = useNesalvat(deSalvat.length > 0)
 
   function scrie_(r: RandPontaj, c: Camp, v: string) {
     setScrise((s) => ({ ...s, [cheie(r)]: { ...s[cheie(r)], [c]: v } }))
@@ -289,22 +282,6 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
           </TableFooter>
         </Table>
       </div>
-
-      <AlertDialog open={blocare.state === 'blocked'} onOpenChange={(d) => !d && blocare.reset?.()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Pontajul are modificări nesalvate</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deSalvat.length === 1 ? 'Un rând modificat nu a fost salvat.' : `${deSalvat.length} rânduri modificate nu au fost salvate.`} Dacă
-              plecați de pe ecran, modificările se pierd.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => blocare.reset?.()}>Rămân pe ecran</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => blocare.proceed?.()}>Plec fără să salvez</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </form>
   )
 }

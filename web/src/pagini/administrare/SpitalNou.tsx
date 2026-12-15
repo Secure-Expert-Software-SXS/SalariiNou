@@ -1,19 +1,9 @@
 import { ArrowLeft, Check } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Link, useBlocker, useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { ParolaProvizorie } from '@/components/ConturiSpital'
 import { Camp, GrilaCampuri, ProblemeFormular } from '@/components/formular'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { codDinNume, cuiFaraRo, esteCodValid, esteCuiValid, type SpitalPusInFunctiune } from '@/lib/administrare'
@@ -107,9 +97,6 @@ export function SpitalNou() {
     if (ok) deschide(pas + 1)
   }
 
-  const blocare = useBlocker(
-    ({ currentLocation, nextLocation }) => !gata && form.formState.isDirty && currentLocation.pathname !== nextLocation.pathname,
-  )
 
   if (gata) {
     return (
@@ -260,20 +247,6 @@ export function SpitalNou() {
         </div>
       </form>
 
-      <AlertDialog open={blocare.state === 'blocked'} onOpenChange={(d) => !d && blocare.reset?.()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Ieșiți fără să creați spitalul?</AlertDialogTitle>
-            <AlertDialogDescription>Datele scrise până acum se pierd.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Rămân aici</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => blocare.proceed?.()}>
-              Ies fără să salvez
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Pagina>
   )
 }

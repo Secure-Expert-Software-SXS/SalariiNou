@@ -2,18 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, Check, Plus, Trash2 } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { FormProvider, useFieldArray, useForm, useFormContext, useWatch } from 'react-hook-form'
-import { Link, useBlocker, useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Alegere, Camp, GrilaCampuri, ProblemeFormular } from '@/components/formular'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -137,7 +127,6 @@ function Formular({ lunaDeLucru, nom }: { lunaDeLucru: string; nom: Nomenclatoar
   const [gasita, setGasita] = useState<PersoanaGasita | null>(null)
   const [cnpVerificat, setCnpVerificat] = useState<string | null>(null)
   // După salvare se pleacă la fișă fără întrebarea „Ieșiți din angajare?”.
-  const salvat = useRef(false)
   // Câmpul greșit în care merge cursorul după ce pasul lui apare pe ecran.
   const deFocalizat = useRef<string | null>(null)
   const [focalizare, setFocalizare] = useState(0)
@@ -208,7 +197,6 @@ function Formular({ lunaDeLucru, nom }: { lunaDeLucru: string; nom: Nomenclatoar
       deReincarcat: [['angajati'], ['rezumat'], ['stat-de-plata'], ['inchidere']],
       confirmare: 'Angajarea a fost salvată.',
       dupa: (f) => {
-        salvat.current = true
         navigheaza(`/angajati/${f.marca}`)
       },
       laEroare: (cai) => {
@@ -241,11 +229,6 @@ function Formular({ lunaDeLucru, nom }: { lunaDeLucru: string; nom: Nomenclatoar
     if (ok) deschide(pas + 1)
   }
 
-  // Ieșirea din angajare cu date scrise și nesalvate se confirmă.
-  const modificat = form.formState.isDirty
-  const blocare = useBlocker(
-    ({ currentLocation, nextLocation }) => !salvat.current && modificat && currentLocation.pathname !== nextLocation.pathname,
-  )
 
   const sare = (i: number) => !(existenta && i === 1)
 
@@ -360,20 +343,6 @@ function Formular({ lunaDeLucru, nom }: { lunaDeLucru: string; nom: Nomenclatoar
         </form>
       </FormProvider>
 
-      <AlertDialog open={blocare.state === 'blocked'} onOpenChange={(deschis) => !deschis && blocare.reset?.()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Ieșiți din angajare?</AlertDialogTitle>
-            <AlertDialogDescription>Datele scrise până acum nu sunt salvate și se pierd.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Rămân aici</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => blocare.proceed?.()}>
-              Ies fără să salvez
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Pagina>
   )
 }

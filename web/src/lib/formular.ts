@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { EroareApi } from '@/lib/api'
+import { numar } from './numere'
+import { marcheazaSalvat, useNesalvat } from './nesalvat'
 
 // Trimiterea formularelor la API, cu greșelile serverului puse lângă câmpul lor, și citirea numerelor scrise.
 
@@ -36,12 +38,17 @@ export function useTrimitere<T extends FieldValues, R>(
   // Enter sau Ctrl+S apăsate de două ori pornesc o singură salvare (auditul, U4): starea mutației se vede abia la următoarea
   // desenare, deci a doua apăsare din aceeași clipă o găsea încă „nepornită”.
   const inCurs = useRef(false)
+  // Datele scrise și nesalvate cer confirmare la ieșirea din ecran (auditul, U1).
+  const idNesalvat = useNesalvat(form.formState.isDirty)
   const m = useMutation({
     mutationFn: trimite,
     onSettled: () => {
       inCurs.current = false
     },
     onSuccess: async (r) => {
+      // Ce s-a salvat nu mai e „nesalvat”: și pentru ecranul care navighează imediat după salvare.
+      marcheazaSalvat(idNesalvat)
+      form.reset(form.getValues(), { keepErrors: false })
       await Promise.all(deReincarcat.map((k) => qc.invalidateQueries({ queryKey: k })))
       toast.success(confirmare)
       dupa?.(r)
@@ -106,16 +113,4 @@ export function sauNull(text: string | null | undefined): string | null {
 export const esteNumar = (text: string) =>
   !text.trim() || numar(text) !== null || 'Scrieți un număr, de exemplu 1250,50.'
 
-/** Numărul scris de utilizator (acceptă și virgula zecimală); gol → null. */
-export function numar(text: string | number | null | undefined): number | null {
-  if (text === null || text === undefined) return null
-  if (typeof text === 'number') return Number.isNaN(text) ? null : text
-  let t = text.trim().replace(/\s/g, '')
-  // „1.234,50” (cu separator de mii) sau „1234,5”: virgula e zecimala, punctele dinaintea ei sunt mii.
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
-  // „36.000” sau „1.250.000”: în română punctul urmat de grupe de câte trei cifre desparte miile (nu e 36 de lei).
-  else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '')
-  const n = Number(t)
-  // Text care nu e număr („abc”) → null, ca serverul să spună ce lipsește.
-  return t === '' || Number.isNaN(n) ? null : n
-}
+export { numar } from './numere'

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useLuna } from '@/lib/angajati'
 import { usePrimaLuna } from '@/lib/comparare'
 import { numeLuna } from '@/lib/format'
+import { GardaNesalvate } from '@/components/GardaNesalvate'
 import { NumeRol, poateScrie, Roluri, useEu, useIesire } from '@/lib/sesiune'
 import { useTastaturaGlobala } from '@/lib/tastatura'
 import { cn } from '@/lib/utils'
@@ -140,6 +141,7 @@ export function Cadru() {
         {deSpital ? <BaraLunii ajutor={deschideAjutor} /> : <BaraSimpla ajutor={deschideAjutor} />}
         <main className="min-w-0 flex-1 p-6">
           <Outlet />
+          <GardaNesalvate />
         </main>
       </div>
       <Ajutor deschis={ajutor} schimba={setAjutor} />
