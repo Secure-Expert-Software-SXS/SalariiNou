@@ -133,3 +133,33 @@ export function laSageti(e: React.KeyboardEvent<HTMLElement>) {
     rand.click()
   }
 }
+
+const CAMPURI =
+  'input:not([type=hidden]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly]), [role=combobox]:not([disabled]):not([aria-disabled=true])'
+
+/** Pune cursorul în primul câmp al unei părți din ecran; spune dacă a găsit unul. */
+export function focalizeazaPrimul(el: Element | null | undefined): boolean {
+  const camp = el?.querySelector<HTMLElement>(CAMPURI)
+  camp?.focus()
+  return !!camp
+}
+
+/**
+ * Se pune ca `ref` pe locul unde apare un formular (după „Modifică”, „Adaugă”, „Continuă”): cursorul trece în primul
+ * lui câmp, ca lucrul să continue de la tastatură (auditul, U5). Funcția e mereu aceeași, deci se cheamă o singură dată,
+ * când formularul apare.
+ */
+export function primulCamp(el: HTMLElement | null) {
+  if (el) requestAnimationFrame(() => focalizeazaPrimul(el))
+}
+
+/**
+ * După ce un formular s-a închis (salvat, renunțat, șters), cursorul se întoarce pe butonul care îl deschisese, găsit după
+ * `data-revenire`; dacă nu mai e, pe butonul de rezervă.
+ */
+export function revino(cheie: string, rezerva?: HTMLElement | null) {
+  requestAnimationFrame(() => {
+    const buton = document.querySelector<HTMLElement>(`[data-revenire="${CSS.escape(cheie)}"]:not([disabled])`) ?? rezerva
+    buton?.focus()
+  })
+}

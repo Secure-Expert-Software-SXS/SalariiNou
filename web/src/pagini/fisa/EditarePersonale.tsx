@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { useTrimitere } from '@/lib/formular'
 import { type ValoriPersonale, datePersonale, valoriPersonale } from '@/lib/valoriAngajat'
 import { CampuriPersonale } from './campuri'
+import { primulCamp } from '@/lib/tastatura'
 
 /** Modificarea datelor personale (se aplică la toate contractele persoanei). */
 export function EditarePersonale({ p, nom, gata }: { p: Persoana; nom?: Nomenclatoare; gata: () => void }) {
@@ -15,7 +16,7 @@ export function EditarePersonale({ p, nom, gata }: { p: Persoana; nom?: Nomencla
   })
   return (
     <FormProvider {...form}>
-      <form className="space-y-5" onSubmit={trimite} noValidate>
+      <form ref={primulCamp} className="space-y-5" onSubmit={trimite} noValidate>
         <ProblemeFormular probleme={probleme} />
         <CampuriPersonale nom={nom} />
         <ButoaneFormular seSalveaza={seSalveaza} laRenunta={gata} />

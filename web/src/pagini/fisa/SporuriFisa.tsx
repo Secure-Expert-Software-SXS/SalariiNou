@@ -11,6 +11,7 @@ import { api } from '@/lib/api'
 import { formatData, formatLei } from '@/lib/format'
 import { InputData } from '@/components/data'
 import { esteData } from '@/lib/data'
+import { primulCamp } from '@/lib/tastatura'
 
 interface Valori {
   sporId: string
@@ -122,7 +123,7 @@ function FormularSpor({ f, nom, acordat, gata }: { f: FisaAngajat; nom?: Nomencl
   }
 
   return (
-    <form className="space-y-4" onSubmit={trimite} noValidate>
+    <form ref={primulCamp} className="space-y-4" onSubmit={trimite} noValidate>
       <ProblemeFormular probleme={probleme} />
       <GrilaCampuri>
         <Camp

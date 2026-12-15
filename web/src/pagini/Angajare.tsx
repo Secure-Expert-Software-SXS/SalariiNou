@@ -20,6 +20,7 @@ import { api, EroareApi } from '@/lib/api'
 import { formatData, formatLei } from '@/lib/format'
 import { numar, useTrimitere } from '@/lib/formular'
 import { poateScrie, useEu } from '@/lib/sesiune'
+import { focalizeazaPrimul } from '@/lib/tastatura'
 import { cn } from '@/lib/utils'
 import {
   type ValoriContract,
@@ -209,9 +210,14 @@ function Formular({ lunaDeLucru, nom }: { lunaDeLucru: string; nom: Nomenclatoar
     },
   )
 
+  // La un pas nou cursorul trece în primul lui câmp (auditul, U5), afară de cazul când se arată un câmp greșit.
+  const formular = useRef<HTMLFormElement>(null)
+  const pasAnterior = useRef(pas)
   useEffect(() => {
     if (deFocalizat.current) form.setFocus(deFocalizat.current as never)
+    else if (pasAnterior.current !== pas) focalizeazaPrimul(formular.current)
     deFocalizat.current = null
+    pasAnterior.current = pas
   }, [focalizare, pas, form])
 
   async function continua() {
@@ -275,6 +281,7 @@ function Formular({ lunaDeLucru, nom }: { lunaDeLucru: string; nom: Nomenclatoar
 
       <FormProvider {...form}>
         <form
+          ref={formular}
           className="max-w-4xl space-y-5 rounded-lg border bg-card p-5"
           noValidate
           onSubmit={(e) => {

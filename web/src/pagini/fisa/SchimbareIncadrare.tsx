@@ -8,6 +8,7 @@ import { type ValoriIncadrare, dateIncadrare, valoriIncadrare } from '@/lib/valo
 import { CampuriIncadrare } from './campuri'
 import { InputData } from '@/components/data'
 import { esteData } from '@/lib/data'
+import { primulCamp } from '@/lib/tastatura'
 
 type Valori = ValoriIncadrare & { deLa: string }
 
@@ -26,7 +27,7 @@ export function SchimbareIncadrare({ f, nom, lunaDeLucru, gata }: { f: FisaAngaj
 
   return (
     <FormProvider {...form}>
-      <form className="space-y-5" onSubmit={trimite} noValidate>
+      <form ref={primulCamp} className="space-y-5" onSubmit={trimite} noValidate>
         <ProblemeFormular probleme={probleme} />
         <CampuriIncadrare
           nom={nom}

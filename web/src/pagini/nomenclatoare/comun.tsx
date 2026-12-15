@@ -1,11 +1,12 @@
 import { Plus } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import type { FieldValues, UseFormReturn } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api } from '@/lib/api'
 import { useTrimitere } from '@/lib/formular'
 import { cn } from '@/lib/utils'
+import { primulCamp, revino } from '@/lib/tastatura'
 
 export interface Coloana<T> {
   antet: string
@@ -34,6 +35,12 @@ export function ListaNomenclator<T extends { id: number }>({
 }) {
   // null = nimic deschis; „nou” = adăugare; un număr = rândul care se modifică.
   const [deschis, setDeschis] = useState<'nou' | number | null>(null)
+  const cheie = useId()
+  // După salvare sau „Renunță”, cursorul se întoarce pe butonul care a deschis formularul (auditul, U5).
+  const inchide = () => {
+    if (deschis !== null) revino(`${cheie}-${deschis}`)
+    setDeschis(null)
+  }
 
   return (
     <div className="space-y-4">
@@ -51,7 +58,7 @@ export function ListaNomenclator<T extends { id: number }>({
             {randuri.map((r) =>
               deschis === r.id ? (
                 <TableRow key={r.id} className="hover:bg-transparent">
-                  <TableCell colSpan={coloane.length + 1} className="whitespace-normal">{formular(r, () => setDeschis(null))}</TableCell>
+                  <TableCell colSpan={coloane.length + 1} className="whitespace-normal"><div ref={primulCamp}>{formular(r, inchide)}</div></TableCell>
                 </TableRow>
               ) : (
                 <TableRow key={r.id}>
@@ -60,7 +67,7 @@ export function ListaNomenclator<T extends { id: number }>({
                   ))}
                   {poateModifica && (
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" disabled={deschis !== null} onClick={() => setDeschis(r.id)}>Modifică</Button>
+                      <Button variant="outline" size="sm" data-revenire={`${cheie}-${r.id}`} disabled={deschis !== null} onClick={() => setDeschis(r.id)}>Modifică</Button>
                     </TableCell>
                   )}
                 </TableRow>
@@ -73,11 +80,11 @@ export function ListaNomenclator<T extends { id: number }>({
       {deschis === 'nou' ? (
         <div className="border-t pt-4">
           <h3 className="mb-3 font-medium">{textAdauga}</h3>
-          {formular(undefined, () => setDeschis(null))}
+          <div ref={primulCamp}>{formular(undefined, inchide)}</div>
         </div>
       ) : (
         poateModifica && (
-          <Button variant="outline" className="h-9" disabled={deschis !== null} onClick={() => setDeschis('nou')}>
+          <Button variant="outline" className="h-9" data-revenire={`${cheie}-nou`} disabled={deschis !== null} onClick={() => setDeschis('nou')}>
             <Plus />
             {textAdauga}
           </Button>

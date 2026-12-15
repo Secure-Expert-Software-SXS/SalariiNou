@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { api, EroareApi } from '@/lib/api'
 import { cheiLuna } from '@/lib/luna'
 import { cn } from '@/lib/utils'
+import { primulCamp, revino } from '@/lib/tastatura'
 
 export interface Coloana<T> {
   antet: string
@@ -57,6 +58,11 @@ export function ListaLunii<T extends { id: number; modificabil: boolean }>({
 }) {
   // null = nimic deschis; „nou” = adăugare; un număr = rândul care se modifică.
   const [deschis, setDeschis] = useState<'nou' | number | null>(null)
+  // După salvare sau „Renunță”, cursorul se întoarce pe butonul care a deschis formularul (auditul, U5).
+  const inchide = () => {
+    if (deschis !== null) revino(`${cale}-${deschis}`)
+    setDeschis(null)
+  }
   const [deSters, setDeSters] = useState<T | null>(null)
   const qc = useQueryClient()
   const stergere = useMutation({
@@ -66,7 +72,10 @@ export function ListaLunii<T extends { id: number; modificabil: boolean }>({
       toast.success('Rândul a fost șters.')
     },
     onError: (e) => toast.error(e instanceof EroareApi ? e.message : 'Rândul nu s-a putut șterge. Încercați din nou.'),
-    onSettled: () => setDeSters(null),
+    onSettled: () => {
+      setDeSters(null)
+      revino(`${cale}-nou`)
+    },
   })
   const actiuni = poateModifica && randuri.some(seModifica)
 
@@ -89,7 +98,7 @@ export function ListaLunii<T extends { id: number; modificabil: boolean }>({
               deschis === r.id ? (
                 <TableRow key={r.id} className="hover:bg-transparent">
                   <TableCell colSpan={coloane.length + 1} className="whitespace-normal">
-                    {formular(r, () => setDeschis(null))}
+                    <div ref={primulCamp}>{formular(r, inchide)}</div>
                   </TableCell>
                 </TableRow>
               ) : (
@@ -101,7 +110,13 @@ export function ListaLunii<T extends { id: number; modificabil: boolean }>({
                     <TableCell className="text-right">
                       <div className="inline-flex gap-1">
                         {seModifica(r) && (
-                          <Button variant="outline" size="sm" disabled={deschis !== null} onClick={() => setDeschis(r.id)}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            data-revenire={`${cale}-${r.id}`}
+                            disabled={deschis !== null}
+                            onClick={() => setDeschis(r.id)}
+                          >
                             Modifică
                           </Button>
                         )}
@@ -123,11 +138,11 @@ export function ListaLunii<T extends { id: number; modificabil: boolean }>({
       {deschis === 'nou' ? (
         <div className="border-t pt-4">
           <h3 className="mb-3 font-medium">{textAdauga}</h3>
-          {formular(undefined, () => setDeschis(null))}
+          <div ref={primulCamp}>{formular(undefined, inchide)}</div>
         </div>
       ) : (
         poateModifica && (
-          <Button variant="outline" className="h-9" disabled={deschis !== null} onClick={() => setDeschis('nou')}>
+          <Button variant="outline" className="h-9" data-revenire={`${cale}-nou`} disabled={deschis !== null} onClick={() => setDeschis('nou')}>
             <Plus />
             {textAdauga}
           </Button>

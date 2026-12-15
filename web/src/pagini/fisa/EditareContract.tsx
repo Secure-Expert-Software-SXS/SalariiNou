@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { useTrimitere } from '@/lib/formular'
 import { type ValoriContract, dateContract, valoriContract } from '@/lib/valoriAngajat'
 import { CampuriContract } from './campuri'
+import { primulCamp } from '@/lib/tastatura'
 
 /** Modificarea datelor contractului care nu țin de o perioadă (banca, contul, sindicatul, scutirile...). */
 export function EditareContract({ marca, c, nom, gata }: { marca: number; c: Contract; nom?: Nomenclatoare; gata: () => void }) {
@@ -15,7 +16,7 @@ export function EditareContract({ marca, c, nom, gata }: { marca: number; c: Con
   })
   return (
     <FormProvider {...form}>
-      <form className="space-y-5" onSubmit={trimite} noValidate>
+      <form ref={primulCamp} className="space-y-5" onSubmit={trimite} noValidate>
         <ProblemeFormular probleme={probleme} />
         <CampuriContract nom={nom} />
         <ButoaneFormular seSalveaza={seSalveaza} laRenunta={gata} />

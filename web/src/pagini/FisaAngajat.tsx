@@ -28,6 +28,7 @@ import { Fluturasi } from './fisa/Fluturasi'
 import { Incetare } from './fisa/Incetare'
 import { SchimbareIncadrare } from './fisa/SchimbareIncadrare'
 import { SporuriFisa } from './fisa/SporuriFisa'
+import { revino } from '@/lib/tastatura'
 
 const sectiuni = [
   { cheie: 'personale', text: 'Date personale' },
@@ -51,7 +52,11 @@ export function FisaAngajat() {
   const luna = useLuna()
   const scrie = poateScrie(useEu().data)
   const [editare, setEditare] = useState<Editare>(null)
-  const gata = () => setEditare(null)
+  // După salvare sau „Renunță”, cursorul se întoarce pe butonul care a deschis formularul (auditul, U5).
+  const gata = () => {
+    if (editare) revino(`fisa-${editare}`)
+    setEditare(null)
+  }
   // Formularul nesalvat al altei secțiuni se închide la schimbarea secțiunii (după confirmare, dacă avea date nesalvate).
   const [sectiuneaFormularului, setSectiuneaFormularului] = useState(sectiune)
   if (sectiuneaFormularului !== sectiune) {
@@ -61,7 +66,7 @@ export function FisaAngajat() {
   // Butonul care deschide un formular; nu apare cât timp alt formular e deschis.
   const modifica = (ce: Exclude<Editare, null>, text = 'Modifică') =>
     scrie && editare === null ? (
-      <Button variant="outline" size="sm" onClick={() => setEditare(ce)}>
+      <Button variant="outline" size="sm" data-revenire={`fisa-${ce}`} onClick={() => setEditare(ce)}>
         <Pencil />
         {text}
       </Button>
@@ -121,7 +126,7 @@ export function FisaAngajat() {
               Istoricul modificărilor
             </Link>
             {editare === null && (
-              <Button variant="outline" className="h-9" onClick={() => setEditare('incetare')}>
+              <Button variant="outline" className="h-9" data-revenire="fisa-incetare" onClick={() => setEditare('incetare')}>
                 {plecat ? 'Modifică plecarea' : 'Încetează contractul'}
               </Button>
             )}

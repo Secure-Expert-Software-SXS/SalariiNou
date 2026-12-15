@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { formatData } from '@/lib/format'
 import { InputData } from '@/components/data'
 import { esteData } from '@/lib/data'
+import { primulCamp } from '@/lib/tastatura'
 
 /**
  * Încetarea contractului (ultima zi lucrată) sau anularea unei încetări greșite. Nimic nu se șterge: angajatul rămâne
@@ -40,7 +41,7 @@ export function Incetare({ f, gata }: { f: FisaAngajat; gata: () => void }) {
             : 'Scrieți ultima zi lucrată. Angajatul nu se șterge: rămâne în listă, la „Toți, cu cei plecați”, cu tot istoricul.'}
         </p>
       </div>
-      <form className="space-y-4" onSubmit={trimite} noValidate>
+      <form ref={primulCamp} className="space-y-4" onSubmit={trimite} noValidate>
         <ProblemeFormular probleme={[...probleme, ...anuleaza.probleme]} />
         <div className="max-w-xs">
           <Camp id="dataIncetare" eticheta="Ultima zi lucrată" eroare={e.dataIncetare?.message}>
