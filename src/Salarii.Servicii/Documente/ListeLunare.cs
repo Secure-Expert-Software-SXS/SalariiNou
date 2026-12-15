@@ -70,6 +70,7 @@ public static class ListeLunare
     public const string Prezenta = "prezenta";
     public const string FondHandicap = "fond-handicap";
     public const string Transparenta = "transparenta";
+    public const string Numerar = "numerar";
 
     public static readonly IReadOnlyList<TipLista> Tipuri =
     [
@@ -79,6 +80,7 @@ public static class ListeLunare
         new(Concedii, "Concediile de odihnă și celelalte concedii", "Zilele și indemnizațiile de concediu de odihnă, concediile pentru evenimente (cu zilele libere pentru copii) și zilele fără plată, cu perioadele lor.", true),
         new(Garzi, "Gărzile", "Gărzile plătite în lună: numărul lor, orele și suma, pe locuri de muncă.", true),
         new(Prime, "Primele și premiile", "Primele și premiile lunii pe feluri, cu angajații fiecăruia.", true),
+        new(Numerar, "Plata în numerar", "Cei care primesc restul de plată în numerar (fără card), pe locuri de muncă, cu suma și locul pentru semnătura de primire (statul pentru casierie).", true),
         new(FondHandicap, "Vărsământul pentru persoanele cu handicap", "Numărul mediu de angajați al lunii, cât a contat fiecare angajat, locurile pentru persoane cu handicap neocupate și suma de plătit (D100, obligația 810).", true),
         new(Personal, "Angajații pe locuri de muncă", "Angajații activi în lună, pe locuri de muncă, cu funcția și data angajării.", true, DinCalcul: false),
         new(Miscari, "Angajați și plecați", "Cine a fost angajat și cine a plecat în lună.", false, DinCalcul: false),
@@ -433,6 +435,34 @@ public static class ListeLunare
         return new ListaLunara(Garzi, "Gărzile", luna.Luna, luna.DataCalcul, filtru,
             [new("Marca", TipColoana.Cod, 16), new("Numele", TipColoana.Text, 90), .. sume],
             grupe, new RandLista([null, $"TOTAL GENERAL ({Angajati(cu.Count)})", .. Sume(cu)]));
+    }
+
+    /// <summary>
+    /// Plata în numerar (auditul, D9 / BANCA-5): restul de plată al celor fără card, din calculul păstrat (aceeași sumă ca în
+    /// statul de plată), pe locuri de muncă, cu coloana pentru semnătura de primire, ca statul pentru casierie.
+    /// </summary>
+    public static ListaLunara ListaNumerar(LunaContabila luna, IReadOnlyList<ContractLuna> contracte, string filtru, bool centralizat)
+    {
+        var cu = contracte.Where(c => c.Rezultat.Plata.RestPlata != 0).ToList();
+        var peLoc = cu.GroupBy(c => (c.OrdineLoc, c.LocMunca)).OrderBy(g => g.Key.OrdineLoc, StringComparer.Ordinal)
+            .ThenBy(g => g.Key.LocMunca, Alfabetic).ToList();
+        static decimal Suma(IEnumerable<ContractLuna> x) => x.Sum(c => c.Rezultat.Plata.RestPlata);
+        if (centralizat)
+        {
+            return new ListaLunara(Numerar, "Plata în numerar (centralizat)", luna.Luna, luna.DataCalcul, filtru,
+                [new("Locul de muncă", TipColoana.Text, 116), new("Angajați", TipColoana.Numar, 30), new("Lei", TipColoana.Lei, 40)],
+                [new GrupaLista("", [.. peLoc.Select(g => new RandLista([g.Key.LocMunca, (decimal)g.Count(), Suma(g)]))], null)],
+                new RandLista(["TOTAL", (decimal)cu.Count, Suma(cu)]));
+        }
+        var grupe = peLoc.Select(g =>
+        {
+            var lista = g.OrderBy(c => c.Nume, Alfabetic).ThenBy(c => c.Marca).ToList();
+            var randuri = lista.Select(c => new RandLista([(decimal)c.Marca, c.Nume, c.Rezultat.Plata.RestPlata, null])).ToList();
+            return new GrupaLista(g.Key.LocMunca, randuri, new RandLista([null, $"Total {g.Key.LocMunca} ({Angajati(lista.Count)})", Suma(lista), null]));
+        }).ToList();
+        return new ListaLunara(Numerar, "Plata în numerar", luna.Luna, luna.DataCalcul, filtru,
+            [new("Marca", TipColoana.Cod, 16), new("Numele", TipColoana.Text, 80), new("Suma (lei)", TipColoana.Lei, 30), new("Semnătura", TipColoana.Text, 60)],
+            grupe, new RandLista([null, $"TOTAL GENERAL ({Angajati(cu.Count)})", Suma(cu), null]));
     }
 
     /// <summary>

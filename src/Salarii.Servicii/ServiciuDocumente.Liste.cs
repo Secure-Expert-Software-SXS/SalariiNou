@@ -64,6 +64,7 @@ public sealed partial class ServiciuDocumente
             ListeLunare.ConcediiMedicale => ListeLunare.ListaConcediiMedicale(date, contracte, filtru, centralizat, Certificate()),
             ListeLunare.Concedii => ListeLunare.ListaConcedii(date, contracte, filtru, centralizat, ConcediiLuna(date.Luna)),
             ListeLunare.Garzi => ListeLunare.ListaGarzi(date, contracte, filtru, centralizat),
+            ListeLunare.Numerar => ListeLunare.ListaNumerar(date, contracte, filtru, centralizat),
             ListeLunare.Prime => ListeLunare.ListaPrime(date, contracte, filtru, centralizat, PrimeLuna(date.Luna)),
             ListeLunare.FondHandicap => ListeLunare.ListaFondHandicap(date, contracte, filtru, centralizat),
             ListeLunare.Transparenta => Transparenta(date, contracte, filtru),

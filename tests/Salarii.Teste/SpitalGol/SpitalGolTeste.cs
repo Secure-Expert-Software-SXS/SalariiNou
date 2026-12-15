@@ -329,6 +329,10 @@ public sealed class SpitalGolTeste(MediuMultiSpital m) : TesteApi(m)
         var garzi = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/garzi?centralizat=true", Ct))).Lista;
         Assert.Equal(("Secția Chirurgie", 1m, 1m, 16m, 480m), Assert.Single(garzi.Grupe[0].Randuri).Valori is var g
             ? (Text(g[0]), Numar(g[1]), Numar(g[2]), Numar(g[3]), Numar(g[4])) : default);
+        // Plata în numerar (statul pentru casierie): doar cel fără card, cu restul lui de plată din stat, 2.919 lei.
+        var numerar = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/numerar", Ct))).Lista;
+        var randNumerar = Assert.Single(Assert.Single(numerar.Grupe).Randuri).Valori;
+        Assert.Equal((2919m, 2919m), (Numar(randNumerar[2]), Numar(numerar.TotalGeneral!.Valori[2])));
         var prime = (await Citeste<ListaLunaraDto>(await c.GetAsync("/api/spital/luna/liste/prime?centralizat=true", Ct))).Lista;
         Assert.Equal(("Primă (sumă brută)", 1m, 500m), Assert.Single(prime.Grupe[0].Randuri).Valori is var pr
             ? (Text(pr[0]), Numar(pr[1]), Numar(pr[2])) : default);
