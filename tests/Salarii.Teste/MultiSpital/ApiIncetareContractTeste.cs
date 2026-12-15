@@ -62,7 +62,10 @@ public sealed class ApiIncetareContractTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal("application/zip", r.Content.Headers.ContentType?.MediaType);
         Assert.StartsWith($"Export_{Cod}_", r.Content.Headers.ContentDisposition?.FileName ?? r.Content.Headers.ContentDisposition?.FileNameStar, StringComparison.Ordinal);
-        return new ZipArchive(new MemoryStream(await r.Content.ReadAsByteArrayAsync(Ct)), ZipArchiveMode.Read);
+        var zip = new ZipArchive(new MemoryStream(await r.Content.ReadAsByteArrayAsync(Ct)), ZipArchiveMode.Read);
+        // Ecranul confirmă primirea arhivei întregi; abia atunci exportul se notează.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{Spitale}/{Cod}/export/primit", null, Ct)).StatusCode);
+        return zip;
     }
 
     private static string Text(ZipArchive zip, string cale)

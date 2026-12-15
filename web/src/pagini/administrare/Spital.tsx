@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ListaAcces } from '@/pagini/JurnalAcces'
 import { ArrowLeft } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -112,6 +113,15 @@ export function Spital() {
           <ConturiSpital adresa={`/api/admin/spitale/${s.cod}/utilizatori`} />
         </section>
       )}
+
+      <section aria-labelledby="acces" className="space-y-3">
+        <h2 id="acces" className="text-xl">Jurnalul accesului</h2>
+        <p className="max-w-prose text-sm text-muted-foreground">
+          Cine a intrat în program la acest spital, cine a deschis fișe de angajați și cine a descărcat fișiere cu date personale
+          (inclusiv exporturile făcute de aici); ultimele 12 luni.
+        </p>
+        <ListaAcces cale={`/api/admin/jurnal-acces?spital=${encodeURIComponent(s.cod)}`} />
+      </section>
 
       <IncetareContract s={s} />
     </Pagina>
@@ -596,7 +606,11 @@ function IncetareContract({ s }: { s: StareSpital }) {
     onError: laEroare,
   })
   const exportul = useMutation({
-    mutationFn: () => descarca(`/api/admin/spitale/${s.cod}/export`),
+    // Exportul se notează după ce browserul a primit toată arhiva (o descărcare căzută nu contează ca export).
+    mutationFn: async () => {
+      await descarca(`/api/admin/spitale/${s.cod}/export`)
+      await api.post(`/api/admin/spitale/${s.cod}/export/primit`)
+    },
     onSuccess: dupa('Arhiva cu datele spitalului a fost descărcată.'),
     onError: laEroare,
   })

@@ -42,6 +42,28 @@ public class Utilizator : IdentityUser
     /// nouă, utilizatorul nu poate lucra în program.
     /// </summary>
     public bool AccesProvizoriu { get; set; }
+    /// <summary>Când s-a dat parola provizorie: e bună <see cref="ServiciuConturiSpital.ValabilitateParolaProvizorie"/>.</summary>
+    public DateTimeOffset? ParolaProvizorieDeLa { get; set; }
+}
+
+/// <summary>
+/// O intrare în program sau o citire de date personale (logare reușită sau nu, ieșire, fișa unui angajat, o descărcare,
+/// exportul unui spital). Jurnalul de audit al bazei ține doar modificările; acesta răspunde la „cine a văzut / a scos
+/// datele?” (GDPR, ISO 27001; auditul, S5). Se păstrează 12 luni.
+/// </summary>
+public class IntrareAcces
+{
+    public long Id { get; set; }
+    public DateTimeOffset Data { get; set; }
+    /// <summary>E-mailul contului (la o logare nereușită: ce s-a scris).</summary>
+    public string Utilizator { get; set; } = "";
+    /// <summary>Spitalul contului sau al datelor; gol la super-admin, fără spital.</summary>
+    public long? SpitalId { get; set; }
+    public string Adresa { get; set; } = "";
+    /// <summary>Ce s-a întâmplat, în cuvintele ecranului (ex. „Logare nereușită”, „Descărcare”).</summary>
+    public string Actiune { get; set; } = "";
+    /// <summary>Ce anume (ex. „Statul de plată, PDF, 09.2026”, „Fișa mărcii 12”).</summary>
+    public string Detalii { get; set; } = "";
 }
 
 /// <summary>
@@ -94,6 +116,7 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : Iden
     public DbSet<JurnalAudit> Jurnal => Set<JurnalAudit>();
     public DbSet<ValoareParametruCentrala> ValoriParametriCentrale => Set<ValoareParametruCentrala>();
     public DbSet<Copii.EvenimentCopie> JurnalCopii => Set<Copii.EvenimentCopie>();
+    public DbSet<IntrareAcces> JurnalAcces => Set<IntrareAcces>();
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -123,6 +146,12 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : Iden
             e.ToTable("jurnal_copii");
             e.Property(x => x.Fel).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(x => x.Data);
+        });
+        m.Entity<IntrareAcces>(e =>
+        {
+            e.ToTable("jurnal_acces");
+            e.HasIndex(x => x.Data);
+            e.HasIndex(x => new { x.SpitalId, x.Data });
         });
         m.Entity<JurnalAudit>(e =>
         {

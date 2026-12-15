@@ -33,16 +33,7 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
 
     public RezultatImportDinExcel Ruleaza(Stream fisier, DateOnly lunaCeruta, bool scrie, string utilizator)
     {
-        XLWorkbook wb;
-        try
-        {
-            wb = new XLWorkbook(fisier);
-        }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            throw new FisierExcelInvalidException("Fișierul nu se poate citi ca fișier Excel (.xlsx). Folosiți modelul descărcat din " +
-                "program și salvați-l din Excel ca „Registru de lucru Excel (*.xlsx)”.");
-        }
+        var wb = ExcelPrimit.Deschide(fisier);
         using (wb)
         {
             var probleme = new List<ProblemaImportExcel>();
@@ -343,6 +334,7 @@ public sealed partial class ImportDinExcel(SalariiDbContext db, ProtectieCnp pro
     private bool Scrie(DateExcel date, DateOnly luna, bool pornita, bool pastreaza, string utilizator, List<ProblemaImportExcel> probleme)
     {
         using var tranzactie = db.Database.BeginTransaction();
+        db.BlocheazaSpitalul();
         db.AuditActiv = false;
         try
         {

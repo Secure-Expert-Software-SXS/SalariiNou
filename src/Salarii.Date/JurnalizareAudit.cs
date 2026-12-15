@@ -115,7 +115,8 @@ public sealed class JurnalizareAudit(DbContext db)
     /// <summary>Câmpurile care spun al cui e un rând (contractul, persoana, codul unei setări); se scriu și la modificările care nu le schimbă.</summary>
     private static readonly string[] Identificare = ["ContractId", "PersoanaId", "Cod"];
 
-    private static List<string> ToateProprietatile(EntityEntry r) => r.Properties.Select(p => p.Metadata.Name).ToList();
+    // Versiunea rândului (xmin) se schimbă la orice scriere: nu spune nimic despre ce s-a modificat.
+    private static List<string> ToateProprietatile(EntityEntry r) => r.Properties.Select(p => p.Metadata.Name).Where(n => n != "Versiune").ToList();
 
     private static string Cheie(EntityEntry r)
     {
@@ -123,6 +124,8 @@ public sealed class JurnalizareAudit(DbContext db)
         return string.Join(",", cheie.Select(p => Convert.ToString(r.Property(p.Name).CurrentValue,
             System.Globalization.CultureInfo.InvariantCulture)));
     }
+
+    private static readonly HashSet<string> DateMedicale = ["CodDiagnostic", "CodUrgenta", "CodBoalaContagioasa"];
 
     /// <summary>Parolele (hash-ul lor) și codurile de securitate nu se copiază în jurnal.</summary>
     public static bool EsteSecret(string proprietate) =>
@@ -137,9 +140,13 @@ public sealed class JurnalizareAudit(DbContext db)
         foreach (var nume in proprietati)
         {
             var p = r.Property(nume);
+            object? valoare = originale ? p.OriginalValue : p.CurrentValue;
             valori[nume] = p.Metadata.ClrType == typeof(byte[]) ? "[criptat]"
-                : EsteSecret(nume) ? "[secret]"
-                : originale ? p.OriginalValue : p.CurrentValue;
+                : EsteSecret(nume) || (nume == "Value" && r.Metadata.ClrType.Name.StartsWith("IdentityUserToken", StringComparison.Ordinal)) ? "[secret]"
+                // Jurnalul se citește de mai mulți și se păstrează mult (auditul, M-7): diagnosticul nu intră, contul doar cu ultimele cifre.
+                : DateMedicale.Contains(nume) ? (string.IsNullOrWhiteSpace(valoare as string) ? valoare : "[date medicale]")
+                : nume == "NrCard" && (valoare as string)?.Trim() is { Length: > 4 } cont ? "…" + cont[^4..]
+                : valoare;
         }
         return JsonSerializer.Serialize(valori);
     }

@@ -12,6 +12,56 @@ public sealed record ProblemaImportExcel(string Foaie, int? Rand, string? Coloan
 /// <summary>Fișierul nu se poate citi deloc (nu e Excel, e stricat): mesajul se arată ca atare.</summary>
 public sealed class FisierExcelInvalidException(string mesaj) : Exception(mesaj);
 
+/// <summary>Deschiderea unui fișier Excel primit de la utilizator.</summary>
+public static class ExcelPrimit
+{
+    /// <summary>Cât ocupă cel mult fișierul despachetat (un model completat pentru un spital mare are câțiva MB).</summary>
+    public const long MarimeDespachetataMaxima = 200L << 20;
+
+    private const int FisiereMaxime = 2_000;
+
+    private const string NuSePoateCiti = "Fișierul nu se poate citi ca fișier Excel (.xlsx). Folosiți modelul descărcat din " +
+        "program și salvați-l din Excel ca „Registru de lucru Excel (*.xlsx)”.";
+
+    /// <summary>
+    /// Un fișier .xlsx e o arhivă ZIP: înainte de a-l deschide se verifică cât ar ocupa despachetat, ca un fișier mic care
+    /// se umflă la gigaocteți să nu oprească programul pentru toți (auditul, S4).
+    /// </summary>
+    public static XLWorkbook Deschide(Stream fisier)
+    {
+        long inceput = fisier.CanSeek ? fisier.Position : 0;
+        try
+        {
+            using (var zip = new System.IO.Compression.ZipArchive(fisier, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true))
+            {
+                long total = 0;
+                if (zip.Entries.Count > FisiereMaxime)
+                {
+                    throw new FisierExcelInvalidException(NuSePoateCiti);
+                }
+                foreach (var e in zip.Entries)
+                {
+                    total += e.Length;
+                    if (e.Length < 0 || total > MarimeDespachetataMaxima)
+                    {
+                        throw new FisierExcelInvalidException(
+                            $"Fișierul Excel e prea mare (despachetat ar avea peste {MarimeDespachetataMaxima >> 20} MB). Trimiteți doar modelul completat.");
+                    }
+                }
+            }
+            if (fisier.CanSeek)
+            {
+                fisier.Position = inceput;
+            }
+            return new XLWorkbook(fisier);
+        }
+        catch (Exception e) when (e is not (OutOfMemoryException or FisierExcelInvalidException))
+        {
+            throw new FisierExcelInvalidException(NuSePoateCiti);
+        }
+    }
+}
+
 /// <summary>Un rând al unei foi: valorile după titlul coloanei, cu greșelile notate pe loc.</summary>
 public sealed partial class RandCitit
 {

@@ -54,44 +54,92 @@ public sealed class FiltruCerereInvalida : IEndpointFilter
         {
             return Results.Problem(e.Message, statusCode: StatusCodes.Status400BadRequest);
         }
+        // Doi oameni pe aceleași date (auditul, R4, R5): versiunea rândului s-a schimbat sau același rând a fost salvat de două ori.
+        catch (ModificatIntreTimpException e)
+        {
+            return Results.Problem(e.Message, statusCode: StatusCodes.Status409Conflict);
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            return Results.Problem(ModificatIntreTimpException.MesajImplicit, statusCode: StatusCodes.Status409Conflict);
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException e) when (e.InnerException is Npgsql.PostgresException { SqlState: "23505" })
+        {
+            return Results.Problem(ModificatIntreTimpException.MesajImplicit, statusCode: StatusCodes.Status409Conflict);
+        }
     }
 }
 
 public static class Endpointuri
 {
+    /// <summary>Limita încercărilor de logare de la aceeași adresă (auditul, S8).</summary>
+    public const string LimitaLogare = "logare";
+
+    public static string AdresaClient(HttpContext ctx) => ctx.Connection.RemoteIpAddress?.ToString() ?? "";
+
+    public static long? SpitalDin(ClaimsPrincipal user) =>
+        long.TryParse(user.FindFirstValue(Revendicari.Spital), out var id) ? id : null;
+
     public static void MapAutentificare(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/autentificare");
 
-        g.MapPost("/logare", async (CerereLogare c, UserManager<Utilizator> conturi, SignInManager<Utilizator> logare, CatalogDbContext catalog) =>
+        g.MapPost("/logare", async (CerereLogare c, HttpContext ctx, UserManager<Utilizator> conturi, SignInManager<Utilizator> logare,
+            CatalogDbContext catalog) =>
         {
-            var u = await conturi.FindByEmailAsync(c.Email.Trim());
+            string email = (c.Email ?? "").Trim();
+            string adresa = AdresaClient(ctx);
+            async Task<IResult> Refuz(string motiv, string mesaj, long? spital = null, int status = StatusCodes.Status401Unauthorized)
+            {
+                await JurnalAcces.ScrieAsync(catalog, email, spital, adresa, JurnalAcces.LogareNereusita, motiv);
+                return Results.Problem(mesaj, statusCode: status);
+            }
+            const string Gresit = "E-mail sau parolă greșită.";
+
+            var u = await conturi.FindByEmailAsync(email);
             if (u is null)
             {
-                return Results.Problem("E-mail sau parolă greșită.", statusCode: StatusCodes.Status401Unauthorized);
+                // Același timp de răspuns ca la un cont existent: nu se poate afla din viteză dacă un e-mail are cont (auditul, S8).
+                conturi.PasswordHasher.HashPassword(new Utilizator(), c.Parola ?? "");
+                return await Refuz("cont inexistent", Gresit);
+            }
+            // Întâi parola, apoi motivele contului: cine nu știe parola nu află nimic despre cont (blocat, spital inactiv).
+            var r = await logare.CheckPasswordSignInAsync(u, c.Parola ?? "", lockoutOnFailure: true);
+            if (r.IsLockedOut)
+            {
+                // Doar cine știe parola află de ce nu poate intra.
+                if (!await conturi.CheckPasswordAsync(u, c.Parola ?? ""))
+                {
+                    return await Refuz("parolă greșită, cont blocat", Gresit, u.SpitalId);
+                }
+                return ServiciuConturiSpital.EsteBlocatDeAdministrator(u)
+                    ? await Refuz("cont blocat de administrator", "Contul a fost blocat de administratorul spitalului.", u.SpitalId, StatusCodes.Status403Forbidden)
+                    : await Refuz("blocat temporar", $"Contul e blocat temporar după {ServiciiCatalog.IncercariGresitePanaLaBlocare} încercări greșite. " +
+                        $"Încercați din nou peste {ServiciiCatalog.DurataBlocare.TotalMinutes:0} minute.", u.SpitalId);
+            }
+            if (!r.Succeeded)
+            {
+                return await Refuz("parolă greșită", Gresit, u.SpitalId);
             }
             if (u.SpitalId is { } id && !await catalog.Spitale.AnyAsync(s => s.Id == id && s.Activ))
             {
-                return Results.Problem("Spitalul acestui cont nu mai este activ.", statusCode: StatusCodes.Status403Forbidden);
+                return await Refuz("spitalul nu mai e activ", "Spitalul acestui cont nu mai este activ.", u.SpitalId, StatusCodes.Status403Forbidden);
             }
-            if (ServiciuConturiSpital.EsteBlocatDeAdministrator(u))
+            if (ServiciuConturiSpital.ParolaProvizorieExpirata(u))
             {
-                return Results.Problem("Contul a fost blocat de administratorul spitalului.", statusCode: StatusCodes.Status403Forbidden);
+                return await Refuz("parola provizorie a expirat",
+                    $"Parola provizorie a expirat (e bună {ServiciuConturiSpital.ValabilitateParolaProvizorie.TotalDays:0} zile). " +
+                    "Cereți administratorului spitalului o parolă nouă.", u.SpitalId);
             }
-            var r = await logare.PasswordSignInAsync(u, c.Parola, isPersistent: false, lockoutOnFailure: true);
-            if (r.IsLockedOut)
-            {
-                return Results.Problem(
-                    $"Contul e blocat temporar după {ServiciiCatalog.IncercariGresitePanaLaBlocare} încercări greșite. Încearcă din nou peste {ServiciiCatalog.DurataBlocare.TotalMinutes:0} minute.",
-                    statusCode: StatusCodes.Status401Unauthorized);
-            }
-            return r.Succeeded
-                ? Results.NoContent()
-                : Results.Problem("E-mail sau parolă greșită.", statusCode: StatusCodes.Status401Unauthorized);
-        }).AllowAnonymous();
+            await logare.SignInAsync(u, isPersistent: false);
+            await JurnalAcces.ScrieAsync(catalog, email, u.SpitalId, adresa, JurnalAcces.Logare, "");
+            await JurnalAcces.CurataAsync(catalog);
+            return Results.NoContent();
+        }).AllowAnonymous().RequireRateLimiting(LimitaLogare);
 
-        g.MapPost("/iesire", async (SignInManager<Utilizator> logare) =>
+        g.MapPost("/iesire", async (HttpContext ctx, ClaimsPrincipal user, SignInManager<Utilizator> logare, CatalogDbContext catalog) =>
         {
+            await JurnalAcces.ScrieAsync(catalog, user.Identity?.Name ?? "", SpitalDin(user), AdresaClient(ctx), JurnalAcces.Iesire, "");
             await logare.SignOutAsync();
             return Results.NoContent();
         });
@@ -223,24 +271,35 @@ public static class Endpointuri
         g.MapGet("/spitale/{cod}/export", async (string cod, ServiciuAdministrare a, ServiciuSpitale spitale, ClaimsPrincipal u) =>
         {
             var s = a.PentruExport(cod);
+            // Fișierul temporar (are CNP-urile în clar) e deschis de la început cu ștergere la închidere: nu rămâne pe disc nici
+            // dacă programul cade în timpul scrierii (auditul, M-8).
             string cale = Path.Combine(Path.GetTempPath(), $"salarii_export_{Guid.NewGuid():N}.zip");
+            var flux = new FileStream(cale, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
             try
             {
-                await using (var fisier = File.Create(cale))
                 await using (var db = spitale.DeschideBaza(s, u.Identity!.Name!))
                 {
-                    new ExportSpital(db, spitale.ProtectieCnp(s), new SpitalCatalogD112(s.Cui, s.Nume, s.Adresa)).Scrie(fisier);
+                    new ExportSpital(db, spitale.ProtectieCnp(s), new SpitalCatalogD112(s.Cui, s.Nume, s.Adresa)).Scrie(flux);
                 }
-                await a.ExportFacutAsync(cod);
+                flux.Position = 0;
             }
             catch
             {
-                File.Delete(cale);
+                await flux.DisposeAsync();
                 throw;
             }
-            // Fișierul temporar se șterge singur după trimitere.
-            var flux = new FileStream(cale, FileMode.Open, FileAccess.Read, FileShare.None, 81920, FileOptions.DeleteOnClose);
+            // Exportul se notează abia când ecranul confirmă că a primit toată arhiva (/export/primit), nu la pornirea
+            // trimiterii: o descărcare căzută nu deschide drumul spre ștergerea definitivă (auditul, M-9).
             return Results.File(flux, "application/zip", $"Export_{cod}_{DateTime.Now:yyyy_MM_dd}.zip");
+        });
+        // Jurnalul accesului: al unui spital (cod) sau tot (logările super-adminului, încercările fără cont), auditul S5.
+        g.MapGet("/jurnal-acces", async (string? spital, DateOnly? deLa, DateOnly? panaLa, string? utilizator, ServiciuSpitale s,
+            CatalogDbContext catalog, CancellationToken ct) =>
+            Results.Ok(await JurnalAcces.ListaAsync(catalog, string.IsNullOrEmpty(spital) ? null : s.Gaseste(spital).Id, deLa, panaLa, utilizator, ct)));
+        g.MapPost("/spitale/{cod}/export/primit", async (string cod, ServiciuAdministrare a) =>
+        {
+            await a.ExportFacutAsync(cod);
+            return Results.NoContent();
         });
         g.MapPost("/spitale/{cod}/stergere", async (string cod, StergereDate d, ServiciuAdministrare a) => Results.Ok(await a.StergeAsync(cod, d)));
 
@@ -283,8 +342,12 @@ public static class Endpointuri
 
         // Administratorul spitalului vede și el dacă copiile de siguranță nu sunt în ordine (la instalarea pe serverul
         // spitalului copiile sunt ale tuturor datelor programului; omul de IT e al spitalului).
+        // Fără textul greșelii (căi de pe server, mesaje PostgreSQL, codurile altor spitale): doar felul avertismentului (auditul, M-13).
         g.MapGet("/copii", async (Salarii.Catalog.Copii.ServiciuCopii c, CancellationToken ct) =>
-            Results.Ok(await c.StareAsync(DateTimeOffset.UtcNow, ct))).RequireAuthorization(Politici.SpitalAdministrator);
+        {
+            var stare = await c.StareAsync(DateTimeOffset.UtcNow, ct);
+            return Results.Ok(stare with { Avertismente = stare.Avertismente.Select(a => a with { Mesaj = null }).ToList() });
+        }).RequireAuthorization(Politici.SpitalAdministrator);
 
         g.MapNomenclatoare();
         g.MapPersonal();

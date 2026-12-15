@@ -33,5 +33,11 @@ public static class EndpointuriSetari
         spital.MapGet("/jurnal", (DateOnly? deLa, DateOnly? panaLa, string? utilizator, long? marca, string? ce, long? inainte, SpitalCurent s) =>
             Results.Ok(new ServiciuJurnal(s.Baza).Lista(new FiltruJurnal(deLa, panaLa, utilizator, marca, ce, inainte))))
             .RequireAuthorization(Politici.SpitalScriere);
+
+        // Jurnalul accesului (logări, fișe deschise, descărcări): doar administratorul spitalului, doar spitalul lui (auditul, S5).
+        spital.MapGet("/jurnal-acces", async (DateOnly? deLa, DateOnly? panaLa, string? utilizator, SpitalCurent s,
+            Salarii.Catalog.CatalogDbContext catalog, CancellationToken ct) =>
+            Results.Ok(await Salarii.Catalog.JurnalAcces.ListaAsync(catalog, s.Spital!.Id, deLa, panaLa, utilizator, ct)))
+            .RequireAuthorization(Politici.SpitalAdministrator);
     }
 }

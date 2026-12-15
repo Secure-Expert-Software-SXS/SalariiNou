@@ -165,10 +165,19 @@ public sealed class ExportSpital(SalariiDbContext db, ProtectieCnp protectie, Sp
                 DateTimeOffset d => d.ToString("yyyy-MM-dd HH:mm:ssK", Inv),
                 byte[] b => Convert.ToBase64String(b),
                 IFormattable f => f.ToString(null, Inv),
-                var v => v.ToString() ?? "",
+                string t => FaraFormula(t),
+                var v => FaraFormula(v.ToString() ?? ""),
             },
         };
     }
+
+    /// <summary>
+    /// Un text care începe cu = + - @ ar fi luat de Excel drept formulă la deschiderea fișierului CSV (ex. un nume de
+    /// sindicat „=HYPERLINK(...)”): primește un apostrof în față, ca Excel să-l arate ca text (auditul, M-6). Numerele și
+    /// datele nu trec pe aici.
+    /// </summary>
+    internal static string FaraFormula(string t) =>
+        t.Length > 0 && t[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + t : t;
 
     /// <summary>Un câmp CSV: între ghilimele dacă are virgulă, ghilimele sau rând nou.</summary>
     private static string Camp(string s) =>

@@ -223,6 +223,52 @@ namespace Salarii.Catalog.Migrari
                     b.ToTable("jurnal_copii", (string)null);
                 });
 
+            modelBuilder.Entity("Salarii.Catalog.IntrareAcces", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Actiune")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("actiune");
+
+                    b.Property<string>("Adresa")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("adresa");
+
+                    b.Property<DateTimeOffset>("Data")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data");
+
+                    b.Property<string>("Detalii")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("detalii");
+
+                    b.Property<long?>("SpitalId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("spital_id");
+
+                    b.Property<string>("Utilizator")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("utilizator");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Data");
+
+                    b.HasIndex("SpitalId", "Data");
+
+                    b.ToTable("jurnal_acces", (string)null);
+                });
+
             modelBuilder.Entity("Salarii.Catalog.Spital", b =>
                 {
                     b.Property<long>("Id")
@@ -338,6 +384,10 @@ namespace Salarii.Catalog.Migrari
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("nume_complet");
+
+                    b.Property<DateTimeOffset?>("ParolaProvizorieDeLa")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("parola_provizorie_de_la");
 
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text")

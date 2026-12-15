@@ -139,7 +139,8 @@ public sealed class ServiciuPlataCard(SalariiDbContext db, ProtectieCnp protecti
         }
         string data = d.DataPlata.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         var sb = new StringBuilder();
-        string conventie = b.Banca.Conventie.Trim() is { Length: > 0 } c ? c : "OPM";
+        // Convenția e scrisă de om: fără „|” sau rânduri noi, care ar strica fișierul (auditul, M-6).
+        string conventie = CaractereBcr(FaraDiacritice(b.Banca.Conventie)).Trim() is { Length: > 0 } c ? c : "OPM";
         sb.Append(CultureInfo.InvariantCulture, $"{conventie}|{Suma(b.Plati.Sum(x => x.Suma))}|{ContBancar.Normalizeaza(b.Banca.ContPlatitor)}|{(b.Banca.ValutaCont.Trim() is { Length: > 0 } valuta ? valuta : ValutaBcr)}|{data}|{data}|{data}\r\n");
         string text = CaractereBcr(FaraDiacritice(detalii));
         foreach (var (p, nr) in b.Plati.Select((x, i) => (x, i + 1)))

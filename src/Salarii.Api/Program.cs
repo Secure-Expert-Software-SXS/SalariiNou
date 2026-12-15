@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -20,6 +21,8 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 // Pe serverul unui spital programul rulează ca serviciu Windows (pornește odată cu serverul); altfel nu schimbă nimic.
 builder.Host.UseWindowsService(o => o.ServiceName = "Salarii");
+// Fără antetul „Server: Kestrel” (nu spune nimănui pe ce rulează programul).
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 
 // .env.local are prioritatea cea mai mică: orice variabilă de mediu sau setare din appsettings o înlocuiește.
 builder.Configuration.Sources.Insert(0, new MemoryConfigurationSource
@@ -56,14 +59,32 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.Cookie.HttpOnly = true;
     o.Cookie.SameSite = SameSiteMode.Strict;
     o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
-    o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    // O oră fără nicio cerere închide sesiunea (calculatoarele de la salarizare sunt folosite de mai mulți); oricum, după
+    // 12 ore de la logare se intră din nou (auditul, M-5).
+    o.ExpireTimeSpan = TimeSpan.FromHours(1);
     o.SlidingExpiration = true;
     // Un API nu redirecționează spre o pagină de logare: răspunde 401 (nelogat) sau 403 (fără drept).
     o.Events = new CookieAuthenticationEvents
     {
         // Verificarea sesiunilor deschise (cont blocat, alt rol, parolă nouă). Evenimentele de aici le înlocuiesc pe cele
         // puse de Identity, deci fără această linie verificarea nu mai rula deloc (auditul, S2).
-        OnValidatePrincipal = SecurityStampValidator.ValidatePrincipalAsync,
+        OnValidatePrincipal = async c =>
+        {
+            await SecurityStampValidator.ValidatePrincipalAsync(c);
+            if (c.Principal is not null && c.Properties.Items.TryGetValue(LogatLa, out var la)
+                && DateTimeOffset.TryParse(la, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t)
+                && DateTimeOffset.UtcNow - t > DurataMaximaSesiune)
+            {
+                c.RejectPrincipal();
+                await c.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+            }
+        },
+        // Ora logării rămâne în sesiune și când cookie-ul se reînnoiește (pentru durata maximă).
+        OnSigningIn = c =>
+        {
+            c.Properties.Items.TryAdd(LogatLa, DateTimeOffset.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+            return Task.CompletedTask;
+        },
         OnRedirectToLogin = c => { c.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; },
         OnRedirectToAccessDenied = c => { c.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; },
     };
@@ -82,22 +103,68 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Politici.SpitalContabilitate, p => FaraAccesProvizoriu(p)
         .RequireRole(Roluri.AdministratorSpital, Roluri.Salarizare, Roluri.Contabilitate).RequireClaim(Revendicari.Spital));
 builder.Services.AddProblemDetails();
+// Cel mult 10 încercări de logare pe minut de la aceeași adresă (auditul, S8): ghicirea parolelor pe multe conturi se oprește.
+builder.Services.AddRateLimiter(o =>
+{
+    o.AddPolicy(Endpointuri.LimitaLogare, ctx => ctx.Connection.RemoteIpAddress is { } ip
+        ? System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(ip.ToString(), _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        })
+        : System.Threading.RateLimiting.RateLimitPartition.GetNoLimiter(""));
+    o.OnRejected = async (c, ct) =>
+    {
+        c.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        var catalog = c.HttpContext.RequestServices.GetRequiredService<CatalogDbContext>();
+        await JurnalAcces.ScrieAsync(catalog, "", null, Endpointuri.AdresaClient(c.HttpContext), JurnalAcces.LogareNereusita,
+            "prea multe încercări de la această adresă", ct);
+        await c.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            title = "Prea multe încercări de logare de la acest calculator. Așteptați un minut și încercați din nou.",
+            status = StatusCodes.Status429TooManyRequests,
+        }, ct);
+    };
+});
 // Alegerile din liste (felul sporului, modul de calcul...) circulă ca text („SumaFixa”), nu ca numere.
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
 var app = builder.Build();
 
+// În spatele unui proxy (cloud), adresa calculatorului vine din antetul X-Forwarded-For, dar numai de la proxy-urile din
+// ADRESE_PROXY (adrese IP despărțite prin virgulă). Fără ea, limita logărilor și jurnalul accesului ar vedea doar proxy-ul.
+if (builder.Configuration["ADRESE_PROXY"] is { Length: > 0 } adreseProxy)
+{
+    var optiuniProxy = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
+    {
+        ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
+    };
+    optiuniProxy.KnownProxies.Clear();
+    optiuniProxy.KnownIPNetworks.Clear();
+    foreach (var a in adreseProxy.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        optiuniProxy.KnownProxies.Add(System.Net.IPAddress.Parse(a));
+    }
+    app.UseForwardedHeaders(optiuniProxy);
+}
+
 app.UseExceptionHandler();
+app.UseSiguranta();
 app.UseHttpsRedirection();
 app.UseInterfata();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
+app.UseJurnalAcces();
 
 // Starea programului, pentru instalare și actualizare (și pentru un monitor al IT-ului): versiunea care rulează și dacă
 // ajunge la catalog, adus la versiunea programului. Altfel 503, ca scripturile să știe că ceva nu e în ordine.
-var versiune = VersiuneProgram.Citeste();
-app.MapGet("/stare", async (CatalogDbContext catalog, CancellationToken ct) =>
+var versiuneProgram = VersiuneProgram.Citeste();
+app.MapGet("/stare", async (CatalogDbContext catalog, HttpContext ctx, CancellationToken ct) =>
 {
+    // Versiunea exactă doar pe serverul însuși (scripturile de instalare și actualizare) sau în procesul de test (fără adresă), nu oricui din rețea.
+    var versiune = ctx.Connection.RemoteIpAddress is not { } ip || System.Net.IPAddress.IsLoopback(ip) ? versiuneProgram : null;
     try
     {
         if ((await catalog.Database.GetPendingMigrationsAsync(ct)).Any())
@@ -122,4 +189,11 @@ app.Run();
 static Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder FaraAccesProvizoriu(Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder p) =>
     p.RequireAssertion(c => !c.User.HasClaim(Revendicari.AccesProvizoriu, "1"));
 
-public partial class Program;
+public partial class Program
+{
+    /// <summary>Cheia din sesiune cu ora logării.</summary>
+    private const string LogatLa = "salarii:logat-la";
+
+    /// <summary>După atâtea ore de la logare sesiunea se închide, oricât s-ar lucra.</summary>
+    private static readonly TimeSpan DurataMaximaSesiune = TimeSpan.FromHours(12);
+}

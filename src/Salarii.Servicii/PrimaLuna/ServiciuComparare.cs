@@ -355,16 +355,7 @@ public sealed class ServiciuComparare(SalariiDbContext db, ProtectieCnp protecti
         {
             throw new CerereInvalidaException($"Luna {l:MM.yyyy} nu e deschisă; sumele plătite înainte se încarcă pentru luna de lucru.");
         }
-        XLWorkbook wb;
-        try
-        {
-            wb = new XLWorkbook(fisier);
-        }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            throw new FisierExcelInvalidException("Fișierul nu se poate citi ca fișier Excel (.xlsx). Folosiți modelul descărcat din " +
-                "program și salvați-l din Excel ca „Registru de lucru Excel (*.xlsx)”.");
-        }
+        var wb = ExcelPrimit.Deschide(fisier);
         var probleme = new List<ProblemaImportExcel>();
         var randuri = new List<SumePlatiteAnterior>();
         using (wb)

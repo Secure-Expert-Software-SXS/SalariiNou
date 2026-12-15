@@ -1,4 +1,4 @@
-import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, CalendarOff, Calculator, History, ClipboardList, CreditCard, FileSpreadsheet, FileText, Home, Keyboard, KeyRound, ListTree, LogOut, Scale, Settings, SlidersHorizontal, UserCog, Users } from 'lucide-react'
+import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, CalendarOff, Calculator, History, ClipboardList, CreditCard, FileSpreadsheet, FileText, Home, Keyboard, KeyRound, ListTree, LogOut, Scale, Settings, ShieldCheck, SlidersHorizontal, UserCog, Users } from 'lucide-react'
 import { type ComponentType, useCallback, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Ajutor } from '@/components/Ajutor'
@@ -37,7 +37,10 @@ const meniuSpital: Legatura[] = [
 // Pentru cine modifică datele (administratorul spitalului și salarizarea).
 const meniuScriere: Legatura[] = [{ la: '/jurnal', text: 'Jurnalul modificărilor', icon: History }]
 // Doar pentru administratorul spitalului.
-const meniuAdministratorSpital: Legatura[] = [{ la: '/utilizatori', text: 'Utilizatori', icon: UserCog }]
+const meniuAdministratorSpital: Legatura[] = [
+  { la: '/utilizatori', text: 'Utilizatori', icon: UserCog },
+  { la: '/jurnal-acces', text: 'Jurnalul accesului', icon: ShieldCheck },
+]
 const meniuAdministrare: Legatura[] = [
   { la: '/administrare', text: 'Spitale', icon: Settings },
   { la: '/administrare/parametri', text: 'Parametri legali', icon: Scale },

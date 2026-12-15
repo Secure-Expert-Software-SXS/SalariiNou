@@ -25,6 +25,7 @@ import { ZileLibere } from './pagini/ZileLibere'
 import { Incadrare } from './pagini/Incadrare'
 import { Indexare } from './pagini/Indexare'
 import { Jurnal } from './pagini/Jurnal'
+import { JurnalAcces } from './pagini/JurnalAcces'
 import { Start } from '@/pagini/Start'
 import { StatPlata } from '@/pagini/StatPlata'
 import { Utilizatori } from '@/pagini/Utilizatori'
@@ -71,6 +72,7 @@ const rute = createBrowserRouter([
       { path: 'setari', element: <Setari /> },
       { path: 'zile-libere', element: <ZileLibere /> },
       { path: 'jurnal', element: <Jurnal /> },
+      { path: 'jurnal-acces', element: <JurnalAcces /> },
       { path: 'utilizatori', element: <Utilizatori /> },
       { path: 'parola', element: <ParolaMea /> },
       { path: 'administrare', element: <Spitale /> },

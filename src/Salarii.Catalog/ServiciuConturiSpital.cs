@@ -26,6 +26,13 @@ public sealed record ContCuParolaDto(ContSpitalDto Cont, string ParolaProvizorie
 /// </summary>
 public sealed class ServiciuConturiSpital(UserManager<Utilizator> conturi)
 {
+    /// <summary>Cât e bună o parolă provizorie: după aceea administratorul dă una nouă (auditul, S8).</summary>
+    public static readonly TimeSpan ValabilitateParolaProvizorie = TimeSpan.FromDays(7);
+
+    /// <summary>Parola provizorie a expirat (cele date înainte de această regulă nu au data și nu expiră).</summary>
+    public static bool ParolaProvizorieExpirata(Utilizator u) =>
+        u.AccesProvizoriu && u.ParolaProvizorieDeLa is { } de && DateTimeOffset.UtcNow - de > ValabilitateParolaProvizorie;
+
     public const string Activ = "Activ";
     public const string Blocat = "Blocat";
     public const string BlocatTemporar = "BlocatTemporar";
@@ -64,6 +71,7 @@ public sealed class ServiciuConturiSpital(UserManager<Utilizator> conturi)
         string parola = ParolaProvizorie();
         var u = await conturi.CreeazaContAsync(email, d.NumeComplet!, parola, d.Rol!, spital);
         u.AccesProvizoriu = true;
+        u.ParolaProvizorieDeLa = DateTimeOffset.UtcNow;
         Verifica(await conturi.UpdateAsync(u));
         return new ContCuParolaDto(await DtoAsync(u, idEu), parola);
     }
@@ -118,6 +126,7 @@ public sealed class ServiciuConturiSpital(UserManager<Utilizator> conturi)
         Verifica(await conturi.RemovePasswordAsync(u));
         Verifica(await conturi.AddPasswordAsync(u, parola));
         u.AccesProvizoriu = true;
+        u.ParolaProvizorieDeLa = DateTimeOffset.UtcNow;
         Verifica(await conturi.UpdateAsync(u));
         Verifica(await conturi.UpdateSecurityStampAsync(u));
         if (!EsteBlocatDeAdministrator(u))

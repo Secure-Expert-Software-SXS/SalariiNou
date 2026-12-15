@@ -78,6 +78,15 @@ public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp p
     public FisaAngajat Angajeaza(DateAngajare d)
     {
         var v = new Validare();
+        // O cerere cu o parte lipsă („incadrare”: null) primește mesaj, nu eroare de program (auditul, S11).
+        v.Verifica(Exista(d.Persoana), "persoana", "Lipsesc datele personale.");
+        v.Verifica(Exista(d.Contract), "contract", "Lipsesc datele contractului.");
+        v.Verifica(Exista(d.Incadrare), "incadrare", "Lipsește încadrarea (funcția, regimul de lucru, salariul).");
+        v.Verifica(Exista(d.Vechime), "vechime", "Lipsește vechimea în muncă.");
+        v.Verifica(Exista(d.Sporuri), "sporuri", "Lipsește lista sporurilor.");
+        v.AruncaDacaAreProbleme();
+        // (O funcție, nu „is not null”: verificarea nu schimbă ce știe compilatorul despre câmpuri, care nu pot fi goale.)
+        static bool Exista(object? parte) => parte is not null;
         string cnp = Cnp.Normalizeaza(d.Persoana.Cnp);
         Persoana? persoana = null;
         if (Cnp.Verifica(d.Persoana.Cnp) is { } eroareCnp)
