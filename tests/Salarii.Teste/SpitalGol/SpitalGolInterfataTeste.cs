@@ -615,7 +615,7 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
             ["Ore suplimentare și de noapte"] = "", ["Gărzi"] = t(garzi), ["Concediu de odihnă"] = t(concediu),
             ["Concedii medicale"] = t(cm), ["Prime"] = t(prime), ["Alte venituri"] = t(alte), ["Venit brut"] = t(brut),
             ["CAS"] = t(cas), ["CASS"] = t(cass), ["Deducere personală"] = t(deducere), ["Impozit"] = t(impozit),
-            ["Rețineri"] = t(retineri), ["De plată"] = t(dePlata), ["Pe card"] = t(card), ["Rest de plată"] = t(dePlata - card),
+            ["Total rețineri"] = t(retineri), ["De plată"] = t(dePlata), ["Pe card"] = t(card), ["Rest de plată"] = t(dePlata - card),
         };
         Assert.Equal(asteptat, asteptat.Keys.ToDictionary(k => k, k => r[k]));
     }
