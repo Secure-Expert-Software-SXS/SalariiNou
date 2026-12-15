@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
-import { type KeyboardEvent, useMemo, useState } from 'react'
+import { type KeyboardEvent, memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Alegere, Camp } from '@/components/formular'
@@ -50,6 +50,12 @@ interface PontajLunii {
   randuri: RandPontaj[]
 }
 
+type Scrise = Partial<Record<Camp, string>>
+type Greseli = Partial<Record<Camp, string>>
+
+/** Câte rânduri se desenează deodată: la ~1.100 de angajați foaia apare repede și se completează pe bucăți (auditul, U7). */
+const BUCATA = 150
+
 const cheie = (r: RandPontaj) => `${r.marca}-${r.deLa}`
 const text = (n: number) => (n ? String(n).replace('.', ',') : '')
 /** Celula are ceva scris care nu e număr (goală înseamnă 0). */
@@ -65,14 +71,23 @@ export function PontajTuturor({ luna, scrie }: { luna: string; scrie: boolean })
 function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
   const qc = useQueryClient()
   // Ce s-a tastat și nu s-a salvat încă: rândul (marca și partea lunii) → câmpul → textul.
-  const [scrise, setScrise] = useState<Record<string, Partial<Record<Camp, string>>>>({})
-  const [greseli, setGreseli] = useState<Record<string, string>>({})
+  const [scrise, setScrise] = useState<Record<string, Scrise>>({})
+  // Greșelile trimise de server: pe rând și celulă, plus lista de deasupra foii, cu marca și numele.
+  const [greseli, setGreseli] = useState<Record<string, Greseli>>({})
+  const [listaGreseli, setListaGreseli] = useState<string[]>([])
   const [loc, setLoc] = useState('')
   const [cauta, setCauta] = useState('')
 
   const locuri = useMemo(() => [...new Set(p.randuri.map((r) => r.locMunca).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ro')), [p.randuri])
   const filtru = normalizeaza(cauta).split(/\s+/).filter(Boolean)
   const randuri = p.randuri.filter((r) => (!loc || r.locMunca === loc) && filtru.every((c) => normalizeaza(`${r.marca} ${r.nume}`).includes(c)))
+  // Rândurile se desenează pe bucăți, câte BUCATA, până apar toate.
+  const [desenate, setDesenate] = useState(BUCATA)
+  useEffect(() => {
+    if (desenate >= randuri.length) return
+    const t = setTimeout(() => setDesenate((n) => n + BUCATA), 30)
+    return () => clearTimeout(t)
+  }, [desenate, randuri.length])
 
   const valoare = (r: RandPontaj, c: Camp) => scrise[cheie(r)]?.[c] ?? text(r[c])
   const modificat = (r: RandPontaj, c: Camp) => {
@@ -80,7 +95,8 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
     return s !== undefined && (numar(s) ?? 0) !== r[c]
   }
   const deSalvat = p.randuri.filter((r) => coloane.some(({ camp }) => modificat(r, camp)))
-  const gresite = p.randuri.filter((r) => coloane.some(({ camp }) => gresit(valoare(r, camp)))).length
+  const randuriGresite = p.randuri.filter((r) => coloane.some(({ camp }) => gresit(valoare(r, camp))))
+  const gresite = randuriGresite.length
 
   const salvare = useMutation({
     mutationFn: () =>
@@ -97,28 +113,41 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
       marcheazaSalvat(idNesalvat)
       setScrise({})
       setGreseli({})
+      setListaGreseli([])
       await Promise.all([['pontaj'], ['luna-angajat'], ['stat-de-plata'], ['verificare-luna'], ['inchidere'], ['rezumat']].map((k) => qc.invalidateQueries({ queryKey: k })))
       toast.success('Pontajul a fost salvat.')
     },
     onError: (e) => {
       if (!(e instanceof EroareApi)) return
-      // „randuri[2].oreNoapte” → celula rândului al treilea dintre cele trimise.
-      const g: Record<string, string> = {}
+      // „randuri[2].oreNoapte” → celula rândului al treilea dintre cele trimise; în listă, cu marca și numele.
+      const g: Record<string, Greseli> = {}
+      const lista: string[] = []
       for (const [k, mesaje] of Object.entries(e.campuri)) {
         const m = /^randuri\[(\d+)\]\.(\w+)$/i.exec(k)
         const r = m ? deSalvat[Number(m[1])] : undefined
-        if (r) g[`${cheie(r)}.${m![2].charAt(0).toLowerCase()}${m![2].slice(1)}`] = mesaje.join(' ')
+        if (r) {
+          const camp = `${m![2].charAt(0).toLowerCase()}${m![2].slice(1)}` as Camp
+          // Serverul pune deja „Marca 18: ” în față; aici marca vine cu numele, deci nu se mai repetă.
+          const mesaj = mesaje.map((t) => t.replace(/^Marca \d+: /, '')).join(' ')
+          g[cheie(r)] = { ...g[cheie(r)], [camp]: mesaj }
+          const coloana = coloane.find((c) => c.camp === camp)?.titlu
+          lista.push(`Marca ${r.marca}, ${r.nume}${coloana ? ` (${coloana.toLowerCase()})` : ''}: ${mesaj}`)
+        } else {
+          lista.push(mesaje.join(' '))
+        }
       }
       setGreseli(g)
+      setListaGreseli(lista.length > 0 ? lista : [e.message])
     },
   })
 
   // Pontajul scris și nesalvat cere confirmare la ieșire (întrebarea comună, `GardaNesalvate`).
   const idNesalvat = useNesalvat(deSalvat.length > 0)
 
-  function scrie_(r: RandPontaj, c: Camp, v: string) {
+  // Aceeași funcție la fiecare desenare, ca rândurile neatinse să nu se mai deseneze (memo).
+  const scrie_ = useCallback((r: RandPontaj, c: Camp, v: string) => {
     setScrise((s) => ({ ...s, [cheie(r)]: { ...s[cheie(r)], [c]: v } }))
-  }
+  }, [])
 
   // Ca în Excel: Enter și ↓ trec la rândul următor, pe aceeași coloană; ↑ și Shift+Enter la cel de dinainte;
   // ← și → trec la celula vecină când cursorul e la capătul textului. Ctrl+S salvează (regula comună a formularelor).
@@ -183,19 +212,37 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
         </Camp>
         <div className="relative w-64">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" aria-label="Caută angajat" placeholder="Nume sau marcă…" className="h-9 pl-8" value={cauta} onChange={(e) => setCauta(e.target.value)} />
+          <Input
+            type="search"
+            aria-label="Caută angajat"
+            placeholder="Nume sau marcă…"
+            className="h-9 pl-8"
+            value={cauta}
+            onChange={(e) => setCauta(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter în căutare nu salvează pontajul: duce în prima celulă a primului angajat găsit (auditul, U7).
+              if (e.key !== 'Enter') return
+              e.preventDefault()
+              const prima = document.querySelector<HTMLInputElement>('[data-celula="0,0"]')
+              prima?.focus()
+              prima?.select()
+            }}
+          />
         </div>
         {scrie && (
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted-foreground" aria-live="polite">
               {gresite > 0
-                ? `${gresite === 1 ? 'Un rând are' : `${gresite} rânduri au`} o valoare care nu e număr.`
+                ? `${gresite === 1 ? 'Un rând are' : `${gresite} rânduri au`} o valoare care nu e număr (marca ${randuriGresite
+                    .slice(0, 5)
+                    .map((r) => r.marca)
+                    .join(', ')}${gresite > 5 ? ' …' : ''}).`
                 : deSalvat.length === 0
                   ? 'Nimic de salvat.'
                   : deSalvat.length === 1 ? 'Un rând modificat.' : `${deSalvat.length} rânduri modificate.`}
             </span>
             <Button type="button" variant="outline" className="h-9" disabled={deSalvat.length === 0 || salvare.isPending}
-              onClick={() => { setScrise({}); setGreseli({}) }}>
+              onClick={() => { setScrise({}); setGreseli({}); setListaGreseli([]) }}>
               Renunță
             </Button>
             <Button type="submit" className="h-9" title="Ctrl+S" disabled={deSalvat.length === 0 || gresite > 0 || salvare.isPending}>
@@ -205,9 +252,9 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
         )}
       </div>
 
-      {Object.keys(greseli).length > 0 && (
+      {listaGreseli.length > 0 && (
         <ul className="list-disc space-y-1 rounded-lg border border-destructive/40 bg-card p-3 pl-7 text-sm text-destructive" role="alert">
-          {Object.entries(greseli).map(([k, m]) => <li key={k}>{m}</li>)}
+          {listaGreseli.map((m, i) => <li key={i}>{m}</li>)}
         </ul>
       )}
 
@@ -223,46 +270,22 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
             </TableRow>
           </TableHeader>
           <TableBody onKeyDown={taste}>
-            {randuri.map((r, i) => (
-              <TableRow key={cheie(r)} className="group">
-                <TableCell className="cifre sticky left-0 bg-card py-0 text-right group-hover:bg-muted">{r.marca}</TableCell>
-                <TableCell className="sticky left-14 bg-card py-1 group-hover:bg-muted">
-                  <Link to={`/luna?marca=${r.marca}&sectiune=pontaj`} className="rounded-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" tabIndex={-1}>
-                    {r.nume}
-                  </Link>
-                  {r.parteDinLuna && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      {formatData(r.deLa).slice(0, 5)}–{formatData(r.panaLa).slice(0, 5)}
-                    </span>
-                  )}
-                </TableCell>
-                {coloane.map((c, j) => {
-                  const v = valoare(r, c.camp)
-                  const greseala = greseli[`${cheie(r)}.${c.camp}`] ?? (gresit(v) ? 'Scrieți un număr.' : undefined)
-                  return (
-                    <TableCell key={c.camp} className="p-0.5">
-                      <input
-                        data-celula={`${i},${j}`}
-                        aria-label={`${c.titlu}, ${r.nume}`}
-                        aria-invalid={!!greseala}
-                        title={greseala}
-                        inputMode="decimal"
-                        autoComplete="off"
-                        readOnly={!scrie}
-                        value={v}
-                        onChange={(e) => scrie_(r, c.camp, e.target.value)}
-                        onFocus={(e) => e.target.select()}
-                        className={cn(
-                          'cifre h-8 w-full min-w-14 rounded-md border border-transparent bg-transparent px-2 text-right outline-none hover:border-input focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/40',
-                          modificat(r, c.camp) && 'bg-accent',
-                          greseala && 'border-destructive bg-destructive/10',
-                        )}
-                      />
-                    </TableCell>
-                  )
-                })}
-              </TableRow>
+            {randuri.slice(0, desenate).map((r, i) => (
+              <RandFoaie
+                key={cheie(r)}
+                r={r}
+                i={i}
+                scrise={scrise[cheie(r)]}
+                greseli={greseli[cheie(r)]}
+                scrie={scrie}
+                laScriere={scrie_}
+              />
             ))}
+            {desenate < randuri.length && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={coloane.length + 2} className="py-3 text-center text-muted-foreground">Se încarcă restul angajaților…</TableCell>
+              </TableRow>
+            )}
             {randuri.length === 0 && (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={coloane.length + 2} className="py-6 text-center text-muted-foreground">
@@ -285,3 +308,62 @@ function Foaie({ p, scrie }: { p: PontajLunii; scrie: boolean }) {
     </form>
   )
 }
+
+/** Un rând al foii; se desenează din nou doar când i se schimbă datele (la 1.100 de rânduri contează la fiecare tastă). */
+const RandFoaie = memo(function RandFoaie({
+  r,
+  i,
+  scrise,
+  greseli,
+  scrie,
+  laScriere,
+}: {
+  r: RandPontaj
+  i: number
+  scrise: Scrise | undefined
+  greseli: Greseli | undefined
+  scrie: boolean
+  laScriere: (r: RandPontaj, c: Camp, v: string) => void
+}) {
+  return (
+    <TableRow className="group">
+      <TableCell className="cifre sticky left-0 bg-card py-0 text-right group-hover:bg-muted">{r.marca}</TableCell>
+      <TableCell className="sticky left-14 bg-card py-1 group-hover:bg-muted">
+        <Link to={`/luna?marca=${r.marca}&sectiune=pontaj`} className="rounded-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" tabIndex={-1}>
+          {r.nume}
+        </Link>
+        {r.parteDinLuna && (
+          <span className="ml-2 text-xs text-muted-foreground">
+            {formatData(r.deLa).slice(0, 5)}–{formatData(r.panaLa).slice(0, 5)}
+          </span>
+        )}
+      </TableCell>
+      {coloane.map((c, j) => {
+        const scris = scrise?.[c.camp]
+        const v = scris ?? text(r[c.camp])
+        const greseala = greseli?.[c.camp] ?? (gresit(v) ? 'Scrieți un număr.' : undefined)
+        return (
+          <TableCell key={c.camp} className="p-0.5">
+            <input
+              data-celula={`${i},${j}`}
+              aria-label={`${c.titlu}, ${r.nume}`}
+              aria-invalid={!!greseala}
+              title={greseala}
+              inputMode="decimal"
+              autoComplete="off"
+              readOnly={!scrie}
+              value={v}
+              onChange={(e) => laScriere(r, c.camp, e.target.value)}
+              onFocus={(e) => e.target.select()}
+              className={cn(
+                'cifre h-8 w-full min-w-14 rounded-md border border-transparent bg-transparent px-2 text-right outline-none hover:border-input focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/40',
+                scris !== undefined && (numar(scris) ?? 0) !== r[c.camp] && 'bg-accent',
+                greseala && 'border-destructive bg-destructive/10',
+              )}
+            />
+          </TableCell>
+        )
+      })}
+    </TableRow>
+  )
+})
