@@ -97,6 +97,9 @@ rând în `ListeLunare.Tipuri` și un caz în `ServiciuDocumente.Liste.cs`.
 
 ## Urmează
 
-Celelalte rapoarte din programul vechi (în afara transparenței, făcută), după răspunsul specialistului la întrebarea 42 (care se mai folosesc) și 41
-(listele de rețineri pentru creditori): centralizatoarele pe mai multe luni (au nevoie de istoric), listele de prime,
-statul de funcții, raportările statistice.
+Rapoartele pe care spitalul le folosește și care lipsesc încă (specialistul, 15 decembrie, întrebarea 42), în ordinea
+propusă: raportul pe articole bugetare, lista indemnizațiilor după OG 42/2023, centralizatorul salariilor,
+centralizatoarele pe mai multe luni (au nevoie de istoric), lista de personal pe grupe de vârstă, statistica INS S1 și S2,
+raportarea L153 (anual), fișele de evaluare (anual). Nu se folosesc: transparența (făcută totuși, e obligatorie prin
+lege), M500, planificarea concediilor, statul de avansuri; statul de funcții e nesigur. Listele de rețineri pentru
+creditori (întrebarea 41) se trimit pe hârtie: centralizatorul reținerilor ajunge.

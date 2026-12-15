@@ -95,7 +95,7 @@ valoare, nu programul.
 | I16 | Om la salariul minim cu concediu medical: baza CAS/CASS poate ieși negativă | Suma netaxabilă se dă proporțional sau întreagă, după răspuns; oricum, fără bază negativă. | 59 |
 | I19, L2 | Prima zi neplătită: la certificatele în lanț, calendaristică sau lucrătoare, ce coduri, după ce dată | După răspuns. | 55 |
 | L1 | Recalcularea indemnizației la 7 și la 14 zile de boală (din iulie 2026) lipsește | Regula și câmpurile D112 (D_20a, D_21a, B3_7D). | 56 |
-| L6 | Procente și plătitor la 02, 04, 07, 51 | Doar valori în șablon. | 57 |
+| L6 | Procente și plătitor la 02, 04, 07, 51 | Doar valori în șablon. La 02 specialistul a confirmat 80%, cât are șablonul (15.12.2026, întrebarea 37). | 57 |
 | L7 | CASS pe vouchere de vacanță | Schimb valoarea implicită a setării, după răspuns. | 62 |
 | L5 | Gărzile: procentele (100/125/150% sau tarif + 75% / + 100%) și actul care îngheață baza la martie 2018 | Doar valori în șablon, dacă diferă. Cea mai mare sumă nelămurită. | 51 |
 | L8 | Pragul de 6.000 lei la indemnizația de hrană: netul cu sau fără hrană | Regula și valoarea din cod, mutate la parametri legali. | 58 |
@@ -115,7 +115,9 @@ valoare, nu programul.
 | D11 | Fluturașul unei luni aduse din programul vechi dădea „eroare de program” | **Reparat (14.12.2026).** Fluturașul se face din sumele statului de plată, care citește acum și sumele vechi (vechime, ore, concedii, prime); totalul de plată, care lipsește din istoric, e cardul plus restul de plată (în copia de date, la 99% din rânduri exact netul minus impozitul și reținerile). Test: `ApiCalculTeste.Fluturasul_unei_luni_din_programul_vechi`. |
 | D8 | Fișierul BCR scrie valuta „ROL” | **Pregătit (14.12.2026).** Instrucțiunile BCR cer „moneda contului plătitor”, dar singurul lor exemplu are „ROL”; nu e sigur că „RON” e corect. Valuta e acum o setare a băncii (goală = ROL), ca și convenția. Rămâne de trimis un fișier de probă la BCR înainte de prima plată (spitalul). |
 
-Mai sunt în raport, fără loc încă în plan: D3, D5 (impozitul pe sedii secundare; specialistul a răspuns deja), D6, D7 și D12
+D5 (impozitul pe sedii secundare) s-a închis: spitalul nu are sedii secundare (specialistul, 15.12.2026, întrebarea 38).
+
+Mai sunt în raport, fără loc încă în plan: D3, D6, D7 și D12
 („înghețarea” D100, a notei și a recapitulației unei luni închise, ca la C2), D9, D13, D14, R6, L4 și I15.
 
 ## 4. După acestea (nu fac parte din cererea de acum)

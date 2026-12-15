@@ -2,8 +2,8 @@
 
 Lista întrebărilor la care programul are nevoie de răspuns de la cineva care a lucrat la salarizarea unui spital.
 Răspunsurile se trec aici, sub fiecare întrebare, cu data; apoi se modifică programul și se taie întrebarea.
-Ultima actualizare: 14 decembrie 2026. Întrebările încă deschise (și cele noi, 40–42) au plecat la specialist în
-„Intrebari salarii - runda 2.txt” (în acest dosar). Întrebările 43–49 nu au fost trimise încă; runda 3 (50–64, după
+Ultima actualizare: 15 decembrie 2026. Întrebările încă deschise (și cele noi, 40–42) au plecat la specialist în
+„Intrebari salarii - runda 2.txt” (în acest dosar); răspunsurile au venit pe 15 decembrie și sunt trecute mai jos. Întrebările 43–49 nu au fost trimise încă; runda 3 (50–64, după
 auditul independent, `docs/20-audit.md`) se trimite împreună cu ele.
 
 Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face programul nou și ce rămâne de făcut.
@@ -13,14 +13,18 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
 1. ~~**CAM:** spitalul plătește 2,25%?~~ Lămurit (7 și 9 decembrie 2026).
    - **Răspuns:** 2,25% din brut, fără concediile medicale plătite din FNUASS; baza se păstrează pe fiecare angajat.
    - **Program:** la fel (`SumeUnitate`, D112).
-2. **Suma netaxabilă la salariul minim (200 de lei din iulie 2026):** condițiile sunt corecte? Câți salariați cu
-   salariul minim are spitalul?
+2. ~~**Suma netaxabilă la salariul minim (200 de lei din iulie 2026):** condițiile sunt corecte? Câți salariați cu
+   salariul minim are spitalul?~~ Lămurit (15 dec.).
    - **Răspuns (9 dec.):** specialistul a descris deducerea personală, nu suma netaxabilă:
      - deducerea de bază după grila din lege, care se actualizează cu salariul minim;
      - 15% în plus pentru cei sub 26 de ani cu venit sub salariul minim + 2.000 de lei;
      - 100 de lei pentru fiecare copil sub 18 ani aflat la școală.
-   - **Program:** deducerea e așa (`DeducerePersonala`, grila din parametri). **Rămâne deschisă** întrebarea despre
-     cei 200 de lei.
+   - **Program:** deducerea e așa (`DeducerePersonala`, grila din parametri).
+   - **Răspuns (15 dec.):** suma netaxabilă a fost pusă în programul vechi doar pentru 2024. De cea din 2025
+     (OUG 156/2024) și din 2026 (OUG 89/2025) nu știau, deci la spital nu s-a aplicat.
+   - **Program:** o aplică după lege, cu suma și plafonul fiecărei perioade din șablon. De spus spitalului: salariații
+     cu salariul minim din 2025–2026 au plătit CAS, CASS și impozit și pe această sumă; dacă se corectează lunile trecute
+     (rectificative) hotărăște spitalul.
 3. ~~**Prima zi de concediu medical neplătită**~~ Lămurit (9 dec.).
    - **Răspuns:** prima zi neplătită până la 31.12.2027, doar la certificatul inițial. Nu se reține pentru:
      - codurile 07, 08, 15;
@@ -31,27 +35,29 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
    - **Program (făcut, 9 dec.):** codurile 07, 08 și 15 își plătesc singure prima zi, iar ecranul propune motivul
      după cod, spitalizare și programul național.
      - De verificat în lege: concediile pentru accident de muncă și boală profesională (02, 03, 04) sunt plătite după
-       Legea 346/2002, căreia neplata primei zile pare să nu i se aplice.
+       Legea 346/2002, căreia neplata primei zile pare să nu i se aplice. Spitalul le tratează ca pe celelalte
+       (întrebarea 39); programul face la fel până la o lămurire din lege.
 4. ~~**Indemnizația de hrană**~~ Lămurit (9 dec.).
-   - **Răspuns:** 347 de lei. La spital intră în venitul brut și în baza CAM, dar nu în CAS, CASS și deducerea
-     personală. Se anulează dacă salariul net (brut − CAS − CASS − impozit) trece de 6.000 de lei.
-   - **Program:** valorile și setările sunt aceleași (șablonul are 347 și 6.000).
-   - **Diferență de lămurit:** la stabilirea deducerii personale, programul vechi (și cel nou, după el) compară venitul
-     brut **cu** indemnizația de hrană; specialistul spune fără ea. Contează la cei aflați aproape de o treaptă a grilei.
-     De verificat în Codul fiscal (art. 77, „venitul lunar brut”) înainte de orice schimbare.
+   - **Răspuns:** 347 de lei. Se anulează dacă salariul net (brut − CAS − CASS − impozit) trece de 6.000 de lei.
+   - **Corectat de specialist (15 dec., întrebarea 36):** indemnizația de hrană intră în venitul brut, în calculul
+     deducerii personale și în baza CAS, CASS și a impozitului (și în CAM); pe fluturaș apare separat de salariu.
+     Răspunsul din 9 decembrie („nu în CAS, CASS și deducere”) era despre o formă mai veche a programului vechi.
+   - **Program:** exact așa (setarea „Indemnizația de hrană intră în venitul brut”, implicit Da; șablonul are 347 și
+     6.000). La suma netaxabilă pentru salariul minim (întrebarea 2), venitul se compară fără hrană, cum scrie în
+     OUG 156/2024 (parametrul `SumaNeimpozabilaFaraNormaHrana`).
 5. ~~**Sporul pentru titlul de doctor:** plafonat la 500 de lei între 24 februarie și 31 decembrie 2026?~~ Da (9 dec.).
 6. ~~**Bursa rezidenților:** 670 de lei, cu plafonul de 7.100 de lei?~~ Da (9 dec.).
 7. ~~**Cine plătește primele zile la codurile 06, 11 și 51**~~ Lămurit (9 dec.).
    - **Răspuns:** la 06, primele 5 zile calendaristice le plătește unitatea, restul FNUASS; 11 și 51 le plătește
      integral unitatea.
    - **Program:** șablonul are exact așa.
-8. **Procentele la accident de muncă și boală profesională**
+8. ~~**Procentele la accident de muncă și boală profesională**~~ Lămurit (15 dec.).
    - **Răspuns (9 dec.):** la 02 se plătește 100%, la 03 80%; la 04, 100% în primele 30 de zile, de unitate, restul
      din FNUASS.
    - **Program:** 03 și 04 sunt ca în răspuns.
-   - **De lămurit:** la 02 copia programului vechi al spitalului (CONFCM) are tot 80%, nu 100%. De verificat în Legea
-     346/2002 (art. 32–35) și pe un certificat cu cod 02 plătit de spital. Valoarea e o dată în șablon, se schimbă fără
-     cod.
+   - **Lămurit (15 dec., întrebarea 37):** la 02 se plătește 80%. Valoarea de 100% venea dintr-un fișier de configurare
+     (`Indemnizatii`) care nu mai e folosit. În ultimii ani n-au fost cazuri.
+   - **Program:** șablonul are 80% la 02, ca în CONFCM. Procentul la 04 rămâne de lămurit cu legea (întrebarea 57).
 9. ~~**Gărzile:** salariul de acum sau cel din martie 2018?~~ Lămurit (9 dec.): salariul de bază din **martie 2018**
    (în răspuns scrie „2028”, greșeală de tastare).
    - **Program (făcut, 9 dec.):** salariul din martie 2018 e un câmp al încadrării (angajare, fișă, Excel, import), iar
@@ -75,11 +81,14 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
     - **Răspuns (9 dec.):** nu sunt declarați în D112.
     - **Program:** îi declară, pentru că instrucțiunile ANAF cer declararea oricărui contract activ, cu perioada de
       suspendare (`09-d112.md`). Rămâne așa; e o diferență față de cum lucrau, de spus utilizatorilor.
+    - **Răspuns (15 dec.):** nu știau că trebuie declarați; n-au avut observații nici de la ANAF, nici de la spital.
+      Rămâne cum face programul.
 15. ~~**Concediu medical toată luna:** tipul de asigurat?~~ Lămurit (9 dec.): toți au tipul 1. Programul folosește tot 1.
 16. **Concedii medicale în continuare, recalculate** (câmp nou din iulie 2026).
     - **Răspuns (9 dec.):** nu au avut până acum; programul lor nu e încă actualizat. Rămâne de tratat când apare un caz.
     - **Program (14 dec.):** diferența se scrie pe certificatul plătit în lună și se declară în D_20a/D_21a (verificat cu
       DUKIntegrator). ANAF primește doar diferențe pozitive; o sumă plătită în plus (cu minus) rămâne de lămurit când apare.
+    - **Runda 2 (15 dec.):** fără răspuns nou; specialistul ne spune când apare primul caz.
 17. ~~**Timp parțial cu concediu medical**~~ Lămurit (9 dec.): n-au avut nici erori, nici avertismente ANAF.
 18. ~~**Cumulul de funcții**~~ Lămurit (9 dec.).
     - **Răspuns:** după declarația pe propria răspundere, cu o bifă pe angajat.
@@ -99,18 +108,38 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
     - **Aflat între timp (DUKIntegrator, decembrie 2026):** programul ANAF primește așa D_14a–D_16a, iar totalul zilelor
       de concediu medical din B3 (B3_6) trebuie să fie zilele plătite, fără prima zi (programul s-a schimbat). Rămâne
       întrebarea dacă ziua neplătită trebuie trecută la „zile de prestații”.
+    - **Răspuns (15 dec.):** programul lor trece în ambele (D_14 și D_14a, D_15 și D_15a) toate zilele certificatului,
+      fără să țină seama de prima zi neplătită; validarea ANAF n-a dat eroare.
+    - **Program:** trece zilele plătite în ambele, fără prima zi neplătită, pentru că altfel nu se mai potrivește
+      verificarea ANAF a totalurilor din B3 (B3_6 = zilele plătite; verificat cu DUKIntegrator). Programul lor număra
+      prima zi ca zi lucrată (greșeală corectată, secțiunea E), de aceea la ei totalurile ieșeau. Rămâne așa.
 29. **Certificatele în continuare al căror certificat inițial e dinainte de program** (ex. început în luna trecută, la
     alt angajator): D112 cere data de început a certificatului inițial. O treceți de pe certificat?
+    - **Răspuns (15 dec.):** pe certificatul în continuare se trec seria și numărul celui inițial; la D112 data se ia de
+      pe certificatul inițial din program.
+    - **Program:** la fel; dacă certificatul inițial nu e în program, data lui de început se scrie pe certificatul în
+      continuare („în continuarea unui certificat care nu e în program”).
 
 30. **Diferențele de salariu pentru lunile trecute** (restanțe, hotărâri judecătorești): în D112 le declarați separat, în
     secțiunea E3 ca „venit din altă perioadă”, cu lunile la care se referă? Programul vechi le punea la luna curentă.
+    - **Răspuns (15 dec.):** programul vechi nu face nicio deosebire pentru astfel de sume.
+    - **Program:** la fel, deocamdată: diferențele intră în luna în care se plătesc. Declararea pe lunile la care se
+      referă rămâne de făcut dacă spitalul are astfel de plăți (hotărâri judecătorești).
 31. **Reținerile SMSR și FSMAPR:** ce sunt exact? Le scădeați din baza de impozit ca sindicatul; după lege, asta se face
     doar la funcția de bază, nu și la contractele secundare.
+    - **Răspuns (15 dec.):** sunt tratate ca sindicatul, la cererea spitalului. La al doilea contract nu există această
+      reținere („ar trebui”).
+    - **Program:** ca sindicatul: se pot reține la orice contract, dar scad baza impozitului doar la funcția de bază
+      (Codul fiscal, art. 78 alin. 2). De lămurit ce înseamnă „ar trebui” (să se rețină și la al doilea contract?).
 32. **CAS și CASS plătite de spital până la salariul minim** (la timp parțial, fără excepție): în D112 le declarați pe
     rânduri separate, cu codurile 458 și 459 („suportat de angajator”)? Structura ANAF le cere, dar schema XSD nu le are
     încă. Ați avut astfel de cazuri în 2025–2026?
+    - **Răspuns (15 dec.):** n-au avut cazuri în ultima vreme; probabil nu se declarau separat.
+    - **Program:** rămâne cum e (schema XSD nu are încă rândurile 458 și 459); se reia când ANAF le pune în schemă.
 33. **Accidentele de muncă:** suma de recuperat de la casa de pensii (C1_7) o completați cu indemnizațiile plătite din
     bugetul de accidente? Câte accidente de muncă are spitalul pe an?
+    - **Răspuns (15 dec.):** n-au fost astfel de concedii în ultimii ani; programul lor nu le tratează.
+    - **Program:** completează suma de recuperat din indemnizațiile pentru accidente de muncă; fără cazuri, rămâne 0.
 
 ## C. Cum preferați să lucreze programul
 
@@ -126,36 +155,76 @@ Cum se citește: **Răspuns** = ce a spus specialistul; **Program** = ce face pr
 23. ~~**Deducerea personală:** trunchiere sau rotunjire?~~ Lămurit (9 dec.): se ia partea întreagă. Programul face la fel.
 24. **Verificarea salariului de încadrare** față de anexele OUG 20/2016 și față de salariul maxim pe funcție.
     - **Răspuns (9 dec.):** nu știe să se fi schimbat ceva. Deci verificarea rămâne utilă; nu e încă în programul nou.
-25. ~~**D112: sucursale, declarant, rectificative**~~ Lămurit în parte (9 dec.).
+    - **Răspuns (15 dec.):** programul vechi verifică dacă salariul de încadrare e sub salariul minim pe economie, sub
+      salariul funcției sau sub salariul în plată în spital pentru aceeași funcție:
+      - salariul funcției pe grad și gradație e în `Functii_Anexe` (legătura: `Functii.Anexa20Id = Functii_Anexe.IID`, cu
+        perioadă de valabilitate);
+      - salariul în plată e salariul de încadrare al celorlalți angajați activi cu aceeași funcție.
+    - **Program:** „Verificarea încadrării” (pagina Angajați) compară acum doar cu salariul funcției pe gradații
+      (`Functie.SalariuGradatie0–5`, din `SALGR0–5`). **De făcut:** grila din `Functii_Anexe` (import, cu perioade), salariul
+      minim pe economie și salariul în plată pentru aceeași funcție.
+25. ~~**D112: sucursale, declarant, rectificative**~~ Lămurit (9 și 15 dec.).
     - **Răspuns:** fără sucursale, o singură declarație. Impozitul se declară însă **separat pe sediul principal și pe
       sediile secundare**.
     - **Program:** pune tot impozitul la sediul principal (F1); secțiunea F2, a sediilor secundare, nu se folosește.
-    - **De făcut:** sediile secundare ale spitalului (CIF-ul fiecăruia) și împărțirea impozitului pe ele. Trebuie aflat
-      de la spital ce sedii secundare are și după ce se știe unde lucrează fiecare angajat (loc de muncă, secție).
-    - Declarantul și rectificativele: fără răspuns.
+    - **Răspuns (15 dec., întrebarea 38):** spitalul nu are sedii secundare; programul vechi nu tratează situația.
+      Deci F2 rămâne nefolosită (auditul, D5: nu e nimic de făcut pentru acest spital; un spital cu sedii secundare
+      ar cere-o).
+    - **Răspuns (15 dec.):** semnează cel din `Date_Soc` (`SNume`, `SPrenume`, `SFunctie`). Rectificative în 2026: pentru
+      ianuarie, mai și iunie, în anii trecuți mai des; cel mai des pentru concedii medicale aduse târziu.
+    - **Program:** declarantul se importă din aceleași câmpuri (Setări, „Cel care semnează declarațiile”). Rectificativa
+      e pe ecranul D112; un certificat medical adus târziu se plătește însă în luna de lucru și se declară acolo (pasul 7
+      din `09-d112.md`), deci rectificativele ar trebui să fie mai rare.
 
 34. **Plata pe card:** la ce bănci plătește spitalul salariile și în ce fel (lista Excel trimisă băncii, fișierul de
     salarii BCR, altceva)? Pentru fiecare bancă cu listă: ce coloane cere (modelul ei, dacă îl aveți)? Programul nou
     recunoaște banca după contul IBAN; în programul vechi banca se alegea din fișă (detalii: `11-plata-card.md`).
+    - **Răspuns (15 dec.):** coloanele fiecărei liste Excel sunt în `Banci_cfg` (numele coloanelor și sumele din fiecare).
+    - **Program:** importul le aduce din `Banci_cfg` în „Coloanele listei” ale fiecărei bănci. Băncile spitalului se văd
+      la import.
 35. **Fișierul BCR:** ce convenție și ce valută cere BCR în primul rând al fișierului (exemplul BCR are „OPM” și „ROL”)?
     Spitalul plătește salariile din trezorerie sau dintr-un cont BCR („cont curent de virare salarii”)?
+    - **Răspuns (15 dec.):** programul face fișierele după machetă; altceva nu știe. Banii trec din trezorerie în contul
+      spitalului de la bancă, iar banca face plățile către angajați pe baza fișierului.
+    - **Program:** convenția și valuta sunt setări ale băncii (valuta goală = „ROL”, ca în exemplul BCR). Rămâne ca
+      spitalul să trimită un fișier de probă la BCR înainte de prima plată.
 
 ## Întrebări noi, din răspunsurile de pe 9 decembrie
 
-36. **Indemnizația de hrană și deducerea personală:** spuneți că hrana nu intră în calculul deducerii. Programul vechi
-    o adăuga la venitul brut când alegea treapta din grilă. Care e corect (un exemplu de fluturaș ar lămuri)?
-37. **Concediul medical cu cod 02:** spuneți 100%, dar în programul vechi al spitalului (CONFCM) e 80%. Care e corect?
-38. **Sediile secundare:** ce sedii secundare are spitalul (denumire, CIF) și cum se știe care angajat ține de fiecare?
+36. ~~**Indemnizația de hrană și deducerea personală**~~ Lămurit (15 dec.): intră în venitul brut, în deducere, în CAS,
+    CASS și impozit, cum face programul (vezi întrebarea 4).
+37. ~~**Concediul medical cu cod 02:** 100% sau 80%?~~ Lămurit (15 dec.): 80%, cum are programul (vezi întrebarea 8).
+38. ~~**Sediile secundare**~~ Lămurit (15 dec.): spitalul nu are (vezi întrebarea 25).
 39. **Neplata primei zile la accidentele de muncă și bolile profesionale (02, 03, 04):** se reține prima zi și la ele?
+    - **Răspuns (15 dec.):** programul lor le tratează ca pe celelalte concedii medicale; n-au fost cazuri în ultimii ani.
+    - **Program:** la fel (prima zi se reține). Rămâne de verificat în Legea 346/2002 dacă neplata primei zile li se
+      aplică; se schimbă cu o bifă pe tipul de concediu (`ScutitNeplataPrimaZi`), fără cod.
 
 ## Întrebări noi, 11 decembrie (pentru ce urmează de făcut)
 
 40. **Contribuția pentru persoanele cu handicap neîncadrate** (D100, codul 810): o plătește spitalul lunar, câți
     angajați cu handicap are și se socotește tot din zilele calendaristice lucrate, ca în programul vechi?
+    - **Răspuns (15 dec.):** nu știe dacă se plătește lunar; la un moment dat spitalul cumpăra de la anumite firme (unități
+      protejate), nu știe dacă mai e așa. Spitalul are acum 3 angajați cu handicap. Se calculează la fel.
+    - **Program:** socotește vărsământul lunar, din zilele calendaristice (`20-fond-handicap-d100.md`). Achizițiile de la
+      unități protejate (întrebarea 71) sunt de aflat de la spital.
 41. **Listele de rețineri** trimise lunar creditorilor (sindicat, CAR, popriri): care sunt și în ce formă?
+    - **Răspuns (15 dec.):** la bănci se trimit fișierele Excel; pentru restul, probabil pe hârtie. Doar câteva rapoarte se
+      exportă în Excel.
+    - **Program:** centralizatorul reținerilor (pe fiecare fel de reținere, cu angajații) se scoate în PDF și Excel.
 42. **Rapoartele folosite efectiv** din programul vechi (transparența veniturilor, S1, S2, L153, M500, statul de funcții,
     articolele bugetare, istoricul, indexarea salariilor, planificarea concediilor, listele de personal, statul de
     avansuri): după răspuns se stabilește ordinea în care se fac.
+    - **Răspuns (15 dec.):** folosite: statistica INS S1 și S2, raportarea L153 (anual), raportul pe articole bugetare,
+      centralizatoarele pe mai multe luni (istoric), listele de personal (pe secții, cu handicap, angajați / plecați, pe
+      grupe de vârstă); lunar și statele de plată, fluturașii, centralizatorul salariilor, recapitulația, lista
+      indemnizațiilor după OG 42/2023, reținerile CCM / sindicat, concediile medicale, concediile, gărzile, rețineri și
+      sporuri; anual, fișele de evaluare. Nefolosite: transparența, M500, indexarea, planificarea concediilor, statul de
+      avansuri. Statul de funcții: nesigur.
+    - **Program:** are statul de plată, fluturașii, recapitulația, centralizatoarele reținerilor și sporurilor, listele
+      de concedii, concedii medicale, gărzi și o parte din listele de personal (`16-liste-lunare.md`). **Lipsesc,** în
+      ordinea propusă: raportul pe articole bugetare, lista indemnizațiilor după OG 42/2023, centralizatorul salariilor,
+      centralizatoarele pe mai multe luni, lista de personal pe grupe de vârstă, S1 și S2, L153 anual, fișele de evaluare.
 
 ## Întrebări noi, 12 decembrie
 
@@ -225,7 +294,7 @@ de vechime: 21; sediile secundare: 25 și 38). În paranteză, problema din rapo
     - Programul să rețină singur cât e voie, sau doar să avertizeze?
     - În ce ordine se rețin: pensia de întreținere, popririle, CAR-ul, ratele, sindicatul?
 55. **Prima zi neplătită de concediu medical** (I19, L2). Ați răspuns că se reține doar la certificatul inițial, cu
-    excepțiile 07, 08, 15 (întrebarea 3), iar întrebarea 39 (02, 03, 04) e încă deschisă. Mai rămân:
+    excepțiile 07, 08, 15 (întrebarea 3), iar la 02, 03 și 04 ca la celelalte (întrebarea 39). Mai rămân:
     - Un certificat care începe sâmbăta: se reține sâmbăta sau prima zi lucrătoare, luni?
     - La certificatele în continuare, spitalul plătește zilele 2–5 ale bolii, socotite de la certificatul inițial, sau
       ale fiecărui certificat?
@@ -233,8 +302,7 @@ de vechime: 21; sediile secundare: 25 și 38). În paranteză, problema din rapo
 56. **Recalcularea indemnizației la 7 și la 14 zile de boală** (L1). Din iulie 2026 procentul crește de la 55% la 65% și la
     75% când boala durează mai mult. Ați spus că n-ați avut cazuri (întrebarea 16). Când apare unul, cum se face: se
     plătește diferența în luna următoare, pe același certificat? Cum o declarați în D112?
-57. **Procente și cine plătește** (L6, L3). Întrebările 37 (accident de muncă 02: 100% sau 80%) și 39 sunt încă
-    deschise. În plus:
+57. **Procente și cine plătește** (L6, L3). La 02 ați confirmat 80% (întrebarea 37). În plus:
     - Boala profesională (04): procentul și câte zile plătește spitalul? Ați spus 100% în primele 30 de zile; legea pare
       să spună 80%, cu 3 zile la angajator.
     - Izolarea (51): ați spus că o plătește integral spitalul; legea pare să spună din fondul de sănătate.
