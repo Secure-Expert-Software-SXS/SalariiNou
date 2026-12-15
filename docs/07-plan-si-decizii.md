@@ -44,10 +44,13 @@
 
 - [x] Stack-ul final: .NET + React (confirmat 2026-12-04).
 - [ ] Diacriticele: păstrăm Ş/Ţ cu sedilă din datele vechi sau le transformăm în Ș/Ț cu virgulă la migrare (etapa 2).
-- [ ] Cine validează regulile de calcul (un specialist în salarizare dintr-un spital). Întrebările deschise:
-      `10-intrebari-pentru-specialist.md`.
+      Până la hotărâre, importul le păstrează cum sunt; ce se scrie în program e cu virgulă.
+- [x] Cine validează regulile de calcul: un specialist în salarizare dintr-un spital (răspunsurile din 9–15 decembrie
+      2026 sunt în `10-intrebari-pentru-specialist.md`; întrebările încă deschise, tot acolo).
 - [x] Închiderea lunii cu probleme: nu se poate niciodată (confirmat 2026-12-06).
-- [ ] Tratarea greșelilor găsite în programul vechi (vezi `02-calcul-salariu.md`).
+- [x] Tratarea greșelilor găsite în programul vechi: programul nou urmează legea, iar diferențele față de cel vechi se
+      explică în testele golden și în raportul primei luni (`Salarii.Calcul/DiferenteProgramVechi.cs`); lista e în
+      `CLAUDE.md`, „Greșeli cunoscute în programul vechi”.
 - [ ] Valorile marcate „VERIFICAT?” în șablonul național (`08-model-date.md`, „Șablonul național”): CAM, cine
       plătește primele zile la concediile medicale 06/51/11, baza și procentele gărzilor, setările legale
       (indemnizația de hrană și plafonul ei, neplata primei zile de CM, plafonarea sporului de doctorat, bursa

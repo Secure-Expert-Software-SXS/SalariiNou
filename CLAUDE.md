@@ -28,18 +28,22 @@ de acum înainte.
 | --- | --- |
 | Motor de calcul | C# / .NET (ultima versiune LTS), bibliotecă separată, fără acces la baza de date |
 | API | ASP.NET Core Web API |
-| Bază de date | PostgreSQL (rulat local cu Docker), EF Core |
+| Bază de date | PostgreSQL (serviciu Windows la dezvoltare și la spital), EF Core |
 | Interfață | React + TypeScript + Vite + Tailwind, componente shadcn/ui |
 | Rapoarte | PDF (state de plată, fluturași), Excel (liste) |
 | Teste | xUnit pentru motor și API; teste „golden” pe datele din programul vechi |
 
-Structura țintă:
+Structura:
 
 ```
-src/Salarii.Calcul/     motorul de calcul (intrări -> rezultate, funcții pure, testabile)
+src/Salarii.Calcul/     motorul de calcul (intrări -> rezultate, funcții pure, testabile), D112, D100
 src/Salarii.Domeniu/    entități: angajat, contract, spor, concediu, gardă, reținere, lună de calcul
-src/Salarii.Api/        API web, autentificare, roluri, audit
-src/Salarii.Import/     import din fișierele DBF ale programului vechi
+src/Salarii.Date/       baza de date a unui spital (EF Core, migrări, șablonul național, entități -> motor)
+src/Salarii.Catalog/    catalogul: spitalele, conturile, rolurile, cheile CNP, copiile de siguranță, administrarea
+src/Salarii.Servicii/   ce se face pe baza unui spital: personal, luna, calcul, închidere, documente, declarații
+src/Salarii.Api/        API web, autentificare, roluri, jurnale, siguranță; servește și interfața
+src/Salarii.Import/     import din fișierele DBF ale programului vechi și din Excel
+src/Salarii.Administrare/  consola de administrare (spital nou, migrări, copii, import)
 web/                    interfața React
 tests/                  teste unitare + teste golden
 tools/                  scripturi ajutătoare (anonimizare.py)
@@ -106,12 +110,15 @@ judecă după întrebarea: „poate un contabil să facă asta singur, fără s�
 Pe lângă testele golden pe datele vechi, există un test automat de la cap la coadă care pornește **fără niciun
 dat importat**: creează un spital nou, îl configurează din șablon, introduce angajați prin API (așa cum ar face
 interfața), calculează luna, generează statul de plată și verifică sumele cu valori calculate de mână. Testul
-rulează la fiecare build și trebuie să treacă înainte de orice livrare. Din etapa 3 se adaugă aceeași verificare
-prin interfață.
+rulează cu toate celelalte (`dotnet test`) și trebuie să treacă înainte de orice livrare: `tools/pachet.ps1` rulează
+toate testele în modul livrare (`SALARII_LIVRARE=1`, `tests/Salarii.Teste/Livrare.cs`), în care un test care s-ar sări
+(lipsește baza, copia de date, DUKIntegrator, browserul) pică, și nu face pachetul dacă ceva nu trece. Nu există un
+server de build separat. Din etapa 3 se adaugă aceeași verificare prin interfață.
 
 Testul este `tests/Salarii.Teste/SpitalGol/SpitalGolTeste.cs` (rulare singur:
 `dotnet test --project tests/Salarii.Teste --filter-class "*SpitalGolTeste"`). Are nevoie de PostgreSQL
-(`DB_CONEXIUNE`); fără bază se sare, deci pe un calculator de livrare baza trebuie să existe. Când o regulă de calcul
+(`DB_CONEXIUNE`); fără bază se sare (în modul livrare pică). Un test nou care cere ceva de pe calculator se sare cu
+`Livrare.SkipWhen`/`SkipUnless`, nu cu `Assert.Skip`. Când o regulă de calcul
 se schimbă intenționat, sumele așteptate și comentariile cu socoteala lor se actualizează împreună.
 
 Aceeași poveste prin interfață: `tests/Salarii.Teste/SpitalGol/SpitalGolInterfataTeste.cs` (Playwright pentru .NET, în
@@ -227,13 +234,14 @@ Ignoră ferestrele vechi/de test: cele cu `_old`, `_Ok`, `_andrei`, `_new` sau o
 
 Detalii în `docs/07-plan-si-decizii.md`.
 
-1. **Acum:** scheletul soluției + importul DBF + motorul de calcul pentru o lună, verificat cu testul golden pe
+1. Scheletul soluției + importul DBF + motorul de calcul pentru o lună, verificat cu testul golden pe
    septembrie 2026 (rezultatele din `fispers.dbf`).
 2. Modelul de date complet și migrarea.
 3. Interfața: fișe personal, pontaj, concedii, gărzi, nomenclatoare, setări.
 4. Rapoarte și declarații (D112 primul).
 4b. Modulul de administrare și onboarding spitale (vezi secțiunea de mai sus).
-5. Rulare în paralel cu programul vechi 2–3 luni.
+5. Rulare în paralel cu programul vechi 2–3 luni. **Acum (decembrie 2026):** etapele 1–4b sunt făcute; se repară ce a
+   găsit auditul (`docs/20-audit.md`, `docs/22-plan-reparatii-audit.md`) și se pregătește instalarea la primul spital.
 
 ## Comenzi utile
 
@@ -242,7 +250,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Ce | Comandă (din rădăcina proiectului) |
 | --- | --- |
 | Construire | `dotnet build SalariiNou.slnx` |
-| Toate testele | `dotnet test --solution SalariiNou.slnx` (testele pe date reale se sar dacă `DATA_DIR` lipsește) |
+| Toate testele | `dotnet test --solution SalariiNou.slnx` (testele pe date reale se sar dacă `DATA_DIR` lipsește; cu `SALARII_LIVRARE=1` nu se sare nimic) |
 | Regenerare clase tabele DBF | `python tools/genereaza_tabele_dbf.py` (după ce adaugi un tabel în lista din script) |
 | Pornire API | `dotnet run --project src/Salarii.Api` (logare, `/api/eu`, `/api/admin/...`, `/api/spital/rezumat`) |
 | Consola de administrare (lista comenzilor) | `dotnet run --project src/Salarii.Administrare` |
@@ -256,9 +264,9 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Interfața servită de API (ca la spital) | `cd web`, `npm run build`, apoi API-ul cu `INTERFATA_DIR=web/dist` (sau `dist` copiat în `wwwroot`) |
 | Verificarea interfeței | `cd web`, `npm run build` și `npm run lint` |
 | Angajați inventați în spitalul demo (o dată, cu API-ul pornit) | `python tools/demo_spital.py` |
-| Măsurarea vitezei pe un spital mare (copia × 4, ~1.200 de angajați; rezultate în `docs/17-viteza.md`) | `MASURARE_VITEZA=1 dotnet test --project tests/Salarii.Teste --filter-class "*VitezaTeste"` |
+| Măsurarea vitezei pe un spital mare (copia × 4, ~1.200 de angajați; rezultate în `docs/17-viteza.md`) | `$env:MASURARE_VITEZA = "1"; dotnet test --project tests/Salarii.Teste --filter-class "*VitezaTeste"` (PowerShell) |
 | Spitalul de exersare pentru testul cu un om de la salarizare (date inventate; ghidul în `docs/18-test-cu-utilizator.md`) | `dotnet run --project src/Salarii.Administrare -- exersare [--cod <cod>]` |
-| Pachetul de instalare pentru serverul unui spital (`pachete\Salarii-<versiune>.zip`; ghidul pentru IT în `tools/instalare/CITESTE.md`, detalii în `docs/19-instalare-spital.md`) | `powershell -ExecutionPolicy Bypass -File tools\pachet.ps1` |
+| Pachetul de instalare pentru serverul unui spital (`pachete\Salarii-<versiune>.zip`; rulează întâi toate testele în modul livrare și refuză dacă unul pică sau nu poate rula; ghidul pentru IT în `tools/instalare/CITESTE.md`, detalii în `docs/19-instalare-spital.md`) | `powershell -ExecutionPolicy Bypass -File tools\pachet.ps1` |
 | Copia de siguranță a tuturor bazelor (criptată; dosarul din `COPII_DIR` sau `--dosar`), lista, verificarea și refacerea (pentru IT: `Reface.ps1`) | `dotnet run --project src/Salarii.Administrare -- copie`, `copii`, `verifica-copie --fisier <f> [--complet]`, `reface --fisier <f> [--spital <cod>]` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 

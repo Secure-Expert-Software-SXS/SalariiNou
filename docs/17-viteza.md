@@ -3,7 +3,7 @@
 Măsurarea: `tests/Salarii.Teste/MultiSpital/VitezaTeste.cs`, doar la cerere (durează ~1–2 minute):
 
 ```
-MASURARE_VITEZA=1 dotnet test --project tests/Salarii.Teste --filter-class "*VitezaTeste"
+$env:MASURARE_VITEZA = "1"; dotnet test --project tests/Salarii.Teste --filter-class "*VitezaTeste"; Remove-Item Env:MASURARE_VITEZA
 ```
 
 Copia de date are ~300 de angajați activi; testul o înmulțește de 4 ori (alte mărci, alte CNP-uri cu cifra de control

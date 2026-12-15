@@ -152,7 +152,8 @@
 
   // Cine plătește ziua a N-a (de la 0) a concediului medical: unitatea („Societate”) sau asigurările, și procentul
   // indemnizației (după zilele certificatelor anterioare, la continuare). Ca în programul vechi (CONFCM);
-  // VERIFICAT? în special codurile 06, 51 și 11 (cine plătește) și 02, 03, 04 (procentul).
+  // VERIFICAT? codurile 06, 51 și 11 (cine plătește) și 04, 07, 51 (procentul; docs/10, întrebarea 57). Codul 02, 80%:
+  // confirmat de specialist (15.12.2026, întrebarea 37).
   "TranseConcediuMedical": [
     { "TipConcediuMedicalId": 1, "ZiDeLa": 0, "ZiPanaLa": 4, "TipZile": "Calendaristice", "PlatitDe": "Societate", "Procent": 0.75 },
     { "TipConcediuMedicalId": 1, "ZiDeLa": 5, "ZiPanaLa": 9999, "TipZile": "Calendaristice", "PlatitDe": "Asigurari", "Procent": 0.75 },
@@ -213,8 +214,8 @@
     { "Id": 8, "Descriere": "Sfert de normă (2 din 8 ore)", "OrePeZi": 2, "Salariu8Ore": false, "Norma": 8, "SalariuIntregLaTimpPartial": true }
   ],
 
-  // Gărzile. Programul vechi calcula gărzile la salariul tarifar din martie 2018 (un câmp al fișei vechi, care la
-  // un spital nou nu există); aici baza e salariul tarifar curent. VERIFICAT? baza și procentele.
+  // Gărzile, la salariul tarifar din martie 2018 al încadrării (IncadrareContract.SalariuMartie2018; la un spital nou se
+  // scrie la angajare). VERIFICAT? procentele (docs/10, întrebarea 51; auditul, L5).
   "TipuriGarda": [
     { "Id": 1, "Denumire": "Gardă în zi lucrătoare", "Procent": 100, "FormulaBaza": "SalT201803", "OreBaza": "NrEfectivOreLucratoare" },
     { "Id": 2, "Denumire": "Gardă simplă în zi lucrătoare", "Procent": 125, "FormulaBaza": "SalT201803", "OreBaza": "NrEfectivOreLucratoare" },
