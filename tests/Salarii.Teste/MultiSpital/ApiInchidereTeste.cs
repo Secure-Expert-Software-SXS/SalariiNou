@@ -8,6 +8,7 @@ using Salarii.Catalog;
 using Salarii.Date;
 using Salarii.Domeniu;
 using Salarii.Servicii;
+using Salarii.Servicii.Contabilitate;
 
 namespace Salarii.Teste.MultiSpital;
 
@@ -215,6 +216,57 @@ public sealed class ApiInchidereTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.True(Impozit(d112Octombrie) > Impozit(inainte), $"{Impozit(d112Octombrie)} față de {Impozit(inainte)}");
 
         static decimal Impozit(D112Dto d) => d.Obligatii.Where(o => o.Cod == "602").Sum(o => o.Datorat);
+    }
+
+    /// <summary>
+    /// Auditul, D7 și D12: nota contabilă și D100 ale unei luni închise rămân cele de la închidere. Un rând al notei schimbat
+    /// după închidere contează din luna de lucru; vărsământul pentru persoanele cu handicap e cel socotit la închidere.
+    /// </summary>
+    [Fact]
+    public async Task Dupa_inchidere_nota_si_D100_lunii_inchise_raman_cele_de_la_inchidere()
+    {
+        const string cod = "inchidere_d12";
+        var (c, n) = await Spital(cod);
+        await Angajeaza(c, n, "1770305400121", "CONTABIL", new VechimeDate(4, 0, 0, Septembrie));
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        const string salariiDeBaza = "Personal – salarii de bază";
+        static LinieNota Linie(NotaContabilaDto d) => d.Nota.Total.Linii.Single(l => l.Explicatie == salariiDeBaza);
+        var inainte = await Citeste<NotaContabilaDto>(await c.GetAsync("/api/spital/luna/nota-contabila?luna=2026-09-01", Ct));
+        Assert.Null(inainte.RanduriDeLaInchidere);
+        Assert.Equal("641.00.00", Linie(inainte).ContDebit);
+        var d100Inainte = await Citeste<D100Dto>(await c.GetAsync("/api/spital/declaratii/d100?luna=2026-09-01", Ct));
+        await Citeste<InchidereLunaDto>(await c.PostAsync("/api/spital/luna/inchidere", null, Ct));
+
+        // În octombrie contabilul trece salariile de bază pe alt cont.
+        var def = await Citeste<DefinitieNotaDto>(await c.GetAsync("/api/spital/nota-contabila/randuri", Ct));
+        var rand = def.Randuri.Single(r => r.Explicatie == salariiDeBaza);
+        await Citeste<RandNotaDto>(await c.PutAsJsonAsync($"/api/spital/nota-contabila/randuri/{rand.Id}",
+            new RandNotaDate(rand.Explicatie, "641.01", rand.ContCredit, rand.ArticolBugetar, rand.Sume), OptiuniJson, Ct));
+
+        // Septembrie, închisă, are nota de la închidere: același cont, aceleași sume.
+        var dupa = await Citeste<NotaContabilaDto>(await c.GetAsync("/api/spital/luna/nota-contabila?luna=2026-09-01", Ct));
+        Assert.NotNull(dupa.RanduriDeLaInchidere);
+        Assert.Equal(inainte.Nota.Total.Linii, dupa.Nota.Total.Linii);
+        // Octombrie, luna de lucru, are rândul nou.
+        await Citeste<CalculLunaDto>(await c.PostAsync("/api/spital/luna/calcul", null, Ct));
+        var octombrie = await Citeste<NotaContabilaDto>(await c.GetAsync("/api/spital/luna/nota-contabila?luna=2026-10-01", Ct));
+        Assert.Null(octombrie.RanduriDeLaInchidere);
+        Assert.Equal("641.01", Linie(octombrie).ContDebit);
+
+        // Vărsământul păstrat la închidere e cel din D100 de atunci (un singur angajat: sub prag, 0 lei). Ca să se vadă că
+        // D100 a lunii închise îl folosește pe el, nu îl reface, suma păstrată se schimbă aici direct în bază.
+        await using (var db = await Baza(cod))
+        {
+            var luna = db.Luni.Single(l => l.Luna == Septembrie);
+            Assert.NotNull(luna.RanduriNotaLaInchidere);
+            var fond = System.Text.Json.Nodes.JsonNode.Parse(luna.FondHandicapLaInchidere!)!;
+            Assert.Equal(d100Inainte.Fond!.Suma, fond["Suma"]!.GetValue<decimal>());
+            fond["Suma"] = 4325m;
+            luna.FondHandicapLaInchidere = fond.ToJsonString();
+            await db.SaveChangesAsync(Ct);
+        }
+        var d100 = await Citeste<D100Dto>(await c.GetAsync("/api/spital/declaratii/d100?luna=2026-09-01", Ct));
+        Assert.Equal(4325m, d100.Fond!.Suma);
     }
 
     [Fact]

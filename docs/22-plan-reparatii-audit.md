@@ -113,12 +113,12 @@ valoare, nu programul.
 | Nr. | Ce era greșit | Ce s-a făcut |
 | --- | --- | --- |
 | D11 | Fluturașul unei luni aduse din programul vechi dădea „eroare de program” | **Reparat (14.12.2026).** Fluturașul se face din sumele statului de plată, care citește acum și sumele vechi (vechime, ore, concedii, prime); totalul de plată, care lipsește din istoric, e cardul plus restul de plată (în copia de date, la 99% din rânduri exact netul minus impozitul și reținerile). Test: `ApiCalculTeste.Fluturasul_unei_luni_din_programul_vechi`. |
+| D7, D12 | D100, nota contabilă și recapitulația unei luni închise se refăceau cu vărsământul și rândurile notei de acum | **Reparat (15.12.2026).** La închidere se păstrează pe lună vărsământul pentru handicap și rândurile notei; luna închisă le folosește pe acestea (sursa de finanțare și sindicatul erau deja păstrate, de la C2). Ecranul notei spune când folosește rândurile de la închidere. Test: `ApiInchidereTeste.Dupa_inchidere_nota_si_D100_lunii_inchise_raman_cele_de_la_inchidere`. Rămâne D100 rectificativă (formularul 710), dacă e nevoie. |
 | D8 | Fișierul BCR scrie valuta „ROL” | **Pregătit (14.12.2026).** Instrucțiunile BCR cer „moneda contului plătitor”, dar singurul lor exemplu are „ROL”; nu e sigur că „RON” e corect. Valuta e acum o setare a băncii (goală = ROL), ca și convenția. Rămâne de trimis un fișier de probă la BCR înainte de prima plată (spitalul). |
 
 D5 (impozitul pe sedii secundare) s-a închis: spitalul nu are sedii secundare (specialistul, 15.12.2026, întrebarea 38).
 
-Mai sunt în raport, fără loc încă în plan: D3, D6, D7 și D12
-(„înghețarea” D100, a notei și a recapitulației unei luni închise, ca la C2), D9, D13, D14, R6, L4 și I15.
+Mai sunt în raport, fără loc încă în plan: D3, D6, D9, D13, D14, R6, L4 și I15.
 
 ## 4. După acestea (nu fac parte din cererea de acum)
 

@@ -1023,6 +1023,10 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("data_inchiderii");
 
+                    b.Property<string>("FondHandicapLaInchidere")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("fond_handicap_la_inchidere");
+
                     b.Property<bool>("Inchisa")
                         .HasColumnType("boolean")
                         .HasColumnName("inchisa");
@@ -1030,6 +1034,10 @@ namespace Salarii.Date.Migrari
                     b.Property<DateOnly>("Luna")
                         .HasColumnType("date")
                         .HasColumnName("luna");
+
+                    b.Property<string>("RanduriNotaLaInchidere")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("randuri_nota_la_inchidere");
 
                     b.HasKey("Id");
 

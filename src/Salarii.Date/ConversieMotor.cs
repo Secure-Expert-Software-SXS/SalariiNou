@@ -158,6 +158,11 @@ public sealed class ConversieMotor
     /// </summary>
     public C.RezultatFondHandicap? FondHandicap()
     {
+        // Luna închisă: vărsământul socotit la închidere (auditul, D7), ca D100 să rămână cea din nota contabilă a lunii.
+        if (_d.Luni.FirstOrDefault(x => x.Luna == _luna) is { Inchisa: true, FondHandicapLaInchidere: { } pastrat })
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<C.RezultatFondHandicap>(pastrat);
+        }
         if (!_parametri.TryGetValue(CoduriParametri.FondHandicapProcentAngajati, out var procent)
             || !_parametri.TryGetValue(CoduriParametri.FondHandicapPragAngajati, out var prag)
             || !_parametri.TryGetValue(CoduriParametri.FondHandicapProcentSalariuMinim, out var dinSalariuMinim)

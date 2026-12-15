@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Salarii.Calcul;
 using Salarii.Date;
@@ -96,7 +97,8 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
         return new VerificareInchidere(luna, urmatoare, angajati, probleme);
     }
 
-    public InchidereLunaDto Inchide()
+    /// <param name="protectie">Cheia CNP a spitalului: vărsământul pentru handicap se socotește din datele lunii.</param>
+    public InchidereLunaDto Inchide(ProtectieCnp protectie)
     {
         var v = Verifica();
         var validare = new Validare();
@@ -112,6 +114,9 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
 
         var luna = v.Luna;
         var urmatoare = v.LunaUrmatoare;
+        // Ce nu are istoric în datele lunii se păstrează acum, ca D100, nota și recapitulația să nu se mai schimbe (D7, D12).
+        var fond = new ConversieMotor(DateSpital.CitesteDin(db), luna, protectie).FondHandicap();
+        var randuriNota = db.RanduriNotaContabila.AsNoTracking().OrderBy(r => r.Ordine).ThenBy(r => r.Id).ToList();
         var acum = DateTimeOffset.UtcNow;
         acum = acum.AddTicks(-(acum.Ticks % 10));
 
@@ -146,6 +151,8 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
         var randLuna = db.Luni.Single(l => l.Luna == luna);
         randLuna.Inchisa = true;
         randLuna.DataInchiderii = acum;
+        randLuna.FondHandicapLaInchidere = fond is null ? null : JsonSerializer.Serialize(fond);
+        randLuna.RanduriNotaLaInchidere = randuriNota.Any(r => r.Activ) ? JsonSerializer.Serialize(randuriNota) : null;
         if (!db.Luni.Any(l => l.Luna == urmatoare))
         {
             db.Luni.Add(new LunaCalcul { Luna = urmatoare });

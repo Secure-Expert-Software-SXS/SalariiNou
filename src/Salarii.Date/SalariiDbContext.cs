@@ -215,6 +215,8 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         {
             e.ToTable("luni");
             e.HasIndex(x => x.Luna).IsUnique();
+            e.Property(x => x.FondHandicapLaInchidere).HasColumnType("jsonb");
+            e.Property(x => x.RanduriNotaLaInchidere).HasColumnType("jsonb");
         });
         m.Entity<ConcediuContract>(e =>
         {

@@ -36,6 +36,8 @@ export interface RaspunsNota {
   luniCalculate: string[]
   locuriMunca: string[]
   surseFinantare: string[]
+  /** Data închiderii, când luna e închisă și nota folosește rândurile de atunci. */
+  randuriDeLaInchidere?: string | null
 }
 
 export type GrupaSuma = 'Venituri' | 'Retineri' | 'Spital' | 'Altele'

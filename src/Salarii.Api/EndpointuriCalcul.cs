@@ -105,7 +105,7 @@ public static class EndpointuriCalcul
 
         // Închiderea lunii de lucru: ce o oprește (oricine din spital) și închiderea (administratorul și salarizarea).
         spital.MapGet("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Verifica()));
-        spital.MapPost("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Inchide()))
+        spital.MapPost("/luna/inchidere", (SpitalCurent s) => Results.Ok(new ServiciuInchidere(s.Baza).Inchide(s.Cnp)))
             .RequireAuthorization(Politici.SpitalScriere);
 
         // D112 a unei luni calculate: rezumatul și problemele (oricine din spital), fișierul pentru ANAF (cu CNP-urile).

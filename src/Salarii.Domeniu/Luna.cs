@@ -12,6 +12,18 @@ public class LunaCalcul
     public DateOnly Luna { get; set; }
     public bool Inchisa { get; set; }
     public DateTimeOffset? DataInchiderii { get; set; }
+    /// <summary>
+    /// Vărsământul pentru persoanele cu handicap neîncadrate (D100) socotit la închiderea lunii (JSON, rezultatul
+    /// motorului). D100, nota contabilă și recapitulația lunii închise îl folosesc pe acesta, nu pe cel refăcut din datele
+    /// de acum (auditul, D7, D12). Null în lunile deschise, în cele închise înainte de această regulă și dacă luna nu avea
+    /// parametrii vărsământului.
+    /// </summary>
+    public string? FondHandicapLaInchidere { get; set; }
+    /// <summary>
+    /// Rândurile notei contabile la închiderea lunii (JSON, <see cref="RandNotaContabila"/>): nota lunii închise rămâne
+    /// aceeași după o modificare a rândurilor (auditul, D12). Null dacă nota nu avea rânduri atunci (se folosesc cele de acum).
+    /// </summary>
+    public string? RanduriNotaLaInchidere { get; set; }
 }
 
 /// <summary>Un tip de primă (prime.dbf).</summary>

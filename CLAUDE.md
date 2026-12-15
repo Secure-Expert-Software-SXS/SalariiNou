@@ -315,7 +315,9 @@ Note tehnice:
   (persoanele în întreținere, pensionar, handicap, casa de sănătate, sindicatul, sursa de finanțare ...) se păstrează la
   închiderea lunii (`ValoriLunaContract.DateLaInchidere`, scrise de `ServiciuInchidere`); calculul unei luni închise (D112, D100,
   nota, recapitulația) le citește prin `ConversieMotor.DateFaraIstoric`, numele și CNP-ul rămân cele de acum. Un câmp nou fără
-  istoric care schimbă sumele sau declarațiile intră și în `DateContractLaInchidere`. Setările `SetariSpital.DoarPentruDeclaratii` (CAEN, declarantul, adresele) se iau cu valoarea de
+  istoric care schimbă sumele sau declarațiile intră și în `DateContractLaInchidere`. Tot la închidere se păstrează pe lună
+  vărsământul pentru handicap și rândurile notei contabile (`LunaCalcul.FondHandicapLaInchidere`, `RanduriNotaLaInchidere`),
+  folosite de D100, notă și recapitulație într-o lună închisă. Setările `SetariSpital.DoarPentruDeclaratii` (CAEN, declarantul, adresele) se iau cu valoarea de
   acum, nu a lunii (D112 se depune după închidere). Sumele de venit introduse (salariul tarifar, sporurile în sumă fixă, primele,
   suma suplimentară a gărzii) se cer în lei întregi (`Salarii.Servicii/Lei.cs`), ca în D112. Gărzile și orele (suplimentare,
   de noapte, duble) se calculează la salariul din martie 2018 al încadrării (`IncadrareContract.SalariuMartie2018`, în motor

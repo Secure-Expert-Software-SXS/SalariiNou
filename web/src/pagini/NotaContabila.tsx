@@ -133,6 +133,13 @@ function NotaLunii({ laRanduri }: { laRanduri: () => void }) {
       <p className="text-sm text-muted-foreground">
         {numeLuna(n.luna)}, {n.filtru.charAt(0).toLowerCase()}{n.filtru.slice(1)}. Din calculul făcut pe{' '}
         <span className="cifre">{formatDataOra(n.dataCalcul)}</span>.
+        {d.randuriDeLaInchidere && (
+          <>
+            {' '}Luna e închisă: nota folosește rândurile de la închidere (
+            <span className="cifre">{formatDataOra(d.randuriDeLaInchidere)}</span>); rândurile schimbate după aceea contează din
+            luna de lucru.
+          </>
+        )}
         {d.locuriMunca.length > 1 && !alegere.loc && ' PDF-ul și fișierul Excel au și nota fiecărui loc de muncă.'}
         {nota.isFetching && ' Se actualizează…'}
       </p>
@@ -255,7 +262,8 @@ function Randuri() {
     <>
       <p className="max-w-3xl text-sm text-muted-foreground">
         Fiecare rând adună sumele alese și le înregistrează pe conturile lui. O sumă poate fi într-un singur rând; ce nu e în
-        niciun rând apare ca problemă la nota lunii. Rândurile nu se șterg: unul care nu mai trebuie se scoate din notă.
+        niciun rând apare ca problemă la nota lunii. Rândurile nu se șterg: unul care nu mai trebuie se scoate din notă. O
+        lună închisă își păstrează rândurile de la închidere.
       </p>
       <ListaNomenclator
         randuri={d.randuri}

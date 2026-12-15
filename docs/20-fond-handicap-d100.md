@@ -41,7 +41,9 @@ Parametri legali, grupa „Persoanele cu handicap neîncadrate”), valabili din
   `.../fisier` cu politica `SpitalDeclaratii`).
 
 Suma se socotește din datele lunii (contracte, încadrări, concedii, gărzi, calendar), nu din rezultatele calculului: aceeași
-în toate cele patru locuri.
+în toate cele patru locuri. La închiderea lunii socoteala se păstrează pe lună (`LunaCalcul.FondHandicapLaInchidere`), iar
+D100, nota, recapitulația și lista unei luni închise o folosesc pe aceasta (auditul, D7): o modificare de după închidere
+(un nomenclator, o fișă) nu mai schimbă suma declarată. D100 rectificativă (formularul 710) nu e încă în program.
 
 ## Fișierul D100 (`Salarii.Calcul/D100/FisierD100.cs`)
 

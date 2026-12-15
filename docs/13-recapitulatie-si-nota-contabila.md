@@ -9,6 +9,12 @@ statul de plată și fluturașii), câte unul pe contract, cu locul de muncă, s
 
 - Se folosesc doar lunile calculate în acest program (cele aduse din programul vechi nu au toate datele), ca la D112.
 - Sumele nu se recalculează: o lună închisă arată ce s-a plătit atunci, chiar dacă regulile de calcul s-au schimbat după.
+- O lună închisă rămâne cum era la închidere (auditul, C2, D7, D12): datele contractului fără istoric (sursa de finanțare,
+  sindicatul, ...) sunt cele din `ValoriLunaContract.DateLaInchidere`, iar vărsământul pentru handicap și rândurile notei
+  sunt cele păstrate pe luna închisă (`LunaCalcul.FondHandicapLaInchidere`, `RanduriNotaLaInchidere`). Un rând al notei
+  schimbat după închidere contează din luna de lucru; ecranul notei spune când folosește rândurile de la închidere. Lunile
+  închise înainte de 15 decembrie 2026 nu au rândurile păstrate și folosesc rândurile de acum. Denumirile (locuri de muncă,
+  sporuri, rețineri) sunt cele de acum.
 - **Contribuțiile spitalului** (cele care nu se rețin din salariu) se socotesc din aceleași rezultate cu regulile D112:
   CAM (obligația 480), CAS pentru condiții deosebite și speciale (481, 482), CAS și CASS plătite de spital până la baza
   minimă (458, 459). Totalul fiecăreia se împarte pe contracte după baza fiecăruia (baza CAM, baza CAS în condițiile
@@ -92,5 +98,3 @@ spune ce s-a schimbat:
 
 ### De făcut mai târziu
 
-- Nota unei luni închise se reface cu rândurile de acum (programul vechi păstra valorile în `NoteContabile_Valori`). Dacă
-  contabilii schimbă rândurile des, nota se poate păstra la închiderea lunii.

@@ -118,7 +118,8 @@ public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp 
     {
         var date = SumeLuna.Citeste(db, protectie, luna);
         var (locuri, surse) = Alegeri(date);
-        return new NotaContabilaDto(NotaFiltrata(date, locMunca, sursa), SumeLuna.LuniCalculate(db), locuri, surse);
+        return new NotaContabilaDto(NotaFiltrata(date, locMunca, sursa), SumeLuna.LuniCalculate(db), locuri, surse,
+            RanduriNota(date.Luna).Inchisa);
     }
 
     public (string Nume, byte[] Continut) NotaContabilaPdf(DateOnly? luna = null, string? locMunca = null, string? sursa = null)
@@ -135,7 +136,7 @@ public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp 
 
     private NotaContabilaLuna NotaFiltrata(LunaContabila date, string? locMunca, string? sursa)
     {
-        var definitie = db.RanduriNotaContabila.AsNoTracking().ToList();
+        var definitie = RanduriNota(date.Luna).Randuri;
         if (!definitie.Any(r => r.Activ))
         {
             throw new CerereInvalidaException(
@@ -143,6 +144,18 @@ public sealed partial class ServiciuDocumente(SalariiDbContext db, ProtectieCnp 
         }
         var (lista, text) = Filtreaza(date, locMunca, sursa);
         return Contabilitate.NotaContabila.Din(date, definitie, lista, text);
+    }
+
+    /// <summary>
+    /// Rândurile notei pentru o lună: cele păstrate la închidere, într-o lună închisă (auditul, D12), altfel cele de acum.
+    /// <c>Inchisa</c> e data închiderii când rândurile sunt cele de atunci.
+    /// </summary>
+    private (List<RandNotaContabila> Randuri, DateTimeOffset? Inchisa) RanduriNota(DateOnly luna)
+    {
+        var l = db.Luni.AsNoTracking().FirstOrDefault(x => x.Luna == luna && x.Inchisa && x.RanduriNotaLaInchidere != null);
+        return l is null
+            ? (db.RanduriNotaContabila.AsNoTracking().ToList(), null)
+            : (JsonSerializer.Deserialize<List<RandNotaContabila>>(l.RanduriNotaLaInchidere!)!, l.DataInchiderii);
     }
 
     /// <summary>Locurile de muncă și sursele de finanțare cu angajați calculați în lună, pentru alegere.</summary>
@@ -305,5 +318,8 @@ public sealed record RecapitulatieDto(RecapitulatieLuna Recapitulatie, List<Date
     List<string> SurseFinantare);
 
 /// <param name="LocuriMunca">Locurile de muncă cu angajați calculați în lună, pentru alegere.</param>
+/// <param name="RanduriDeLaInchidere">
+/// Data închiderii, când luna e închisă și nota folosește rândurile de atunci; null când folosește rândurile de acum.
+/// </param>
 public sealed record NotaContabilaDto(NotaContabilaLuna Nota, List<DateOnly> LuniCalculate, List<string> LocuriMunca,
-    List<string> SurseFinantare);
+    List<string> SurseFinantare, DateTimeOffset? RanduriDeLaInchidere = null);
