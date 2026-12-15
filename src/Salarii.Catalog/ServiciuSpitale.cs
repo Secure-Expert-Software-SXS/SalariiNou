@@ -51,7 +51,14 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
         using var db = new SalariiDbContext(optiuni.OptiuniSpital(spital));
         if (db.Database.CanConnect())
         {
-            throw new CerereInvalidaException($"Baza de date „{spital.NumeBazaDate}” există deja; nu o folosesc pentru un spital nou.");
+            // O bază rămasă de la o punere în funcțiune întreruptă (procesul oprit între crearea bazei și rândul din catalog):
+            // nu e în catalog și nu are nimic scris în ea, deci se poate șterge și face din nou (auditul, R6). Una cu date
+            // rămâne neatinsă.
+            if (!BazaGoala(db))
+            {
+                throw new CerereInvalidaException($"Baza de date „{spital.NumeBazaDate}” există deja și are date; nu o folosesc pentru un spital nou.");
+            }
+            db.Database.EnsureDeleted();
         }
         if (chei.Exista(cod))
         {
@@ -86,8 +93,30 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
             {
                 catalog.Entry(spital).State = EntityState.Detached;
             }
-            db.Database.EnsureDeleted();
+            // Dacă nici ștergerea bazei nu merge (PostgreSQL nu răspunde), greșeala adevărată e cea de mai sus; baza rămasă
+            // goală se șterge la următoarea încercare cu același cod.
+            try
+            {
+                db.Database.EnsureDeleted();
+            }
+            catch (Exception e) when (e is Npgsql.NpgsqlException or InvalidOperationException)
+            {
+            }
             throw;
+        }
+    }
+
+    /// <summary>Baza nu are nimic scris în ea: nici tabele, nici parametri, persoane sau luni (o creare întreruptă).</summary>
+    private static bool BazaGoala(SalariiDbContext db)
+    {
+        try
+        {
+            return !db.ParametriLegali.Any() && !db.Persoane.Any() && !db.Luni.Any() && !db.Contracte.Any();
+        }
+        catch (Npgsql.PostgresException e) when (e.SqlState == "42P01")
+        {
+            // Tabelele nici nu există (oprit înainte de migrare).
+            return true;
         }
     }
 

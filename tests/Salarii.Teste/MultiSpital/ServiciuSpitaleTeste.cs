@@ -66,6 +66,20 @@ public class ServiciuSpitaleTeste(MediuMultiSpital mediu, ITestOutputHelper iesi
     }
 
     [Fact]
+    public async Task O_baza_goala_ramasa_de_la_o_creare_intrerupta_nu_blocheaza_codul()
+    {
+        mediu.SariDacaLipseste();
+        // Auditul, R6: procesul oprit după crearea bazei și înainte de rândul din catalog lăsa o bază fără spital, iar codul nu
+        // se mai putea folosi. Una goală se șterge și se face din nou; una cu date rămâne neatinsă.
+        await mediu.CreeazaBazaGoala(mediu.NumeBaza("intrerupt"));
+        await using var scope = mediu.Scope();
+        var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
+        var s = spitale.Creeaza(new SpitalNou("intrerupt", "Spital întrerupt"));
+        Assert.True(await mediu.BazaExista(s.NumeBazaDate));
+        Assert.True(scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Spitale.Any(x => x.Cod == "intrerupt"));
+    }
+
+    [Fact]
     public async Task O_cheie_existenta_nu_se_refoloseste_si_nu_ramane_nimic_pe_jumatate()
     {
         mediu.SariDacaLipseste();

@@ -99,6 +99,15 @@ public sealed class MediuMultiSpital : IAsyncLifetime
         return (long)(await cmd.ExecuteScalarAsync())! > 0;
     }
 
+    /// <summary>O bază goală (fără tabele), ca una rămasă de la o creare întreruptă.</summary>
+    public async Task CreeazaBazaGoala(string numeBaza)
+    {
+        await using var c = new NpgsqlConnection(ConexiuneBaza.PentruBaza(_server, "postgres"));
+        await c.OpenAsync();
+        await using var cmd = new NpgsqlCommand($"create database \"{numeBaza}\"", c);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
     public async ValueTask DisposeAsync()
     {
         ArhivaCopie.Sterge();

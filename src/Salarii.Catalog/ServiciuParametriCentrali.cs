@@ -157,18 +157,28 @@ public sealed class ServiciuParametriCentrali(CatalogDbContext catalog, Serviciu
                     s.DataStergere is null ? "Dezactivat: nu primește valorile." : "Datele au fost șterse."));
                 continue;
             }
-            using var db = spitale.DeschideBaza(s, utilizator);
-            if (!db.ParametriLegali.Any())
+            // Un spital cu baza nefuncțională nu le mai oprește pe celelalte (auditul, R6): apare în listă cu motivul, iar o
+            // trimitere nouă, după reparare, îl aduce la zi (operația se poate repeta).
+            try
+            {
+                using var db = spitale.DeschideBaza(s, utilizator);
+                if (!db.ParametriLegali.Any())
+                {
+                    lista.Add(new SpitalTrimitereDto(s.Cod, s.Nume, null, [],
+                        "Nu e configurat încă: primește valorile centrale la configurarea din șablon sau la import."));
+                    continue;
+                }
+                var din = ActualizareCentrala.PrimaZiDeschisa(db);
+                using var tranzactie = scrie ? db.Database.BeginTransaction() : null;
+                var schimbari = ActualizareCentrala.Aplica(db, valori, scrie, utilizator);
+                tranzactie?.Commit();
+                lista.Add(new SpitalTrimitereDto(s.Cod, s.Nume, din == DateOnly.MinValue ? null : din, schimbari, null));
+            }
+            catch (Exception e) when (e is Npgsql.NpgsqlException or InvalidOperationException or DbUpdateException)
             {
                 lista.Add(new SpitalTrimitereDto(s.Cod, s.Nume, null, [],
-                    "Nu e configurat încă: primește valorile centrale la configurarea din șablon sau la import."));
-                continue;
+                    "Baza spitalului nu a răspuns, deci nu a primit valorile. După ce se repară, trimiteți din nou (cele trimise rămân)."));
             }
-            var din = ActualizareCentrala.PrimaZiDeschisa(db);
-            using var tranzactie = scrie ? db.Database.BeginTransaction() : null;
-            var schimbari = ActualizareCentrala.Aplica(db, valori, scrie, utilizator);
-            tranzactie?.Commit();
-            lista.Add(new SpitalTrimitereDto(s.Cod, s.Nume, din == DateOnly.MinValue ? null : din, schimbari, null));
         }
         return new TrimitereDto(lista, scrie ? DateTimeOffset.UtcNow : null);
     }

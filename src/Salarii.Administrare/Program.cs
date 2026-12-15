@@ -42,7 +42,8 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "ajutor")
           utilizator --spital <cod> --email <email> --nume "<nume complet>" --rol <rol>
                                                                creează un cont al spitalului (parola se tastează); rolurile:
                                                                AdministratorSpital, Salarizare, Contabilitate, Consultare
-          import --spital <cod> [--reface]                     importă datele din programul vechi (DATA_DIR)
+          import --spital <cod> [--reface [--da]]              importă datele din programul vechi (DATA_DIR); --reface
+                                                               șterge întâi baza (cere confirmare, fără --da)
           migreaza                                             aduce la zi catalogul și bazele tuturor spitalelor
           exersare [--cod <cod>] [--nume "<nume>"]             spitalul de exersare pentru testul cu un om de la salarizare
                                                                (date inventate; implicit codul „exersare”)
@@ -283,6 +284,18 @@ int Importa(Spital spital, bool reface)
     using var db = spitale.DeschideBaza(spital, "import");
     if (reface)
     {
+        // Ștergerea bazei nu se face fără întrebare (auditul, R6): tot ce s-a lucrat în spital se pierde.
+        Console.WriteLine($"Cu --reface, baza spitalului „{spital.Nume}” ({spital.NumeBazaDate}) se ȘTERGE cu tot ce s-a lucrat în ea și se");
+        Console.WriteLine("refac doar datele din programul vechi. Faceți întâi o copie de siguranță („copie”), ca să le puteți aduce înapoi.");
+        if (!args.Contains("--da"))
+        {
+            Console.Write("Scrieți STERG ca să confirmați: ");
+            if (Console.ReadLine()?.Trim() != "STERG")
+            {
+                Console.WriteLine("Nu am schimbat nimic.");
+                return 1;
+            }
+        }
         Console.WriteLine($"Șterg baza {spital.NumeBazaDate} și o refac (cheia CNP rămâne aceeași)...");
         db.Database.EnsureDeleted();
     }
