@@ -28,7 +28,7 @@ public static class DeducereDinParametri
         }
         decimal V(string cod) => p.TryGetValue(cod, out var v)
             ? v
-            : throw new InvalidOperationException($"Lipsește parametrul legal „{cod}” pentru {luna:MM.yyyy}.");
+            : throw new ParametruLegalLipsaException(cod, luna);
         return new C.RegulaDeducerePersonala
         {
             ProcenteLaSalariuMinim =
@@ -56,7 +56,7 @@ public static class DeducereDinParametri
         }
         decimal plafon = p.TryGetValue(CoduriParametri.SumaNeimpozabilaPlafonVenit, out var v)
             ? v
-            : throw new InvalidOperationException($"Lipsește parametrul legal „{CoduriParametri.SumaNeimpozabilaPlafonVenit}” pentru {luna:MM.yyyy}.");
+            : throw new ParametruLegalLipsaException(CoduriParametri.SumaNeimpozabilaPlafonVenit, luna);
         return
         [
             new C.DeducereSalariuMinim(luna, luna.AddMonths(1).AddDays(-1), suma, plafon)

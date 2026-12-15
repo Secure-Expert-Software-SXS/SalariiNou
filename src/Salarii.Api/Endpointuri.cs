@@ -49,6 +49,11 @@ public sealed class FiltruCerereInvalida : IEndpointFilter
                 detail: e.Message,
                 title: "Datele nu sunt complete sau corecte.");
         }
+        // Un parametru legal fără valoare în lună: mesajul spune care și unde se completează (auditul, U6).
+        catch (ParametruLegalLipsaException e)
+        {
+            return Results.Problem(e.Message, statusCode: StatusCodes.Status409Conflict);
+        }
         // Doar ArgumentException „simplu” (ex. cod de spital greșit); subclasele lui sunt greșeli de program (500).
         catch (Exception e) when (e is CerereInvalidaException || e.GetType() == typeof(ArgumentException))
         {

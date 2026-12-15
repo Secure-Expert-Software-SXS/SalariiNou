@@ -41,6 +41,20 @@ public sealed class Validare
 }
 
 /// <summary>
+/// Lipsește valoarea unui parametru legal (salariul minim, un procent, grila deducerii ...) pentru luna calculată. Mesajul
+/// spune care și unde se completează (auditul, U6); API-ul îl arată ca atare, nu ca „problemă în program”. Rămâne o
+/// <see cref="InvalidOperationException"/>, ca locurile care le prind pe acelea (D112 la calculul lunii) să-l prindă și pe el.
+/// </summary>
+public sealed class ParametruLegalLipsaException(string cod, DateOnly luna) : InvalidOperationException(
+    $"Lipsește valoarea „{DefinitiiParametri.Denumire(cod)}” pentru luna {luna:MM.yyyy}. Administratorul spitalului o " +
+    "completează la Setări, Parametri legali (o valoare nouă, valabilă din această lună); dacă e o valoare stabilită prin lege " +
+    "pentru toate spitalele, anunțați echipa de suport.")
+{
+    public string Cod { get; } = cod;
+    public DateOnly Luna { get; } = luna;
+}
+
+/// <summary>
 /// Datele s-au schimbat între timp (alt utilizator a salvat aceeași fișă sau același rând): ecranul trebuie reîncărcat.
 /// Mesajul se poate afișa; API-ul răspunde 409.
 /// </summary>

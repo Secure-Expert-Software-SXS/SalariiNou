@@ -584,7 +584,7 @@ public sealed class ConversieMotor
 
     private decimal Parametru(string cod) => _parametri.TryGetValue(cod, out var v)
         ? v
-        : throw new InvalidOperationException($"Lipsește parametrul legal „{cod}” pentru {_luna:MM.yyyy}.");
+        : throw new ParametruLegalLipsaException(cod, _luna);
 
     private C.ParametriLuna CreeazaParametri() => new()
     {

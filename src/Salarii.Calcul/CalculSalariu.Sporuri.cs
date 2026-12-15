@@ -59,8 +59,9 @@ public static partial class CalculSalariu
                 {
                     // FoxPro ~3436: sporul se calculează din gărzile efectuate, cu formula din nomenclatorul de gărzi.
                     throw new NotSupportedException(
-                        $"Marca {a.Marca}: sporul {spor.SporId} („{spor.ModCalcul.Trim()}”) se calculează pe gărzi; " +
-                        "acest mod de calcul nu e încă implementat.");
+                        $"Marca {a.Marca}: sporul cu numărul {spor.SporId} din programul vechi se socotea din gărzile făcute, " +
+                        "iar programul nou nu socotește sporurile așa. Scoateți sporul din fișa angajatului (Sporuri) și treceți " +
+                        "suma la gărzi sau ca spor în sumă fixă; dacă nu știți cum, anunțați echipa de suport.");
                 }
 
                 decimal valoare = r.Valoare, nSuma01, nSuma09;

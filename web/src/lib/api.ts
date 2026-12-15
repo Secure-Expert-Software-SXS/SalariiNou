@@ -82,22 +82,37 @@ export const api = {
 
 /** Descarcă un fișier făcut de server (PDF, Excel ...) cu numele dat de server; greșelile vin ca EroareApi. */
 export async function descarca(cale: string, mesaj403 = 'Contul dumneavoastră nu are dreptul să descarce acest fișier.'): Promise<void> {
-  const r = await fetch(cale, { credentials: 'same-origin' })
+  // Fără răspuns de la server, browserul dă doar „Failed to fetch”: mesajul spune ce s-a întâmplat (auditul, U6).
+  const faraServer = new EroareApi(0, 'Serverul nu răspunde, deci fișierul nu s-a putut descărca. Verificați conexiunea și încercați din nou.')
+  let r: Response
+  try {
+    r = await fetch(cale, { credentials: 'same-origin' })
+  } catch {
+    throw faraServer
+  }
   if (!r.ok) {
     let mesaj = 'Fișierul nu s-a putut face. Încercați din nou.'
     let campuri: Record<string, string[]> = {}
     try {
       const p = (await r.json()) as { title?: string; detail?: string; errors?: Record<string, string[]> }
       campuri = p.errors ?? {}
-      mesaj = p.errors ? Object.values(p.errors).flat().join(' ') : (p.detail ?? p.title ?? mesaj)
+      // Titlul unei greșeli neprevăzute vine de la server în engleză: atunci rămâne mesajul nostru.
+      mesaj = p.errors ? Object.values(p.errors).flat().join(' ') : (p.detail ?? (r.status < 500 ? p.title : undefined) ?? mesaj)
     } catch {
       // fără detalii
     }
     if (r.status === 403) mesaj = mesaj403
+    else if (r.status >= 500) mesaj = mesajImplicit(r.status)
     throw new EroareApi(r.status, mesaj, campuri)
   }
   const nume = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(r.headers.get('Content-Disposition') ?? '')?.[1] ?? 'fisier'
-  const url = URL.createObjectURL(await r.blob())
+  let continut: Blob
+  try {
+    continut = await r.blob()
+  } catch {
+    throw faraServer
+  }
+  const url = URL.createObjectURL(continut)
   const a = document.createElement('a')
   a.href = url
   a.download = decodeURIComponent(nume)

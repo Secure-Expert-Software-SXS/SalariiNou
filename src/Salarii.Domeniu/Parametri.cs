@@ -109,6 +109,10 @@ public static class DefinitiiParametri
             new(CoduriParametri.FondHandicapProcentSalariuMinim, "Pentru fiecare loc neocupat se plătește", "% din salariul minim"),
         ]),
     ];
+
+    /// <summary>Denumirea unui parametru pentru utilizatori (codul, dacă nu e în listă).</summary>
+    public static string Denumire(string cod) =>
+        Grupe.SelectMany(g => g.Parametri).FirstOrDefault(p => p.Cod == cod)?.Denumire ?? cod;
 }
 
 /// <summary>Un parametru legal numeric cu perioadă de valabilitate (salariu minim, procente de contribuții …).</summary>
