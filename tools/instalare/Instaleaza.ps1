@@ -173,6 +173,16 @@ Write-Host "Utilizatorul `„$Utilizator`” e pregătit."
 # ---- 2. Dosarul setărilor, al cheilor CNP și al sesiunilor.
 Pas 'Pregătesc dosarul cu setări și chei'
 foreach ($d in $date, (Join-Path $date 'chei'), (Join-Path $date 'sesiuni')) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+# Drepturile se restrâng înainte să se scrie ceva în dosar (parola bazei, cheile): doar administratorii și sistemul; contul
+# programului primește drept la pasul 7, după ce serviciul există (auditul, M-11).
+$doarAdministratori = @('*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F')
+icacls $date /inheritance:r /grant:r @doarAdministratori | Out-Null
+if ($LASTEXITCODE -ne 0) { Opreste "Nu am putut pune drepturile pe $date." }
+if (-not $DosarRezervaChei.StartsWith('\\')) {
+    New-Item -ItemType Directory -Force -Path $DosarRezervaChei | Out-Null
+    icacls $DosarRezervaChei /inheritance:r /grant:r @doarAdministratori | Out-Null
+    if ($LASTEXITCODE -ne 0) { Opreste "Nu am putut pune drepturile pe $DosarRezervaChei." }
+}
 # Server refăcut după o defecțiune: cheile din dosarul de rezervă se aduc înapoi (fără ele, copiile și CNP-urile vechi nu
 # se pot citi). Nu se înlocuiește nimic.
 if (Test-Path $DosarRezervaChei) {

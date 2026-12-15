@@ -35,7 +35,10 @@ public sealed record RezultatCopie(string Fisier, long Octeti, List<BazaCopie> B
 /// </summary>
 public sealed class ServiciuCopii(CatalogDbContext catalog, OptiuniSalarii optiuni, OptiuniCopii copii, IFurnizorCheiCnp cheiCnp)
 {
-    private const string SufixRefacere = "_refacere";
+    private const string SufixRefacere = CodSpital.SufixRezervat;
+
+    /// <summary>Bazele de acum, mutate deoparte cât le iau locul cele refăcute.</summary>
+    private const string SufixDeDinainte = CodSpital.SufixRezervat + "_vechi";
 
     public string Dosar(string? dosar) => dosar ?? copii.Dosar
         ?? throw new CopieException("Nu e ales dosarul copiilor de siguranță: treceți COPII_DIR în setări sau dați --dosar.");
@@ -308,12 +311,12 @@ public sealed class ServiciuCopii(CatalogDbContext catalog, OptiuniSalarii optiu
             return mesaje;
         }
 
-        // Toate s-au refăcut: abia acum se înlocuiesc bazele de acum (conexiunile deschise către ele se închid).
-        NpgsqlConnection.ClearAllPools();
+        // Toate s-au refăcut: abia acum se înlocuiesc bazele de acum, totul sau nimic (auditul, R11). Întâi bazele de acum se
+        // mută deoparte (redenumite), apoi cele refăcute le iau locul; la o greșeală, totul se pune la loc. Cele de dinainte se
+        // șterg doar după ce toate au fost înlocuite.
+        Inlocuieste(alese, refacute);
         foreach (var b in alese)
         {
-            ExecutaSql($"drop database if exists {Nume(b.Baza)} with (force)");
-            ExecutaSql($"alter database {Nume(b.Baza + SufixRefacere)} rename to {Nume(b.Baza)}");
             mesaje.Add(b.CodSpital is null ? $"Catalogul (conturile și lista spitalelor) a fost refăcut: {b.Baza}." : $"Spitalul „{b.CodSpital}” a fost refăcut: {b.Baza}.");
         }
         if (codSpital is null)
@@ -325,6 +328,80 @@ public sealed class ServiciuCopii(CatalogDbContext catalog, OptiuniSalarii optiu
             }
         }
         return mesaje;
+    }
+
+    private void Inlocuieste(List<BazaCopie> alese, List<BazaCopie> refacute)
+    {
+        NpgsqlConnection.ClearAllPools();
+        var existente = NumeleBazelor();
+        var mutate = new List<BazaCopie>();
+        var puse = new List<BazaCopie>();
+        try
+        {
+            foreach (var b in alese.Where(b => existente.Contains(b.Baza)))
+            {
+                ExecutaSql($"drop database if exists {Nume(b.Baza + SufixDeDinainte)} with (force)");
+                InchideConexiunile(b.Baza);
+                ExecutaSql($"alter database {Nume(b.Baza)} rename to {Nume(b.Baza + SufixDeDinainte)}");
+                mutate.Add(b);
+            }
+            foreach (var b in alese)
+            {
+                ExecutaSql($"alter database {Nume(b.Baza + SufixRefacere)} rename to {Nume(b.Baza)}");
+                puse.Add(b);
+            }
+        }
+        catch (Exception e)
+        {
+            var nepuse = new List<string>();
+            foreach (var b in puse)
+            {
+                try { InchideConexiunile(b.Baza); ExecutaSql($"alter database {Nume(b.Baza)} rename to {Nume(b.Baza + SufixRefacere)}"); }
+                catch (Exception) { nepuse.Add(b.Baza); }
+            }
+            foreach (var b in mutate)
+            {
+                try { ExecutaSql($"alter database {Nume(b.Baza + SufixDeDinainte)} rename to {Nume(b.Baza)}"); }
+                catch (Exception) { nepuse.Add(b.Baza); }
+            }
+            if (nepuse.Count > 0)
+            {
+                throw new CopieException($"Refacerea s-a oprit la înlocuirea bazelor ({e.Message}), iar bazele de dinainte nu s-au putut pune " +
+                    $"toate la loc: {string.Join(", ", nepuse)}. Datele de dinainte sunt în bazele „…{SufixDeDinainte}” de pe server; nu " +
+                    "porniți programul și sunați firma care întreține programul.", e);
+            }
+            StergeTemporare(refacute);
+            throw new CopieException($"Refacerea s-a oprit la înlocuirea bazelor ({e.Message}). Bazele de dinainte au fost puse la loc: " +
+                "datele au rămas cum erau.", e);
+        }
+        foreach (var b in mutate)
+        {
+            ExecutaSql($"drop database if exists {Nume(b.Baza + SufixDeDinainte)} with (force)");
+        }
+    }
+
+    private HashSet<string> NumeleBazelor()
+    {
+        var nume = new HashSet<string>();
+        using var c = new NpgsqlConnection(ConexiuneBaza.PentruBaza(optiuni.ConexiuneServer, "postgres"));
+        c.Open();
+        using var cmd = new NpgsqlCommand("select datname from pg_database", c);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            nume.Add(r.GetString(0));
+        }
+        return nume;
+    }
+
+    /// <summary>O bază nu se poate redenumi cât are conexiuni deschise (programul ar trebui să fie oprit; consola le închide).</summary>
+    private void InchideConexiunile(string baza)
+    {
+        using var c = new NpgsqlConnection(ConexiuneBaza.PentruBaza(optiuni.ConexiuneServer, "postgres"));
+        c.Open();
+        using var cmd = new NpgsqlCommand("select pg_terminate_backend(pid) from pg_stat_activity where datname = @b and pid <> pg_backend_pid()", c);
+        cmd.Parameters.AddWithValue("b", baza);
+        cmd.ExecuteNonQuery();
     }
 
     private void StergeTemporare(IEnumerable<BazaCopie> refacute)

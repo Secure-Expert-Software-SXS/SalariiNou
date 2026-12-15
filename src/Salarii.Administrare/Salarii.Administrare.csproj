@@ -5,6 +5,11 @@
     <ProjectReference Include="..\Salarii.Catalog\Salarii.Catalog.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Jurnalul Windows (copiile de siguranță nereușite); aceeași bibliotecă .NET pe care o are deja API-ul, ca serviciu Windows. -->
+    <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.16" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>

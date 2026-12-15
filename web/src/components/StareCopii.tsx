@@ -1,7 +1,7 @@
 import { TriangleAlertIcon } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { type AvertismentCopii, marimeCopie, textAvertisment, useStareCopii } from '@/lib/copii'
-import { formatDataOra } from '@/lib/format'
+import { type AvertismentCopii, marimeCopie, textAvertisment, useCertificat, useStareCopii } from '@/lib/copii'
+import { formatData, formatDataOra } from '@/lib/format'
 
 /** Copiile de siguranță pe pagina super-adminului: ultima copie bună, ultima probă și ce nu e în ordine. */
 export function StareCopiiAdministrare() {
@@ -54,3 +54,21 @@ function Avertismente({ stare, indemn }: { stare: AvertismentCopii[]; indemn: st
   )
 }
 
+
+/**
+ * Certificatul https al programului expiră în cel mult 30 de zile: după aceea browserele nu mai deschid programul. Pentru
+ * super-admin și administratorul spitalului; pașii de înlocuire sunt în ghidul pentru IT (CITESTE.md).
+ */
+export function AvertismentCertificat({ adresa, indemn }: { adresa: '/api/admin/certificat' | '/api/spital/certificat'; indemn: string }) {
+  const s = useCertificat(adresa).data?.stare
+  if (!s) return null
+  return (
+    <Alert variant="destructive" className="max-w-5xl">
+      <TriangleAlertIcon />
+      <AlertTitle>Certificatul https al programului expiră {s.zileRamase === 0 ? 'azi' : `peste ${s.zileRamase} zile`}</AlertTitle>
+      <AlertDescription>
+        <p>Pe {formatData(s.expiraLa)} browserele nu vor mai deschide programul până nu se pune un certificat nou. {indemn}</p>
+      </AlertDescription>
+    </Alert>
+  )
+}

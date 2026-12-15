@@ -51,6 +51,9 @@ public sealed class ArhivaDbf : ISursaDbf, IDisposable
     /// <summary>Cel mai mare tabel acceptat (despachetat).</summary>
     public const long MarimeMaximaFisier = 1L << 30;
 
+    /// <summary>Cel mult atâtea fișiere în arhivă.</summary>
+    public const int NumarMaximIntrari = 50_000;
+
     private const string Reper = "data/model/fispers.dbf";
     private readonly ZipArchive _arhiva;
     private readonly Dictionary<string, ZipArchiveEntry> _fisiere;
@@ -74,6 +77,14 @@ public sealed class ArhivaDbf : ISursaDbf, IDisposable
             throw new ArhivaInvalidaException("Fișierul ales nu e o arhivă ZIP sau e stricat. Strângeți din nou dosarul programului vechi într-o arhivă ZIP.");
         }
 
+        // Dosarul programului vechi are câteva sute de fișiere (cu istoricul lunilor, câteva mii); o arhivă cu sute de mii
+        // de intrări nu e a lui și doar ar ține serverul ocupat (auditul, M-10).
+        if (arhiva.Entries.Count > NumarMaximIntrari)
+        {
+            arhiva.Dispose();
+            throw new ArhivaInvalidaException($"Arhiva are prea multe fișiere ({arhiva.Entries.Count}) pentru dosarul programului vechi. " +
+                "Strângeți în arhivă doar dosarul programului.");
+        }
         var intrari = arhiva.Entries.Where(e => e.Name.Length > 0).Select(e => (Cale: Normalizeaza(e.FullName), Intrare: e)).ToList();
         var radacina = intrari.Select(e => e.Cale).Where(c => c.EndsWith(Reper, StringComparison.Ordinal))
             .Select(c => c[..^Reper.Length])

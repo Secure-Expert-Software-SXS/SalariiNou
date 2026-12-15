@@ -31,11 +31,17 @@ public static partial class CodSpital
     [GeneratedRegex("^[a-z][a-z0-9_]{1,29}$")]
     private static partial Regex Format();
 
-    public static bool EsteValid(string cod) => Format().IsMatch(cod);
+    /// <summary>
+    /// Refacerea din copie lucrează în baze „&lt;baza&gt;_refacere”, pe care proba lunară le șterge: un spital cu un astfel de
+    /// cod ar avea baza ștearsă de probă (auditul, R16). La fel bazele „&lt;baza&gt;_refacere_vechi”, de la înlocuire.
+    /// </summary>
+    public const string SufixRezervat = "_refacere";
 
-    public static string Valideaza(string cod) => Format().IsMatch(cod)
+    public static bool EsteValid(string cod) => Format().IsMatch(cod) && !cod.Contains(SufixRezervat, StringComparison.Ordinal);
+
+    public static string Valideaza(string cod) => EsteValid(cod)
         ? cod
-        : throw new ArgumentException($"Codul spitalului „{cod}” nu e valid: 2–30 de caractere, litere mici, cifre și „_”, începând cu o literă.");
+        : throw new ArgumentException($"Codul spitalului „{cod}” nu e valid: 2–30 de caractere, litere mici, cifre și „_”, începând cu o literă, fără „{SufixRezervat}”.");
 }
 
 /// <summary>Cheile ca fișiere „&lt;cod&gt;.cheie” (text base64) într-un dosar, pe serverul spitalului sau al aplicației.</summary>

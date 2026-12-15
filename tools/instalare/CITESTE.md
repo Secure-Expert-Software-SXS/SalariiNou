@@ -64,6 +64,20 @@ Dacă nu ați dat un certificat al spitalului, scriptul face unul propriu pentru
 
 Apoi adresa programului se poate pune pe desktop, ca scurtătură.
 
+### Certificatul https
+
+Certificatul făcut de script e bun 5 ani; al spitalului, cât scrie pe el. Cu 30 de zile înainte de expirare, programul
+arată un avertisment super-adminului și administratorului spitalului și scrie la fiecare pornire un avertisment în jurnalul
+Windows (Application, sursa „Salarii.Api”). Înlocuirea:
+
+1. Pregătiți certificatul nou, ca fișier `.pfx` cu parolă (al spitalului sau unul nou, făcut ca la instalare cu
+   `New-SelfSignedCertificate -DnsName <numele serverului> -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddYears(5)`
+   și exportat cu `Export-PfxCertificate`).
+2. Puneți-l peste `C:\ProgramData\Salarii\certificat.pfx` și, dacă parola e alta, schimbați în `setari.env` linia
+   `Kestrel__Endpoints__Https__Certificate__Password=`.
+3. Reporniți serviciul **Salarii** și deschideți programul: avertismentul dispare.
+4. Un certificat făcut de voi (nu al spitalului) se pune din nou pe calculatoarele de la salarizare, ca mai sus.
+
 ## După instalare
 
 1. Super-adminul pune spitalul în funcțiune din pagina de administrare („Spital nou”) și face conturile colegilor.
@@ -133,11 +147,18 @@ siguranță a tuturor datelor, păstrează programul de acum în `C:\Program Fil
 aduce bazele de date la versiunea nouă, îl pornește și verifică că răspunde cu versiunea nouă. Dacă un pas nu reușește,
 se întoarce singur la versiunea de dinainte, cu datele de dinainte (refăcute din copia de la început), și spune motivul:
 trimiteți-l firmei. O versiune mai veche nu se poate pune peste una mai nouă. Fiecare actualizare se trece în
-`C:\ProgramData\Salarii\jurnal-actualizari.txt`. Copia de noapte și proba nu pornesc cât durează actualizarea.
+`C:\ProgramData\Salarii\jurnal-actualizari.txt`. Copia de noapte și proba nu pornesc cât durează actualizarea, iar
+serviciul nu pornește singur nici dacă serverul se repornește între timp.
+
+O actualizare întreruptă (fereastra închisă, curent căzut, server repornit) nu se lasă așa: rulați din nou
+`Actualizeaza.ps1` din **același** pachet. Scriptul vede că a rămas neterminată și o reia de unde a rămas, cu copia și
+programul de dinainte păstrate prima dată (sau se întoarce la versiunea de dinainte, dacă un pas nu merge).
 
 ## Dacă ceva nu merge
 
 - Serviciul **Salarii** se vede în „Services” (services.msc): se poate opri și porni de acolo.
+- O copie de noapte sau o probă de refacere nereușită se scrie și în jurnalul Windows (Application, sursa „Salarii.Api”,
+  eroarea 1001); dacă aveți un program de supraveghere a serverelor, puneți-l să vă anunțe la aceste erori.
 - Mesajele programului sunt în Event Viewer, Windows Logs, Application, sursa **Salarii.Api**.
 - Consola de administrare (listă de comenzi):
 

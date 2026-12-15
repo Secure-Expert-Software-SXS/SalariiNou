@@ -84,17 +84,19 @@ foreach ($linie in Get-Content $setari -Encoding UTF8) {
 
 Pas 'Opresc programul'
 Stop-Service $serviciu -ErrorAction SilentlyContinue
-$reusit = $false
+$refacut = $false
+$migrat = $false
 Push-Location (Join-Path $Dosar 'consola')
 try {
     Pas 'Refac datele din copie'
     $argumente = @('reface', '--fisier', $Fisier, '--da')
     if ($Spital) { $argumente += @('--spital', $Spital) }
     & $consola @argumente
-    if ($LASTEXITCODE -eq 0) {
+    $refacut = $LASTEXITCODE -eq 0
+    if ($refacut) {
         Pas 'Aduc bazele la versiunea programului'
         & $consola migreaza
-        $reusit = $LASTEXITCODE -eq 0
+        $migrat = $LASTEXITCODE -eq 0
     }
 }
 finally {
@@ -109,7 +111,12 @@ for ($i = 0; $i -lt 30 -and -not $raspunde; $i++) {
     Start-Sleep -Seconds 2
     try { $raspunde = (Invoke-WebRequest "https://localhost:$port/stare" -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { }
 }
-if (-not $reusit) { Opreste 'Refacerea nu a reușit (mesajul e mai sus). Datele de dinainte au rămas cum erau; programul a fost pornit din nou.' }
+# Mesajul consolei de mai sus spune ce s-a întâmplat cu datele de dinainte (de obicei au rămas cum erau; auditul, R11).
+if (-not $refacut) { Opreste 'Refacerea nu a reușit; ce s-a întâmplat cu datele de dinainte scrie în mesajul de mai sus. Programul a fost pornit din nou.' }
+if (-not $migrat) {
+    Opreste ("Datele au fost refăcute din copie, dar nu s-au putut aduce la versiunea programului (mesajul e mai sus): programul " +
+        'poate să nu meargă. Nu lucrați în el și sunați firma care întreține programul.')
+}
 if (-not $raspunde) { Opreste "Datele au fost refăcute, dar programul nu răspunde. Vedeți Event Viewer, Windows Logs, Application, sursa `„Salarii.Api`”." }
 Write-Host ''
 Write-Host 'Datele au fost refăcute din copie și programul e pornit.' -ForegroundColor Green

@@ -73,7 +73,9 @@ public sealed class ServiciuAdministrare(CatalogDbContext catalog, ServiciuSpita
         }
         else if (!CodSpital.EsteValid(cod))
         {
-            v.Adauga("cod", "Codul are 2–30 de caractere: litere mici fără diacritice, cifre și „_”, începând cu o literă.");
+            v.Adauga("cod", cod.Contains(CodSpital.SufixRezervat, StringComparison.Ordinal)
+                ? $"Codul nu poate conține „{CodSpital.SufixRezervat}” (e folosit de refacerea din copie)."
+                : "Codul are 2–30 de caractere: litere mici fără diacritice, cifre și „_”, începând cu o literă.");
         }
         else if (await catalog.Spitale.AnyAsync(s => s.Cod == cod))
         {
@@ -151,6 +153,8 @@ public sealed class ServiciuAdministrare(CatalogDbContext catalog, ServiciuSpita
         {
             throw new CerereInvalidaException("Spitalul e deja activ.");
         }
+        // Cât a fost dezactivat, programul s-a putut actualiza: baza lui se aduce la zi înainte să se lucreze în ea.
+        spitale.Migreaza(s);
         s.Activ = true;
         s.DataDezactivare = null;
         await catalog.SaveChangesAsync();
@@ -158,7 +162,13 @@ public sealed class ServiciuAdministrare(CatalogDbContext catalog, ServiciuSpita
     }
 
     /// <summary>Spitalul cu date, pentru export (oricând, cât datele există).</summary>
-    public Spital PentruExport(string cod) => Nesters(cod);
+    public Spital PentruExport(string cod)
+    {
+        var s = Nesters(cod);
+        // Exportul citește baza cu entitățile de acum: o bază rămasă în urmă se aduce întâi la zi (auditul, R10).
+        spitale.Migreaza(s);
+        return s;
+    }
 
     /// <summary>Notează exportul complet al datelor (după ce arhiva s-a făcut).</summary>
     public async Task ExportFacutAsync(string cod)

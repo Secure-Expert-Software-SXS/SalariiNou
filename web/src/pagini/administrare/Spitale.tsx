@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
-import { StareCopiiAdministrare } from '@/components/StareCopii'
+import { AvertismentCertificat, StareCopiiAdministrare } from '@/components/StareCopii'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -66,6 +66,7 @@ export function Spitale() {
         </Table>
       )}
 
+      <AvertismentCertificat adresa="/api/admin/certificat" indemn="Pașii de înlocuire sunt în ghidul pentru IT (CITESTE.md, „Certificatul https”)." />
       <StareCopiiAdministrare />
     </div>
   )

@@ -292,6 +292,8 @@ public static class Endpointuri
             // trimiterii: o descărcare căzută nu deschide drumul spre ștergerea definitivă (auditul, M-9).
             return Results.File(flux, "application/zip", $"Export_{cod}_{DateTime.Now:yyyy_MM_dd}.zip");
         });
+        g.MapGet("/certificat", (IConfiguration config) => Results.Ok(new { stare = CertificatHttps.Stare(config, DateTimeOffset.UtcNow) }));
+
         // Jurnalul accesului: al unui spital (cod) sau tot (logările super-adminului, încercările fără cont), auditul S5.
         g.MapGet("/jurnal-acces", async (string? spital, DateOnly? deLa, DateOnly? panaLa, string? utilizator, ServiciuSpitale s,
             CatalogDbContext catalog, CancellationToken ct) =>
@@ -342,6 +344,10 @@ public static class Endpointuri
 
         // Administratorul spitalului vede și el dacă copiile de siguranță nu sunt în ordine (la instalarea pe serverul
         // spitalului copiile sunt ale tuturor datelor programului; omul de IT e al spitalului).
+        // Certificatul https expiră curând (null = în ordine sau nu e al programului).
+        g.MapGet("/certificat", (IConfiguration config) => Results.Ok(new { stare = CertificatHttps.Stare(config, DateTimeOffset.UtcNow) }))
+            .RequireAuthorization(Politici.SpitalAdministrator);
+
         // Fără textul greșelii (căi de pe server, mesaje PostgreSQL, codurile altor spitale): doar felul avertismentului (auditul, M-13).
         g.MapGet("/copii", async (Salarii.Catalog.Copii.ServiciuCopii c, CancellationToken ct) =>
         {

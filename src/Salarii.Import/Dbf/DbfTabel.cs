@@ -67,9 +67,21 @@ public sealed partial class DbfTabel
             throw new DbfException($"{nume}: fișierul e prea scurt pentru a fi DBF.");
         }
 
-        int nrInregistrari = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(octeti[4..]));
+        uint nrDinAntet = BinaryPrimitives.ReadUInt32LittleEndian(octeti[4..]);
         int lungimeAntet = BinaryPrimitives.ReadUInt16LittleEndian(octeti[8..]);
         int lungimeInregistrare = BinaryPrimitives.ReadUInt16LittleEndian(octeti[10..]);
+
+        // Antetul spune câte înregistrări sunt; înainte de a face loc pentru ele se verifică dacă fișierul chiar le are
+        // (un antet greșit sau fals nu cere gigaocteți de memorie și nu dă eroare de program; auditul, M-10).
+        if (lungimeInregistrare < 1 || lungimeAntet < 32)
+        {
+            throw new DbfException($"{nume}: antetul fișierului nu e valid (lungimea rândului sau a antetului).");
+        }
+        if (lungimeAntet + (long)nrDinAntet * lungimeInregistrare > octeti.Length)
+        {
+            throw new DbfException($"{nume}: antetul spune {nrDinAntet} înregistrări, dar fișierul se termină înainte de ele.");
+        }
+        int nrInregistrari = (int)nrDinAntet;
 
         // Descriptorii de coloană: câte 32 de octeți, începând de la poziția 32, până la octetul 0x0D.
         var toateCampurile = new List<(DbfCamp Camp, int Pozitie, bool Ascuns)>();

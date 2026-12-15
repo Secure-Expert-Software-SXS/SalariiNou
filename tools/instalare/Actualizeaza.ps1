@@ -15,6 +15,10 @@ datele din copia de la pasul 3 (dacă bazele apucaseră să fie schimbate) și �
 pierde, pentru că programul a fost oprit de la copie până la sfârșit. Fiecare actualizare se trece în
 %ProgramData%\Salarii\jurnal-actualizari.txt.
 
+O actualizare întreruptă (fereastra închisă, serverul repornit) se reia rulând din nou scriptul din același pachet: el ține
+minte în %ProgramData%\Salarii\actualizare-in-curs.json copia și programul păstrat. Cât durează actualizarea, serviciul nu
+pornește singur (nici după o repornire a serverului), ca programul nou să nu lucreze peste baze încă neaduse la zi.
+
 .EXAMPLE
 .\Actualizeaza.ps1
 .\Actualizeaza.ps1 -ProbaIntoarcere
@@ -35,6 +39,9 @@ $date = Join-Path $env:ProgramData 'Salarii'
 $setari = Join-Path $date 'setari.env'
 $jurnal = Join-Path $date 'jurnal-actualizari.txt'
 $anterior = Join-Path $Dosar 'anterior'
+# Ce s-a făcut deja dintr-o actualizare în curs (pentru reluare după o întrerupere).
+$marcaj = Join-Path $date 'actualizare-in-curs.json'
+$pornireSchimbata = $false
 $consola = Join-Path $Dosar 'consola\Salarii.Administrare.exe'
 # Ce se înlocuiește la o actualizare (setările, cheile și datele nu sunt în dosarul programului).
 $dosare = 'program', 'consola'
@@ -45,9 +52,21 @@ $sarciniOprite = @()
 
 function Pas([string]$text) { Write-Host ''; Write-Host "== $text" -ForegroundColor Cyan }
 # Ieșirea din script: copia de noapte și proba de refacere, oprite cât durează actualizarea, pornesc din nou.
-function Iesire([int]$cod) {
+# Tot aici serviciul pornește din nou singur la pornirea serverului. Se face o singură dată (și la Ctrl+C, din „finally”).
+function Curata {
+    if ($script:curatat) { return }
+    $script:curatat = $true
     foreach ($s in $script:sarciniOprite) { try { Enable-ScheduledTask -TaskName $s | Out-Null } catch { Write-Host "Sarcina `„$s`” nu a putut fi pornită din nou: porniți-o din Task Scheduler." -ForegroundColor Yellow } }
+    if ($script:pornireSchimbata) { try { Set-Service -Name $serviciu -StartupType Automatic } catch { Write-Host "Serviciul `„$serviciu`” nu mai pornește singur: puneți-l pe Automatic din Services." -ForegroundColor Yellow } }
+}
+function Iesire([int]$cod) {
+    Curata
     exit $cod
+}
+function ScrieMarcaj([string]$etapa) {
+    [ordered]@{ VecheVersiune = $vecheVersiune; NouaVersiune = $nouaVersiune; Copie = $copie; Etapa = $etapa
+        SarciniOprite = @($script:sarciniOprite); Data = (Get-Date -Format 'yyyy-MM-dd HH:mm') } |
+        ConvertTo-Json | Set-Content -Path $marcaj -Encoding UTF8
 }
 function Opreste([string]$text) { Write-Host ''; Write-Host $text -ForegroundColor Red; Iesire 1 }
 # Verificarea de la sfârșit cere https://localhost/stare. Certificatul programului poate să nu cuprindă numele
@@ -145,9 +164,20 @@ if (Get-Process -Name 'Salarii.Administrare' -ErrorAction SilentlyContinue) {
 
 $vecheVersiune = Versiune $Dosar
 $nouaVersiune = Versiune $pachet
+# O actualizare întreruptă: se reia doar cu același pachet, de unde a rămas (programul de dinainte și copia sunt păstrate).
+$reluare = $null
+if (Test-Path $marcaj) {
+    $reluare = Get-Content $marcaj -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($reluare.NouaVersiune -ne $nouaVersiune) {
+        Opreste ("O actualizare de la $($reluare.VecheVersiune) la $($reluare.NouaVersiune) a rămas neterminată (pe $($reluare.Data)). " +
+            "Rulați Actualizeaza.ps1 din pachetul versiunii $($reluare.NouaVersiune): o termină sau se întoarce la versiunea de dinainte.")
+    }
+    $vecheVersiune = $reluare.VecheVersiune
+    Write-Host "O actualizare la această versiune a rămas neterminată (pe $($reluare.Data)). O reiau de unde a rămas." -ForegroundColor Yellow
+}
 Write-Host "Versiunea instalată: $vecheVersiune"
 Write-Host "Versiunea nouă:      $nouaVersiune"
-if ($vecheVersiune -eq $nouaVersiune -and -not $ProbaIntoarcere) { Opreste 'Versiunea aceasta e deja instalată. Nu am schimbat nimic.' }
+if ($vecheVersiune -eq $nouaVersiune -and -not $ProbaIntoarcere -and -not $reluare) { Opreste 'Versiunea aceasta e deja instalată. Nu am schimbat nimic.' }
 # Versiunea începe cu data pachetului (2026.12.12-...). Bazele aduse la o versiune nouă nu se pot folosi cu una veche.
 $vechiData = if ($vecheVersiune -match '^(\d{4}\.\d{2}\.\d{2})') { $Matches[1] }
 $nouaData = if ($nouaVersiune -match '^(\d{4}\.\d{2}\.\d{2})') { $Matches[1] }
@@ -173,7 +203,9 @@ if ((Read-Host 'Scrieți DA ca să începem') -ne 'DA') { Opreste 'Nu am schimba
 $env:SALARII_SETARI = $setari
 $start = Get-Date
 
+try {
 # Copia de noapte și proba nu pornesc în timpul actualizării (ar folosi consola cât se înlocuiește).
+if ($reluare) { $sarciniOprite = @($reluare.SarciniOprite) }
 foreach ($s in $sarcini) {
     $t = Get-ScheduledTask -TaskName $s -ErrorAction SilentlyContinue
     if ($t -and $t.State -ne 'Disabled') { Disable-ScheduledTask -TaskName $s | Out-Null; $sarciniOprite += $s }
@@ -182,6 +214,20 @@ foreach ($s in $sarcini) {
 # ---- 2. Oprirea programului.
 Pas 'Opresc programul'
 try { OpresteServiciul } catch { Opreste "Programul nu s-a putut opri: $($_.Exception.Message) Nu am schimbat nimic." }
+# Cât durează actualizarea, serviciul nu pornește singur: după o repornire a serverului, programul nou ar lucra peste baze
+# încă neaduse la versiunea lui (auditul, R9).
+Set-Service -Name $serviciu -StartupType Manual
+$pornireSchimbata = $true
+$copie = if ($reluare) { $reluare.Copie } else { $null }
+if (-not $reluare) { ScrieMarcaj 'inceput' }
+
+if ($reluare -and $reluare.Etapa -eq 'anterior') {
+    if (-not (Test-Path $copie) -or -not (Test-Path (Join-Path $anterior 'consola'))) {
+        Opreste "Pentru reluare lipsește copia de dinainte ($copie) sau programul păstrat în $anterior. Sunați firma care întreține programul."
+    }
+    Write-Host "Copia de dinainte de actualizare ($copie) și programul de dinainte ($anterior) sunt deja făcute."
+}
+else {
 
 # ---- 3. Copia de siguranță, cu programul de acum (formatul copiei e al lui, deci o poate reface oricând).
 Pas 'Fac copia de siguranță dinainte de actualizare'
@@ -195,6 +241,7 @@ if ($copieBuna) {
 if (-not $copie) {
     try { Porneste } catch { Write-Host "Programul nu a pornit din nou: $($_.Exception.Message)" -ForegroundColor Red }
     Jurnal "actualizare $vecheVersiune -> ${nouaVersiune}: NU S-A FĂCUT, copia de siguranță nu a reușit"
+    Remove-Item $marcaj -Force -ErrorAction SilentlyContinue
     Opreste 'Copia de siguranță nu s-a putut face (mesajul e mai sus). Nu am schimbat nimic; programul a fost pornit din nou.'
 }
 $copie = $copie.FullName
@@ -211,7 +258,10 @@ catch {
     $motiv = $_.Exception.Message
     try { Porneste } catch { Write-Host "Programul nu a pornit din nou: $($_.Exception.Message)" -ForegroundColor Red }
     Jurnal "actualizare $vecheVersiune -> ${nouaVersiune}: NU S-A FĂCUT, programul de acum nu s-a putut păstra ($motiv)"
+    Remove-Item $marcaj -Force -ErrorAction SilentlyContinue
     Opreste "Nu am putut păstra programul de acum: $motiv Nu am schimbat nimic; programul a fost pornit din nou."
+}
+ScrieMarcaj 'anterior'
 }
 
 # ---- 5 și 6. Programul nou, bazele aduse la versiunea lui, pornirea și verificarea.
@@ -246,6 +296,7 @@ if (-not $greseala) {
     Write-Host "Programul a fost actualizat la versiunea $nouaVersiune și e pornit." -ForegroundColor Green
     Write-Host "  Copia de dinainte de actualizare: $copie"
     Write-Host "  Versiunea de dinainte ($vecheVersiune) a rămas în $anterior."
+    Remove-Item $marcaj -Force -ErrorAction SilentlyContinue
     Iesire 0
 }
 
@@ -272,6 +323,7 @@ catch {
 }
 
 if (-not $intoarcere) {
+    Remove-Item $marcaj -Force -ErrorAction SilentlyContinue
     $despreDate = if ($bazeAtinse) { ", datele refăcute din $(Split-Path $copie -Leaf)" } else { ', bazele nu fuseseră atinse' }
     if ($ProbaIntoarcere) { Jurnal "probă de întoarcere $vecheVersiune -> $nouaVersiune -> ${vecheVersiune}: reușită$despreDate" }
     else { Jurnal "actualizare $vecheVersiune -> ${nouaVersiune}: NU A REUȘIT ($greseala); întors la $vecheVersiune$despreDate" }
@@ -295,3 +347,8 @@ Write-Host "  Copia datelor de dinainte: $copie" -ForegroundColor Red
 Write-Host "  Programul de dinainte: $anterior" -ForegroundColor Red
 Write-Host 'Nu schimbați nimic și sunați firma care întreține programul.' -ForegroundColor Red
 Iesire 2
+}
+finally {
+    # Ctrl+C sau o greșeală neprevăzută: sarcinile și pornirea serviciului revin; actualizarea se reia rulând din nou scriptul.
+    Curata
+}

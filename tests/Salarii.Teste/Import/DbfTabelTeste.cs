@@ -138,4 +138,15 @@ public class DbfTabelTeste
         var e = Assert.Throws<DbfException>(() => DbfTabel.Citeste(octeti.AsSpan(0, octeti.Length - 4), "t"));
         Assert.Contains("se termină", e.Message);
     }
+
+    [Theory]
+    [InlineData(uint.MaxValue)]
+    [InlineData(4u)]
+    public void Un_antet_cu_mai_multe_inregistrari_decat_are_fisierul_da_eroare_clara_fara_memorie_ceruta(uint nrDinAntet)
+    {
+        var octeti = new DbfConstructor().Camp("MARCA", 'N', 10).Rand(false, "1").Construieste();
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(octeti.AsSpan(4), nrDinAntet);
+        var e = Assert.Throws<DbfException>(() => DbfTabel.Citeste(octeti, "fals"));
+        Assert.Contains($"antetul spune {nrDinAntet} înregistrări", e.Message);
+    }
 }

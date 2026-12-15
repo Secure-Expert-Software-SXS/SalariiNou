@@ -170,19 +170,32 @@ public sealed class ServiciuSpitale(CatalogDbContext catalog, OptiuniSalarii opt
         }
     }
 
-    /// <summary>La o versiune nouă a programului: migrările catalogului și ale tuturor spitalelor active.</summary>
+    /// <summary>
+    /// La o versiune nouă a programului: migrările catalogului și ale tuturor spitalelor neșterse, și ale celor dezactivate
+    /// (la reactivare sau la export baza lor trebuie să fie la zi; auditul, R10).
+    /// </summary>
     public List<string> MigreazaToate()
     {
         PregatesteCatalog();
         var rezultat = new List<string>();
-        foreach (var s in catalog.Spitale.Where(s => s.Activ).OrderBy(s => s.Cod).ToList())
+        foreach (var s in catalog.Spitale.Where(s => s.DataStergere == null).OrderBy(s => s.Cod).ToList())
         {
-            using var db = new SalariiDbContext(optiuni.OptiuniSpital(s));
-            var lipsa = db.Database.GetPendingMigrations().ToList();
-            db.Database.Migrate();
-            rezultat.Add($"{s.Cod}: {(lipsa.Count == 0 ? "la zi" : $"{lipsa.Count} migrări aplicate")}");
+            int aplicate = Migreaza(s);
+            rezultat.Add($"{s.Cod}: {(aplicate == 0 ? "la zi" : $"{aplicate} migrări aplicate")}{(s.Activ ? "" : " (dezactivat)")}");
         }
         return rezultat;
+    }
+
+    /// <summary>Aduce la zi baza unui spital (fără nimic de făcut dacă e deja la zi); întoarce câte migrări s-au aplicat.</summary>
+    public int Migreaza(Spital s)
+    {
+        using var db = new SalariiDbContext(optiuni.OptiuniSpital(s));
+        var lipsa = db.Database.GetPendingMigrations().ToList();
+        if (lipsa.Count > 0)
+        {
+            db.Database.Migrate();
+        }
+        return lipsa.Count;
     }
 
     public void Dezactiveaza(string cod)

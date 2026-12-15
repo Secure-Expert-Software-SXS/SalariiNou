@@ -26,6 +26,16 @@ export function useStareCopii(adresa: '/api/admin/copii' | '/api/spital/copii', 
   return useQuery({ queryKey: ['copii', adresa], queryFn: () => api.get<StareCopii>(adresa), enabled: activ })
 }
 
+export interface StareCertificat {
+  expiraLa: string
+  zileRamase: number
+}
+
+/** Certificatul https: `stare` e gol cât mai are peste 30 de zile (sau nu e al programului). */
+export function useCertificat(adresa: '/api/admin/certificat' | '/api/spital/certificat') {
+  return useQuery({ queryKey: ['certificat', adresa], queryFn: () => api.get<{ stare: StareCertificat | null }>(adresa), staleTime: 60 * 60 * 1000 })
+}
+
 /** Ce nu e în ordine, în cuvinte. */
 export function textAvertisment(a: AvertismentCopii): string {
   const data = a.data ? formatDataOra(a.data) : ''

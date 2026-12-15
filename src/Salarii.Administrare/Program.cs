@@ -331,12 +331,14 @@ int FaCopie()
         {
             Jurnal(dosar, $"ATENȚIE, cheile: {p}");
             Avertizeaza(p);
+            JurnalWindows($"Copia de siguranță s-a făcut, dar cheile nu sunt în ordine: {p}", greseala: false);
         }
         return 0;
     }
     catch (Exception e)
     {
         Jurnal(dosar, $"COPIA NU S-A FĂCUT: {e.Message}");
+        JurnalWindows($"Copia de siguranță a programului de salarizare NU S-A FĂCUT: {e.Message}", greseala: true);
         throw;
     }
 }
@@ -379,8 +381,29 @@ int VerificaCopie()
         if (dosar is not null)
         {
             Jurnal(dosar, $"{(complet ? "PROBA DE REFACERE NU A REUȘIT" : "COPIA NU E BUNĂ")}: {Path.GetFileName(fisier)}: {e.Message}");
+            JurnalWindows($"{(complet ? "Proba de refacere a copiei de siguranță NU A REUȘIT" : "Copia de siguranță NU E BUNĂ")} " +
+                $"({Path.GetFileName(fisier)}): {e.Message}", greseala: true);
         }
         throw;
+    }
+}
+
+// Copia de noapte și proba rulează nesupravegheate: o greșeală se scrie și în jurnalul Windows (Application, sursa
+// „Salarii.Api”, făcută la instalare), unde o vede omul de IT sau programul lui de supraveghere (auditul, R12).
+static void JurnalWindows(string mesaj, bool greseala)
+{
+    if (!OperatingSystem.IsWindows())
+    {
+        return;
+    }
+    try
+    {
+        System.Diagnostics.EventLog.WriteEntry("Salarii.Api", mesaj,
+            greseala ? System.Diagnostics.EventLogEntryType.Error : System.Diagnostics.EventLogEntryType.Warning, greseala ? 1001 : 1002);
+    }
+    catch (Exception e) when (e is InvalidOperationException or System.Security.SecurityException or System.ComponentModel.Win32Exception or ArgumentException)
+    {
+        // fără drept de scriere în jurnalul Windows (rulare de mână, cont obișnuit): mesajul e oricum pe ecran și în jurnal-copii.txt
     }
 }
 

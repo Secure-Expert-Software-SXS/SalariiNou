@@ -183,6 +183,7 @@ app.MapAdministrare();
 app.MapSpital();
 app.MapInterfata();
 
+CertificatHttps.VerificaLaPornire(app);
 app.Run();
 
 // Cu parola provizorie, contul poate doar să-și aleagă o parolă nouă (și să vadă cine e, /api/eu).
