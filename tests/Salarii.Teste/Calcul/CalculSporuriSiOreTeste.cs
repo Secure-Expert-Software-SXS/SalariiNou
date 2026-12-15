@@ -163,6 +163,23 @@ public class CalculSporuriSiOreTeste
         Assert.Equal(100m, r.ValoareOreDuble);    // 12,5 × 8, procent 100
     }
 
+    /// <summary>
+    /// Plata orelor suplimentare vine din parametrii legali, nu din cod (auditul, I15): cu 150% la coloana „150%”,
+    /// 12,5 × 4 × 1,5 = 75 de lei în loc de 88.
+    /// </summary>
+    [Fact]
+    public void Procentul_orelor_suplimentare_vine_din_parametri()
+    {
+        var a = Angajat() with
+        {
+            OreSpeciale = [new OreSpecialePerioada(Zi(1), Zi(30), 0, 0) { Ore150 = 4, Ore200 = 1 }],
+        };
+        var r = CalculSalariu.Calculeaza(a, Parametri() with { OreSuplimentare = new ProcenteOreSuplimentare(150, 300, 250) });
+
+        Assert.Equal(75m, r.ValoareOre150);
+        Assert.Equal(38m, r.ValoareOre200);       // 12,5 × 1 × 3 = 37,5
+    }
+
     [Fact]
     public void Orele_duble_pot_avea_alta_baza_si_alt_procent()
     {

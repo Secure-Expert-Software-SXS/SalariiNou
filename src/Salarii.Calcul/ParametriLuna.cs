@@ -29,10 +29,19 @@ public sealed record TipConcediuMedical(bool Bass, bool Faambp, bool ScutitNepla
 /// <param name="OreBaza">„NrMediuOreLucratoare” = numărul mediu de ore din garzi_ore; altfel orele lucrătoare ale lunii.</param>
 public sealed record TipGarda(decimal Procent, ExpresieBaza Formula, string OreBaza);
 
+/// <summary>
+/// Cât se plătesc orele din coloanele „150%”, „200%” și „300%” ale pontajului, în % din tariful orar. Numele coloanelor vin
+/// din programul vechi; plata e 175%, 200% și 250% (valorile implicite, ca acolo). La un spital vin din parametrii legali.
+/// </summary>
+public sealed record ProcenteOreSuplimentare(decimal Ore150 = 175, decimal Ore200 = 200, decimal Ore300 = 250);
+
 /// <summary>garzi_ore.dbf: numărul mediu lunar de ore pentru un regim de lucru.</summary>
 public sealed record OreLunareGarda(decimal OrePeZi, decimal OreLuna);
 
-/// <summary>Sumele din OUG 63/2023 (în programul vechi scrise în cod).</summary>
+/// <summary>
+/// Sumele din OUG 63/2023 (în programul vechi scrise în cod). Valorile implicite sunt cele de azi; la un spital vin din
+/// parametrii legali, cu perioadă (auditul, I15).
+/// </summary>
 public sealed record SumeOug63
 {
     public decimal MediciPrimariSpecialisti1Garda { get; init; } = 500;
@@ -155,6 +164,8 @@ public sealed record ParametriLuna
     public IReadOnlyList<TransaVechime> GrilaVechime { get; init; } = [];
     /// <summary>parlun.SPORNOAPTE (%).</summary>
     public decimal ProcentSporNoapte { get; init; }
+    /// <summary>Cât se plătesc orele suplimentare din fiecare coloană a pontajului.</summary>
+    public ProcenteOreSuplimentare OreSuplimentare { get; init; } = new();
     /// <summary>parlun.SALMED: salariul mediu brut pe economie.</summary>
     public decimal SalariuMediu { get; init; }
     public SetariCalcul Setari { get; init; } = new();

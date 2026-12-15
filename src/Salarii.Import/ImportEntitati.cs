@@ -41,7 +41,11 @@ public static partial class ImportEntitati
         || p.Cod is CoduriParametri.ProcentCasAngajatorDeosebite or CoduriParametri.ProcentCasAngajatorSpeciale
             // Programul vechi avea doar procentul (parlun.HANDSOC); pragul și suma erau scrise în cod.
             or CoduriParametri.FondHandicapProcentAngajati or CoduriParametri.FondHandicapPragAngajati
-            or CoduriParametri.FondHandicapProcentSalariuMinim;
+            or CoduriParametri.FondHandicapProcentSalariuMinim
+            // Scrise în cod în programul vechi (auditul, I15).
+            or CoduriParametri.OreSuplimentareProcent150 or CoduriParametri.OreSuplimentareProcent200
+            or CoduriParametri.OreSuplimentareProcent300 or CoduriParametri.ConcediuMedicalPlafonSalariiMinime
+        || p.Cod.StartsWith("Oug63", StringComparison.Ordinal);
 
     public static DateSpital Importa(DateLegacy d, ProtectieCnp protectie, out RaportImport raport)
     {

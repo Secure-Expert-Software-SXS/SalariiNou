@@ -32,6 +32,22 @@
     { "Cod": "ProcentImpozitTichete", "Valoare": 10 },
     { "Cod": "ProcentSporNoapte", "Valoare": 25 },
     { "Cod": "OreNormaZi", "Valoare": 8 },
+    // Valori care în programul vechi erau scrise în cod (auditul, I15), aceleași pentru toate lunile până la o lege nouă.
+    // Orele suplimentare: coloanele „150%”, „200%”, „300%” ale pontajului se plătesc cu 175%, 200% și 250% din tariful orar.
+    { "Cod": "OreSuplimentareProcent150", "Valoare": 175 },
+    { "Cod": "OreSuplimentareProcent200", "Valoare": 200 },
+    { "Cod": "OreSuplimentareProcent300", "Valoare": 250 },
+    // Baza concediului medical: o lună cel mult 12 salarii minime, toată baza de 6 ori atât (OUG 158/2005, art. 10).
+    { "Cod": "ConcediuMedicalPlafonSalariiMinime", "Valoare": 12 },
+    // OUG 63/2023: sumele pentru personalul medical, pe gărzi și pe zile de repaus lucrate.
+    { "Cod": "Oug63MediciPrimariSpecialisti1Garda", "Valoare": 500 },
+    { "Cod": "Oug63MediciPrimariSpecialisti2Garzi", "Valoare": 1000 },
+    { "Cod": "Oug63MediciRezidenti1Garda", "Valoare": 250 },
+    { "Cod": "Oug63MediciRezidenti2Garzi", "Valoare": 500 },
+    { "Cod": "Oug63Biologi2Garzi", "Valoare": 500 },
+    { "Cod": "Oug63AsistentiTehnicieni", "Valoare": 500 },
+    { "Cod": "Oug63AltPersonalPeZiRepaus", "Valoare": 100 },
+    { "Cod": "Oug63AltPersonalMaxim", "Valoare": 300 },
 
     // Deducerea personală (Codul fiscal, art. 77, forma în vigoare din 1 ianuarie 2023). Procentele se aplică la
     // salariul minim, pentru venitul brut până la salariul minim, cu 0, 1, 2, 3 și 4 sau mai multe persoane în

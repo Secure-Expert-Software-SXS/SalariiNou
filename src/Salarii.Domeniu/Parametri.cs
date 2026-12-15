@@ -54,6 +54,24 @@ public static class CoduriParametri
     public const string FondHandicapProcentAngajati = "FondHandicapProcentAngajati";
     public const string FondHandicapPragAngajati = "FondHandicapPragAngajati";
     public const string FondHandicapProcentSalariuMinim = "FondHandicapProcentSalariuMinim";
+
+    // Valori legale care în programul vechi erau scrise în cod (auditul, I15). Un spital creat înainte de ele le primește
+    // cu trimiterea parametrilor centrali; până atunci motorul folosește valoarea de azi (ConversieMotor.ParametruSau).
+    /// <summary>Cât se plătesc orele din coloanele „150%”, „200%” și „300%” ale pontajului (% din tariful orar).</summary>
+    public const string OreSuplimentareProcent150 = "OreSuplimentareProcent150";
+    public const string OreSuplimentareProcent200 = "OreSuplimentareProcent200";
+    public const string OreSuplimentareProcent300 = "OreSuplimentareProcent300";
+    /// <summary>Plafonul lunar al bazei concediului medical, în salarii minime (baza totală: de 6 ori).</summary>
+    public const string ConcediuMedicalPlafonSalariiMinime = "ConcediuMedicalPlafonSalariiMinime";
+    // Sumele din OUG 63/2023 pentru personalul medical (în programul vechi „OG 42/2023”).
+    public const string Oug63MediciPrimariSpecialisti1Garda = "Oug63MediciPrimariSpecialisti1Garda";
+    public const string Oug63MediciPrimariSpecialisti2Garzi = "Oug63MediciPrimariSpecialisti2Garzi";
+    public const string Oug63MediciRezidenti1Garda = "Oug63MediciRezidenti1Garda";
+    public const string Oug63MediciRezidenti2Garzi = "Oug63MediciRezidenti2Garzi";
+    public const string Oug63Biologi2Garzi = "Oug63Biologi2Garzi";
+    public const string Oug63AsistentiTehnicieni = "Oug63AsistentiTehnicieni";
+    public const string Oug63AltPersonalPeZiRepaus = "Oug63AltPersonalPeZiRepaus";
+    public const string Oug63AltPersonalMaxim = "Oug63AltPersonalMaxim";
 }
 
 /// <summary>Cum se arată un parametru legal pe ecran: denumirea și unitatea („lei”, „%”, „ani” ...).</summary>
@@ -83,6 +101,12 @@ public static class DefinitiiParametri
         ("Program de lucru", [
             new(CoduriParametri.OreNormaZi, "Orele pe zi ale normei întregi", "ore"),
             new(CoduriParametri.ProcentSporNoapte, "Sporul pentru munca de noapte", "%"),
+            new(CoduriParametri.OreSuplimentareProcent150, "Orele suplimentare din coloana „150%” se plătesc cu", "% din tariful orar"),
+            new(CoduriParametri.OreSuplimentareProcent200, "Orele suplimentare din coloana „200%” se plătesc cu", "% din tariful orar"),
+            new(CoduriParametri.OreSuplimentareProcent300, "Orele suplimentare din coloana „300%” se plătesc cu", "% din tariful orar"),
+        ]),
+        ("Concediile medicale", [
+            new(CoduriParametri.ConcediuMedicalPlafonSalariiMinime, "Baza de calcul a unei luni, cel mult", "salarii minime"),
         ]),
         ("Deducerea personală", [
             new(CoduriParametri.DeducereProcent0Persoane, "Fără persoane în întreținere", "% din salariul minim"),
@@ -107,6 +131,16 @@ public static class DefinitiiParametri
             new(CoduriParametri.FondHandicapProcentAngajati, "Angajați cu handicap obligatorii", "% din numărul mediu de angajați"),
             new(CoduriParametri.FondHandicapPragAngajati, "Obligația există de la un număr mediu de", "angajați"),
             new(CoduriParametri.FondHandicapProcentSalariuMinim, "Pentru fiecare loc neocupat se plătește", "% din salariul minim"),
+        ]),
+        ("Sumele din OUG 63/2023 (personalul medical)", [
+            new(CoduriParametri.Oug63MediciPrimariSpecialisti1Garda, "Medici primari și specialiști, o gardă", "lei"),
+            new(CoduriParametri.Oug63MediciPrimariSpecialisti2Garzi, "Medici primari și specialiști, două sau mai multe gărzi", "lei"),
+            new(CoduriParametri.Oug63MediciRezidenti1Garda, "Medici rezidenți, o gardă", "lei"),
+            new(CoduriParametri.Oug63MediciRezidenti2Garzi, "Medici rezidenți, două sau mai multe gărzi", "lei"),
+            new(CoduriParametri.Oug63Biologi2Garzi, "Biologi, chimiști, biochimiști, două sau mai multe gărzi", "lei"),
+            new(CoduriParametri.Oug63AsistentiTehnicieni, "Asistenți și tehnicieni", "lei"),
+            new(CoduriParametri.Oug63AltPersonalPeZiRepaus, "Alt personal, pentru o zi de repaus lucrată", "lei"),
+            new(CoduriParametri.Oug63AltPersonalMaxim, "Alt personal, cel mult pe lună", "lei"),
         ]),
     ];
 

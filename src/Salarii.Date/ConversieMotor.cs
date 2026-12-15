@@ -586,6 +586,12 @@ public sealed class ConversieMotor
         ? v
         : throw new ParametruLegalLipsaException(cod, _luna);
 
+    /// <summary>
+    /// Un parametru legal adăugat după ce spitalele existau (auditul, I15: valori care erau scrise în cod). Până îl aduce
+    /// trimiterea parametrilor centrali, se folosește valoarea de azi, aceeași pe care o folosea și programul vechi.
+    /// </summary>
+    private decimal ParametruSau(string cod, decimal valoareDeAzi) => _parametri.TryGetValue(cod, out var v) ? v : valoareDeAzi;
+
     private C.ParametriLuna CreeazaParametri() => new()
     {
         Luna = _luna,
@@ -598,6 +604,10 @@ public sealed class ConversieMotor
                 GradId = v.GradId,
             }).ToList(),
         ProcentSporNoapte = Parametru(CoduriParametri.ProcentSporNoapte),
+        OreSuplimentare = new C.ProcenteOreSuplimentare(
+            ParametruSau(CoduriParametri.OreSuplimentareProcent150, 175),
+            ParametruSau(CoduriParametri.OreSuplimentareProcent200, 200),
+            ParametruSau(CoduriParametri.OreSuplimentareProcent300, 250)),
         SalariuMediu = Parametru(CoduriParametri.SalariuMediu),
         PlafonariSporuri = _d.PlafonariSporuri
             .Select(p => new C.PlafonareSpor(p.SporId, p.ValabilDeLa, p.ValabilPanaLa, p.SumaBruta)).ToList(),
@@ -661,6 +671,17 @@ public sealed class ConversieMotor
             Oug63AsistentiProportional = s.DaNu(SetariSpital.Oug63AsistentiProportional),
             Oug63GarziDoarPersonalUnitate = s.DaNu(SetariSpital.Oug63GarziDoarPersonalUnitate),
             Oug63ZileCOSuntLucrate = s.DaNu(SetariSpital.Oug63ZileCOSuntLucrate),
+            SumeOug63 = new C.SumeOug63
+            {
+                MediciPrimariSpecialisti1Garda = ParametruSau(CoduriParametri.Oug63MediciPrimariSpecialisti1Garda, 500),
+                MediciPrimariSpecialisti2Garzi = ParametruSau(CoduriParametri.Oug63MediciPrimariSpecialisti2Garzi, 1000),
+                MediciRezidenti1Garda = ParametruSau(CoduriParametri.Oug63MediciRezidenti1Garda, 250),
+                MediciRezidenti2Garzi = ParametruSau(CoduriParametri.Oug63MediciRezidenti2Garzi, 500),
+                Biologi2Garzi = ParametruSau(CoduriParametri.Oug63Biologi2Garzi, 500),
+                AsistentiTehnicieni = ParametruSau(CoduriParametri.Oug63AsistentiTehnicieni, 500),
+                AltPersonalPeZiRepaus = ParametruSau(CoduriParametri.Oug63AltPersonalPeZiRepaus, 100),
+                AltPersonalMaxim = ParametruSau(CoduriParametri.Oug63AltPersonalMaxim, 300),
+            },
             NormaHranaInContributii = s.DaNu(SetariSpital.NormaHranaInContributii),
             Prima2InBazaSomaj = s.DaNu(SetariSpital.Prima2InBazaSomaj),
             PlafonAnulareNormaHrana = s.Numar(SetariSpital.PlafonAnulareNormaHrana),

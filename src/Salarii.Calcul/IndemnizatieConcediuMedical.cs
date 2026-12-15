@@ -33,7 +33,9 @@ public static class IndemnizatieConcediuMedical
     /// la 12 salarii minime (proporțional cu zilele lucrate), iar baza totală la 12 salarii minime × 6 luni.
     /// </summary>
     /// <param name="luna">Prima zi a lunii certificatului; intră doar lunile dinaintea ei.</param>
-    public static BazaConcediuMedical Baza(IEnumerable<LunaBazaConcediuMedical> istoric, DateOnly luna, int nrLuni, decimal salariuMinim)
+    /// <param name="plafonSalariiMinime">Plafonul lunar în salarii minime (parametrul legal; 12 azi).</param>
+    public static BazaConcediuMedical Baza(IEnumerable<LunaBazaConcediuMedical> istoric, DateOnly luna, int nrLuni, decimal salariuMinim,
+        decimal plafonSalariiMinime = 12)
     {
         var anterioare = istoric.Where(x => x.Luna < luna).OrderByDescending(x => x.Luna).ToList();
 
@@ -50,7 +52,7 @@ public static class IndemnizatieConcediuMedical
             }
         }
 
-        decimal plafonLunar = salariuMinim * 12;
+        decimal plafonLunar = salariuMinim * plafonSalariiMinime;
         decimal ramase = zileDeAtins, baza = 0, zile = 0;
         foreach (var m in anterioare.Take(LuniMaximIstoric))
         {
@@ -84,7 +86,7 @@ public static class IndemnizatieConcediuMedical
             }
         }
         // fp_cm.Init: baza propusă nu depășește 12 salarii minime × 6 luni.
-        return new BazaConcediuMedical(Math.Min(baza, salariuMinim * 12 * 6), zile, luniGasite);
+        return new BazaConcediuMedical(Math.Min(baza, plafonLunar * 6), zile, luniGasite);
     }
 
     /// <summary>

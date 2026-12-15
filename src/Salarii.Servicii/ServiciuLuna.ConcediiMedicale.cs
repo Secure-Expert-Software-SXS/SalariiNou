@@ -276,13 +276,15 @@ public sealed partial class ServiciuLuna
                 observatii.Add("La un certificat în continuare baza de calcul e cea a certificatului inițial. Dacă diferă de cea de " +
                     "mai jos, scrieți-o de mână (din certificatul inițial sau din adeverință).");
             }
-            var salariuMinim = db.ParametriLegali.AsNoTracking()
-                .Where(p => p.Cod == CoduriParametri.SalariuMinim && p.ValabilDeLa <= lunaCm && (p.ValabilPanaLa == null || p.ValabilPanaLa >= lunaCm))
+            decimal? ParametruLa(string cod) => db.ParametriLegali.AsNoTracking()
+                .Where(p => p.Cod == cod && p.ValabilDeLa <= lunaCm && (p.ValabilPanaLa == null || p.ValabilPanaLa >= lunaCm))
                 .OrderByDescending(p => p.ValabilDeLa).Select(p => (decimal?)p.Valoare).FirstOrDefault();
+            var salariuMinim = ParametruLa(CoduriParametri.SalariuMinim);
+            var plafon = ParametruLa(CoduriParametri.ConcediuMedicalPlafonSalariiMinime) ?? 12;
             var istoric = db.Rezultate.AsNoTracking().Where(r => r.ContractId == c.Id && r.Luna < lunaCm).AsEnumerable()
                 .Select(r => new LunaBazaConcediuMedical(r.Luna, r.ZileLucratoareLuna, r.ZileLucrate + r.ZileConcediuOdihna + r.ZileConcediuMedical, r.VenitBrut))
                 .ToList();
-            var calculata = IndemnizatieConcediuMedical.Baza(istoric, lunaCm, tip!.LuniBazaCalcul, salariuMinim ?? 0);
+            var calculata = IndemnizatieConcediuMedical.Baza(istoric, lunaCm, tip!.LuniBazaCalcul, salariuMinim ?? 0, plafon);
             baza = calculata.Baza;
             zileBaza = (int)Math.Round(calculata.Zile, MidpointRounding.AwayFromZero);
             luniIstoric = calculata.LuniGasite;

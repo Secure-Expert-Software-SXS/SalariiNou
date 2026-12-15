@@ -88,9 +88,10 @@ public static partial class CalculSalariu
                 peOra = 0;
                 ore = 0;
             }
-            p.ValOre150 = Rotunjire.LaLeu(peOra * p.Ore150 * 1.75m);
-            p.ValOre200 = Rotunjire.LaLeu(peOra * p.Ore200 * 2.00m);
-            p.ValOre300 = Rotunjire.LaLeu(peOra * p.Ore300 * 2.50m);
+            var procente = s.Parametri.OreSuplimentare;
+            p.ValOre150 = Rotunjire.LaLeu(peOra * p.Ore150 * procente.Ore150 / 100);
+            p.ValOre200 = Rotunjire.LaLeu(peOra * p.Ore200 * procente.Ore200 / 100);
+            p.ValOre300 = Rotunjire.LaLeu(peOra * p.Ore300 * procente.Ore300 / 100);
             p.SumaOreSuplimentare = p.ValOre150 + p.ValOre200 + p.ValOre300;
             p.OreSuplimentare = ore;
         }

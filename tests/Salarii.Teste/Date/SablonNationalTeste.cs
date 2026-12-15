@@ -134,6 +134,9 @@ public class SablonNationalTeste(ITestOutputHelper iesire)
             new[] { p.Setari.BazaOreDuble, p.Setari.BazaOreNoapte, p.Setari.BazaOreSuplimentare }.Select(b => b?.NumeCamp));
         Assert.All(p.TipuriGarda.Values, t => Assert.Equal("SalT201803", t.Formula.NumeCamp));
         Assert.Equal(347m, p.Setari.NormaHranaLunara);
+        // Valorile care erau scrise în cod (auditul, I15) vin acum din șablon.
+        Assert.Equal(new Salarii.Calcul.ProcenteOreSuplimentare(175, 200, 250), p.OreSuplimentare);
+        Assert.Equal(new Salarii.Calcul.SumeOug63(), p.Setari.SumeOug63);
         Assert.Equal(new DateOnly(2026, 2, 1), p.Setari.NeplataZi1DeLa);
         // Decembrie 2026: 23 de zile între luni și vineri, minus 1, 25 decembrie (30 noiembrie e în altă lună).
         Assert.Equal(21, Enumerable.Range(0, 31).Count(i => p.Calendar.EsteZiLucratoare(luna.AddDays(i))));
