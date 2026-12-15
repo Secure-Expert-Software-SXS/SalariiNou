@@ -134,6 +134,10 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("baza_calcul");
 
+                    b.Property<bool>("BazaScrisaDeMana")
+                        .HasColumnType("boolean")
+                        .HasColumnName("baza_scrisa_de_mana");
+
                     b.Property<byte[]>("CnpCopilCriptat")
                         .HasColumnType("bytea")
                         .HasColumnName("cnp_copil_criptat");

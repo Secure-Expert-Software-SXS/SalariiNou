@@ -110,6 +110,11 @@ public class CertificatMedical
     public decimal MediaBrut { get; set; }
     public decimal BazaCalcul { get; set; }
     public int ZileBazaCalcul { get; set; }
+    /// <summary>
+    /// Baza de calcul a fost scrisă de mână (din adeverință), nu socotită de program: la o corectare a certificatului ea
+    /// rămâne, nu se socotește din nou (auditul, U3). Nu există în programul vechi (false la import).
+    /// </summary>
+    public bool BazaScrisaDeMana { get; set; }
     /// <summary>MED_ZI_BC: media zilnică a bazei de calcul (patru zecimale, ca în programul vechi).</summary>
     public decimal MedieZilnicaBaza { get; set; }
     /// <summary>CUANT_INDE: indemnizația pe zi (patru zecimale).</summary>

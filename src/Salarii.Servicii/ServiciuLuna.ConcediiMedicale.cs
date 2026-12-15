@@ -83,6 +83,7 @@ public sealed partial class ServiciuLuna
         m.MediaBrut = k.BazaCalcul;
         m.BazaCalcul = k.BazaCalcul;
         m.ZileBazaCalcul = k.ZileBazaCalcul;
+        m.BazaScrisaDeMana = d.BazaCalcul is not null;
         m.NrTotalZile = k.ZileBazaCalcul;
         m.MedieZilnicaBaza = k.MedieZilnica;
         m.IndemnizatieZilnica = k.IndemnizatieZilnica;
@@ -387,7 +388,7 @@ public sealed partial class ServiciuLuna
         m.PrescrisInAmbulatoriu, m.PrescrisInSpital, m.SectieSpital.Trim(), m.PrescrisPns, m.NrAvizMedicExpert.Trim(), m.NumeMedic.Trim(),
         m.ItmDsp, m.Urgenta, m.ZileAngajator, m.SumaAngajator, m.ZileBuget, m.SumaBuget, m.ZileFaambp, m.SumaFaambp, modificabil,
         !m.Initial && m.DeLa is { } deLa && Anterior(c, deLa, m.Id) is null, m.DataInceputInitial,
-        m.DiferentaLunaAnterioaraUnitate, m.DiferentaLunaAnterioaraAsigurari);
+        m.DiferentaLunaAnterioaraUnitate, m.DiferentaLunaAnterioaraAsigurari, m.BazaScrisaDeMana);
 
     private static string Text(string? s) => (s ?? "").Trim();
 }

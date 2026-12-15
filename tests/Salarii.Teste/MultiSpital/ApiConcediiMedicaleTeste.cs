@@ -177,6 +177,8 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
         var luna = await Citeste<LunaAngajat>(await c.PostAsJsonAsync(a, fara, OptiuniJson, Ct));
         var cm = Assert.Single(luna.ConcediiMedicale);
         Assert.Equal((true, true, new DateOnly(2026, 8, 27), 11), (cm.Continuare, cm.ContinuareDinAfara, cm.DataInceputInitial, cm.ZileAnterioare));
+        // Auditul, U3: baza scrisă de mână se ține minte, ca formularul de corectare să pornească de la ea.
+        Assert.Equal((true, 36000m, 126), (cm.BazaScrisaDeMana, cm.BazaCalcul, cm.ZileBazaCalcul));
 
         // Continuarea lui din program (12–16.09) moștenește certificatul inițial de afară și zilele lui: 11 + 5 = 16.
         var urmator = await Citeste<CalculConcediuMedical>(await c.PostAsJsonAsync($"{a}/calcul",
@@ -311,6 +313,10 @@ public sealed class ApiConcediiMedicaleTeste(MediuMultiSpital m) : TesteApi(m)
         Assert.Equal((true, 6, 36000m, 126, 285.71m, 157.14m), (p.BazaDinIstoric, p.LuniIstoric, p.BazaCalcul, p.ZileBazaCalcul, p.MedieZilnica,
             p.IndemnizatieZilnica));
         Assert.Empty(p.Observatii);
+        // Baza socotită de program nu e marcată „scrisă de mână” (auditul, U3).
+        var salvat = await Citeste<LunaAngajat>(await c.PostAsJsonAsync($"/api/spital/angajati/{vechi}/concedii-medicale",
+            Certificat(BoalaObisnuita, new(2026, 9, 21), new(2026, 9, 25), "3003", baza: null, zile: null), OptiuniJson, Ct));
+        Assert.False(Assert.Single(salvat.ConcediiMedicale).BazaScrisaDeMana);
 
         p = await Citeste<CalculConcediuMedical>(await c.PostAsJsonAsync($"/api/spital/angajati/{nou}/concedii-medicale/calcul",
             Certificat(BoalaObisnuita, new(2026, 9, 21), new(2026, 9, 25), "3002", baza: null, zile: null), OptiuniJson, Ct));

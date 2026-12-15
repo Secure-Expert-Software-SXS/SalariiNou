@@ -103,7 +103,8 @@ public sealed record ConcediuMedicalDto(long Id, long? TipConcediuMedicalId, str
     MotivPlataPrimaZi MotivPlataPrimaZi, LocPrescriere LocPrescriere, bool Ambulatoriu, bool Spitalizare, string SectieSpital,
     bool ProgramNationalSanatate, string NrAvizMedicExpert, string NumeMedic, bool ItmDsp, bool Urgenta,
     int ZileUnitate, decimal SumaUnitate, int ZileBuget, decimal SumaBuget, int ZileFaambp, decimal SumaFaambp, bool Modificabil,
-    bool ContinuareDinAfara = false, DateOnly? DataInceputInitial = null, decimal DiferentaUnitate = 0, decimal DiferentaAsigurari = 0);
+    bool ContinuareDinAfara = false, DateOnly? DataInceputInitial = null, decimal DiferentaUnitate = 0, decimal DiferentaAsigurari = 0,
+    bool BazaScrisaDeMana = false);
 
 public sealed record GardaDate(long TipGardaId, DateOnly Data, decimal NrOre, decimal ValoareSuplimentara = 0, int NrLiniiOug63 = 0);
 

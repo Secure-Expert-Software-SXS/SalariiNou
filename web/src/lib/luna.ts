@@ -61,6 +61,8 @@ export interface ConcediuMedical {
   zileLucratoare: number
   bazaCalcul: number
   zileBazaCalcul: number
+  /** Baza a fost scrisă de mână (din adeverință): la o corectare formularul pornește cu ea. */
+  bazaScrisaDeMana: boolean
   medieZilnica: number
   procent: number
   indemnizatieZilnica: number

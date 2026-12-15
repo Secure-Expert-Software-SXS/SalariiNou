@@ -182,9 +182,10 @@ function valoriInitiale(rand?: ConcediuMedical): Valori {
     codUrgenta: rand?.codUrgenta ?? '',
     codBoalaContagioasa: rand?.codBoalaContagioasa ?? '',
     motivPlataPrimaZi: rand?.motivPlataPrimaZi ?? 'NuEsteCazul',
-    bazaManuala: false,
-    bazaCalcul: '',
-    zileBazaCalcul: '',
+    // Baza scrisă de mână (din adeverință) rămâne la o corectare: altfel s-ar socoti din nou din program (auditul, U3).
+    bazaManuala: !!rand?.bazaScrisaDeMana,
+    bazaCalcul: rand?.bazaScrisaDeMana ? String(rand.bazaCalcul).replace('.', ',') : '',
+    zileBazaCalcul: rand?.bazaScrisaDeMana ? String(rand.zileBazaCalcul) : '',
     locPrescriere: rand?.locPrescriere ?? 'Nespecificat',
     prescris: rand?.spitalizare ? 'spitalizare' : rand?.ambulatoriu ? 'ambulatoriu' : '',
     sectieSpital: rand?.sectieSpital ?? '',
