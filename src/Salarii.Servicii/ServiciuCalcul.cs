@@ -54,6 +54,11 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
     /// </summary>
     public CalculLunaDto Calculeaza(DateOnly? luna = null)
     {
+        // Blocarea spitalului înainte de orice citire (auditul, R1–R4): salvările colegilor așteaptă până se scrie rândul de
+        // jurnal al calculului, deci verificarea „datele s-au schimbat după calcul” le vede pe toate; un al doilea calcul
+        // așteaptă și calculează pe datele de după primul; o închidere pornită între timp nu mai lasă calculul să scrie.
+        using var tranzactie = db.Database.BeginTransaction();
+        db.BlocheazaSpitalul();
         var l = LunaDeCalcul(luna);
         var rulare = Ruleaza(l);
         var (rezultat, probleme, date) = (rulare.Rezultat, rulare.Probleme, rulare.Date);
@@ -63,7 +68,6 @@ public sealed class ServiciuCalcul(SalariiDbContext db, ProtectieCnp protectie)
         string versiune = typeof(CalculSalariu).Assembly.GetName().Version?.ToString() ?? "";
         var contracte = date.Contracte.ToDictionary(c => c.Marca, c => c.Id);
 
-        using var tranzactie = db.Database.BeginTransaction();
         // Rezultatele sunt calculate, nu introduse: în jurnal intră un singur rând pentru tot calculul.
         db.AuditActiv = false;
         db.Rezultate.Where(r => r.Luna == l).ExecuteDelete();

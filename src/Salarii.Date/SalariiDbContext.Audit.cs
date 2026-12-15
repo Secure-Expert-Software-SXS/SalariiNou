@@ -16,8 +16,8 @@ public partial class SalariiDbContext
     public bool AuditActiv { get => Audit.Activ; set => Audit.Activ = value; }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
-        Audit.Salveaza(base.SaveChanges, acceptAllChangesOnSuccess);
+        SalveazaCuBlocare(() => Audit.Salveaza(base.SaveChanges, acceptAllChangesOnSuccess));
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
-        Audit.SalveazaAsync(base.SaveChangesAsync, acceptAllChangesOnSuccess, cancellationToken);
+        SalveazaCuBlocareAsync(() => Audit.SalveazaAsync(base.SaveChangesAsync, acceptAllChangesOnSuccess, cancellationToken), cancellationToken);
 }

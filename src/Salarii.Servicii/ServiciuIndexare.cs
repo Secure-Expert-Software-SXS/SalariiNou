@@ -97,6 +97,9 @@ public sealed class ServiciuIndexare(SalariiDbContext db)
 
     public IndexareRezultat Aplica(IndexareAplicare a)
     {
+        // Blocarea spitalului înainte de verificări (auditul, R2, R5): aplicată de doi oameni deodată, a doua așteaptă și vede ce a făcut prima.
+        using var tranzactie = db.Database.BeginTransaction();
+        db.BlocheazaSpitalul();
         var d = a.Date;
         var previzualizare = Previzualizare(d);
         var lista = previzualizare.Randuri.ToDictionary(r => r.Marca);
@@ -116,7 +119,6 @@ public sealed class ServiciuIndexare(SalariiDbContext db)
         }
         v.AruncaDacaAreProbleme();
 
-        using var tranzactie = db.Database.BeginTransaction();
         var marci = a.Marci.Distinct().ToList();
         var contracte = db.Contracte.Include(c => c.Incadrari).Include(c => c.SalariiTarifare).Include(c => c.Sporuri)
             .Where(c => marci.Contains(c.Marca)).ToList();

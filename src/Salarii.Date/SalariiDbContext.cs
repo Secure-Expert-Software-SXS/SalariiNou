@@ -169,6 +169,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<Persoana>(e =>
         {
             e.ToTable("persoane");
+            e.Property(x => x.Versiune).IsRowVersion();
             e.HasIndex(x => x.CnpAmprenta).IsUnique();
             e.HasOne<GradHandicap>().WithMany().HasForeignKey(x => x.GradHandicapId);
             e.HasMany(x => x.PersoaneIntretinere).WithOne().HasForeignKey(x => x.PersoanaId);
@@ -179,6 +180,7 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         m.Entity<Contract>(e =>
         {
             e.ToTable("contracte");
+            e.Property(x => x.Versiune).IsRowVersion();
             e.HasIndex(x => x.Marca).IsUnique();
             e.HasOne<Banca>().WithMany().HasForeignKey(x => x.BancaId);
             e.HasOne<Sindicat>().WithMany().HasForeignKey(x => x.SindicatId);
@@ -338,7 +340,8 @@ public partial class SalariiDbContext(DbContextOptions<SalariiDbContext> options
         {
             foreach (var p in tip.GetProperties())
             {
-                p.SetColumnName(LitereMici(p.Name));
+                // Versiunea rândului e coloana de sistem xmin din PostgreSQL (se schimbă la fiecare scriere a rândului).
+                p.SetColumnName(p.Name == nameof(Contract.Versiune) && p.IsConcurrencyToken ? "xmin" : LitereMici(p.Name));
             }
         }
     }

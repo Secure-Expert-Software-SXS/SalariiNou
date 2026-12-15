@@ -39,3 +39,16 @@ public sealed class Validare
         }
     }
 }
+
+/// <summary>
+/// Datele s-au schimbat între timp (alt utilizator a salvat aceeași fișă sau același rând): ecranul trebuie reîncărcat.
+/// Mesajul se poate afișa; API-ul răspunde 409.
+/// </summary>
+public sealed class ModificatIntreTimpException(string mesaj) : Exception(mesaj)
+{
+    public const string MesajImplicit =
+        "Între timp altcineva a modificat aceleași date (sau salvarea a fost trimisă de două ori). Reîncărcați pagina (F5), " +
+        "verificați ce s-a salvat și faceți din nou modificarea, dacă mai e nevoie.";
+
+    public ModificatIntreTimpException() : this(MesajImplicit) { }
+}

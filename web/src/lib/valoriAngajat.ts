@@ -37,6 +37,8 @@ export interface ValoriPersonale {
   elevStudent: boolean
   gradHandicapId: string
   persoaneIntretinere: ValoriIntretinut[]
+  /** Versiunea datelor din care pornește formularul (lipsește la angajare). */
+  versiune?: number
 }
 
 export function valoriPersonale(p?: Persoana, cnp = ''): ValoriPersonale {
@@ -69,6 +71,7 @@ export function valoriPersonale(p?: Persoana, cnp = ''): ValoriPersonale {
       inIntretinere,
       laScoala,
     })),
+    versiune: p?.versiune,
   }
 }
 
@@ -94,6 +97,8 @@ export interface ValoriContract {
   sindicatId: string
   faraImpozit: boolean
   faraBonuri: boolean
+  /** Versiunea datelor din care pornește formularul (lipsește la angajare). */
+  versiune?: number
 }
 
 export function valoriContract(c?: Contract, principal = true): ValoriContract {
@@ -109,6 +114,7 @@ export function valoriContract(c?: Contract, principal = true): ValoriContract {
     sindicatId: c?.sindicatId ? String(c.sindicatId) : '',
     faraImpozit: c?.faraImpozit ?? false,
     faraBonuri: c?.faraBonuri ?? false,
+    versiune: c?.versiune,
   }
 }
 
@@ -125,6 +131,7 @@ export function dateContract(v: ValoriContract) {
     sindicatId: v.sindicatId ? Number(v.sindicatId) : null,
     faraImpozit: v.faraImpozit,
     faraBonuri: v.faraBonuri,
+    versiune: v.versiune ?? null,
   }
 }
 

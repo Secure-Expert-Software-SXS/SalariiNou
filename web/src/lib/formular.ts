@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -32,8 +33,14 @@ export function useTrimitere<T extends FieldValues, R>(
   },
 ) {
   const qc = useQueryClient()
+  // Enter sau Ctrl+S apăsate de două ori pornesc o singură salvare (auditul, U4): starea mutației se vede abia la următoarea
+  // desenare, deci a doua apăsare din aceeași clipă o găsea încă „nepornită”.
+  const inCurs = useRef(false)
   const m = useMutation({
     mutationFn: trimite,
+    onSettled: () => {
+      inCurs.current = false
+    },
     onSuccess: async (r) => {
       await Promise.all(deReincarcat.map((k) => qc.invalidateQueries({ queryKey: k })))
       toast.success(confirmare)
@@ -69,7 +76,11 @@ export function useTrimitere<T extends FieldValues, R>(
 
   return {
     trimite: form.handleSubmit(
-      (date) => m.mutate(date),
+      (date) => {
+        if (inCurs.current) return
+        inCurs.current = true
+        m.mutate(date)
+      },
       (erori) => laEroare?.(caiErori(erori)),
     ),
     seSalveaza: m.isPending,

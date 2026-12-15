@@ -59,6 +59,9 @@ public sealed partial class ServiciuPersonal
     /// </summary>
     public RezultatGradatiiNoi PuneGradatiileNoi(CerereGradatiiNoi cerere)
     {
+        // Blocarea spitalului înainte de verificări (auditul, R2, R5): aplicată de doi oameni deodată, a doua așteaptă și vede ce a făcut prima.
+        using var tranzactie = db.Database.BeginTransaction();
+        db.BlocheazaSpitalul();
         var propuse = GradatiiDePus();
         var luna = propuse.DeLa;
         var deSchimbat = propuse.Randuri.Select(r => r.Marca).ToHashSet();
@@ -71,7 +74,6 @@ public sealed partial class ServiciuPersonal
         v.AruncaDacaAreProbleme();
 
         var marci = cerere.Marci.Distinct().ToList();
-        using var tranzactie = db.Database.BeginTransaction();
         foreach (var marca in marci)
         {
             var c = Contract(marca);

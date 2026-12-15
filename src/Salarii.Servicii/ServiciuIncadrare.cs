@@ -127,6 +127,10 @@ public sealed class ServiciuIncadrare(SalariiDbContext db)
     /// <summary>Salariul celor aleși devine cel al funcției, de la data din filtru.</summary>
     public IncadrareRezultat Aplica(IncadrareAplicare a)
     {
+        // Blocarea spitalului înainte de verificări (auditul, R2, R5): aplicată de doi oameni deodată, a doua așteaptă și vede ce a făcut prima.
+        // Dintr-o operație mai mare (gradațiile noi) se lucrează în tranzacția ei.
+        using var tranzactie = db.Database.CurrentTransaction is null ? db.Database.BeginTransaction() : null;
+        db.BlocheazaSpitalul();
         var f = a.Filtru;
         var lista = Verifica(f).Randuri.ToDictionary(r => r.Marca);
         var v = new Validare();
@@ -144,8 +148,6 @@ public sealed class ServiciuIncadrare(SalariiDbContext db)
         }
         v.AruncaDacaAreProbleme();
 
-        // Dintr-o operație mai mare (gradațiile noi) se lucrează în tranzacția ei.
-        using var tranzactie = db.Database.CurrentTransaction is null ? db.Database.BeginTransaction() : null;
         var marci = a.Marci.Distinct().ToList();
         var contracte = db.Contracte.Include(c => c.Incadrari).Include(c => c.SalariiTarifare).Include(c => c.Sporuri)
             .Where(c => marci.Contains(c.Marca)).ToList();

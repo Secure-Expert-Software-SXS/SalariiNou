@@ -100,6 +100,10 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
     /// <param name="protectie">Cheia CNP a spitalului: vărsământul pentru handicap se socotește din datele lunii.</param>
     public InchidereLunaDto Inchide(ProtectieCnp protectie)
     {
+        // Blocarea spitalului înainte de verificare (auditul, R2, R3): o a doua închidere pornită în același timp așteaptă,
+        // apoi găsește luna închisă; un calcul în curs se termină înainte, iar unul pornit după nu mai poate scrie în luna închisă.
+        using var tranzactie = db.Database.BeginTransaction();
+        db.BlocheazaSpitalul();
         var v = Verifica();
         var validare = new Validare();
         foreach (var p in v.Probleme)
@@ -120,7 +124,6 @@ public sealed class ServiciuInchidere(SalariiDbContext db)
         var acum = DateTimeOffset.UtcNow;
         acum = acum.AddTicks(-(acum.Ticks % 10));
 
-        using var tranzactie = db.Database.BeginTransaction();
         // Vechimea se schimbă la fiecare contract: în jurnal intră un singur rând pentru toată închiderea.
         db.AuditActiv = false;
         CompleteazaCalendarul(urmatoare);

@@ -30,6 +30,9 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
     /// </summary>
     public StareLuni PornestePrimaLuna(DateOnly luna)
     {
+        // Importul din Excel pornește luna în tranzacția lui (verificarea o anulează la sfârșit).
+        using var tranzactie = db.Database.CurrentTransaction is null ? db.Database.BeginTransaction() : null;
+        db.BlocheazaSpitalul();
         var v = new Validare();
         v.Verifica(luna.Day == 1 && luna.Year >= 2000, "luna", "Alegeți luna (prima zi a lunii).");
         v.Verifica(!db.Luni.Any(), "luna", "Spitalul are deja luni pornite; luna următoare se deschide la închiderea lunii curente.");
@@ -40,8 +43,6 @@ public sealed partial class ServiciuLuna(SalariiDbContext db, ProtectieCnp? prot
             $"Calendarul nu are toate zilele lunii {luna:MM.yyyy}.");
         v.AruncaDacaAreProbleme();
 
-        // Importul din Excel pornește luna în tranzacția lui (verificarea o anulează la sfârșit).
-        using var tranzactie = db.Database.CurrentTransaction is null ? db.Database.BeginTransaction() : null;
         db.Luni.Add(new LunaCalcul { Luna = luna });
         db.SaveChanges();
         foreach (var c in db.Contracte.Include(x => x.Incadrari).Include(x => x.SalariiTarifare).ToList())

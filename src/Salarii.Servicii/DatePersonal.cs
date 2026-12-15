@@ -31,6 +31,8 @@ public sealed class DatePersonale
     public bool ElevStudent { get; init; }
     public long? GradHandicapId { get; init; }
     public List<PersoanaIntretinereDate> PersoaneIntretinere { get; init; } = [];
+    /// <summary>Versiunea datelor din care a pornit formularul (gol = fără verificare): dacă între timp le-a schimbat altcineva, salvarea se oprește.</summary>
+    public uint? Versiune { get; init; }
 }
 
 public sealed record PersoanaIntretinereDate(string Nume, string Prenume, string Cnp, RudaIntretinere Ruda,
@@ -55,6 +57,8 @@ public sealed class DateContract
     public long? SindicatId { get; init; }
     public bool FaraImpozit { get; init; }
     public bool FaraBonuri { get; init; }
+    /// <summary>Versiunea datelor din care a pornit formularul (gol = fără verificare): dacă între timp le-a schimbat altcineva, salvarea se oprește.</summary>
+    public uint? Versiune { get; init; }
 }
 
 /// <summary>Încadrarea și salariul, valabile de la o dată.</summary>
@@ -112,11 +116,17 @@ public sealed record PersoanaDto(long Id, string Cnp, string Nume, string Prenum
 {
     public bool PensieLimitaVarsta { get; init; }
     public bool ElevStudent { get; init; }
+    /// <summary>Se trimite înapoi la modificare (<see cref="DatePersonale.Versiune"/>).</summary>
+    public uint Versiune { get; init; }
 }
 
 public sealed record ContractDto(long NrContract, FelContract Fel, bool LocDeMuncaPrincipal, bool Temporar, DateOnly? DataAngajare,
     DateOnly? DataIncetare, string SursaFinantare, string CasaAsigurari, long? BancaId, string Banca, string ContBancar,
-    long? SindicatId, bool FaraImpozit, bool FaraBonuri);
+    long? SindicatId, bool FaraImpozit, bool FaraBonuri)
+{
+    /// <summary>Se trimite înapoi la modificare (<see cref="DateContract.Versiune"/>).</summary>
+    public uint Versiune { get; init; }
+}
 
 public sealed record IncadrareDto(long Id, DateOnly DeLa, DateOnly? PanaLa, long? FunctieId, string Functie, long? LocMuncaId,
     long? RegimLucruId, decimal OrePeZi, CategorieOug63? CategorieOug63, string Specialitate, string Grad, int GradatieId, int GradId,

@@ -59,7 +59,8 @@ public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp p
             PersoanaDto(p),
             new ContractDto(c.NrContract, Vocabular.FelContract(c.TipContract), c.TipLocMunca.Trim() != Vocabular.LocMuncaSecundar,
                 c.Temporar, c.DataAngajare, c.DataIncetare, c.SursaFinantare.Trim(), c.CasaAsigurari.Trim(), c.BancaId,
-                c.DenumireBanca.Trim(), c.NrCard.Trim(), c.MembruSindicat ? c.SindicatId : null, c.FaraImpozit, c.FaraBonuri),
+                c.DenumireBanca.Trim(), c.NrCard.Trim(), c.MembruSindicat ? c.SindicatId : null, c.FaraImpozit, c.FaraBonuri)
+            { Versiune = c.Versiune },
             new VechimeDate(c.VechimeAni, c.VechimeLuni, c.VechimeZile, c.VechimeLaData),
             c.Incadrari.OrderBy(i => i.ValabilDeLa).Select(i => new IncadrareDto(i.Id, i.ValabilDeLa, i.ValabilPanaLa, i.FunctieId,
                 i.FunctieId is { } f && functii.TryGetValue(f, out var df) ? df : i.DenumireFunctie.Trim(), i.LocMuncaId, i.RegimLucruId,
@@ -162,6 +163,7 @@ public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp p
         }
         VerificaPersoana(v, d, cnp, "");
         v.AruncaDacaAreProbleme();
+        AceeasiVersiune(p, p.Versiune, d.Versiune, "persoane", "Datele personale");
 
         if (protectie.Decripteaza(p.CnpCriptat) != cnp)
         {
@@ -179,6 +181,7 @@ public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp p
         var v = new Validare();
         var (banca, sindicat) = VerificaContract(v, d, "");
         v.AruncaDacaAreProbleme();
+        AceeasiVersiune(c, c.Versiune, d.Versiune, "contracte", $"Datele contractului mărcii {marca}");
         CompleteazaContract(c, d, banca, sindicat);
         CasaImplicita(c);
         db.SaveChanges();
@@ -642,6 +645,29 @@ public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp p
 
     private static CerereInvalidaException NuExista(long marca) => new($"Nu există niciun angajat cu marca {marca}.");
 
+    /// <summary>
+    /// Formularul a pornit de la versiunea <paramref name="dinFormular"/>; dacă între timp altcineva a salvat aceleași date,
+    /// salvarea se oprește (altfel formularul vechi ar scrie peste ce a schimbat celălalt). Versiunea se pune și în
+    /// condiția scrierii, pentru o salvare făcută exact în același timp (auditul, R4).
+    /// </summary>
+    private void AceeasiVersiune<T>(T rand, uint versiune, uint? dinFormular, string tabel, string ce) where T : class
+    {
+        if (dinFormular is not { } v)
+        {
+            return;
+        }
+        if (v != versiune)
+        {
+            long id = (long)db.Entry(rand).Property("Id").CurrentValue!;
+            string cheie = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var ultima = db.Jurnal.AsNoTracking().Where(j => j.Tabel == tabel && j.Cheie == cheie).OrderByDescending(j => j.Id).FirstOrDefault();
+            throw new ModificatIntreTimpException($"{ce} au fost modificate între timp" +
+                (ultima is null ? "" : $" de {ultima.Utilizator}, pe {ultima.Data.ToLocalTime():dd.MM.yyyy HH:mm}") +
+                ". Reîncărcați fișa (F5) și faceți din nou modificarea; altfel ați scrie peste ce a salvat celălalt.");
+        }
+        db.Entry(rand).Property("Versiune").OriginalValue = v;
+    }
+
     private static AltContractDto AltContract(Contract c) => new(c.Marca, Vocabular.FelContract(c.TipContract), c.DataAngajare, c.DataIncetare);
 
     private PersoanaDto PersoanaDto(Persoana p)
@@ -656,6 +682,7 @@ public sealed partial class ServiciuPersonal(SalariiDbContext db, ProtectieCnp p
         {
             PensieLimitaVarsta = p.Pensionar && p.PensieLimitaVarsta,
             ElevStudent = p.ElevStudent,
+            Versiune = p.Versiune,
         };
     }
 }

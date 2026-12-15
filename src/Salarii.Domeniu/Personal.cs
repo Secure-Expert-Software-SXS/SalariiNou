@@ -10,6 +10,8 @@ namespace Salarii.Domeniu;
 public class Persoana
 {
     public long Id { get; set; }
+    /// <summary>Versiunea rândului (în PostgreSQL coloana de sistem xmin): o salvare peste date mai vechi se oprește.</summary>
+    public uint Versiune { get; set; }
     public byte[] CnpCriptat { get; set; } = [];
     public byte[] CnpAmprenta { get; set; } = [];
     public string Nume { get; set; } = "";
@@ -69,6 +71,8 @@ public class PersoanaIntretinere
 public class Contract
 {
     public long Id { get; set; }
+    /// <summary>Versiunea rândului (în PostgreSQL coloana de sistem xmin): o salvare peste date mai vechi se oprește.</summary>
+    public uint Versiune { get; set; }
     public long PersoanaId { get; set; }
     /// <summary>Marca din programul vechi; unică în spital.</summary>
     public long Marca { get; set; }

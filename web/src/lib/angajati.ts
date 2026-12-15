@@ -58,6 +58,8 @@ export interface PersoanaIntretinere {
 
 export interface Persoana {
   id: number
+  /** Versiunea datelor, trimisă înapoi la modificare: dacă între timp le-a schimbat altcineva, serverul refuză salvarea. */
+  versiune: number
   cnp: string
   nume: string
   prenume: string
@@ -86,6 +88,8 @@ export interface Persoana {
 }
 
 export interface Contract {
+  /** Versiunea datelor, trimisă înapoi la modificare: dacă între timp le-a schimbat altcineva, serverul refuză salvarea. */
+  versiune: number
   nrContract: number
   fel: FelContract
   locDeMuncaPrincipal: boolean

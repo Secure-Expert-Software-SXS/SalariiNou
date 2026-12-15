@@ -571,6 +571,12 @@ namespace Salarii.Date.Migrari
                         .HasColumnType("boolean")
                         .HasColumnName("venit_brut_depaseste_minim");
 
+                    b.Property<uint>("Versiune")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BancaId");
@@ -1315,6 +1321,12 @@ namespace Salarii.Date.Migrari
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("telefon");
+
+                    b.Property<uint>("Versiune")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 
