@@ -59,7 +59,9 @@ legacy/                 codul programului vechi, extras ca text (doar citire)
 3. **Parametrii legali au perioadă de valabilitate** (de la / până la): salariu minim, salariu mediu, procente
    CAS/CASS/șomaj/CAM, cota de impozit, grila de deducere personală, plafoane, sporuri. O lege nouă = date noi,
    nu cod nou, ori de câte ori se poate.
-4. **Recalcularea unei luni vechi** trebuie să dea același rezultat ca atunci (folosește parametrii acelei luni).
+4. **Recalcularea unei luni vechi** trebuie să dea același rezultat ca atunci (folosește parametrii acelei luni). E vorba de
+   lunile calculate de acest program; lunile dinaintea pornirii unui spital sunt istoric adus din programul vechi și nu se
+   recalculează, deci valorile legale dinainte de 2026 nu se introduc (auditul, L4).
 5. **Contribuțiile la cumul de funcții** se calculează la nivel de CNP, nu de contract (vezi `docs/02-calcul-salariu.md`).
 6. **Multi-spital**: fiecare spital are datele, setările și utilizatorii lui, complet separate: **o bază de date
    PostgreSQL pentru fiecare spital** (decizie decembrie 2026).
@@ -115,7 +117,8 @@ toate testele în modul livrare (`SALARII_LIVRARE=1`, `tests/Salarii.Teste/Livra
 (lipsește baza, copia de date, DUKIntegrator, browserul) pică, și nu face pachetul dacă ceva nu trece. Nu există un
 server de build separat. Din etapa 3 se adaugă aceeași verificare prin interfață.
 
-Testul este `tests/Salarii.Teste/SpitalGol/SpitalGolTeste.cs` (rulare singur:
+A doua poveste, cu cazuri mai grele (salariu schimbat prin indexare în mijlocul lunii, o diferență de net), e
+`SpitalGolCazuriGreleTeste.cs`, în același dosar. Testul principal este `tests/Salarii.Teste/SpitalGol/SpitalGolTeste.cs` (rulare singur:
 `dotnet test --project tests/Salarii.Teste --filter-class "*SpitalGolTeste"`). Are nevoie de PostgreSQL
 (`DB_CONEXIUNE`); fără bază se sare (în modul livrare pică). Un test nou care cere ceva de pe calculator se sare cu
 `Livrare.SkipWhen`/`SkipUnless`, nu cu `Assert.Skip`. Când o regulă de calcul
@@ -485,3 +488,27 @@ Note tehnice:
   modificare: `SpitalScriere` (administrator spital, salarizare). Datele personale întregi (CNP-ul angajatului și al copiilor,
   contul bancar, codurile medicale ale certificatelor) le văd doar aceste două roluri; consultarea și contabilitatea le primesc
   ascunse (`Salarii.Api/DatePersonaleProtejate.cs`, aplicat în endpointuri), iar un endpoint nou cu astfel de date trece prin el.
+- Ce s-a adăugat la reparațiile auditului (decembrie 2026; lista completă în `docs/22-plan-reparatii-audit.md`, secțiunile 5–6):
+  - Jurnalul accesului (cine a văzut sau descărcat date personale): `Salarii.Catalog/JurnalAcces.cs`, tabelul `jurnal_acces` din
+    catalog, ce intră în el în `Salarii.Api/JurnalAccesApi.cs`; ecranul `pagini/JurnalAcces.tsx` (`/jurnal-acces`). Un endpoint
+    nou care dă un fișier sau date personale întregi se trece acolo. În spatele unui proxy, `ADRESE_PROXY` (IP-urile proxy-ului)
+    pentru adresa adevărată a calculatorului.
+  - Certificatul https care expiră: `Salarii.Api/CertificatHttps.cs` (avertisment cu 30 de zile înainte). Actualizarea în curs
+    se ține minte în `%ProgramData%\Salarii\actualizare-in-curs.json` (`Actualizeaza.ps1`). Codurile de spital terminate în
+    `_refacere` nu se primesc (proba copiilor șterge bazele cu acest nume).
+  - Interfața: întrebarea pentru datele nesalvate e una singură (`components/GardaNesalvate.tsx`, `lib/nesalvat.ts`); numerele
+    se rescriu românește la ieșirea din câmp (`lib/numere.ts`). Căutarea după CNP: `POST /api/spital/persoane/cauta-cnp`.
+    Luna unui angajat se vede și pentru o lună trecută (doar de citit).
+  - Un parametru legal fără valoare în lună aruncă `ParametruLegalLipsaException` (mesaj cu denumirea din ecran și unde se
+    completează). Plata orelor suplimentare, plafonul bazei concediului medical și sumele din OUG 63/2023 sunt parametri legali.
+  - Indexarea se poate anula (ultima, cât luna e deschisă): `IndexareAplicata` (salariile de dinainte și de după),
+    `/api/spital/indexare/ultima` și `.../{id}/anulare`.
+  - `DiferenteProgramVechi` explică o diferență doar cu suma ei exactă, cu semn (testele golden și compararea primei luni).
+  - Plata pe card și fișierele băncii se pot face pe o sursă de finanțare (`?sursa=`); lista lunară `numerar` pentru casierie.
+  - Statul de plată are venitul net, baza de impozit, avansul, popririle, sindicatul, alte rețineri și sumele adăugate (rândul
+    se închide: de plată = net − impozit − rețineri + sume adăugate) și se poate face pe loc de muncă sau sursă (`?loc=&sursa=`).
+    Fluturașul are câte un rând pentru fiecare spor și fiecare certificat medical.
+  - Cu hrana în afara venitului brut (`SetariSpital.NormaHranaInVenitBrut` = Nu), recapitulația o arată la sumele adăugate și
+    nota o înregistrează o singură dată (`LunaContabila.HranaInBrut`).
+  - Certificatele medicale introduse în program au în calcul numărul cu minus (`ConversieMotor.IdCertificat`), ca să nu se
+    confunde cu cele importate (care au numărul din programul vechi).

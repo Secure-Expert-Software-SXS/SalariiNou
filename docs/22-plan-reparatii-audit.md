@@ -6,7 +6,8 @@ Coloana **Hotărâre** spune dacă e nevoie de un răspuns înainte: **Andrei**,
 
 Stare: aprobat de Andrei pe 14 decembrie 2026. Reparate: problemele critice (C1–C6), securitatea (S1–S3), partea 3a (în afară
 de I4 + I18, care așteaptă confirmarea specialistului) și, din afara planului inițial, D11 și D8 (secțiunea 3d). Ce rămâne
-așteaptă răspunsurile specialistului (3b) sau datele spitalului (3c), apoi secțiunea 4.
+așteaptă răspunsurile specialistului (3b) sau datele spitalului (3c), apoi secțiunea 4. Pe 15 decembrie s-a făcut și restul
+auditului care se putea face aici (secțiunea 5); ce rămâne, cu motivul, e în secțiunea 6.
 
 ## 0. Pregătire (înainte de prima reparație)
 
@@ -118,7 +119,7 @@ valoare, nu programul.
 
 D5 (impozitul pe sedii secundare) s-a închis: spitalul nu are sedii secundare (specialistul, 15.12.2026, întrebarea 38).
 
-Mai sunt în raport, fără loc încă în plan: D3, D6, D9, D13, D14, R6, L4 și I15.
+D9, D13, D14, R6 și I15 sunt în secțiunea 5; D3, D6 și L4, în secțiunea 6 (ce nu se face și de ce).
 
 ## 4. După acestea (nu fac parte din cererea de acum)
 
@@ -149,3 +150,69 @@ după ce se termină lista de mai sus.
 | R14 | Instalarea lăsa parolele citibile până la sfârșit | **Reparat** odată cu M-11. |
 | R15 | Certificatul https expira fără avertisment | **Reparat.** Cu 30 de zile înainte: avertisment pentru super-admin și administratorul spitalului, și în jurnalul Windows la pornire; pașii de înlocuire în `tools/instalare/CITESTE.md`. |
 | R16 | Un spital cu codul terminat în `_refacere` putea fi șters de proba lunară | **Reparat.** Codurile cu `_refacere` nu se mai primesc. Copia nereușită nu rămânea oricum cu nume de copie bună (se scrie întâi ca `.partial`). |
+| U1, U2 | Datele tastate se pierdeau fără întrebare; „2.125” se citea 2125 | **Reparat.** O singură întrebare „Plecați fără să salvați?” pentru toată aplicația (`lib/nesalvat.ts`, `GardaNesalvate`); la ieșirea din câmp numărul se rescrie românește, ca omul să vadă ce a înțeles programul (`lib/numere.ts`). |
+| U3 | Baza scrisă de mână a unui certificat medical se recalcula la o corectare | **Reparat.** Certificatul ține minte că baza e din adeverință, iar formularul de corectare pornește cu ea. |
+| U5 | Cursorul se pierdea după „Continuă”, „Modifică”, „Salvează” | **Reparat.** Cursorul trece în primul câmp și se întoarce pe butonul care a deschis formularul. |
+| U6 | Mesaje de programator („nu e încă implementat”, „Failed to fetch”) | **Reparat.** Parametrul legal lipsă spune ce valoare, pentru ce lună și unde se completează; descărcările spun că serverul nu răspunde. |
+| U7 | „Pontajul tuturor”: greșeli fără marcă, Enter salva, 11.000 de căsuțe deodată | **Reparat.** Rândurile se desenează pe bucăți, Enter în căutare duce la angajat, greșelile au marca, numele și coloana. |
+| U8 | Prima lună pornea fără confirmare | **Reparat.** Întrebare cu luna aleasă și ce înseamnă. |
+| U9 | Căutare fără CNP, „98” devenea 2098, valori greșite pierdute, luna angajatului doar pentru luna de lucru, indexarea fără „anulează” | **Reparat.** Căutarea după CNP (trecută în jurnalul accesului), anii scriși scurt, mesaje la marca sau numărul greșit, luna unui angajat și pentru lunile trecute (doar de citit), anularea ultimei indexări cât luna e deschisă. |
+| R6 | Pași lăsați pe jumătate | **Reparat.** O bază goală rămasă de la o punere în funcțiune întreruptă se face din nou; trimiterea parametrilor centrali nu se oprește la un spital căzut; `import --reface` cere confirmare. |
+| T1, T2 | Diferențele față de programul vechi erau „explicate” cu toleranțe largi | **Reparat.** Fiecare diferență se explică doar cu suma ei exactă, cu semn (`DiferenteProgramVechi`, cu teste). |
+| T4 | Testele se puteau sări în tăcere chiar la livrare | **Reparat.** Modul livrare (`SALARII_LIVRARE=1`, `Livrare.cs`): un test care s-ar sări pică; `tools/pachet.ps1` nu face pachetul dacă ceva nu trece. Rulat: 0 picate. |
+| T6 | Testul „spital gol” avea doar 4 angajați simpli | **Reparat.** A doua poveste, `SpitalGolCazuriGreleTeste`: salariul schimbat prin indexare în mijlocul lunii și o diferență de net, cu sumele socotite de mână. |
+| N1, N5, N7 | Documentația de la început rămăsese în urmă | **Reparat.** `.env.example` cu toate setările, `CLAUDE.md` la zi, semnele „VERIFICAT?” din șablon scoase unde există răspuns. |
+| I15 | Valori legale scrise în program (orele suplimentare, plafonul concediului medical, sumele din OUG 63/2023) | **Reparat.** Parametri legali cu perioadă; un spital vechi folosește valoarea de azi până primește parametrii centrali. |
+| D9 | Plata pe card nu se putea face pe surse de finanțare; numerarul nu avea document | **Reparat.** Plata pe card (ecranul, lista Excel, fișierul BCR) se poate face pe o sursă de finanțare; lista lunară nouă „Plata în numerar”, cu semnătura de primire. Avansul (BANCA-3) nu e nevoie: spitalul nu folosește statul de avansuri (specialistul, întrebarea 42). Bursa (BANCA-4) e D10. |
+| D13 | Statul de plată nu se închidea la vedere; fluturașul avea sporurile și concediile medicale într-un rând | **Reparat.** Statul are venitul net, baza de impozit, reținerile pe feluri și sumele adăugate (rândul se verifică cu creionul) și se poate face pe loc de muncă sau pe sursă; fluturașul are fiecare spor, fiecare certificat medical și hrana cu suma ei. Pe datele de probă, toate cele 294 de rânduri și fluturași se închid. |
+| D14 | Hrana în afara brutului în recapitulație și notă; certificate confundate în lista concediilor medicale | **Reparat.** Hrana în afara brutului apare la sumele adăugate (recapitulație) și o singură dată în notă; certificatele noi au în calcul număr cu minus, deci nu se mai confundă cu cele importate. Lista pe feluri de concediu exista deja (lista centralizată, pe coduri). Nota nu are plata netului (421 = 5121): nici programul vechi n-o avea, se înregistrează din extras. |
+
+## 6. Ce rămâne din audit și de ce (15.12.2026)
+
+**Cer o hotărâre a lui Andrei**
+
+- **R7, redeschiderea unei luni închise.** Contrazice hotărârea din decembrie („o lună închisă nu se redeschide”). Cu C2, C3,
+  D7, D12 și R1–R5 reparate, motivele auditului au scăzut mult: greșelile de date fără bani se corectează și în luna închisă
+  (certificatele pentru D112), banii greșiți se corectează în luna de lucru. Dacă se vrea totuși: doar ultima lună închisă,
+  doar administratorul spitalului, cu motiv scris în jurnal, și numai cât nu s-a descărcat D112 a lunii următoare.
+- **Al doilea factor la logarea super-adminului** (S8, partea rămasă; restul e reparat): codul de 6 cifre dintr-o aplicație de pe telefon (Google
+  Authenticator, Microsoft Authenticator). Cere o bibliotecă mică pentru codul QR. Contează mai ales în cloud.
+
+**Nu sunt de acord să le fac acum (argumentat)**
+
+- **D3, rectificativa.** Tipurile de rectificativă lipsă (2, 4, 5, 7, 8 din schemă) sunt hotărâri judecătorești, AJOFM și
+  anularea rezervei verificării: nu țin de un spital (`docs/09-d112.md`, „D112 rectificativă”); 3 și 9 se pot alege.
+  O rectificativă pentru o lună dinaintea programului nu se poate face din program, pentru că lunile acelea nu au fost
+  calculate aici: se face din programul vechi, păstrat doar pentru citire. „Pornește de la ultima descărcată, nu de la
+  cea depusă”: programul nu poate ști ce s-a depus la ANAF; regula de lucru e să se depună fișierul descărcat (ecranul
+  spune când a fost descărcat ultimul și de cine). De revăzut doar dacă spitalul a avut astfel de cazuri.
+- **L4 și N2, valorile legale dinainte de 2026.** Regula 4 din `CLAUDE.md` („recalcularea unei luni vechi dă același
+  rezultat”) e pentru lunile calculate de acest program: fiecare are parametrii ei cu perioadă și rezultatele păstrate.
+  Lunile dinaintea pornirii sunt istoric adus din programul vechi (pentru medii, baze de concediu medical, fluturași), nu se
+  recalculează. A introduce toată legislația din anii trecuți ar fi multă muncă pentru ceva ce nu se folosește. Regula
+  din `CLAUDE.md` spune acum asta limpede.
+
+**Nu se pot face pe acest calculator sau fără date din afară**
+
+- **D6 și T3:** comparația cu o D112 **acceptată** de ANAF (datele angajării și încetării la contractele suspendate,
+  obligațiile 458/459). Se face cu prima D112 depusă de spital în paralel cu programul vechi.
+- **D4:** DUKIntegrator se rulează de om la fiecare lună, până se adună încredere (testele îl rulează deja pe datele de probă).
+- **D8:** un fișier BCR de probă trimis la bancă înainte de prima plată (spitalul).
+- **R8:** instalarea de probă pe un calculator curat, cu refacere din copie.
+- **T5:** mai multe luni și al doilea spital în testele golden, când vine istoricul lunar (setarea 138).
+- **N6:** testul cu un om de la salarizare (`docs/18-test-cu-utilizator.md`) nu s-a făcut încă.
+- **3b, 3c:** răspunsurile specialistului (întrebările 43–71) și datele spitalului (D10 bursa, I13, I14).
+
+**De ținut minte**
+
+- **L9:** înainte de primul calcul din ianuarie 2027, valorile legale noi (salariul minim, suma netaxabilă, hrana, plafonul
+  doctoratului, câștigul mediu), adăugate de super-admin în parametrii centrali.
+- **S6:** un spital șters definitiv rămâne în copiile de siguranță până se rotesc (cel mult 12 luni). Se scrie în contract
+  (termenul de păstrare a copiilor), ca promisiunea de ștergere să fie cinstită.
+- **S7, N4:** în cloud, cheile CNP într-un seif de chei și utilizatori PostgreSQL separați pe spital. Înainte de cloud, nu
+  înainte de primul spital local.
+- **Capitolul 3 al auditului și N3 (paritatea cu programul vechi):** rapoartele lipsă, în ordinea din răspunsul specialistului
+  (întrebarea 42): raportul pe articole bugetare, lista indemnizațiilor după OG 42/2023, centralizatorul salariilor,
+  centralizatoarele pe mai multe luni, lista de personal pe grupe de vârstă, S1 și S2, L153 anual, fișele de evaluare; plus
+  situația recapitulativă pentru trezorerie (DOC-3, de confirmat cu contabilul șef) și cererea de recuperare din FNUASS.
+  Sunt funcții noi, nu reparații: etapa următoare.
