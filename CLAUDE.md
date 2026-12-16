@@ -261,6 +261,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Configurarea unui spital nou din șablonul național | `dotnet run --project src/Salarii.Administrare -- sablon --spital <cod>` |
 | Cont de super-admin (parola se tastează) | `dotnet run --project src/Salarii.Administrare -- super-admin --email <email> --nume "<nume>"` |
 | Cont al unui spital (parola se tastează) | `dotnet run --project src/Salarii.Administrare -- utilizator --spital <cod> --email <email> --nume "<nume>" --rol Salarizare` |
+| Parolă nouă pentru un cont existent, oricare (și super-admin): se tastează, deblochează contul, închide sesiunile lui (`PuneParolaAsync`); pe server: `& "C:\Program Files\Salarii\consola\Salarii.Administrare.exe" parola --email <email>` | `dotnet run --project src/Salarii.Administrare -- parola --email <email>` |
 | Import din programul vechi în baza unui spital | `dotnet run --project src/Salarii.Administrare -- import --spital dezvoltare` (bază goală) sau cu `--reface` |
 | Migrări pentru catalog și toate spitalele | `dotnet run --project src/Salarii.Administrare -- migreaza` |
 | Interfața (după pornirea API-ului) | `cd web`, `npm install` (o dată), `npm run dev` → http://localhost:5173 |

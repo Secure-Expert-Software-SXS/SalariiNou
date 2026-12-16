@@ -86,6 +86,34 @@ public static class ServiciiCatalog
         return u;
     }
 
+    /// <summary>
+    /// Pune o parolă nouă, aleasă de om (consola de administrare, pentru cine nu mai poate intra, inclusiv super-adminul).
+    /// Parola se verifică înainte să se schimbe ceva; nu e provizorie; contul se deblochează (blocat de administrator sau
+    /// pentru parole greșite), iar sesiunile deschise ale contului se închid. Întoarce dacă era blocat.
+    /// </summary>
+    public static async Task<bool> PuneParolaAsync(this UserManager<Utilizator> conturi, string email, string parola)
+    {
+        var u = await conturi.FindByEmailAsync(email.Trim())
+            ?? throw new CerereInvalidaException($"Nu există niciun cont cu e-mailul „{email.Trim()}”. Lista conturilor: comanda „conturi”.");
+        foreach (var validator in conturi.PasswordValidators)
+        {
+            Verifica(await validator.ValidateAsync(conturi, u, parola));
+        }
+        bool eraBlocat = await conturi.IsLockedOutAsync(u);
+        if (await conturi.HasPasswordAsync(u))
+        {
+            Verifica(await conturi.RemovePasswordAsync(u));
+        }
+        Verifica(await conturi.AddPasswordAsync(u, parola));
+        u.AccesProvizoriu = false;
+        u.ParolaProvizorieDeLa = null;
+        Verifica(await conturi.UpdateAsync(u));
+        Verifica(await conturi.SetLockoutEndDateAsync(u, null));
+        Verifica(await conturi.ResetAccessFailedCountAsync(u));
+        Verifica(await conturi.UpdateSecurityStampAsync(u));
+        return eraBlocat;
+    }
+
     private static void Verifica(IdentityResult r)
     {
         if (!r.Succeeded)

@@ -17,6 +17,7 @@ using Salarii.Servicii.Exersare;
 //   dotnet run --project src/Salarii.Administrare -- sablon --spital <cod>
 //   dotnet run --project src/Salarii.Administrare -- super-admin --email <email> --nume "<nume complet>"
 //   dotnet run --project src/Salarii.Administrare -- utilizator --spital <cod> --email <email> --nume "<nume complet>" --rol <rol>
+//   dotnet run --project src/Salarii.Administrare -- parola --email <email>
 //   dotnet run --project src/Salarii.Administrare -- import --spital <cod> [--reface]
 //   dotnet run --project src/Salarii.Administrare -- migreaza
 //   dotnet run --project src/Salarii.Administrare -- exersare [--cod <cod>] [--nume "<nume>"]
@@ -42,6 +43,8 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "ajutor")
           utilizator --spital <cod> --email <email> --nume "<nume complet>" --rol <rol>
                                                                creează un cont al spitalului (parola se tastează); rolurile:
                                                                AdministratorSpital, Salarizare, Contabilitate, Consultare
+          parola --email <email>                               parolă nouă pentru un cont existent (se tastează); deblochează
+                                                               contul și închide sesiunile lui deschise
           import --spital <cod> [--reface [--da]]              importă datele din programul vechi (DATA_DIR); --reface
                                                                șterge întâi baza (cere confirmare, fără --da)
           migreaza                                             aduce la zi catalogul și bazele tuturor spitalelor
@@ -151,6 +154,23 @@ try
             var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
             await conturi.CreeazaContAsync(email, Necesar("--nume"), parola, rol, s);
             Console.WriteLine($"Contul {email} ({rol}) a fost creat în spitalul „{s.Nume}”.");
+            return 0;
+        }
+
+        case "parola":
+        {
+            spitale.PregatesteCatalog();
+            var email = Necesar("--email");
+            var parola = CitesteParola("Parola nouă (min. 12 caractere): ");
+            if (CitesteParola("Repetă parola: ") != parola)
+            {
+                Console.Error.WriteLine("Parolele nu coincid. Parola nu s-a schimbat.");
+                return 1;
+            }
+            var conturi = scope.ServiceProvider.GetRequiredService<UserManager<Utilizator>>();
+            bool eraBlocat = await conturi.PuneParolaAsync(email, parola);
+            Console.WriteLine($"Parola contului {email.Trim()} a fost schimbată{(eraBlocat ? ", iar contul a fost deblocat" : "")}.");
+            Console.WriteLine("Sesiunile deschise ale contului se închid; intrați din nou cu parola nouă.");
             return 0;
         }
 
