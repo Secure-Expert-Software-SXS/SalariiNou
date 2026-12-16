@@ -393,6 +393,11 @@ Note tehnice:
   administratorului spitalului (pagina de start), doar când `COPII_DIR` e în setări (`components/StareCopii.tsx`).
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.
+- Previzualizarea ecranelor pe GitHub Pages (repository-ul public al SXS): `.github/workflows/pagini-github.yml` construiește
+  `web/` la fiecare schimbare a interfeței pe `main`, cu `BAZA_INTERFATA=/<repository>/` (adresa de sub care se servește;
+  routerul o ia din `import.meta.env.BASE_URL`) și `VITE_PREVIZUALIZARE=1` (ecranul de logare spune că fără server nu se
+  poate intra), și o pune pe ramura `gh-pages`. Pages nu rulează API-ul și baza: e doar o vitrină a ecranelor. Local, în Git
+  Bash, `BAZA_INTERFATA=/...` e rescris de Windows; se construiește din PowerShell.
 - Interfața (`web/`): React + TypeScript + Vite + Tailwind + shadcn/ui, React Router, TanStack Query/Table,
   react-hook-form + zod. Cererile în `web/src/lib/api.ts` (mesajele de eroare pentru utilizator, problemele pe câmpuri),
   contul logat în `sesiune.ts`, cadrul cu meniul în `components/Cadru.tsx`, ecranele în `pagini/`. Câmpurile unui angajat

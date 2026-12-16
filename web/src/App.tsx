@@ -82,7 +82,7 @@ const rute = createBrowserRouter([
       { path: '*', element: <InLucru titlu="Pagina nu există" /> },
     ],
   },
-])
+], { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' })
 
 export default function App() {
   return (

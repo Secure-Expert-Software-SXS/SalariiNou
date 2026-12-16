@@ -1,0 +1,52 @@
+# Previzualizarea ecranelor pe GitHub Pages: la fiecare schimbare a interfeței pe main, construiește web/ și o pune pe
+# ramura gh-pages. Pages publică doar fișiere, deci API-ul și baza de date nu rulează acolo: ecranul de logare spune asta
+# (VITE_PREVIZUALIZARE). Programul adevărat se instalează la spital sau în cloud (docs/19-instalare-spital.md).
+# În setările repository-ului, Pages trebuie să publice ramura gh-pages, dosarul / (root).
+name: Previzualizare pe GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/pagini-github.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pagini-github
+  cancel-in-progress: true
+
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Construiește interfața
+        working-directory: web
+        env:
+          BAZA_INTERFATA: /${{ github.event.repository.name }}/
+          VITE_PREVIZUALIZARE: '1'
+        run: |
+          npm ci
+          npm run build
+          # Pages nu știe de adresele interfeței (ex. /logare): le răspunde cu 404.html, care e aceeași pagină.
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+
+      - name: Pune pe ramura gh-pages
+        working-directory: web/dist
+        run: |
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Previzualizare din ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages

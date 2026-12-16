@@ -45,6 +45,14 @@ export function Logare() {
             <h2 className="text-2xl">Intrați în cont</h2>
             <p className="text-sm text-muted-foreground">Cu adresa de e-mail și parola primite de la administrator.</p>
           </div>
+          {import.meta.env.VITE_PREVIZUALIZARE && (
+            <Alert>
+              <AlertDescription>
+                Aceasta este doar o previzualizare a ecranelor, publicată pe GitHub. Programul are nevoie de serverul lui
+                (instalat la spital sau în cloud), deci aici nu se poate intra în cont.
+              </AlertDescription>
+            </Alert>
+          )}
           {logare.error && (
             <Alert variant="destructive">
               <AlertDescription>{logare.error.message}</AlertDescription>
