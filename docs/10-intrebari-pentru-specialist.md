@@ -347,11 +347,22 @@ de vechime: 21; sediile secundare: 25 și 38). În paranteză, problema din rapo
     buget de stat)?
 71. **Fondul pentru persoanele cu handicap:** cumpărați produse sau servicii de la unități protejate, ca să scădeți suma?
 
+## Întrebări noi, 16 decembrie (după D112 depusă pe septembrie)
+
+72. **Angajații cu contractul suspendat toată luna** (de exemplu în concediu pentru creșterea copilului): D112 depusă pe
+    septembrie nu îi are. Instrucțiunile ANAF cer să fie declarați (cu perioada suspendării, fără sume), iar programul nou îi
+    declară. Îi declarați altfel sau știți de ce lipsesc?
+73. **Diferențele de salariu plătite cuiva suspendat toată luna** (atenționarea de la D112 pe septembrie): sunt pentru luni
+    trecute? Dacă da, ANAF le poate primi ca venit „din altă perioadă” (E3_4 = A, cu luna lor), iar atenționarea dispare.
+    Programul spitalului pune o oră lucrată; programul nou pune zero ore, ca în pontaj. Cum preferați?
+
 ## D. Ce ar trebui adus de la spital
 
 26. **Copiile lunare din programul vechi** (dosarul de istoric, setarea 138), măcar pentru 2025 și 2026: cu ele se
     verifică programul nou pe mai multe luni, nu doar pe septembrie 2026.
 27. **O D112 depusă și acceptată de ANAF** pe o lună recentă (fișierul XML sau PDF-ul), dacă există, pentru comparație.
+    - **Primită (16 dec.):** septembrie 2026; comparația în `09-d112.md`, „Comparația cu D112 depusă de spital”. Pentru o
+      comparație la leu mai trebuie o copie nouă a datelor, făcută după depunere.
 
 ## E. Ce am corectat față de programul vechi (doar de știut; spuneți dacă nu sunteți de acord)
 

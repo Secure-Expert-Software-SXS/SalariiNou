@@ -194,8 +194,9 @@ după ce se termină lista de mai sus.
 
 **Nu se pot face pe acest calculator sau fără date din afară**
 
-- **D6 și T3:** comparația cu o D112 **acceptată** de ANAF (datele angajării și încetării la contractele suspendate,
-  obligațiile 458/459). Se face cu prima D112 depusă de spital în paralel cu programul vechi.
+- **D6 și T3:** comparația cu o D112 **acceptată** de ANAF. *Început 16.12:* D112 depusă pe septembrie, comparată pe sume
+  (`docs/09-d112.md`, „Comparația cu D112 depusă de spital”): calculul e același, diferențele vin din datele schimbate după
+  copie. Mai trebuie: o copie nouă a datelor (comparația la leu) și răspunsurile la întrebările 72–73.
 - **D4:** DUKIntegrator se rulează de om la fiecare lună, până se adună încredere (testele îl rulează deja pe datele de probă).
 - **D8:** un fișier BCR de probă trimis la bancă înainte de prima plată (spitalul).
 - **R8:** instalarea de probă pe un calculator curat, cu refacere din copie.
