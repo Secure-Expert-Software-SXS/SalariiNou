@@ -3,7 +3,9 @@
 # (pe un PostgreSQL făcut doar pentru ele) și, numai dacă trec, publică programul cu interfața pe Azure.
 # Fără parole în GitHub: Azure are încredere doar în acest flux, pe ramura main a acestui repository (OIDC; identitatea
 # „salarii-github-publicare”, cu drept doar pe grupul de resurse „salarii-test”). Setările serverului (conexiunea la
-# Supabase, cheile CNP) sunt doar în Azure.
+# Supabase, cheile CNP) sunt doar în Azure. GitHub se prezintă cu numele organizației și al repository-ului însoțite de
+# numerele lor (repo:Secure-Expert-Software-SXS@369851107/SalariiNou@1483568844:ref:refs/heads/main); acesta e numele trecut
+# la identitate. Un repository mutat sau redenumit cere o intrare nouă acolo.
 name: Serverul de test pe Azure
 
 on:
