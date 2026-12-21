@@ -90,7 +90,7 @@ public static class Endpointuri
         var g = app.MapGroup("/api/autentificare");
 
         g.MapPost("/logare", async (CerereLogare c, HttpContext ctx, UserManager<Utilizator> conturi, SignInManager<Utilizator> logare,
-            CatalogDbContext catalog) =>
+            CatalogDbContext catalog, LogareSupabase supabase) =>
         {
             string email = (c.Email ?? "").Trim();
             string adresa = AdresaClient(ctx);
@@ -101,15 +101,72 @@ public static class Endpointuri
             }
             const string Gresit = "E-mail sau parolă greșită.";
 
+            // A doua cale (cloud): contul din Supabase cu același e-mail. Supabase verifică parola; rolul și spitalul sunt ale
+            // contului din program. Se încearcă doar după ce parola programului nu s-a potrivit.
+            async Task<IResult?> CuSupabase(Utilizator? cont)
+            {
+                if (!supabase.Activa)
+                {
+                    return null;
+                }
+                var rs = await supabase.VerificaAsync(email, c.Parola ?? "", ctx.RequestAborted);
+                if (rs.EmailNeconfirmat)
+                {
+                    return await Refuz("Supabase: e-mail neconfirmat", "Contul Supabase nu e încă confirmat: deschideți mesajul primit de la " +
+                        "Supabase și confirmați adresa de e-mail, apoi intrați din nou.", cont?.SpitalId);
+                }
+                if (rs.Email is null)
+                {
+                    return null;
+                }
+                if (cont is null)
+                {
+                    return await Refuz("Supabase: fără cont în program", $"Contul Supabase {rs.Email} nu are încă acces în program. Cereți " +
+                        "administratorului să vă facă un cont cu acest e-mail, cu rolul și spitalul potrivite.", null, StatusCodes.Status403Forbidden);
+                }
+                if (ServiciuConturiSpital.EsteBlocatDeAdministrator(cont))
+                {
+                    return await Refuz("Supabase: cont blocat de administrator", "Contul a fost blocat de administratorul spitalului.",
+                        cont.SpitalId, StatusCodes.Status403Forbidden);
+                }
+                if (cont.SpitalId is { } sp && !await catalog.Spitale.AnyAsync(s => s.Id == sp && s.Activ))
+                {
+                    return await Refuz("Supabase: spitalul nu mai e activ", "Spitalul acestui cont nu mai este activ.", cont.SpitalId,
+                        StatusCodes.Status403Forbidden);
+                }
+                // Încercarea cu parola programului nu se socotește greșeală; o parolă provizorie nefolosită nu mai rămâne valabilă.
+                await conturi.ResetAccessFailedCountAsync(cont);
+                await conturi.SetLockoutEndDateAsync(cont, null);
+                if (cont.AccesProvizoriu)
+                {
+                    await conturi.RemovePasswordAsync(cont);
+                    cont.AccesProvizoriu = false;
+                    cont.ParolaProvizorieDeLa = null;
+                    await conturi.UpdateAsync(cont);
+                }
+                await logare.SignInAsync(cont, isPersistent: false);
+                await JurnalAcces.ScrieAsync(catalog, email, cont.SpitalId, adresa, JurnalAcces.Logare, "cu contul Supabase");
+                await JurnalAcces.CurataAsync(catalog);
+                return Results.NoContent();
+            }
+
             var u = await conturi.FindByEmailAsync(email);
             if (u is null)
             {
+                if (await CuSupabase(null) is { } raspunsSupabase)
+                {
+                    return raspunsSupabase;
+                }
                 // Același timp de răspuns ca la un cont existent: nu se poate afla din viteză dacă un e-mail are cont (auditul, S8).
                 conturi.PasswordHasher.HashPassword(new Utilizator(), c.Parola ?? "");
                 return await Refuz("cont inexistent", Gresit);
             }
             // Întâi parola, apoi motivele contului: cine nu știe parola nu află nimic despre cont (blocat, spital inactiv).
             var r = await logare.CheckPasswordSignInAsync(u, c.Parola ?? "", lockoutOnFailure: true);
+            if (!r.Succeeded && await CuSupabase(u) is { } intratCuSupabase)
+            {
+                return intratCuSupabase;
+            }
             if (r.IsLockedOut)
             {
                 // Doar cine știe parola află de ce nu poate intra.

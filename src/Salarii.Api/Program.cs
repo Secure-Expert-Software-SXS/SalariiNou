@@ -49,6 +49,8 @@ builder.Services
     .AddSignInManager()
     .AddClaimsPrincipalFactory<FabricaRevendicari>();
 builder.Services.AddScoped<SpitalCurent>();
+// A doua cale de intrare (cloud): conturile din Supabase, cu SUPABASE_URL și SUPABASE_CHEIE_PUBLICA.
+builder.Services.AddHttpClient<LogareSupabase>(h => h.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<Salarii.Import.ServiciuImportVechi>();
 builder.Services.AddScoped<Salarii.Import.ServiciuImportExcel>();
 
