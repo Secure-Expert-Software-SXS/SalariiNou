@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8"><title>Salarii</title>
+<meta name="robots" content="noindex">
+<script>
+  var baza = '/SalariiNou';
+  var drum = location.pathname.indexOf(baza) === 0 ? location.pathname.slice(baza.length) : location.pathname;
+  location.replace('https://salarii-sxs-test.azurewebsites.net' + (drum || '/') + location.search + location.hash);
+</script></head>
+<body><p>Se deschide programul: <a href="https://salarii-sxs-test.azurewebsites.net">https://salarii-sxs-test.azurewebsites.net</a></p></body></html>
