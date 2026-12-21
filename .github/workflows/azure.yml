@@ -65,13 +65,19 @@ jobs:
           # Fiecare test picat devine o adnotare a fluxului, vizibilă și fără cont GitHub.
           python3 - <<'PY'
           import re
-          linii = open('teste.log', encoding='utf-8', errors='replace').read().splitlines()
+          ansi = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+          linii = [ansi.sub('', l) for l in open('teste.log', encoding='utf-8', errors='replace').read().splitlines()]
+          def adnotare(titlu, text):
+              titlu = titlu.strip()[:200].replace('%', '%25').replace(',', '%2C').replace(':', '%3A')
+              text = text[:1500].replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+              print(f"::error title={titlu}::{text}")
+          adnotare('Sfârșitul ieșirii testelor', '\n'.join(linii[-40:]))
+          gasite = 0
           for i, l in enumerate(linii):
-              if re.match(r'^\s*failed ', l):
-                  text = '\n'.join(linii[i + 1:i + 14])[:900]
-                  text = text.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
-                  titlu = l.strip()[:200].replace('%', '%25').replace(',', '%2C').replace(':', '%3A')
-                  print(f"::error title={titlu}::{text}")
+              if re.search(r'\bfailed\b', l) and not re.search(r'failed:|Test run summary|^\s*total', l):
+                  gasite += 1
+                  if gasite <= 9:  # GitHub arată cel mult 10 adnotări de eroare pe pas
+                      adnotare(l, '\n'.join(linii[i + 1:i + 14]))
           PY
 
       - name: Pregătește programul
