@@ -55,23 +55,23 @@ jobs:
         env:
           # PostgreSQL-ul de mai sus, făcut doar pentru acest flux și șters după el.
           DB_CONEXIUNE: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=salarii
-        run: dotnet test --solution SalariiNou.slnx --report-trx --results-directory ${{ github.workspace }}/rezultate
+        run: |
+          set -o pipefail
+          dotnet test --solution SalariiNou.slnx 2>&1 | tee teste.log
 
       - name: Testele care au picat
         if: failure()
         run: |
           # Fiecare test picat devine o adnotare a fluxului, vizibilă și fără cont GitHub.
           python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET
-          ns = {'t': 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
-          for f in glob.glob('rezultate/**/*.trx', recursive=True):
-              for r in ET.parse(f).getroot().iterfind('.//t:UnitTestResult', ns):
-                  if r.get('outcome') != 'Failed':
-                      continue
-                  m = r.find('.//t:Message', ns)
-                  text = (m.text if m is not None and m.text else '')[:900]
+          import re
+          linii = open('teste.log', encoding='utf-8', errors='replace').read().splitlines()
+          for i, l in enumerate(linii):
+              if re.match(r'^\s*failed ', l):
+                  text = '\n'.join(linii[i + 1:i + 14])[:900]
                   text = text.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
-                  print(f"::error title={r.get('testName')[:200]}::{text}")
+                  titlu = l.strip()[:200].replace('%', '%25').replace(',', '%2C').replace(':', '%3A')
+                  print(f"::error title={titlu}::{text}")
           PY
 
       - name: Pregătește programul
