@@ -1,4 +1,4 @@
-using Salarii.Domeniu;
+﻿using Salarii.Domeniu;
 
 namespace Salarii.Teste.Date;
 
@@ -14,7 +14,8 @@ public sealed class ConfigurareLocalaTeste : IDisposable
 
     private string Scrie(string cale, params string[] linii)
     {
-        var fisier = Path.Combine(_radacina, cale);
+        // Căile din teste sunt scrise ca în Windows; pe Linux (fluxul GitHub) „\” ar intra în numele fișierului.
+        var fisier = Path.Combine(_radacina, cale.Replace('\\', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(fisier)!);
         File.WriteAllLines(fisier, linii);
         return fisier;
