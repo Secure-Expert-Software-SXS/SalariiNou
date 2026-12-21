@@ -22,14 +22,21 @@ public sealed class CopiereServer
 
     private readonly OptiuniSalarii _sursa;
     private readonly OptiuniSalarii _destinatie;
+    private readonly HashSet<string>? _doarSpitalele;
 
-    public CopiereServer(OptiuniSalarii sursa, OptiuniSalarii destinatie)
+    /// <param name="doarSpitalele">Doar bazele acestor spitale (plus catalogul); implicit toate. Pentru teste.</param>
+    public CopiereServer(OptiuniSalarii sursa, OptiuniSalarii destinatie, IEnumerable<string>? doarSpitalele = null)
     {
-        var s = new NpgsqlConnectionStringBuilder(sursa.ConexiuneServer);
+        // Ștergerea, crearea unei baze și tabelele mari pot dura mai mult decât cele 30 de secunde obișnuite (mai ales în cloud).
+        var s = new NpgsqlConnectionStringBuilder(sursa.ConexiuneServer) { CommandTimeout = 600 };
         // Sursa doar se citește: orice scriere din greșeală ar fi refuzată de server.
         s.Options = ((s.Options ?? "") + " -c default_transaction_read_only=on").Trim();
         _sursa = sursa with { ConexiuneServer = s.ConnectionString };
-        _destinatie = destinatie;
+        _destinatie = destinatie with
+        {
+            ConexiuneServer = new NpgsqlConnectionStringBuilder(destinatie.ConexiuneServer) { CommandTimeout = 600 }.ConnectionString,
+        };
+        _doarSpitalele = doarSpitalele?.ToHashSet();
     }
 
     /// <summary>Server și utilizator ale destinației, fără parolă (pentru mesaje).</summary>
@@ -58,7 +65,7 @@ public sealed class CopiereServer
         using var catalog = new CatalogDbContext(_sursa.OptiuniCatalog());
         var baze = new List<(string Baza, string? Spital)> { (_sursa.BazaCatalog, null) };
         baze.AddRange(catalog.Spitale.OrderBy(s => s.Cod).Select(s => new { s.Cod, s.NumeBazaDate }).AsEnumerable()
-            .Where(s => existente.Contains(s.NumeBazaDate))
+            .Where(s => existente.Contains(s.NumeBazaDate) && (_doarSpitalele is null || _doarSpitalele.Contains(s.Cod)))
             .Select(s => (s.NumeBazaDate, (string?)s.Cod)));
         if (Server(_sursa.ConexiuneServer) == Server(_destinatie.ConexiuneServer))
         {
@@ -147,6 +154,8 @@ public sealed class CopiereServer
         {
             Executa(c, "set datestyle = 'ISO, YMD'; set intervalstyle = 'postgres'; set time zone 'UTC'; set extra_float_digits = 3");
         }
+        // Toată baza se citește într-un singur moment (copierea și verificarea), chiar dacă programul lucrează între timp pe ea.
+        using var instantaneu = sursa.BeginTransaction(System.Data.IsolationLevel.RepeatableRead);
         var tabele = Tabele(sursa);
         var tabeleTinta = Tabele(destinatie);
         foreach (var t in tabele)
@@ -203,6 +212,7 @@ public sealed class CopiereServer
             }
             randuri += aici.Randuri;
         }
+        instantaneu.Commit();
         if (spital is not null && tinta != baza)
         {
             // Catalogul de acolo (copiat primul) trimite la baza spitalului cu numele de acolo.

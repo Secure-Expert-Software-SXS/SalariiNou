@@ -145,7 +145,7 @@ public sealed class MediuMultiSpital : IAsyncLifetime
         foreach (var n in nume)
         {
             // Numele vin din pg_database și încep cu prefixul de test; ghilimelele protejează identificatorul.
-            await using var drop = new NpgsqlCommand($"drop database \"{n.Replace("\"", "\"\"")}\" with (force)", c);
+            await using var drop = new NpgsqlCommand($"drop database \"{n.Replace("\"", "\"\"")}\" with (force)", c) { CommandTimeout = 300 };
             await drop.ExecuteNonQueryAsync();
         }
     }

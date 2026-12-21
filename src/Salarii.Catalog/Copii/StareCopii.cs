@@ -10,6 +10,8 @@ public enum FelCopie
     Proba,
     /// <summary>Refacerea adevărată a datelor dintr-o copie.</summary>
     Refacere,
+    /// <summary>Copierea tuturor bazelor de pe serverul principal (Supabase) pe PostgreSQL-ul local (butonul „Migrare Postgre”).</summary>
+    MigrarePostgres,
 }
 
 /// <summary>

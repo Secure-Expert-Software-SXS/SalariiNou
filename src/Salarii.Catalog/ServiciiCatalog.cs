@@ -47,6 +47,8 @@ public static class ServiciiCatalog
         s.AddScoped<ServiciuParametriCentrali>();
         s.AddSingleton(sp => Copii.OptiuniCopii.DinConfigurare(setare(sp)));
         s.AddScoped<Copii.ServiciuCopii>();
+        s.AddSingleton(sp => Copii.OptiuniMigrarePostgres.DinConfigurare(setare(sp)));
+        s.AddScoped<Copii.ServiciuMigrarePostgres>();
 
         return s.AddIdentityCore<Utilizator>(o =>
             {

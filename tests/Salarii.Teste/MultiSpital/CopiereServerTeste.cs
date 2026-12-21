@@ -27,13 +27,14 @@ public class CopiereServerTeste(MediuMultiSpital mediu)
             new NpgsqlConnectionStringBuilder(sursa.ConexiuneServer) { Host = "127.0.0.1" }.ConnectionString, prefix + "catalog", prefix);
 
         // Același server, aceleași nume: s-ar șterge bazele de acum.
-        var peSine = new CopiereServer(sursa, sursa with { ConexiuneServer = destinatie.ConexiuneServer });
+        var peSine = new CopiereServer(sursa, sursa with { ConexiuneServer = destinatie.ConexiuneServer }, ["alfa"]);
         Assert.Throws<CopieException>(() => peSine.Copiaza(inlocuieste: true).ToList());
 
-        var copiere = new CopiereServer(sursa, destinatie);
+        // Doar două spitale: celelalte teste din grup fac multe, iar copierea lor ar lungi testele fără folos.
+        var copiere = new CopiereServer(sursa, destinatie, ["alfa", "beta"]);
         var spitale = scope.ServiceProvider.GetRequiredService<ServiciuSpitale>();
         var catalog = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
-        var coduri = catalog.Spitale.OrderBy(s => s.Cod).Select(s => s.Cod).ToList();
+        string[] coduri = ["alfa", "beta"];
         int persoaneAlfa;
         using (var db = spitale.DeschideBaza(spitale.Gaseste("alfa"), "test"))
         {
@@ -41,14 +42,14 @@ public class CopiereServerTeste(MediuMultiSpital mediu)
         }
 
         var linii = copiere.Copiaza(inlocuieste: false).ToList();
-        Assert.Equal(1 + coduri.Count, linii.Count);
+        Assert.Equal(1 + coduri.Length, linii.Count);
         Assert.All(linii, l => Assert.Contains("verificate", l));
 
         using (var c = new NpgsqlConnection(ConexiuneBaza.PentruBaza(destinatie.ConexiuneServer, destinatie.BazaCatalog)))
         {
             c.Open();
             var copiate = new List<string>();
-            using (var cmd = new NpgsqlCommand("select cod, nume_baza_date from spitale order by cod", c))
+            using (var cmd = new NpgsqlCommand("select cod, nume_baza_date from spitale where cod in ('alfa', 'beta') order by cod", c))
             using (var r = cmd.ExecuteReader())
             {
                 while (r.Read())
@@ -77,7 +78,7 @@ public class CopiereServerTeste(MediuMultiSpital mediu)
 
         // A doua oară: bazele copiate există, deci se înlocuiesc doar la cerere.
         Assert.Throws<CopieException>(() => copiere.Copiaza(inlocuieste: false).ToList());
-        Assert.Equal(1 + coduri.Count, copiere.Copiaza(inlocuieste: true).Count());
+        Assert.Equal(1 + coduri.Length, copiere.Copiaza(inlocuieste: true).Count());
         using (var copie = new SalariiDbContext(ConexiuneBaza.Optiuni(ConexiuneBaza.PentruBaza(destinatie.ConexiuneServer, prefix + "alfa"))))
         {
             Assert.Equal(persoaneAlfa, copie.Persoane.Count());

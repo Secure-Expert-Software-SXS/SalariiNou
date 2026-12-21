@@ -1,4 +1,4 @@
-import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, CalendarOff, Calculator, History, ClipboardList, CreditCard, FileSpreadsheet, FileText, Home, Keyboard, KeyRound, ListTree, LogOut, Scale, Settings, ShieldCheck, SlidersHorizontal, UserCog, Users } from 'lucide-react'
+import { Banknote, BookOpenCheck, GitCompareArrows, CalendarCheck, CalendarDays, CalendarOff, Calculator, History, ClipboardList, CreditCard, DatabaseBackup, FileSpreadsheet, FileText, Home, Keyboard, KeyRound, ListTree, LogOut, Scale, Settings, ShieldCheck, SlidersHorizontal, UserCog, Users } from 'lucide-react'
 import { type ComponentType, useCallback, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Ajutor } from '@/components/Ajutor'
@@ -45,6 +45,7 @@ const meniuAdministratorSpital: Legatura[] = [
 const meniuAdministrare: Legatura[] = [
   { la: '/administrare', text: 'Spitale', icon: Settings },
   { la: '/administrare/parametri', text: 'Parametri legali', icon: Scale },
+  { la: '/administrare/migrare-postgres', text: 'Migrare Postgre', icon: DatabaseBackup },
 ]
 // Doar în prima lună în program (până la prima închidere), după calculul lunii.
 const comparare: Legatura = { la: '/comparare', text: 'Comparare cu plata de dinainte', icon: GitCompareArrows }

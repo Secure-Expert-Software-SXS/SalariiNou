@@ -297,6 +297,9 @@ public static class Endpointuri
             // trimiterii: o descărcare căzută nu deschide drumul spre ștergerea definitivă (auditul, M-9).
             return Results.File(flux, "application/zip", $"Export_{cod}_{DateTime.Now:yyyy_MM_dd}.zip");
         });
+        // „Migrare Postgre”: toate bazele de pe serverul principal (Supabase), copiate pe PostgreSQL-ul din DB_CONEXIUNE_POSTGRES.
+        g.MapGet("/migrare-postgres", (Salarii.Catalog.Copii.ServiciuMigrarePostgres m) => Results.Ok(m.Stare()));
+        g.MapPost("/migrare-postgres", async (Salarii.Catalog.Copii.ServiciuMigrarePostgres m) => Results.Ok(await Task.Run(m.Migreaza)));
         g.MapGet("/certificat", (IConfiguration config) => Results.Ok(new { stare = CertificatHttps.Stare(config, DateTimeOffset.UtcNow) }));
 
         // Jurnalul accesului: al unui spital (cod) sau tot (logările super-adminului, încercările fără cont), auditul S5.

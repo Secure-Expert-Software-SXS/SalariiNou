@@ -25,6 +25,7 @@ using Salarii.Servicii.Exersare;
 //   dotnet run --project src/Salarii.Administrare -- copii [--dosar <dosar>]
 //   dotnet run --project src/Salarii.Administrare -- verifica-copie (--fisier <fisier> | --ultima) [--complet]
 //   dotnet run --project src/Salarii.Administrare -- reface --fisier <fisier> [--spital <cod>] [--da]
+//   dotnet run --project src/Salarii.Administrare -- migrare-postgres [--da]
 //   dotnet run --project src/Salarii.Administrare -- copiaza-pe-server --setari <fisier> [--inlocuieste] [--da]
 //
 // Configurarea: DB_CONEXIUNE, CHEI_CNP_DIR (și DATA_DIR pentru import), din mediu sau din .env.local.
@@ -60,6 +61,9 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "ajutor")
                                                                separate (cu cheile CNP), apoi le șterge: datele de acum nu se ating
           reface --fisier <fisier> [--spital <cod>] [--da]     reface bazele din copie (toate sau doar a unui spital);
                                                                bazele de acum se înlocuiesc doar dacă refacerea a reușit
+          migrare-postgres [--da]                              ca butonul „Migrare Postgre”: copiază toate bazele de pe serverul
+                                                               principal pe PostgreSQL-ul din DB_CONEXIUNE_POSTGRES (le înlocuiește
+                                                               pe cele de acolo) și le verifică
           copiaza-pe-server --setari <fisier> [--inlocuieste] [--da]
                                                                copiază catalogul și bazele tuturor spitalelor pe serverul
                                                                din fișierul de setări dat (ex. Supabase), unu la unu, și le
@@ -278,6 +282,35 @@ try
                 Console.WriteLine(linie);
             }
             Console.WriteLine("Refacerea s-a încheiat. Dacă programul a fost actualizat între timp, rulați și „migreaza”.");
+            return 0;
+        }
+
+        case "migrare-postgres":
+        {
+            var migrare = scope.ServiceProvider.GetRequiredService<ServiciuMigrarePostgres>();
+            var stare = migrare.Stare();
+            if (stare.Problema is not null)
+            {
+                throw new CerereInvalidaException(stare.Problema);
+            }
+            Console.WriteLine($"Copiez pe {stare.Server} (bazele de acolo se înlocuiesc):");
+            foreach (var b in stare.Baze)
+            {
+                Console.WriteLine($"  {b.Baza}{(b.ExistaPePostgres ? " (există, se înlocuiește)" : "")}");
+            }
+            if (!args.Contains("--da"))
+            {
+                Console.Write("Scrieți COPIEZ ca să confirmați: ");
+                if (Console.ReadLine()?.Trim() != "COPIEZ")
+                {
+                    Console.WriteLine("Nu am schimbat nimic.");
+                    return 1;
+                }
+            }
+            foreach (var linie in migrare.Migreaza().Linii)
+            {
+                Console.WriteLine(linie);
+            }
             return 0;
         }
 

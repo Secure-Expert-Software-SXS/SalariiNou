@@ -273,7 +273,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Pachetul de instalare pentru serverul unui spital (`pachete\Salarii-<versiune>.zip`; rulează întâi toate testele în modul livrare și refuză dacă unul pică sau nu poate rula; ghidul pentru IT în `tools/instalare/CITESTE.md`, detalii în `docs/19-instalare-spital.md`) | `powershell -ExecutionPolicy Bypass -File tools\pachet.ps1` |
 | Copia de siguranță a tuturor bazelor (criptată; dosarul din `COPII_DIR` sau `--dosar`), lista, verificarea și refacerea (pentru IT: `Reface.ps1`) | `dotnet run --project src/Salarii.Administrare -- copie`, `copii`, `verifica-copie --fisier <f> [--complet]`, `reface --fisier <f> [--spital <cod>]` |
 | Copierea tuturor bazelor (catalog + spitale) pe alt server PostgreSQL, ex. Supabase pentru teste (`.env.supabase`, ignorat de git: `DB_CONEXIUNE` = adresa „Session pooler” de la Supabase, forma `postgresql://...` se primește; restul ca în `.env.local`); unu la unu, verificat tabel cu tabel, serverul de acum doar se citește (`Salarii.Catalog/Copii/CopiereServer.cs`) | `dotnet run --project src/Salarii.Administrare -- copiaza-pe-server --setari .env.supabase [--inlocuieste]` |
-| Programul (API, consola, testele) legat la Supabase în loc de PostgreSQL-ul local (PowerShell; cheile CNP rămân pe calculator) | `$env:SALARII_SETARI = "$PWD\.env.supabase"`, apoi comenzile obișnuite; `Remove-Item Env:SALARII_SETARI` pentru întoarcere |
+| „Migrare Postgre” (butonul din administrare, super-admin; `ServiciuMigrarePostgres`): toate bazele de pe serverul principal (Supabase) copiate pe PostgreSQL-ul din `DB_CONEXIUNE_POSTGRES`, înlocuindu-le pe cele de acolo, și verificate; Supabase doar se citește | `dotnet run --project src/Salarii.Administrare -- migrare-postgres` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:
@@ -291,7 +291,11 @@ Note tehnice:
 - Baza de date (`src/Salarii.Date`): EF Core 10 + Npgsql, contextul `SalariiDbContext` (nume de tabele și coloane în
   română, litere mici cu `_`), migrările în `Migrari/`. Entitățile sunt în `src/Salarii.Domeniu` (unele au același
   nume ca tipurile motorului, ex. `TransaVechime`: în codul care le folosește pe amândouă se pune un alias).
-  Conexiunea: `DB_CONEXIUNE` din `.env.local`; parola nu se citește, nu se afișează și nu intră în git. Testele pe
+  Conexiunea: `DB_CONEXIUNE` din `.env.local`; parola nu se citește, nu se afișează și nu intră în git. **Baza principală e pe
+  Supabase** (decembrie 2026, proiectul „Salarii Test”, prin Session pooler: adresa directă cere IPv6); PostgreSQL-ul de pe calculator
+  e copia de rezervă (`DB_CONEXIUNE_POSTGRES`, butonul „Migrare Postgre”), iar testele lucrează pe el (`DB_CONEXIUNE_TESTE`, pus ca
+  `DB_CONEXIUNE` de `tests/Salarii.Teste/BazaTeste.cs`, fiindcă fac și șterg baze de probă). Pe Supabase bazele programului nu apar
+  în panou și nici în API-ul lor public (doar baza `postgres`). Testele pe
   PostgreSQL (`tests/Salarii.Teste/Date/ConexiuneBazaTeste.cs`) se sar dacă cheia lipsește.
   Jurnalul de audit se scrie automat la `SaveChanges` (`SalariiDbContext.Audit.cs`); utilizatorul se pune în
   `db.Utilizator`. Importul: `ImportEntitati` (DBF → `DateSpital`), `DateSpital.ScrieIn/CitesteDin`, iar
