@@ -199,7 +199,8 @@ public class CatalogDbContextFactory : IDesignTimeDbContextFactory<CatalogDbCont
 public sealed record OptiuniSalarii(string ConexiuneServer, string BazaCatalog = "salarii_catalog", string PrefixBazeSpitale = "salarii_")
 {
     public static OptiuniSalarii DinConfigurare(Func<string, string?> setare) => new(
-        setare("DB_CONEXIUNE") ?? throw new InvalidOperationException("Lipsește DB_CONEXIUNE (conexiunea la serverul PostgreSQL)."),
+        setare("DB_CONEXIUNE") is { } conexiune ? ConexiuneBaza.Normalizeaza(conexiune)
+            : throw new InvalidOperationException("Lipsește DB_CONEXIUNE (conexiunea la serverul PostgreSQL)."),
         setare("CATALOG_BAZA") is { Length: > 0 } c ? c : "salarii_catalog",
         setare("PREFIX_BAZE_SPITALE") is { Length: > 0 } p ? p : "salarii_");
 

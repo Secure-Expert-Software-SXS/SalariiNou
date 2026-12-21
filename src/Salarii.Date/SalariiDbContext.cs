@@ -396,7 +396,56 @@ public class SalariiDbContextFactory : IDesignTimeDbContextFactory<SalariiDbCont
 /// </summary>
 public static class ConexiuneBaza
 {
-    public static string? Gaseste() => ConfigurareLocala.Valoare("DB_CONEXIUNE");
+    public static string? Gaseste() => ConfigurareLocala.Valoare("DB_CONEXIUNE") is { } c ? Normalizeaza(c) : null;
+
+    /// <summary>
+    /// Conexiunea în forma Npgsql („Host=...;Username=...”). Primește și adresa în forma
+    /// <c>postgresql://utilizator:parola@server:port/baza?sslmode=require</c>, cum o arată Supabase și alte servere din cloud
+    /// (utilizatorul și parola pot avea caractere codate cu %). La un server Supabase, legătura e criptată chiar dacă
+    /// adresa nu o cere (Supabase refuză altfel).
+    /// </summary>
+    public static string Normalizeaza(string conexiune)
+    {
+        conexiune = conexiune.Trim();
+        Npgsql.NpgsqlConnectionStringBuilder b;
+        if (conexiune.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+            || conexiune.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        {
+            var uri = new Uri(conexiune);
+            var info = uri.UserInfo.Split(':', 2);
+            b = new Npgsql.NpgsqlConnectionStringBuilder
+            {
+                Host = uri.Host.Trim('[', ']'),
+                Port = uri.IsDefaultPort || uri.Port <= 0 ? 5432 : uri.Port,
+                Username = Uri.UnescapeDataString(info[0]),
+                Database = uri.AbsolutePath.Trim('/') is { Length: > 0 } baza ? Uri.UnescapeDataString(baza) : "postgres",
+            };
+            if (info.Length > 1)
+            {
+                b.Password = Uri.UnescapeDataString(info[1]);
+            }
+            foreach (var parte in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var kv = parte.Split('=', 2);
+                if (kv[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase) && kv.Length == 2
+                    && Enum.TryParse<Npgsql.SslMode>(kv[1].Replace("-", ""), ignoreCase: true, out var ssl))
+                {
+                    b.SslMode = ssl;
+                }
+            }
+        }
+        else
+        {
+            b = new Npgsql.NpgsqlConnectionStringBuilder(conexiune);
+        }
+        if (b.Host is { } host && (host.EndsWith(".supabase.co", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".supabase.com", StringComparison.OrdinalIgnoreCase))
+            && b.SslMode is Npgsql.SslMode.Disable or Npgsql.SslMode.Allow or Npgsql.SslMode.Prefer)
+        {
+            b.SslMode = Npgsql.SslMode.Require;
+        }
+        return b.ConnectionString;
+    }
 
     /// <summary>Aceeași conexiune (server, utilizator, parolă), dar cu altă bază de date.</summary>
     public static string PentruBaza(string conexiuneServer, string numeBaza) =>

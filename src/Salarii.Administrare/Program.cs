@@ -25,6 +25,7 @@ using Salarii.Servicii.Exersare;
 //   dotnet run --project src/Salarii.Administrare -- copii [--dosar <dosar>]
 //   dotnet run --project src/Salarii.Administrare -- verifica-copie (--fisier <fisier> | --ultima) [--complet]
 //   dotnet run --project src/Salarii.Administrare -- reface --fisier <fisier> [--spital <cod>] [--da]
+//   dotnet run --project src/Salarii.Administrare -- copiaza-pe-server --setari <fisier> [--inlocuieste] [--da]
 //
 // Configurarea: DB_CONEXIUNE, CHEI_CNP_DIR (și DATA_DIR pentru import), din mediu sau din .env.local.
 // Nu afișează date personale, parole sau chei.
@@ -59,6 +60,10 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "ajutor")
                                                                separate (cu cheile CNP), apoi le șterge: datele de acum nu se ating
           reface --fisier <fisier> [--spital <cod>] [--da]     reface bazele din copie (toate sau doar a unui spital);
                                                                bazele de acum se înlocuiesc doar dacă refacerea a reușit
+          copiaza-pe-server --setari <fisier> [--inlocuieste] [--da]
+                                                               copiază catalogul și bazele tuturor spitalelor pe serverul
+                                                               din fișierul de setări dat (ex. Supabase), unu la unu, și le
+                                                               verifică; serverul de acum doar se citește
         """);
     return 0;
 }
@@ -273,6 +278,45 @@ try
                 Console.WriteLine(linie);
             }
             Console.WriteLine("Refacerea s-a încheiat. Dacă programul a fost actualizat între timp, rulați și „migreaza”.");
+            return 0;
+        }
+
+        case "copiaza-pe-server":
+        {
+            var fisierSetari = Necesar("--setari");
+            if (!File.Exists(fisierSetari))
+            {
+                throw new CerereInvalidaException($"Nu găsesc fișierul de setări „{fisierSetari}”.");
+            }
+            var setariDestinatie = ConfigurareLocala.Toate(fisierSetari);
+            var destinatie = OptiuniSalarii.DinConfigurare(k => setariDestinatie.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v) ? v : null);
+            var copiere = new CopiereServer(scope.ServiceProvider.GetRequiredService<OptiuniSalarii>(), destinatie);
+            var baze = copiere.Baze();
+            Console.WriteLine($"Copiez pe {copiere.DescriereDestinatie}:");
+            foreach (var (baza, spital) in baze)
+            {
+                Console.WriteLine($"  {baza}{(spital is null ? " (catalogul: spitalele și conturile)" : "")}");
+            }
+            var existente = copiere.ExistaPeDestinatie();
+            if (existente.Count > 0)
+            {
+                Console.WriteLine($"Acolo există deja: {string.Join(", ", existente)}." + (args.Contains("--inlocuieste")
+                    ? " Se ȘTERG și se înlocuiesc cu datele de aici." : ""));
+            }
+            if (!args.Contains("--da"))
+            {
+                Console.Write("Scrieți COPIEZ ca să confirmați: ");
+                if (Console.ReadLine()?.Trim() != "COPIEZ")
+                {
+                    Console.WriteLine("Nu am schimbat nimic.");
+                    return 1;
+                }
+            }
+            foreach (var linie in copiere.Copiaza(args.Contains("--inlocuieste")))
+            {
+                Console.WriteLine(linie);
+            }
+            Console.WriteLine("Gata. Programul se leagă la serverul nou cu SALARII_SETARI = acest fișier de setări; cheile CNP rămân pe calculator.");
             return 0;
         }
 
