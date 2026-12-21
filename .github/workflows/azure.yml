@@ -1,0 +1,83 @@
+# Serverul de test al echipei, pe Azure (App Service „salarii-sxs-test”, Sweden Central, varianta gratuită F1), legat la
+# baza principală de pe Supabase. La fiecare schimbare a programului pe main: construiește interfața, rulează toate testele
+# (pe un PostgreSQL făcut doar pentru ele) și, numai dacă trec, publică programul cu interfața pe Azure.
+# Fără parole în GitHub: Azure are încredere doar în acest flux, pe ramura main a acestui repository (OIDC; identitatea
+# „salarii-github-publicare”, cu drept doar pe grupul de resurse „salarii-test”). Setările serverului (conexiunea la
+# Supabase, cheile CNP) sunt doar în Azure.
+name: Serverul de test pe Azure
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'web/**', 'tests/**', 'SalariiNou.slnx', 'global.json', 'Directory.*', '.github/workflows/azure.yml']
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: azure
+  cancel-in-progress: false
+
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: salarii
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Construiește interfața
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Toate testele
+        env:
+          # PostgreSQL-ul de mai sus, făcut doar pentru acest flux și șters după el.
+          DB_CONEXIUNE: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=salarii
+        run: dotnet test --solution SalariiNou.slnx
+
+      - name: Pregătește programul
+        run: |
+          dotnet publish src/Salarii.Api -c Release -o app --nologo
+          cp -r web/dist app/wwwroot
+
+      - uses: azure/login@v2
+        with:
+          client-id: 8c4ee520-ce64-4611-b3d2-2dd50b463007
+          tenant-id: 3e39a922-03ac-4770-b746-2dce9d6f16d5
+          subscription-id: 28bddd3e-165b-4ee6-a497-3ce0dc2bdde5
+
+      - name: Publică pe Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: salarii-sxs-test
+          package: app
+
+      - name: Verifică serverul
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS -m 60 https://salarii-sxs-test.azurewebsites.net/stare; then exit 0; fi
+            sleep 10
+          done
+          echo "Serverul nu răspunde după publicare." && exit 1

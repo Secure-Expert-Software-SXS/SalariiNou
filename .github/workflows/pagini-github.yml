@@ -1,8 +1,8 @@
-# Previzualizarea ecranelor pe GitHub Pages: la fiecare schimbare a interfeței pe main, construiește web/ și o pune pe
-# ramura gh-pages. Pages publică doar fișiere, deci API-ul și baza de date nu rulează acolo: ecranul de logare spune asta
-# (VITE_PREVIZUALIZARE). Programul adevărat se instalează la spital sau în cloud (docs/19-instalare-spital.md).
+# Linkul de pe GitHub Pages: Pages publică doar fișiere, deci API-ul nu rulează acolo. Cu ADRESA_SERVER (serverul de test
+# al echipei, pe Azure, vezi azure.yml), orice pagină de aici duce la aceeași pagină de pe server, unde se intră în cont.
+# Fără ea, Pages arată doar ecranele (previzualizare, VITE_PREVIZUALIZARE), iar logarea spune că aici nu se poate intra.
 # În setările repository-ului, Pages trebuie să publice ramura gh-pages, dosarul / (root).
-name: Previzualizare pe GitHub Pages
+name: Linkul de pe GitHub Pages
 
 on:
   push:
@@ -12,6 +12,9 @@ on:
 
 permissions:
   contents: write
+
+env:
+  ADRESA_SERVER: https://salarii-sxs-test.azurewebsites.net
 
 concurrency:
   group: pagini-github
@@ -40,6 +43,24 @@ jobs:
           # Pages nu știe de adresele interfeței (ex. /logare): le răspunde cu 404.html, care e aceeași pagină.
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
+
+      - name: Trimite la serverul de pe Azure
+        if: env.ADRESA_SERVER != ''
+        working-directory: web/dist
+        run: |
+          # Același drum pe server: /SalariiNou/logare duce la <server>/logare.
+          cat > index.html <<HTML
+          <!doctype html>
+          <html lang="ro"><head><meta charset="utf-8"><title>Salarii</title>
+          <meta name="robots" content="noindex">
+          <script>
+            var baza = '/${{ github.event.repository.name }}';
+            var drum = location.pathname.indexOf(baza) === 0 ? location.pathname.slice(baza.length) : location.pathname;
+            location.replace('${ADRESA_SERVER}' + (drum || '/') + location.search + location.hash);
+          </script></head>
+          <body><p>Se deschide programul: <a href="${ADRESA_SERVER}">${ADRESA_SERVER}</a></p></body></html>
+          HTML
+          cp index.html 404.html
 
       - name: Pune pe ramura gh-pages
         working-directory: web/dist

@@ -274,6 +274,7 @@ Se completează pe măsură ce proiectul crește (build, teste, pornire locală,
 | Copia de siguranță a tuturor bazelor (criptată; dosarul din `COPII_DIR` sau `--dosar`), lista, verificarea și refacerea (pentru IT: `Reface.ps1`) | `dotnet run --project src/Salarii.Administrare -- copie`, `copii`, `verifica-copie --fisier <f> [--complet]`, `reface --fisier <f> [--spital <cod>]` |
 | Copierea tuturor bazelor (catalog + spitale) pe alt server PostgreSQL, ex. Supabase pentru teste (`.env.supabase`, ignorat de git: `DB_CONEXIUNE` = adresa „Session pooler” de la Supabase, forma `postgresql://...` se primește; restul ca în `.env.local`); unu la unu, verificat tabel cu tabel, serverul de acum doar se citește (`Salarii.Catalog/Copii/CopiereServer.cs`) | `dotnet run --project src/Salarii.Administrare -- copiaza-pe-server --setari .env.supabase [--inlocuieste]` |
 | „Migrare Postgre” (butonul din administrare, super-admin; `ServiciuMigrarePostgres`): toate bazele de pe serverul principal (Supabase) copiate pe PostgreSQL-ul din `DB_CONEXIUNE_POSTGRES`, înlocuindu-le pe cele de acolo, și verificate; Supabase doar se citește | `dotnet run --project src/Salarii.Administrare -- migrare-postgres` |
+| Lucru local: datele de pe Supabase aduse pe PostgreSQL-ul de pe calculator, apoi programul pornit pe calculator, cu baza de acolo (http://localhost:5056); `-FaraCopie` pornește fără să aducă datele | `powershell -ExecutionPolicy Bypass -File tools\lucru-local.ps1` |
 | Migrare nouă (după schimbarea entităților) | `dotnet tool restore`, apoi `dotnet ef migrations add <Nume> --project src/Salarii.Date --output-dir Migrari` |
 
 Note tehnice:
@@ -400,6 +401,15 @@ Note tehnice:
   administratorului spitalului (pagina de start), doar când `COPII_DIR` e în setări (`components/StareCopii.tsx`).
 - API-ul servește și interfața construită (`Salarii.Api/Interfata.cs`): dosarul din `INTERFATA_DIR` sau `wwwroot`; orice
   adresă din afara `/api` primește `index.html`. Fără dosar (în dezvoltare) răspunde doar la `/api`.
+- Serverul de test al echipei (decembrie 2026): Azure App Service `salarii-sxs-test.azurewebsites.net` (grupul `salarii-test`,
+  Sweden Central, varianta gratuită F1: 60 de minute de procesor pe zi, oprit după pauze; Irlanda nu avea loc gratuit), legat la
+  Supabase. `.github/workflows/azure.yml` rulează toate testele (PostgreSQL 17 făcut în flux) și publică la fiecare schimbare pe
+  `main` din repository-ul SXS, fără parole în GitHub (OIDC, identitatea `salarii-github-publicare`, doar pe grupul de resurse).
+  Setările serverului (conexiunea Supabase, `SUPABASE_URL`/`SUPABASE_CHEIE_PUBLICA`) sunt doar în Azure; cheile CNP și ale
+  sesiunilor în `/home/date/` pe server (pentru probă; seiful de chei înainte de primul spital). Linkul de pe GitHub Pages duce la
+  server (`ADRESA_SERVER` în `pagini-github.yml`). Logarea primește și conturile din Supabase Authentication
+  (`Salarii.Api/LogareSupabase.cs`): parola se verifică la Supabase, rolul și spitalul sunt ale contului din program cu același
+  e-mail (fără el nu se intră).
 - Previzualizarea ecranelor pe GitHub Pages (repository-ul public al SXS): `.github/workflows/pagini-github.yml` construiește
   `web/` la fiecare schimbare a interfeței pe `main`, cu `BAZA_INTERFATA=/<repository>/` (adresa de sub care se servește;
   routerul o ia din `import.meta.env.BASE_URL`) și `VITE_PREVIZUALIZARE=1` (ecranul de logare spune că fără server nu se
