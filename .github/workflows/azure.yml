@@ -55,7 +55,24 @@ jobs:
         env:
           # PostgreSQL-ul de mai sus, făcut doar pentru acest flux și șters după el.
           DB_CONEXIUNE: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=salarii
-        run: dotnet test --solution SalariiNou.slnx
+        run: dotnet test --solution SalariiNou.slnx --report-trx --results-directory ${{ github.workspace }}/rezultate
+
+      - name: Testele care au picat
+        if: failure()
+        run: |
+          # Fiecare test picat devine o adnotare a fluxului, vizibilă și fără cont GitHub.
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          ns = {'t': 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          for f in glob.glob('rezultate/**/*.trx', recursive=True):
+              for r in ET.parse(f).getroot().iterfind('.//t:UnitTestResult', ns):
+                  if r.get('outcome') != 'Failed':
+                      continue
+                  m = r.find('.//t:Message', ns)
+                  text = (m.text if m is not None and m.text else '')[:900]
+                  text = text.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+                  print(f"::error title={r.get('testName')[:200]}::{text}")
+          PY
 
       - name: Pregătește programul
         run: |
