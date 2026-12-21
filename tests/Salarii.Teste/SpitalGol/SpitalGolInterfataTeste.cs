@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Salarii.Teste.MultiSpital;
 using static Microsoft.Playwright.Assertions;
@@ -372,7 +372,8 @@ public sealed partial class SpitalGolInterfataTeste(MediuMultiSpital m) : TesteA
         // ---- 10. Octombrie, fără date noi: prima lui A a fost doar în septembrie; sporul, sindicatul și rata CAR ale
         // lui C continuă; D nu mai are concediu medical.
         await p.GotoAsync("/calcul");
-        await Expect(p.GetByText("octombrie 2026", new() { Exact = true })).ToBeVisibleAsync();
+        // Luna apare și în bara de sus; aici contează cea din pagina calculului.
+        await Expect(p.GetByRole(AriaRole.Main).GetByText("octombrie 2026", new() { Exact = true })).ToBeVisibleAsync();
         // Verificarea lunii poate dura mai mult pe un calculator încă ocupat (prima rulare după construirea interfeței).
         await Expect(p.GetByText("4 angajați de calculat.", new() { Exact = false })).ToBeVisibleAsync(new() { Timeout = 60_000 });
         await p.GetByRole(AriaRole.Button, new() { Name = "Calculează luna", Exact = true }).ClickAsync();
